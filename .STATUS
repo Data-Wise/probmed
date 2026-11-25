@@ -107,6 +107,17 @@ verification, and frozen T5 scoring remain open. Phase 8 remains
 NO-GO. I7, the package release, and pmed submission remain on hold.
 No new simulations ran.
 
+2026-11-25 Phase 8 gentler adjustment screen. One-sided truncation in
+the certified 0.21-standard-error square retains at least half the
+original interval width for every observation. It preserves at least
+95% coverage for every true path pair in the independent unit-Gaussian
+experiment, with exactly 97% at the double null. Mean width falls about
+0.75% at the double null. The candidate passes the ideal Gaussian
+screen. Candidate selection, fitted-model verification, and frozen T5
+scoring remain open. See docs/reports/phase8-gaussian-benchmark/local-adjustment.md.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new simulations ran.
+
 2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
 
 2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference

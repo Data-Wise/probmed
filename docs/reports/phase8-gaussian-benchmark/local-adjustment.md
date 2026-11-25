@@ -270,6 +270,72 @@ in origin coverage by producing a nearly point-sized interval in a
 small fraction of cases. The fitted-model and frozen T5 checks remain
 open for any candidate selected for further work.
 
+## Gentler adjustment by one-sided truncation
+
+The screen requires at least half of the original width for every
+observation and retains the 97% double-null target. Use the same
+$b=0.21$, $\ell$, and original interval $[L_k(X),U_k(X)]$ as above.
+Activate only when $\ell<|X_i|\le b$ for both coordinates. Set
+$d=(|X_1|-\ell)(|X_2|-\ell)$ on this event, and use
+
+$$
+C(X)=\begin{cases}
+  [d,U_k(X)] & \text{if the adjustment activates and } X_1X_2>0,\\
+  [L_k(X),-d] & \text{if the adjustment activates and } X_1X_2<0,\\
+  [L_k(X),U_k(X)] & \text{otherwise.}
+\end{cases}
+$$
+
+**Coverage.** On activation, the entire $\ell$-disk stays in the
+observation's quadrant. Each coordinate in the disk has absolute value
+at least $|X_i|-\ell$, so its product has the observed sign and magnitude
+at least $d$. Thus $C(X)$ contains the earlier small-disk interval and
+is contained in the original interval for every observation. The earlier
+certificate gives at least 95% coverage for every true path pair in the
+independent unit-variance Gaussian model. The rule also agrees with the
+original interval outside $B$, preserving its strong-path limit. On
+activation $d>0$ and $d<|X_1X_2|$. The interval excludes zero and still
+contains the observed product in its interior. At the double null, the
+activation probability is $[2\{\Phi(b)-\Phi(\ell)\}]^2=11/400$. This is
+disjoint from the original 0.0025 rejection event, giving exactly 97%
+coverage. The 95% guarantee is unconditional. When the rule activates,
+the whole interval has the observed product's sign.
+
+**Width.** Let $t=X_1X_2$ and rotate to coordinates $(s,w)$, so the
+product equals $(s^2-w^2)/2$. Set $A=|s|$, $D=|w|$, and define
+
+$$
+M(A,D)=\max_{a,c\ge0,\ a^2+c^2\le k^2}
+\left\{Aa+Dc+(a^2-c^2)/2\right\}.
+$$
+
+Choosing the displacement signs to maximize the linear terms gives
+$U_k-t=M(A,D)$ and $t-L_k=M(D,A)$. If $t>0$, then $A\ge D$.
+Take a maximizer $(a,c)$ for $M(D,A)$. If $a\ge c$, evaluating it in
+$M(A,D)$ gains $(A-D)(a-c)\ge0$. If $a<c$, swapping the coordinates
+keeps the linear term and increases the quadratic term. Thus $U_k-t$
+is at least half the original width. Since $d<t$, the retained width
+is at least as large. Reflecting one observation coordinate proves the
+same bound for $t<0$. The rule therefore keeps at least half of the
+original width in every case, and its absolute width is at least
+$k^2/2$ in standardized product units.
+
+The deterministic check compares both signs, coordinate swaps, axes,
+and the activation boundaries in 81 fixtures. Two quadrature orders
+give the following approximate width comparisons.
+
+| True mean pair | Activation | Original mean width when active | Adjusted mean width when active | Overall mean width reduction |
+|---|---:|---:|---:|---:|
+| (0, 0) | 2.750% | 4.236 | 2.213 | 0.754% |
+| (0.25, 0.25) | 2.586% | 4.236 | 2.213 | 0.697% |
+| (0.5, 0.5) | 2.150% | 4.236 | 2.213 | 0.554% |
+| (1, 0.5) | 1.485% | 4.237 | 2.213 | 0.352% |
+| (2, 0) | 0.383% | 4.238 | 2.215 | 0.072% |
+
+The candidate passes the Gaussian screen. Its overall mean width gain
+is modest. Fitted-model transfer must address signed standardized path
+estimates, estimated variances, and numerical endpoint accuracy.
+
 ### Replay the narrower-square results
 
 Run from this report directory. The compact certificate uses 128-bit

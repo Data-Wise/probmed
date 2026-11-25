@@ -91,10 +91,16 @@ adjustment activates 2.767% of the time and reduces mean width by
 about 1.59%. Whenever it activates, the adjusted width is below 0.01%
 of the original width. See the [proof and replay](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md#uniform-coverage-in-a-021-standard-error-square).
 
-- [ ] Decide whether the near-point intervals are acceptable as a
-  research candidate for fitted-model transfer. If the width behavior
-  is unsuitable, set a minimum useful width before screening a gentler
-  adjustment.
+- [x] Screen a gentler adjustment. One-sided truncation to the observed
+  product sign retains at least half the original width for every
+  observation. It preserves at least 95% Gaussian coverage, exactly 97%
+  at the double null, and the original strong-path width limit. The
+  double-null mean width falls by about 0.75%. See the
+  [candidate proof and checks](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md#gentler-adjustment-by-one-sided-truncation).
+- [ ] Select a candidate for fitted-model transfer. The one-sided rule
+  avoids near-point intervals and makes a sign claim on activation.
+  Confirm that this tradeoff and the modest mean width gain justify
+  advancing it to Section 3.
 
 Phase 8 stays NO-GO pending fitted-model verification and a decision
 on the frozen T5 gates. No new simulations ran.
