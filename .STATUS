@@ -84,6 +84,15 @@ docs/reports/phase8-gaussian-benchmark/test-family.md and
 tasks/plan-phase8-follow-up.md. Phase 8 remains NO-GO. I7, package
 publishing, and pmed submission remain on hold. No new simulations ran.
 
+2026-11-25 Phase 8 local-adjustment check. Shrinking the Gaussian product
+disk when both observations are within half a standard error of zero
+has coverage below 93.123% at the mean pair (0.5, 0.5) for any radius
+that gives at most 97% coverage at the origin. At the 97% tuning the
+zero-product test still meets 95% on both axes. See
+docs/reports/phase8-gaussian-benchmark/local-adjustment.md. Phase 8 remains
+NO-GO. I7, the package release, and pmed submission remain on hold. No new
+simulations ran.
+
 2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
 
 2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference

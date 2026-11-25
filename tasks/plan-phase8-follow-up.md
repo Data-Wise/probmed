@@ -38,6 +38,10 @@ The benchmark is ready for the test-family comparison. Check the exact
   derive its strong-path limit. Reaching 97% coverage at the ideal
   origin costs at least 2.978% empty inversions there and 24.41% wider
   intervals in the strong-path limit. [Proof and checks](../docs/reports/phase8-gaussian-benchmark/test-family.md)
+- [x] Test disk shrinkage in the half-standard-error box. Every inner radius
+  giving at most 97% origin coverage has coverage below 93.123% at the
+  Gaussian mean pair $(0.5,0.5)$. At the 97% tuning, the zero-product test
+  still meets the 95% requirement on both axes. [Counterexample and exact check](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md)
 - [ ] Investigate whether the χ²₁ rule's local size slack can reduce
   origin coverage while keeping the inversion nonempty and preserving
   χ²₁ strong-path widths. Establish a uniform size bound and verify the
