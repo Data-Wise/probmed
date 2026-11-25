@@ -8,11 +8,12 @@ links to the acceptance rules and evidence for each phase.
 
 - **Package.** `dev` integrates through `main` for releases. Version
   [0.4.1](https://github.com/Data-Wise/probmed/releases/tag/v0.4.1) is the
-  latest GitHub release. The 0.4.2 candidate (`1e6c488`) passed a clean
-  install with the GitHub pin `medfit v0.20.0` and `S7 1.0.0` and all five
-  hosted R-CMD-check jobs. [GitHub Actions run 45678345492](https://github.com/Data-Wise/probmed/actions/runs/45678345492)
-  medfit provides model extraction, and probmed owns its P_med computation
-  and bootstrap.
+  latest GitHub release. The integrated 0.4.2 candidate (`898ffe1` on `dev`)
+  passed all five hosted R-CMD-check jobs with `medfit v0.20.0` and `S7 1.0.0`.
+  Each job reported 914 passing test expectations, 4 skips, and zero
+  failures or warnings. medfit provides model extraction, and probmed owns
+  its P_med computation and bootstrap.
+  [GitHub Actions run 45694007920](https://github.com/Data-Wise/probmed/actions/runs/45694007920)
 - **Phase 7.** I5 is complete and the revised pmed Results wording was
   approved. I6 failed the prespecified coverage and width gates at s6,
   N = 1,000, so **I7 is stopped**. The separate pmed exact-Gaussian follow-up
@@ -39,13 +40,14 @@ links to the acceptance rules and evidence for each phase.
 
 ## Next work and holds
 
-Local `dev` incorporates the dependency fixes from `1e6c488` and the Sobol
-message corrections. The integrated package passed a clean install and
-deterministic checks on R 4.1.3 and R 4.6.2. The five-job hosted pass covers
-`1e6c488`. If release work resumes, run the hosted matrix on the integrated
-revision before opening the release PR.
+The integration at `786060a` passed a clean install and deterministic checks
+on R 4.1.3 and R 4.6.2. Its hosted matrix found a stale Procedure B assertion.
+The follow-up `898ffe1` updated the assertion and passed the full matrix on
+Ubuntu (release, oldrel-1, devel), macOS (release), and Windows (release).
+If release work resumes on a later revision, verify its hosted checks before
+opening the release PR.
 See the [compatibility plan](plan-mediationverse-compat.md#2026-11-25-v042-integration)
-for the dependency versions and verification scope.
+for the dependency versions and local verification scope.
 
 I7 and #47 remain stopped under the I6 decision. Phase 8 remains NO-GO.
 Package publishing and pmed submission remain on hold.

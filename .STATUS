@@ -1,3 +1,15 @@
+2026-11-25 v0.4.2 hosted verification. Commit 898ffe1 on origin/dev passed
+all five jobs in GitHub R-CMD-check run 45694007920
+(https://github.com/Data-Wise/probmed/actions/runs/45694007920). R 4.6.2
+passed on Ubuntu, macOS, and Windows. Ubuntu also passed with R 4.5.3
+(oldrel-1) and R 4.7.0 (devel). Each job used medfit 0.20.0 (GitHub commit
+4739e8e) and S7 1.0.0 and reported R CMD check status OK, with 914 passing
+test expectations, 4 skips, and zero failures or warnings. The Procedure B
+test now checks the near-zero coverage caveat, resolving the stale assertion
+reported on 786060a in run 45688404457. v0.4.1 remains the latest GitHub
+release. Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new research simulations ran.
+
 2026-11-25 v0.4.2 candidate 1e6c488 on origin/codex/release-0.4.2 passed
 all five jobs in GitHub R-CMD-check run 45678345492
 (https://github.com/Data-Wise/probmed/actions/runs/45678345492). R 4.6.2
@@ -12,11 +24,10 @@ the release hold. v0.4.1 remains the latest GitHub release.
 Phase 8 remains NO-GO. I7, package publishing, and pmed submission remain
 on hold. No new research simulations ran.
 
-2026-11-25 v0.4.2 integration. Local dev incorporates the dependency fixes
-from 1e6c488 and both Sobol boundary message corrections. Clean installs,
+2026-11-25 v0.4.2 integration. Commit 786060a incorporates the dependency
+fixes from 1e6c488 and both Sobol boundary message corrections. Clean installs,
 a deterministic MBCO fit, and both Sobol message checks passed on R 4.1.3
 with S7 0.2.2 and R 4.6.2 with S7 1.0.0, both with medfit 0.20.0.
-Run the hosted matrix on the integrated revision if release PR work resumes.
 Phase 8 remains NO-GO. I7, package publishing, and pmed submission remain
 on hold. No new research simulations ran.
 
