@@ -101,8 +101,8 @@ of the original width. See the [proof and replay](../docs/reports/phase8-gaussia
   candidate. Its width gain is modest and it makes a sign claim on
   activation. Check the origin gate before considering package work.
 
-Phase 8 stays NO-GO pending fitted-model verification and a decision
-on the frozen T5 gates. No new simulations ran.
+Phase 8 stays NO-GO pending a candidate that clears the frozen T5
+gates and a review of fitted endpoints. No new simulations ran.
 
 Advance when there is a full test family with a uniform size argument
 and a practically useful gain over χ²₁. Define the gain before screening.
@@ -138,9 +138,19 @@ representation of the cut remains open for any future implementation.
   are INCONCLUSIVE. Even excluding the null everywhere inside the 0.21
   square leaves the same coverage counts. The frozen origin gate rules
   out further changes confined to this square with the baseline outside.
-- [ ] Decide whether to investigate a different activation region. A
-  new candidate needs a uniform coverage argument and a new evaluation
-  plan before advancing to fitted-model or package work.
+- [x] Certify the 0.27-standard-error square with a 95.5% ideal origin
+  target. The rule preserves uniform 95% Gaussian coverage, retains at
+  least half the original width, and passes both gates in the four saved
+  origin cells. Even including zero on every inactive origin row would
+  keep all four upper bounds at or below 97%.
+- [x] Replay the 100 baseline cells. The minimum gate is inconclusive
+  in 15 cells. Any rule that only shrinks the χ²₁ interval can only
+  decrease the inclusion counts, so it cannot pass the minimum gate.
+  [Certificate and saved-data replay](../docs/reports/phase8-gaussian-benchmark/larger-adjustment.md)
+- [ ] Keep the 0.27-square clipping and design a rule for extending the
+  original interval on some inactive rows. Set an acceptable width
+  budget before scoring. Check whether the rule can recover the needed
+  inclusions and retain useful widths in the weak and strong path regimes.
 - [ ] Freeze one candidate and its width comparison before scoring. The
   saved 100-cell lattice supports truth-inclusion scoring for rules that
   use the recorded likelihood ratios and metadata. It contains baseline

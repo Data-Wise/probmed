@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -18,7 +19,6 @@ struct Interval {
 
 constexpr Integer radius_lo = 195;
 constexpr Integer radius_hi = 196;
-constexpr Integer window = 21;
 constexpr Integer scale = 1000000000000LL;
 constexpr Integer exp_step_lo = 1010050167083LL;
 constexpr Integer exp_step_hi = 1010050167085LL;
@@ -147,7 +147,8 @@ bool extra_acceptance(Interval x, Interval y, Interval u, Interval v, Interval t
            (within_tube(x, y, target) || within_tube(y, x, target));
 }
 
-Mass loss_upper(Interval u, Interval v, Interval target, const ExponentialBounds& exp) {
+Mass loss_upper(Interval u, Interval v, Interval target, const ExponentialBounds& exp,
+                Integer window, bool sign_truncation) {
     Integer u_ref_sq = square(gap(u, {-window, window}));
     Integer v_ref_sq = square(gap(v, {-window, window}));
     Mass loss = 0;
@@ -156,7 +157,13 @@ Mass loss_upper(Interval u, Interval v, Interval target, const ExponentialBounds
         Integer wx = exp.upper_nonpositive(u_ref_sq - square(gap(x, u)));
         for (Integer j = -window; j < window; ++j) {
             Interval y{j, j + 1};
-            Integer norm_sq = square(span(x, {0, 0})) + square(span(y, {0, 0}));
+            Integer x_max = span(x, {0, 0});
+            Integer y_max = span(y, {0, 0});
+            bool same_sign = (x.lo >= 0 && y.lo >= 0) || (x.hi <= 0 && y.hi <= 0);
+            // Same-sign truncation keeps every positive target at or above
+            // the largest observed product in this rectangle.
+            if (sign_truncation && same_sign && target.lo >= x_max * y_max) continue;
+            Integer norm_sq = square(x_max) + square(y_max);
             Integer difference = 2 * target.lo - square(radius_hi) - norm_sq;
             if (difference > 0 && square(difference) > 4 * square(radius_hi) * norm_sq) continue;
             Integer wy = exp.upper_nonpositive(v_ref_sq - square(gap(y, v)));
@@ -166,9 +173,10 @@ Mass loss_upper(Interval u, Interval v, Interval target, const ExponentialBounds
     return loss;
 }
 
-bool certify(Interval u, Interval v, const ExponentialBounds& exp) {
+bool certify(Interval u, Interval v, const ExponentialBounds& exp,
+             Integer window, bool sign_truncation) {
     Interval target{u.lo * v.lo, u.hi * v.hi};
-    Mass loss = loss_upper(u, v, target, exp);
+    Mass loss = loss_upper(u, v, target, exp, window, sign_truncation);
     if (loss == 0) return true;
 
     std::vector<ChordBounds> left, right_swapped;
@@ -198,20 +206,37 @@ bool certify(Interval u, Interval v, const ExponentialBounds& exp) {
     return false;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2 || (argc == 2 && std::string_view(argv[1]) != "27")) return 2;
+    bool sign_truncation = argc == 2;
+    Integer window = sign_truncation ? 27 : 21;
+    Integer max_target = sign_truncation ? 27500 : 26500;
     ExponentialBounds exp;
     int count = 0;
     int unresolved = 0;
+    int refined = 0;
     for (Integer u = 0; u < 2000; u += 10) {
-        for (Integer v = 0; v <= u && u * v <= 26500; v += 10) {
+        for (Integer v = 0; v <= u && u * v <= max_target; v += 10) {
             if (square(u + 10) + square(v + 10) <= 20000) continue;
             ++count;
-            if (!certify({u, u + 10}, {v, v + 10}, exp)) {
+            if (certify({u, u + 10}, {v, v + 10}, exp, window, sign_truncation)) continue;
+            bool good = false;
+            if (sign_truncation) {
+                ++refined;
+                good = true;
+                for (Integer a = u; a < u + 10; a += 5) {
+                    for (Integer b = v; b < v + 10; b += 5) {
+                        good &= certify({a, a + 5}, {b, b + 5}, exp, window, sign_truncation);
+                    }
+                }
+            }
+            if (!good) {
                 ++unresolved;
                 std::cout << "Unresolved box lower corner (hundredths): " << u << ' ' << v << '\n';
             }
         }
     }
     std::cout << "Compact boxes: " << count << ", unresolved: " << unresolved << '\n';
-    return count == 827 && unresolved == 0 ? 0 : 1;
+    if (sign_truncation) std::cout << "Refined parent boxes: " << refined << '\n';
+    return count == (sign_truncation ? 850 : 827) && unresolved == 0 ? 0 : 1;
 }

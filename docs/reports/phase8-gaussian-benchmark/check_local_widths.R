@@ -1,7 +1,11 @@
 # Deterministic quadrature for widths in the unit-Gaussian product experiment.
-window <- 0.21
+args <- commandArgs(trailingOnly = TRUE)
+stopifnot(length(args) == 0L || identical(args, "27"))
+larger <- identical(args, "27")
+window <- if (larger) 0.27 else 0.21
+origin_target <- if (larger) 0.955 else 0.97
 outer_radius <- stats::qnorm(0.975)
-inner_radius <- stats::qnorm(stats::pnorm(window) - sqrt(11 / 400) / 2)
+inner_radius <- stats::qnorm(stats::pnorm(window) - sqrt((if (larger) 17 else 11) / 400) / 2)
 
 # After a 45-degree rotation the product is (s^2 - w^2)/2. For fixed
 # w = w0 + radius * t, choose the largest |s|. The resulting objective
@@ -118,7 +122,7 @@ stopifnot(all(adjusted[, "lower"] >= original[, "lower"]),
           max(abs(swapped - adjusted)) < 1e-12,
           all(excludes_zero == ((inside & abs(x) > inner_radius & abs(y) > inner_radius) |
                                (!inside & abs(x) > outer_radius & abs(y) > outer_radius))))
-stopifnot(abs(1 - 0.05^2 - band_probability(0, inner_radius, window)^2 - 0.97) < 1e-12)
+stopifnot(abs(1 - 0.05^2 - band_probability(0, inner_radius, window)^2 - origin_target) < 1e-12)
 
 means <- rbind(c(0, 0), c(0.25, 0.25), c(0.5, 0.5), c(1, 0.5), c(2, 0))
 run <- function(size) t(apply(means, 1L, function(p) compare(p[1L], p[2L], size)))
@@ -126,6 +130,6 @@ coarse <- run(64)
 fine <- run(96)
 stopifnot(max(abs(coarse[, "mean_reduction_pct"] - fine[, "mean_reduction_pct"])) < 0.005,
           max(abs(coarse[, "trim_reduction_pct"] - fine[, "trim_reduction_pct"])) < 0.005)
-print(cbind(means, fine[, 1:6]), digits = 7)
+if (!larger) print(cbind(means, fine[, 1:6]), digits = 7)
 print(cbind(means, fine[, 7:11]), digits = 7)
 cat("Checked 81 endpoint fixtures, exact origin formula, and two quadrature orders.\n")

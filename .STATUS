@@ -130,6 +130,18 @@ gate. See docs/reports/phase8-gaussian-benchmark/fitted-model.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 
+2026-11-25 Phase 8 wider one-sided adjustment. The 0.27-standard-error
+square preserves at least 95% coverage in the independent Gaussian
+experiment, with 95.5% at the double null and at least half the original
+width on every observation. Both gates pass in the four frozen origin
+cells. Even including zero on every inactive origin row gives a largest
+upper bound of 96.905%. The baseline minimum gate is inconclusive in
+15 cells, so no rule that only shrinks the baseline can clear T5. The
+next research step is a width-budgeted extension outside activation.
+See docs/reports/phase8-gaussian-benchmark/larger-adjustment.md.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new simulations ran.
+
 2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
 
 2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference

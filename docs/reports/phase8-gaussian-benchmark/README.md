@@ -14,6 +14,8 @@ by bounding each parameter box.
   the ideal-origin coverage target.
 - [Local disk adjustments](local-adjustment.md) with the half-standard-error
   counterexample and the exact 0.21-standard-error coverage certificate.
+- [Wider one-sided truncation](larger-adjustment.md) with the 0.27-square
+  certificate, frozen origin replay, and obstruction to shrinking alone.
 
 ## Reproduce the certificate
 
