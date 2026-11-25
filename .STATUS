@@ -93,6 +93,20 @@ docs/reports/phase8-gaussian-benchmark/local-adjustment.md. Phase 8 remains
 NO-GO. I7, the package release, and pmed submission remain on hold. No new
 simulations ran.
 
+2026-11-25 Phase 8 narrower-square proof. The 0.21-standard-error
+adjustment has uniform 95% coverage and exactly 97% origin coverage in
+the independent, unit-variance Gaussian experiment. The strong-path
+bound and exact certificate cover the remainder, with 827 compact
+boxes and zero unresolved. The interval is nonempty and preserves
+strong-path widths. The origin activation rate is 2.767% and mean
+width falls about 1.59%. When the adjustment activates, its width is
+below 0.01% of the original width. See
+docs/reports/phase8-gaussian-benchmark/local-adjustment.md and
+tasks/plan-phase8-follow-up.md. Candidate selection, fitted-model
+verification, and frozen T5 scoring remain open. Phase 8 remains
+NO-GO. I7, the package release, and pmed submission remain on hold.
+No new simulations ran.
+
 2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
 
 2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference

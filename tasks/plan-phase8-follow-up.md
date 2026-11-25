@@ -42,10 +42,62 @@ The benchmark is ready for the test-family comparison. Check the exact
   giving at most 97% origin coverage has coverage below 93.123% at the
   Gaussian mean pair $(0.5,0.5)$. At the 97% tuning, the zero-product test
   still meets the 95% requirement on both axes. [Counterexample and exact check](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md)
-- [ ] Investigate whether the χ²₁ rule's local size slack can reduce
+- [x] Investigate whether the χ²₁ rule's local size slack can reduce
   origin coverage while keeping the inversion nonempty and preserving
   χ²₁ strong-path widths. Establish a uniform size bound and verify the
   inversion before moving a revised candidate to fitted-model work.
+
+### Proof pass for the 0.21-standard-error square
+
+Freeze the candidate for this pass. Use the χ²₁ radius outside
+`[-0.21, 0.21]²` and the inner radius
+$\Phi^{-1}(\Phi(0.21)-\sqrt{11/400}/2)$, about 0.000628 standard errors,
+which gives exactly 97% origin coverage. The read-only check bounded
+rejection by 3.724% for mean vectors of norm at most √2. It also checked
+the axes and absolute products of at least 2.65. Deterministic spot
+checks outside those regions are preliminary.
+
+- [x] Replay the 0.21-square checks from the archived benchmark code.
+  Verify the exact origin tuning, both axes, and the weak-path bound.
+  For absolute products of at least 2.65, verify that the original disk
+  cannot reach the target anywhere inside the adjustment square. Record
+  the replay commands in the [local-adjustment note](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md).
+- [x] Close the unbounded part first. By symmetry, take `u ≥ v > 0` and
+  `0 < uv < 2.65`. For `u ≥ 20`, check whether the rectangle
+  `[1.7, 1.8] × [4.1, 4.2]` lies in the original acceptance tube and
+  outside the two reference arcs from the Gaussian benchmark proof.
+  Bound its Gaussian mass below and the adjustment square's mass above.
+  A verified rectangle mass at least as large as the square's mass
+  certifies 95% coverage in this entire tail.
+- [x] Certify the bounded remainder with `u < 20` once the tail bound is
+  established. Use deterministic integration to locate the tightest
+  cases, then bound the extra accepted mass and the mass lost to the
+  adjustment over parameter boxes. Use outward-rounded or exact bounds.
+  The checkpoint is either a certificate covering every box or a
+  verified mean pair with rejection above 5%. If any box stays
+  unresolved, record it and stop this proof pass. A finite grid of
+  pointwise passes leaves the coverage question open.
+- [x] Check usefulness before regression
+  transfer. Verify the inversion is connected and nonempty and preserves
+  the original strong-path width limit. Compare widths and how often the
+  adjustment activates at the origin and nearby means. The tuned disk
+  is nearly a point inside the square. Bring that tradeoff to the author
+  before choosing a candidate for fitted-model work in Section 3.
+
+The tail proof and the 827-box exact certificate complete the uniform
+95% coverage argument in the ideal Gaussian experiment. The interval
+is nonempty and preserves strong-path widths. At the origin the
+adjustment activates 2.767% of the time and reduces mean width by
+about 1.59%. Whenever it activates, the adjusted width is below 0.01%
+of the original width. See the [proof and replay](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md#uniform-coverage-in-a-021-standard-error-square).
+
+- [ ] Decide whether the near-point intervals are acceptable as a
+  research candidate for fitted-model transfer. If the width behavior
+  is unsuitable, set a minimum useful width before screening a gentler
+  adjustment.
+
+Phase 8 stays NO-GO pending fitted-model verification and a decision
+on the frozen T5 gates. No new simulations ran.
 
 Advance when there is a full test family with a uniform size argument
 and a practically useful gain over χ²₁. Define the gain before screening.

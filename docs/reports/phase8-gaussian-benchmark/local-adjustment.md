@@ -1,4 +1,6 @@
-# A counterexample to local disk shrinkage
+# Local disk shrinkage for the Gaussian product interval
+
+## Counterexample for a half-standard-error square
 
 **2026-11-25.** In the independent Gaussian product experiment, shrinking
 the disk when both observed paths lie within half a standard error of zero
@@ -108,7 +110,180 @@ lower = exp_minus_partial(F(1, 4), 5) * (
 assert lower > F(6877, 100000) > F(1, 20)
 ```
 
-This counterexample resolves the half-standard-error window. Narrower
-windows and other shapes remain open. Phase 8 remains NO-GO. Retain the
-$\chi^2_1$ interval and `near_double_null`. I7, the package release, and
-pmed submission remain on hold. No new simulations ran.
+## Uniform coverage in a 0.21-standard-error square
+
+In the same ideal Gaussian experiment, set $b=0.21$ and $B=[-b,b]^2$.
+The original $k$-disk interval, **using only its coverage outside $B$**,
+still covers each true product with probability at least 95% for every
+mean pair. The proof combines analytic bounds with exact certificates
+for the bounded regions. It follows that any smaller disk inside $B$
+preserves the coverage bound. For the candidate with 97% origin coverage
+use the radius
+
+$$
+\ell=\Phi^{-1}\left(\Phi(b)-\tfrac12\sqrt{11/400}\right)
+\approx 0.000628020023.
+$$
+
+The extra origin rejection is $[2\{\Phi(b)-\Phi(\ell)\}]^2=11/400$,
+disjoint from the original rejection of $0.05^2$. All results here are
+for independent Gaussian observations with known unit variances.
+
+### Weak means, axes, and large products
+
+For means of norm at most $\sqrt{2}$, add an upper bound on $\Pr_\mu(B)$
+to each original [weak-mean certificate](proof.md)
+box. The probability of a symmetric normal window decreases with the
+absolute mean. On each mean box, use its lower corner in the nonnegative
+quadrant and bound the two window masses by rational rectangle sums. The
+largest combined rejection bound across the 92 boxes is exactly
+$372339051399263/10^{16}<0.05$.
+
+On the axes let $q_0=\Pr_0(|Z|\le b)$ for a standard normal $Z$. The
+extra loss from removing all of $B$ is $q_0\Pr_m(|Z|\le b)$ at $(m,0)$.
+The same monotone density ratio on the absolute-value scale used for the
+half-standard-error square bounds this by
+$q_0^2\Pr_m(|Z|\le k)/(0.95-q_0)$. The factor is below $0.05$. Adding the
+original rejection $0.05\Pr_m(|Z|>k)$ gives at most 5%.
+
+If $|\theta|\ge2.65$, every point on $H_\theta$ has norm at least
+$\sqrt{2|\theta|}$. Every point in the original disk around an observation
+in $B$ has norm at most $\sqrt{2}b+k<\sqrt{2\cdot2.65}$. Removing $B$ costs
+no coverage for these targets.
+
+### Reference acceptance for the remaining means
+
+Sign changes and swapping reduce the remaining region to $u\ge v>0$,
+$u^2+v^2>2$, and $0<uv<2.65$. Conditional on the error radius $r$, use the
+reference set $E$ from the [benchmark geometry](proof.md).
+For $r\le k$ it is the whole observation circle. For $r>k$, use the arcs
+in the $k$-disks around the left and right points on the positive
+hyperbola branch at chord length $L=\sqrt{r^2-k^2}$ from $(u,v)$.
+The arcs have disjoint interiors and the same total angular measure as
+the straight-line tube. Thus $\Pr_\mu(E)=0.95$ and $E$ is contained in
+the original acceptance set. It suffices to exhibit additional original
+acceptance outside $E\cup B$ whose probability bounds the loss in $B$.
+
+### Strong-path tail
+
+For $u\ge20$ let $Q=[1.7,1.8]\times[4.1,4.2]$. Each observation $(x,y)$
+in $Q$ is within $k$ of the hyperbola point $(uv/y,y)$, since
+$0<uv/y<1.7$ and $x\le1.8$. Its error radius exceeds $k$.
+
+The right chord has first coordinate at least $u$, so its disk misses
+$Q$. If the left chord had first coordinate $a\le1.3$, then its squared
+length would be at least $(u-1.3)^2$. But at any observation in $Q$,
+
+$$
+L^2\le (u-1.7)^2+4.2^2-1.95^2 < (u-1.3)^2.
+$$
+
+The left chord therefore has $a>1.3$ and second coordinate less than
+$2.65/1.3$. Its disk misses $Q$ because $4.1-2.65/1.3>k$. Consequently
+$Q$ provides additional acceptance outside $E\cup B$. Bounding the
+density below on $Q$ and above on $B$ gives
+
+$$
+\frac{\Pr_\mu(Q)}{\Pr_\mu(B)}\ge
+\frac{0.01}{(2b)^2}\exp\left\{
+\frac{(u-b)^2-(u-1.7)^2-4.2^2}{2}\right\}>1.
+$$
+
+The exponent increases with $u$. At $u=20$ even its linear exponential
+lower bound $1+x$ suffices. This covers every mean in the tail region.
+
+### Bounded remainder
+
+The exact certificate covers $u<20$ with closed mean boxes of side $0.1$.
+It includes every box with $u_0\ge v_0\ge0$, $u_0v_0\le 2.65$, and upper
+corner of squared norm greater than 2. This gives 827 boxes. For each
+box the certificate compares two mass bounds.
+
+- **Loss upper bound.** Sum upper masses of $0.01$ squares in $B$.
+  Skip a square if the largest observation norm plus 1.96 is strictly
+  below the minimum target norm $\sqrt{2u_0v_0}$. The original disk then
+  misses the target throughout that square.
+- **Gain lower bound.** Sum lower masses of $0.05$ squares in
+  $[-5,5]\times[-6,6]$ wholly outside $B$. Count a square only if its
+  error radius exceeds $k$, it is farther than 1.96 from both possible
+  chord locations, and every observation is within 1.95 of a witnessed
+  point on the target hyperbola. For the last test, fix one coordinate
+  $a\ne0$ and bound the other coordinate $uv/a$ over the mean box.
+
+For the chord exclusion tests, bound $r^2$ by distances between the
+observation and mean rectangles. Enclose $L$ using $1.95<k<1.96$. The
+left chord's squared length can be expressed as
+$(u-a)^2(1+(v/a)^2)$ in its first coordinate $a$, or
+$(c-v)^2(1+(u/c)^2)$ in its second coordinate $c$. Along the branch the
+first coordinate decreases with $L$ and the second increases. At fixed
+$L$, $a$ increases in both means, while $c$ decreases in $u$ and
+increases in $v$. These follow by comparing the squared length formulas
+at fixed $a$ or $c$. Enclose each coordinate by integer bisection at the
+appropriate mean and length endpoints, using the one-sided limits at
+zero. The right chord is the swapped left chord. A square farther than
+1.96 from both chord rectangles misses both reference disks.
+
+The mass comparisons use a common positive density factor for each
+mean box. In each coordinate use the minimum distance $d_0$ from the
+mean box to $[-b,b]$ as reference. The remaining density factors are
+$\exp((d_0^2-d^2)/2)$, using the farthest mean-to-square distance $d$ for
+lower bounds and the nearest distance for upper bounds. Coordinates are
+integers in hundredths. Round the exponent outwards to hundredths and
+bound the resulting power of $e^{0.01}$ by rounded integer products or
+reciprocals. The enclosed constant $e^{0.01}$ and the radius inequalities
+are checked with fractions. Each square contributes its area times its
+bounded two-coordinate density. Shared boundaries have probability
+zero. In all 827 boxes the gain lower bound reaches the loss upper
+bound. There are zero unresolved boxes.
+
+### Inversion and width
+
+The disk image is compact, connected, and contains $X_1X_2$. The two
+intervals coincide outside $B$, and $\Pr_\mu(B)\to0$ as a path gets
+stronger. Under a common Gaussian error coupling they eventually
+coincide along every such sequence. Their difference in widths is
+bounded on $B$, so its expectation also tends to zero. Combined with
+the baseline's sharpness, the adjusted interval has infimum coverage
+95% in this experiment.
+
+Inside $B$ the adjusted width is at most
+$2\ell\sqrt{2}b+\ell^2$, by expanding the product about $X$ and using
+$|d_1d_2|\le\|d\|^2/2$. The original width is at least $k^2$: the two
+opposite diagonal displacements with equal signs average to
+$X_1X_2+k^2/2$, and the opposite-sign pair averages to $X_1X_2-k^2/2$.
+The adjusted width is therefore below **0.01% of the original width**
+every time the adjustment activates. Deterministic quadrature gives the
+following approximate mean widths in standardized product units. The
+activation probabilities use univariate Gaussian window masses.
+
+| True mean pair | Activation | Mean original width | Mean adjusted width | Reduction |
+|---|---:|---:|---:|---:|
+| (0, 0) | 2.767% | 7.376 | 7.259 | 1.589% |
+| (0.25, 0.25) | 2.601% | 7.506 | 7.396 | 1.468% |
+| (0.5, 0.5) | 2.163% | 7.853 | 7.761 | 1.166% |
+| (1, 0.5) | 1.494% | 8.534 | 8.471 | 0.742% |
+| (2, 0) | 0.385% | 10.766 | 10.750 | 0.152% |
+
+At the origin, when the adjustment activates, the conditional mean
+width falls from about 4.236 to 0.000201. This implements the reduction
+in origin coverage by producing a nearly point-sized interval in a
+small fraction of cases. The fitted-model and frozen T5 checks remain
+open for any candidate selected for further work.
+
+### Replay the narrower-square results
+
+Run from this report directory. The compact certificate uses 128-bit
+integers available in Clang and GCC. Its square-root seed is corrected
+by integer comparisons before use in the certificate.
+
+```sh
+python3 -B certify_local_weak.py
+work=$(mktemp -d)
+c++ -std=c++17 -O2 -Wall -Wextra -Werror certify_local_compact.cpp -o "$work/compact"
+"$work/compact"
+Rscript --vanilla check_local_widths.R
+```
+
+Phase 8 remains NO-GO. Retain the $\chi^2_1$ interval and
+`near_double_null`. I7, the package release, and pmed submission remain
+on hold. No new simulations ran.

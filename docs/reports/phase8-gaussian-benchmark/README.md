@@ -12,6 +12,8 @@ by bounding each parameter box.
 - [Radial rejection pilot](test-family.md) for every Gaussian product
   target, with a deterministic check and bounds on the cost of meeting
   the ideal-origin coverage target.
+- [Local disk adjustments](local-adjustment.md) with the half-standard-error
+  counterexample and the exact 0.21-standard-error coverage certificate.
 
 ## Reproduce the certificate
 
