@@ -118,6 +118,18 @@ scoring remain open. See docs/reports/phase8-gaussian-benchmark/local-adjustment
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 
+2026-11-25 Phase 8 fitted one-sided adjustment. Exact profile inversion
+with estimated variances has at least 95% uniform asymptotic coverage
+on fixed compact sets of raw Gaussian paths under the common design.
+Six deterministic branch and endpoint fixtures pass. A positive
+probit cut near activation can round to 0.5 on the probability scale.
+All four frozen T5 origin cells are INCONCLUSIVE. Even excluding the
+null throughout the square gives the same saved coverage counts, so
+an adjustment confined to this square cannot clear the frozen origin
+gate. See docs/reports/phase8-gaussian-benchmark/fitted-model.md.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new simulations ran.
+
 2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
 
 2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference

@@ -158,11 +158,155 @@ which proves the uniform bound. At the double null the limiting
 statistic is the smaller of two independent squared standard
 normals. This gives limiting rejection \(0.05^2\).
 
-## Remaining work
+## Fitted one-sided adjustment
 
-- Establish control for sequences leaving every bounded local path
-  region, including transition cases where one path strengthens.
-- Check convergence of the constrained numerical maxima and inversion
-  endpoints on both branches at the local \(1/n\) target scale.
-- A smaller interval still requires a data-dependent test family and
-  the frozen lattice checks. Phase 8 remains NO-GO.
+Use the original 95% profile interval and the same $b_0=0.21$ and $\ell$
+as in the [Gaussian screen](local-adjustment.md#gentler-adjustment-by-one-sided-truncation).
+Compute the signed estimates with ML standard errors,
+
+$$
+X_{a,n}=\widehat a\sqrt{A_n/\widehat V_m},\qquad
+X_{b,n}=\widehat b\sqrt{B_n/\widehat V_y}.
+$$
+
+Activate when both magnitudes lie in $(\ell,b_0]$. Compute $\widehat q$,
+the probit of $\widehat p$, directly from the fitted parameters. On
+activation use the signed probit cut
+
+$$
+q_{\rm cut}=\widehat q(1-\ell/|X_{a,n}|)(1-\ell/|X_{b,n}|).
+$$
+
+For $q_{\rm cut}>0$ replace the lower endpoint with $\Phi(q_{\rm cut})$.
+For $q_{\rm cut}<0$ replace the upper endpoint. The sign of $\widehat q$
+accounts for the treatment contrast. Outside activation retain the
+original interval.
+
+The exact LR confidence set is an interval. At fixed $(a,b)$, moving each
+variance to its loss-minimizing value decreases the loss. These values
+are $\widehat V_m+A_n(a-\widehat a)^2/n$ and
+$\widehat V_y+B_n(b-\widehat b)^2/n$. At those values, the loss is the sum
+of $n\log(1+A_n(a-\widehat a)^2/(n\widehat V_m))$ and
+$n\log(1+B_n(b-\widehat b)^2/(n\widehat V_y))$. Moving the paths toward
+their estimates while using those variances keeps the loss
+nonincreasing. Thus every point in the compact LR sublevel set can
+be connected to the free fit within that set. Its continuous $P_{\rm med}$
+image is a compact interval. On activation the LR at $p=0.5$ is
+$\min_j n\log(1+X_{j,n}^2/n)\le b_0^2$, below the cutoff. The cut is
+strictly between $0.5$ and $\widehat p$, so clipping preserves a nonempty
+interval containing the estimate.
+
+### Asymptotic coverage with estimated variances
+
+On bounded local path regions, the signed ML-standardized estimates
+and the fitted probit cut converge to their ideal Gaussian counterparts.
+Specifically, scaling the cut by $n\sqrt{2V_{y0}}/(\Delta s_as_b)$ gives
+the observed product's sign times $(|X_1|-\ell)(|X_2|-\ell)$ in the limit
+on activation. A negative contrast reverses the endpoint ordering
+under this conversion. Activation boundaries have Gaussian probability
+zero. Inside activation, the signed cut has no mass at a fixed product
+target because the nonzero cut has level sets that are curves. Together
+with the LR convergence above, this transfers the ideal bound uniformly
+over bounded local path regions. Double-null coverage tends to 97%.
+
+For stronger paths, consider sequences in a fixed compact set of raw
+path coefficients with $\sqrt{n}\|(a_n,b_n)\|\to\infty$. Put
+$\eta_n=(a_n,b_n,V_{m0},V_{y0})$ and use the chart
+$\eta=\eta_n+\Sigma^{1/2}t/\sqrt n$, where
+
+$$
+\Sigma=\operatorname{diag}(V_{m0}/d,V_{y0}/V_{m0},2V_{m0}^2,2V_{y0}^2).
+$$
+
+The standardized free fit $\widehat t$ tends to $N_4(0,I_4)$.
+Within each regression, the slope error and residual sum of squares
+are independent. For the outcome regression their standardized joint
+law is constant conditional on the mediator sample. The variance
+chi-square laws and $A_n/n\to d$ then give the stated covariance.
+The loss is $\|t-\widehat t\|^2+o_p(1)$ uniformly on bounded charts.
+Bounded-loss points localize to such charts in probability by the
+nonnegative loss terms and the $O_p(1)$ loss at the true fit.
+
+For $g(\eta)=ab/\sqrt{b^2V_m+V_y}$, let
+$s_n=\|\Sigma^{1/2}\nabla g(\eta_n)\|$ and $e_n$ be that normalized
+gradient. On the fixed raw path compact set, the derivatives in $a$
+and $b$ bound $s_n$ below by a positive constant times
+$\|(a_n,b_n)\|$, and the Hessian is bounded near the positive true
+variances. Hence $\sqrt n\{g(\eta)-g(\eta_n)\}/s_n=e_n^\top t+o(1)$
+uniformly on bounded charts. This gives the squared distance to
+$e_n^\top t=0$ as a lower bound on the loss up to $o_p(1)$. For the
+upper bound, project $\widehat t$ onto that hyperplane and move a
+vanishing distance to either side along $e_n$, by more than the uniform
+Taylor remainder. Continuity gives an exactly feasible point between
+them. The global LR is therefore $(e_n^\top\widehat t)^2+o_p(1)$ and
+tends to $\chi^2_1$. Activation goes to zero because the maximum
+magnitude of the two true standardized paths diverges and their
+estimation errors are tight.
+
+Every sequence in a fixed raw path compact set has a subsequence with
+bounded local paths or a subsequence with diverging local norm. The two
+arguments give uniform asymptotic coverage of at least 95% over each
+such raw compact set, for fixed positive true variances and a fixed
+nonzero contrast in the common-design model. The result concerns exact
+likelihood inversion and asymptotic coverage.
+
+### Exact finite-sample origin and saved-data gate
+
+At the double null, $|X_{j,n}|$ has the law of $\sqrt{n/\nu_j}|T_{\nu_j}|$
+with independent Student statistics and degrees of freedom $\nu_m=n-q$
+and $\nu_y=n-q-1$. Exact origin coverage subtracts two disjoint rejection
+probabilities from one. The first is the product of the two Student
+tail probabilities beyond
+$\sqrt{\nu_j\operatorname{expm1}(\chi^2_{1,.95}/n)}$. The second is
+the product of the two absolute Student band probabilities with endpoints
+$\ell\sqrt{\nu_j/n}$ and $b_0\sqrt{\nu_j/n}$. At both frozen sample sizes,
+with and without one common covariate, the exact model coverage exceeds
+97% slightly.
+
+For the four saved origin cells, reconstruct the ML-standardized
+magnitudes as $\sqrt{n\operatorname{expm1}(\mathrm{LR}_j/n)}$. Signs are
+unnecessary for truth inclusion at $p=0.5$. The saved $\mathrm{LR}_{\rm true}$
+agrees with the smaller branch LR in all 8,000 origin rows. Each 95%
+Clopper–Pearson interval straddles 97%, giving **INCONCLUSIVE** under
+the frozen rule.
+
+| Sample size | Covariate | Covered of 2,000 | Coverage | Exact model coverage | 95% upper bound |
+|---:|:---:|---:|---:|---:|---:|
+| 100 | No | 1,942 | 97.10% | 97.0450% | 97.79% |
+| 100 | Yes | 1,935 | 96.75% | 97.0586% | 97.48% |
+| 1,000 | No | 1,944 | 97.20% | 97.0047% | 97.88% |
+| 1,000 | Yes | 1,942 | 97.10% | 97.0063% | 97.79% |
+
+Excluding the null for every observation in the full square gives the
+same four acceptance counts. Those outside-square
+acceptance counts are lower bounds for any rule that agrees with the
+baseline outside the square. The upper Clopper–Pearson limit increases
+with the acceptance count. Thus changes confined to this square cannot
+clear the frozen origin gate. A future candidate needs a different
+activation region and its own coverage proof. Nonzero-target scoring
+would also require signed information that these branch LRs lack.
+
+### Deterministic endpoint checks
+
+The [replay](check_fitted_truncation.R) uses six orthogonal-design
+fixtures with both signs, reversed contrast, common controls, and
+either path stronger. It checks both sign profiles against an
+independent parameterization of the constrained loss, using
+deterministic multistart optimization. The largest branch LR discrepancy
+is $5.27\times10^{-9}$. All six shipped probability-scale scans return
+verified endpoints. Their largest discrepancy from the reference
+roots is $2.70\times10^{-7}$ in local product units. On the local probit
+scale, with a reference bracket, it is $1.94\times10^{-9}$. A deliberately
+failed profile verifies that the scanner withholds endpoints.
+
+A seventh fixture just inside the activation boundary returns a
+positive cut of about $5.45\times10^{-22}$ in probit units. It rounds to
+$0.5$ on the closed probability interval scale. A future implementation
+must handle this rounding before reporting directional exclusion.
+Phase 8 remains NO-GO.
+
+Replay from the repository root with
+`Rscript --vanilla docs/reports/phase8-gaussian-benchmark/check_fitted_truncation.R`.
+The frozen input is `inst/sim/results/calibration/mbco_null/replications.csv.gz`
+with SHA-256 `68afde94d6767b941dfc5397bb8c578d7ab47566352fe68061ba7792aa3a048c`.
+No new simulations ran.

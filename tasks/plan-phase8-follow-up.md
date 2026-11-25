@@ -97,10 +97,9 @@ of the original width. See the [proof and replay](../docs/reports/phase8-gaussia
   at the double null, and the original strong-path width limit. The
   double-null mean width falls by about 0.75%. See the
   [candidate proof and checks](../docs/reports/phase8-gaussian-benchmark/local-adjustment.md#gentler-adjustment-by-one-sided-truncation).
-- [ ] Select a candidate for fitted-model transfer. The one-sided rule
-  avoids near-point intervals and makes a sign claim on activation.
-  Confirm that this tradeoff and the modest mean width gain justify
-  advancing it to Section 3.
+- [x] Carry the one-sided rule forward as a fitted-model research
+  candidate. Its width gain is modest and it makes a sign claim on
+  activation. Check the origin gate before considering package work.
 
 Phase 8 stays NO-GO pending fitted-model verification and a decision
 on the frozen T5 gates. No new simulations ran.
@@ -113,28 +112,35 @@ its own size and power criteria. It supplies a decision for one target.
 
 ## 3. Connect the rule to the fitted mediation model
 
-The [fitted-model note](../docs/reports/phase8-gaussian-benchmark/fitted-model.md)
-proves the local bound for the exact χ²₁ profile LR on bounded local
-path regions, under Gaussian regressions with common controls.
-Stronger-path sequences and numerical inversion are open. Any adaptive
-test family will need its own transfer argument.
+The [fitted-model note](../docs/reports/phase8-gaussian-benchmark/fitted-model.md#fitted-one-sided-adjustment)
+transfers the one-sided adjustment to exact Gaussian profile inversion
+with common controls and estimated variances. The 95% asymptotic bound
+is uniform on fixed compact sets of raw path coefficients, including
+sequences leaving bounded local path regions.
 
-- [ ] Derive the local `P_med` constraint with estimated
+- [x] Derive the local `P_med` constraint with estimated
   residual variances and standardized path estimates. Compare the
   constrained and unconstrained profile likelihoods with their Gaussian
   approximations. State the uniformity domain and address both paths
   weak, either path stronger, and covariate adjustment.
-- [ ] Check inversion against both constrained likelihood branches, using
+- [x] Check inversion against both constrained likelihood branches, using
   deterministic fixtures. Record the treatment of fitting failures and
   endpoint accuracy. For a fitted-data claim, state the assumptions and
   whether the guarantee is asymptotic or finite sample.
 
-Advance to an interval evaluation only when the regression argument and
-numerical verification support the stated scope. If the argument stops
-at the ideal experiment, retain the result as theory and keep NO-GO.
+The six profile fixtures pass. At the activation boundary a nonzero
+probit cut can round to 0.5 on the closed probability scale. Numerical
+representation of the cut remains open for any future implementation.
 
 ## 4. Screen the candidate and make a decision
 
+- [x] Score the four frozen origin cells for the one-sided rule. All four
+  are INCONCLUSIVE. Even excluding the null everywhere inside the 0.21
+  square leaves the same coverage counts. The frozen origin gate rules
+  out further changes confined to this square with the baseline outside.
+- [ ] Decide whether to investigate a different activation region. A
+  new candidate needs a uniform coverage argument and a new evaluation
+  plan before advancing to fitted-model or package work.
 - [ ] Freeze one candidate and its width comparison before scoring. The
   saved 100-cell lattice supports truth-inclusion scoring for rules that
   use the recorded likelihood ratios and metadata. It contains baseline
