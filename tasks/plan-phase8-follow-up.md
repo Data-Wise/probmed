@@ -168,14 +168,14 @@ representation of the cut remains open for any future implementation.
 
 ### 4.2 Freeze one design and its width budget
 
-- [ ] Keep the 0.27 activation event and the clipped interval on active
+- [x] Keep the 0.27 activation event and the clipped interval on active
   rows. On inactive rows, require a connected interval containing the
   χ²₁ interval. This preserves the ideal 95% coverage and half-width
   guarantees by set inclusion. Require the enlargement to vanish in the
   strong-path limit, for example by confining it to a bounded region of
   standardized estimates. State the fitted asymptotic scope and check
   inversion with estimated variances and common controls.
-- [ ] Use deterministic boundary fixtures at both signs and on both
+- [x] Use deterministic boundary fixtures at both signs and on both
   sides of the trigger. Verify that the authoritative endpoint
   representation excludes `P_med = 0.5` on every active row even when
   conversion to the probability scale rounds the cut to 0.5. Verify
@@ -184,22 +184,27 @@ representation of the cut remains open for any future implementation.
   worst-case inactive count in the tightest origin cell would breach
   the ceiling.
   [Rounding fixture](../docs/reports/phase8-gaussian-benchmark/fitted-model.md#deterministic-endpoint-checks)
-- [ ] Record one rule, its parameters, and the evidence and stopping
+- [x] Record one rule, its parameters, and the evidence and stopping
   criteria before opening any row-level recovery or width results.
   Specify the root checks and endpoint and scale error bounds for the
   paired widths. If these cannot support the width threshold, stop and
   document the smallest evidence request for author review.
   Apply the proposed research width budget to the 50 rows with saved
   baseline endpoints in each cell. Divide mean candidate width by mean
-  χ²₁ width on the `P_med` scale. Require a ratio of at most 0.995 in each origin
-  cell and at most 1.01 in each nonorigin cell. This reserves a small net
-  width gain at the origin and limits the mean width cost elsewhere.
+  χ²₁ width on the `P_med` scale. Require a ratio of at most 0.995 in each
+  origin cell and at most 1.01 in each nonorigin cell. This reserves a
+  small net width gain at the origin and limits the mean width cost elsewhere.
   Report the row count, the 95th percentile of paired width increases,
   and inversion failures separately. For uncertain or missing widths,
   use justified bounds or mark the criterion inconclusive.
+  [Frozen widening design and deterministic checks](../docs/reports/phase8-gaussian-benchmark/frozen-widening-design.md)
 
 ### 4.3 Screen once and decide
 
+- [ ] Implement and verify the frozen endpoint and scale enclosures.
+  Check the numerical branches on fixed fixtures before replaying the
+  50 saved pairs per cell. A convergence flag alone cannot verify a
+  width comparison.
 - [ ] Replay the single frozen rule. Require the pointwise exact 95%
   Clopper–Pearson lower bound to reach 0.94 in all 100 cells and the
   upper bound to stay at or below 0.97 in the four origin cells. For

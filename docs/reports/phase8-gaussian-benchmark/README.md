@@ -18,6 +18,8 @@ by bounding each parameter box.
   certificate, frozen origin replay, and obstruction to shrinking alone.
 - [Saved-data feasibility](saved-widening-feasibility.md) for the coverage
   gates and paired-width reconstruction before designing a widening rule.
+- [Frozen widening design](frozen-widening-design.md) with the cutoff,
+  endpoint representation, and numerical requirements for one saved replay.
 
 ## Reproduce the certificate
 

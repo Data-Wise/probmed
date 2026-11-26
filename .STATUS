@@ -141,9 +141,12 @@ saved-data feasibility audit found that all 44 cells with ambiguous
 active inclusions already pass the minimum gate on inactive rows, and
 none of the 15 cells needing more inclusions has ambiguous active rows.
 The normalized profile and saved endpoint pairs provide a numerical
-route to paired widths. Next define one widening rule and its endpoint
-and scale error checks before scoring. See tasks/plan-phase8-follow-up.md
-and docs/reports/phase8-gaussian-benchmark/saved-widening-feasibility.md.
+route to paired widths. One rule is frozen before scoring. It raises the
+χ²₁ cutoff by 1% on a bounded band outside activation. Fixed fixtures pass
+for the cutoff and signed endpoint behavior. Next verify the numerical
+enclosures and replay the candidate against the frozen coverage and
+paired-width limits. See tasks/plan-phase8-follow-up.md and
+docs/reports/phase8-gaussian-benchmark/frozen-widening-design.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 
