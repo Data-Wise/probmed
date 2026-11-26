@@ -1,5 +1,6 @@
 # Run from the repository root. Bound constant-cutoff radial bands on saved rows.
-saved <- utils::read.csv("inst/sim/results/calibration/mbco_null/replications.csv.gz")
+archive_path <- "inst/sim/results/calibration/mbco_null/replications.csv.gz"
+saved <- utils::read.csv(archive_path)
 saved <- saved[saved$N == 100L, ]
 n <- 100L
 critical <- stats::qchisq(.95, 1)
@@ -69,7 +70,7 @@ band_ratios <- function(widths, delta, left, right) {
     widths$baseline_upper
 }
 
-at_cutoff <- function(cutoff) {
+band_endpoints <- function(cutoff) {
   eligible <- lapply(misses, function(cell) sort(cell$radius_sq[cell$lr_true <= cutoff]))
   if (any(lengths(eligible) < deficit)) return(NULL)
   left_max <- min(mapply(function(radii, k) radii[length(radii) - k + 1L], eligible, deficit))
@@ -78,8 +79,14 @@ at_cutoff <- function(cutoff) {
   cell_right <- Map(function(radii, k) {
     radii[findInterval(left, radii, left.open = TRUE) + k]
   }, eligible, deficit)
-  right <- Reduce(pmax, cell_right)
+  list(left = left, right = Reduce(pmax, cell_right))
+}
 
+at_cutoff <- function(cutoff) {
+  band <- band_endpoints(cutoff)
+  if (is.null(band)) return(NULL)
+  left <- band$left
+  right <- band$right
   delta <- sqrt(cutoff) - sqrt(critical_upper)
   limiting_ratios <- band_ratios(limiting_width, delta, left, right)
   remaining <- rep(TRUE, length(left))

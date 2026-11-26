@@ -26,6 +26,8 @@ by bounding each parameter box.
   cutoff required by saved coverage.
 - [Single-band width bound](radial-band-width.md) for a constant cutoff
   on a bounded interval of fitted radii.
+- [Endpoint replay](radial-band-endpoint-bounds.md) closing the
+  remaining constant-cutoff single-band cases.
 
 ## Reproduce the certificate
 

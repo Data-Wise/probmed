@@ -213,3 +213,10 @@ representation of the cut remains open for any future implementation.
   paired-width replay were skipped. Keep the Gaussian proof as a research
   result and Phase 8 at NO-GO. New simulations, a package API change,
   and manuscript work each require separate authorization.
+
+### 4.4 Close the single-band cutoff family
+
+- [x] Use saved endpoint pairs to check the 1% width budget for every
+  remaining constant-cutoff single radial band. Directed bounds rule
+  out all 7,933 minimal bands left by the 26-cell check. Keep Phase 8
+  at NO-GO. [Endpoint replay](../docs/reports/phase8-gaussian-benchmark/radial-band-endpoint-bounds.md)

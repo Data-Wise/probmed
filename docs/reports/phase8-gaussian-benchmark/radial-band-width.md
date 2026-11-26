@@ -4,6 +4,8 @@ With the saved $N=100$ rows, any constant cutoff on one radial band
 that can still meet both gates lies in the narrow range
 $[4.5497,\,5.0431)$, rounded outward. The width bounds use the
 declared $10^{-7}$ absolute error allowance per archived endpoint.
+The [endpoint replay](radial-band-endpoint-bounds.md) subsequently
+excluded the bands in that range.
 
 ## Rule family
 

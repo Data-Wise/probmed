@@ -161,9 +161,12 @@ The saved single-band check rules out any constant band cutoff up to
 widen at least 46 of 50 paired intervals in the limiting cell and
 exceeds its width budget. Applying the bound across 26 nonorigin
 cells leaves unresolved single-band cutoffs only within [4.5497, 5.0431).
-The actual width budget for the remaining bands is open.
+Directed endpoint bounds exclude all 7,933 remaining minimal bands
+at 176 breakpoints. The smallest worst-cell width ratio lower bound
+is 1.07582927 against the 1.01 budget. This closes the constant-cutoff
+single radial band in the saved screen.
 See tasks/plan-phase8-follow-up.md and
-docs/reports/phase8-gaussian-benchmark/radial-band-width.md.
+docs/reports/phase8-gaussian-benchmark/radial-band-endpoint-bounds.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 
