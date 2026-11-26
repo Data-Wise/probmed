@@ -26,9 +26,12 @@ links to the acceptance rules and evidence for each phase.
   [PR #70](https://github.com/Data-Wise/probmed/pull/70) (`dbb4292`).
   No candidate passed both gates. `MC21_t_05` was inconclusive, and
   `MC21_t_all` was excluded from interval evidence. The
-  [Phase 8 research follow-up](plan-phase8-follow-up.md) has started.
-  The first all-target Gaussian rule controls size, but reaching the
-  ideal-origin target gives empty sets and wider strong-path intervals.
+  [Phase 8 research follow-up](plan-phase8-follow-up.md) established
+  a 95% coverage guarantee in the ideal Gaussian shift experiment.
+  The frozen widening rule passed all four saved origin ceilings and
+  left 11 of 100 minimum-coverage gates inconclusive. The screen ended
+  before paired-width verification.
+  [Saved coverage replay](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md)
 
 ## Recent closeouts
 
@@ -48,6 +51,10 @@ If release work resumes on a later revision, verify its hosted checks before
 opening the release PR.
 See the [compatibility plan](plan-mediationverse-compat.md#2026-11-25-v042-integration)
 for the dependency versions and local verification scope.
+
+Moving the widening band under the same 1% cutoff cap cannot clear the
+saved minimum gate. A future design needs a different adjustment and
+its own width justification. [Cutoff-cap bound](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md#can-moving-the-band-close-the-gap)
 
 I7 and #47 remain stopped under the I6 decision. Phase 8 remains NO-GO.
 Package publishing and pmed submission remain on hold.

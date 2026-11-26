@@ -300,3 +300,4 @@ new base seed.
 - [x] Checkpoint B: user decides — 2026-10-14: stop at labeling (keep chi2 + near_double_null)
 - [x] ~~T5: Opt-in `null_calibration = "adaptive"` (only if T4 passes) · M~~ — closed, not pursued: T4 failed
 - [x] T5 offline reproducibility follow-up: #50 closed after squash merge `dbb4292`. See the [Phase 8 plan](plan-mbco-null.md).
+- [x] Phase 8 research follow-up screened one frozen widening rule and stopped at the inconclusive minimum-coverage gate. See the [screen and decision](plan-phase8-follow-up.md#43-screen-once-and-decide).

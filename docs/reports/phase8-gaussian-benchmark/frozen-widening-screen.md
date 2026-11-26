@@ -48,3 +48,33 @@ inconclusive cells.
 ```sh
 Rscript --vanilla docs/reports/phase8-gaussian-benchmark/check_frozen_widening_coverage.R
 ```
+
+## Can moving the band close the gap?
+
+Any interval formed by inverting the same profile LR with cutoff at most
+$1.01\chi^2_{1,.95}$ and then clipping is a subset of the unclipped
+interval at that cap. Thus the number of saved rows with truth LR at or
+below the cap is an upper bound on inclusions, regardless of where the
+band starts and ends. This gives the rule the full cutoff increase on
+every row and gives back every inclusion that clipping could remove.
+
+Even this upper bound falls short in the same 11 cells. Its largest
+count in the limiting cell is 1,886 of 2,000, still 15 short. Any band
+under the same cap therefore leaves the minimum-coverage gate unmet.
+This is a bound for the saved lattice and the same profile LR. No new
+candidate was scored and no width criterion was evaluated.
+
+Run from the repository root to reproduce the upper counts.
+
+```r
+saved <- utils::read.csv("inst/sim/results/calibration/mbco_null/replications.csv.gz")
+cap <- 1.01 * stats::qchisq(0.95, df = 1)
+upper <- stats::aggregate(
+  list(inclusions = as.integer(saved$lr_true <= cap), reps = 1L),
+  saved[c("h_a", "h_b", "N", "cov")],
+  sum
+)
+upper$lower_bound <- stats::qbeta(0.025, upper$inclusions,
+                                  upper$reps - upper$inclusions + 1L)
+upper[upper$lower_bound < 0.94, ]
+```
