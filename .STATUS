@@ -150,7 +150,10 @@ gained three inclusions, reaching 1,886 of 2,000 against 1,901 required.
 The frozen stopping rule ended the screen before paired-width replay.
 The same 11 cells stay below 1,901 even if every row receives the full
 1% cutoff increase before clipping. Moving the widening band under
-that cap cannot clear the saved minimum gate.
+that cap cannot clear the saved minimum gate. The saved likelihood
+ratios require at least 9.897% cutoff room at N=100 and 5.382% at N=1000.
+At the larger cutoff all saved coverage gates can pass with clipping.
+The paired-width budget still needs verification for any new design.
 See tasks/plan-phase8-follow-up.md and
 docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission

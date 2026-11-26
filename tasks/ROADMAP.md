@@ -52,9 +52,11 @@ opening the release PR.
 See the [compatibility plan](plan-mediationverse-compat.md#2026-11-25-v042-integration)
 for the dependency versions and local verification scope.
 
-Moving the widening band under the same 1% cutoff cap cannot clear the
-saved minimum gate. A future design needs a different adjustment and
-its own width justification. [Cutoff-cap bound](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md#can-moving-the-band-close-the-gap)
+The saved lattice requires at least 9.897% more cutoff room in the same
+profile LR family. The coverage gates can pass with clipping at that
+cutoff, and the paired-width budget remains open. The next design
+question is whether widening can supply that room within the existing
+width budget. [Saved cutoff requirement](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md#minimum-cutoff-on-the-saved-lattice)
 
 I7 and #47 remain stopped under the I6 decision. Phase 8 remains NO-GO.
 Package publishing and pmed submission remain on hold.
