@@ -24,6 +24,8 @@ by bounding each parameter box.
   coverage results and stopping decision.
 - [Blanket widening width bound](blanket-widening-width.md) for the
   cutoff required by saved coverage.
+- [Single-band width bound](radial-band-width.md) for a constant cutoff
+  on a bounded interval of fitted radii.
 
 ## Reproduce the certificate
 
