@@ -153,9 +153,11 @@ The same 11 cells stay below 1,901 even if every row receives the full
 that cap cannot clear the saved minimum gate. The saved likelihood
 ratios require at least 9.897% cutoff room at N=100 and 5.382% at N=1000.
 At the larger cutoff all saved coverage gates can pass with clipping.
-The paired-width budget still needs verification for any new design.
+Blanket widening to that cutoff exceeds the 1% width budget in the
+limiting cell. The lower bound uses all 50 saved pairs and allows
+10^-7 endpoint error. The width cost of selective widening remains open.
 See tasks/plan-phase8-follow-up.md and
-docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md.
+docs/reports/phase8-gaussian-benchmark/blanket-widening-width.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 

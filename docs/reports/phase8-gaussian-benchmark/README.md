@@ -22,6 +22,8 @@ by bounding each parameter box.
   endpoint representation, and numerical requirements for one saved replay.
 - [Frozen widening screen](frozen-widening-screen.md) with the saved
   coverage results and stopping decision.
+- [Blanket widening width bound](blanket-widening-width.md) for the
+  cutoff required by saved coverage.
 
 ## Reproduce the certificate
 

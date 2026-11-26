@@ -53,10 +53,10 @@ See the [compatibility plan](plan-mediationverse-compat.md#2026-11-25-v042-integ
 for the dependency versions and local verification scope.
 
 The saved lattice requires at least 9.897% more cutoff room in the same
-profile LR family. The coverage gates can pass with clipping at that
-cutoff, and the paired-width budget remains open. The next design
-question is whether widening can supply that room within the existing
-width budget. [Saved cutoff requirement](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md#minimum-cutoff-on-the-saved-lattice)
+profile LR family. Blanket widening can pass the saved coverage gates
+with clipping, but exceeds the 1% width budget in the limiting cell.
+The next design question is whether selective widening can recover the
+required inclusions within the budget. [Paired-width bound](../docs/reports/phase8-gaussian-benchmark/blanket-widening-width.md)
 
 I7 and #47 remain stopped under the I6 decision. Phase 8 remains NO-GO.
 Package publishing and pmed submission remain on hold.
