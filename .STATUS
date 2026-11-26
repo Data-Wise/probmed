@@ -143,10 +143,13 @@ none of the 15 cells needing more inclusions has ambiguous active rows.
 The normalized profile and saved endpoint pairs provide a numerical
 route to paired widths. One rule is frozen before scoring. It raises the
 χ²₁ cutoff by 1% on a bounded band outside activation. Fixed fixtures pass
-for the cutoff and signed endpoint behavior. Next verify the numerical
-enclosures and replay the candidate against the frozen coverage and
-paired-width limits. See tasks/plan-phase8-follow-up.md and
-docs/reports/phase8-gaussian-benchmark/frozen-widening-design.md.
+for the cutoff and signed endpoint behavior. The saved replay passed the
+four origin ceilings and 89 of 100 minimum gates. The other 11 minimum
+gates were inconclusive. The limiting cell (h_a=h_b=4, N=100, cov=TRUE)
+gained three inclusions, reaching 1,886 of 2,000 against 1,901 required.
+The frozen stopping rule ended the screen before paired-width replay.
+See tasks/plan-phase8-follow-up.md and
+docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 

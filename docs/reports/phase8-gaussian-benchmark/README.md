@@ -20,6 +20,8 @@ by bounding each parameter box.
   gates and paired-width reconstruction before designing a widening rule.
 - [Frozen widening design](frozen-widening-design.md) with the cutoff,
   endpoint representation, and numerical requirements for one saved replay.
+- [Frozen widening screen](frozen-widening-screen.md) with the saved
+  coverage results and stopping decision.
 
 ## Reproduce the certificate
 

@@ -201,22 +201,15 @@ representation of the cut remains open for any future implementation.
 
 ### 4.3 Screen once and decide
 
-- [ ] Implement and verify the frozen endpoint and scale enclosures.
-  Check the numerical branches on fixed fixtures before replaying the
-  50 saved pairs per cell. A convergence flag alone cannot verify a
-  width comparison.
-- [ ] Replay the single frozen rule. Require the pointwise exact 95%
-  Clopper–Pearson lower bound to reach 0.94 in all 100 cells and the
-  upper bound to stay at or below 0.97 in the four origin cells. For
-  uncertain inclusions, use the low count to verify the lower bound and
-  the high count to verify the upper bound. Report recovered and lost
-  inclusions as ranges where needed, and give origin counts, paired
-  widths, and inversion failures.
+- [x] Replay the single frozen rule against the coverage gates. The
+  minimum gate passed in 89 of 100 cells and was inconclusive in 11.
+  All four origin ceilings passed. The limiting cell gained three
+  inclusions and reached 1,886 of 2,000. The lower confidence bound
+  was 0.93192 against 0.94 required.
+  [Saved replay](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md)
   [Frozen scoring specification](../docs/specs/SPEC-2026-10-15-t5-prototype-audit.md)
-- [ ] Stop the widening screen if any gate or width criterion fails or
-  cannot be verified. Keep Phase 8 at NO-GO and record the limiting cell
-  or missing evidence. A pass is a saved-lattice screen for a rule
-  developed after the baseline results were known. Bring it to the
-  author with the proof, numerical checks, and a proposal for independent
-  confirmation before any GO decision. New simulations, a package API
-  change, and manuscript work each require separate authorization.
+- [x] Stop the widening screen under the frozen rule after the
+  inconclusive minimum gate. The endpoint and scale enclosures and the
+  paired-width replay were skipped. Keep the Gaussian proof as a research
+  result and Phase 8 at NO-GO. New simulations, a package API change,
+  and manuscript work each require separate authorization.
