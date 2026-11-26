@@ -137,8 +137,12 @@ width on every observation. Both gates pass in the four frozen origin
 cells. Even including zero on every inactive origin row gives a largest
 upper bound of 96.905%. The baseline minimum gate is inconclusive in
 15 cells, so no rule that only shrinks the baseline can clear T5. The
-next research step is a width-budgeted extension outside activation.
+next research step is to verify that the saved inputs can support a
+coverage and paired-width screen for selective widening. The revised
+plan fixes the activation rule and records the proposed width budget,
+endpoint checks, and stopping criteria before any candidate is scored.
 See docs/reports/phase8-gaussian-benchmark/larger-adjustment.md.
+See tasks/plan-phase8-follow-up.md for the feasibility checklist.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 

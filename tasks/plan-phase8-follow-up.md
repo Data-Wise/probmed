@@ -132,7 +132,7 @@ The six profile fixtures pass. At the activation boundary a nonzero
 probit cut can round to 0.5 on the closed probability scale. Numerical
 representation of the cut remains open for any future implementation.
 
-## 4. Screen the candidate and make a decision
+## 4. Check whether selective widening is feasible
 
 - [x] Score the four frozen origin cells for the one-sided rule. All four
   are INCONCLUSIVE. Even excluding the null everywhere inside the 0.21
@@ -141,30 +141,75 @@ representation of the cut remains open for any future implementation.
 - [x] Certify the 0.27-standard-error square with a 95.5% ideal origin
   target. The rule preserves uniform 95% Gaussian coverage, retains at
   least half the original width, and passes both gates in the four saved
-  origin cells. Even including zero on every inactive origin row would
-  keep all four upper bounds at or below 97%.
+  origin cells. If every active interval still excludes zero, including
+  zero on every inactive origin row gives a largest upper bound of 96.905%.
 - [x] Replay the 100 baseline cells. The minimum gate is inconclusive
   in 15 cells. Any rule that only shrinks the χ²₁ interval can only
-  decrease the inclusion counts, so it cannot pass the minimum gate.
+  decrease the inclusion counts, so it cannot pass the minimum gate. The
+  worst cell needs at least 18 net additional inclusions out of 2,000.
   [Certificate and saved-data replay](../docs/reports/phase8-gaussian-benchmark/larger-adjustment.md)
-- [ ] Keep the 0.27-square clipping and design a rule for extending the
-  original interval on some inactive rows. Set an acceptable width
-  budget before scoring. Check whether the rule can recover the needed
-  inclusions and retain useful widths in the weak and strong path regimes.
-- [ ] Freeze one candidate and its width comparison before scoring. The
-  saved 100-cell lattice supports truth-inclusion scoring for rules that
-  use the recorded likelihood ratios and metadata. It contains baseline
-  endpoints for 50 replications per cell. If the rule needs extra inputs
-  such as signed path estimates, or candidate widths need extra data,
-  write a minimal evidence proposal for author approval.
-- [ ] Apply the frozen T5 gates. Require a pointwise 95% Clopper–Pearson
-  lower bound of at least 0.94 in each of the 100 cells and an upper bound
-  of at most 0.97 in each of the four origin cells. Compare paired widths
-  and report inversion failures. A bound that crosses its threshold
-  leaves the gate inconclusive. These are lattice screening criteria.
-  [Scoring specification](../docs/specs/SPEC-2026-10-15-t5-prototype-audit.md)
-- [ ] Bring the proof, implementation checks, coverage, and width results
-  to the author for a new decision. Any failed or inconclusive gate keeps
-  Phase 8 at NO-GO. Start with proof review and deterministic checks. New
-  simulations, a package API change, and manuscript work each require a
-  separate decision.
+
+### 4.1 Check the saved inputs before choosing a rule
+
+- [x] Verify the archive has 2,000 rows in each of 100 cells. It has
+  truth and three likelihood ratios on each row, no signed path estimates,
+  and both χ²₁ endpoints for replications 1–50 in each cell.
+- [ ] Map each proposed rule input and outcome to a saved column or a
+  justified reconstruction. Start with a target-independent LR cutoff
+  that can only increase on inactive rows. On those rows, the saved
+  `lr_true` can determine truth inclusion at a cutoff computed from
+  saved inputs. On active rows at nonzero targets, prove when inclusion
+  is determined without signs. For the rest, carry lower and upper
+  inclusion counts into the gate checks. Use the same row IDs for width
+  comparisons and establish how to obtain or bound the candidate
+  endpoints on them. The saved baseline endpoints alone cannot do this.
+- [ ] If the saved inputs cannot resolve coverage or paired width at
+  the decision thresholds, stop before freezing or scoring a candidate.
+  List the missing inputs and the smallest evidence request for author
+  review. Keep the saved data and the 2,000-row gate denominators fixed.
+
+### 4.2 Freeze one design and its width budget
+
+- [ ] Keep the 0.27 activation event and the clipped interval on active
+  rows. On inactive rows, require a connected interval containing the
+  χ²₁ interval. This preserves the ideal 95% coverage and half-width
+  guarantees by set inclusion. Require the enlargement to vanish in the
+  strong-path limit, for example by confining it to a bounded region of
+  standardized estimates. State the fitted asymptotic scope and check
+  inversion with estimated variances and common controls.
+- [ ] Use deterministic boundary fixtures at both signs and on both
+  sides of the trigger. Verify that the authoritative endpoint
+  representation excludes `P_med = 0.5` on every active row even when
+  conversion to the probability scale rounds the cut to 0.5. Verify
+  this property in scoring and in the representation intended for users.
+  The 96.905% bound relies on it. Three additional inclusions beyond the
+  worst-case inactive count in the tightest origin cell would breach
+  the ceiling.
+  [Rounding fixture](../docs/reports/phase8-gaussian-benchmark/fitted-model.md#deterministic-endpoint-checks)
+- [ ] Record one rule, its parameters, and the evidence and stopping
+  criteria before opening any row-level recovery or width results.
+  Apply the proposed research width budget to the 50 rows with saved
+  baseline endpoints in each cell. Divide mean candidate width by mean
+  χ²₁ width on the `P_med` scale. Require a ratio of at most 0.995 in each origin
+  cell and at most 1.01 in each nonorigin cell. This reserves a small net
+  width gain at the origin and limits the mean width cost elsewhere.
+  Report the row count, the 95th percentile of paired width increases,
+  and inversion failures separately. For uncertain or missing widths,
+  use justified bounds or mark the criterion inconclusive.
+
+### 4.3 Screen once and decide
+
+- [ ] Replay the single frozen rule. Require the pointwise exact 95%
+  Clopper–Pearson lower bound to reach 0.94 in all 100 cells and the
+  upper bound to stay at or below 0.97 in the four origin cells. For
+  uncertain inclusions, use the low count to verify the lower bound and
+  the high count to verify the upper bound. Report recovered and lost
+  inclusions, origin counts, paired widths, and inversion failures.
+  [Frozen scoring specification](../docs/specs/SPEC-2026-10-15-t5-prototype-audit.md)
+- [ ] Stop the widening screen if any gate or width criterion fails or
+  cannot be verified. Keep Phase 8 at NO-GO and record the limiting cell
+  or missing evidence. A pass is a saved-lattice screen for a rule
+  developed after the baseline results were known. Bring it to the
+  author with the proof, numerical checks, and a proposal for independent
+  confirmation before any GO decision. New simulations, a package API
+  change, and manuscript work each require separate authorization.
