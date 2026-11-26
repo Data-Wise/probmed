@@ -154,19 +154,17 @@ representation of the cut remains open for any future implementation.
 - [x] Verify the archive has 2,000 rows in each of 100 cells. It has
   truth and three likelihood ratios on each row, no signed path estimates,
   and both χ²₁ endpoints for replications 1–50 in each cell.
-- [ ] Map each proposed rule input and outcome to a saved column or a
-  justified reconstruction. Start with a target-independent LR cutoff
-  that can only increase on inactive rows. On those rows, the saved
-  `lr_true` can determine truth inclusion at a cutoff computed from
-  saved inputs. On active rows at nonzero targets, prove when inclusion
-  is determined without signs. For the rest, carry lower and upper
-  inclusion counts into the gate checks. Use the same row IDs for width
-  comparisons and establish how to obtain or bound the candidate
-  endpoints on them. The saved baseline endpoints alone cannot do this.
-- [ ] If the saved inputs cannot resolve coverage or paired width at
-  the decision thresholds, stop before freezing or scoring a candidate.
-  List the missing inputs and the smallest evidence request for author
-  review. Keep the saved data and the 2,000-row gate denominators fixed.
+- [x] Map inputs and outcomes for a target-independent cutoff that can
+  only increase on inactive rows. The saved LRs determine inclusion on
+  those rows. All 44 cells with ambiguous active inclusions already
+  pass the minimum gate on inactive baseline inclusions alone. The 15
+  cells that need more inclusions have no ambiguous active rows.
+- [x] Derive a numerical route to paired widths. The absolute standardized
+  paths determine the canonical profile. Recover its probability-scale
+  conversion from the saved baseline endpoint pair on each width row.
+  Reflection leaves the width unchanged. This route uses the same 50
+  pairs per cell and requires numerical error checks before scoring.
+  [Saved-data feasibility](../docs/reports/phase8-gaussian-benchmark/saved-widening-feasibility.md)
 
 ### 4.2 Freeze one design and its width budget
 
@@ -188,6 +186,9 @@ representation of the cut remains open for any future implementation.
   [Rounding fixture](../docs/reports/phase8-gaussian-benchmark/fitted-model.md#deterministic-endpoint-checks)
 - [ ] Record one rule, its parameters, and the evidence and stopping
   criteria before opening any row-level recovery or width results.
+  Specify the root checks and endpoint and scale error bounds for the
+  paired widths. If these cannot support the width threshold, stop and
+  document the smallest evidence request for author review.
   Apply the proposed research width budget to the 50 rows with saved
   baseline endpoints in each cell. Divide mean candidate width by mean
   χ²₁ width on the `P_med` scale. Require a ratio of at most 0.995 in each origin
@@ -204,7 +205,8 @@ representation of the cut remains open for any future implementation.
   upper bound to stay at or below 0.97 in the four origin cells. For
   uncertain inclusions, use the low count to verify the lower bound and
   the high count to verify the upper bound. Report recovered and lost
-  inclusions, origin counts, paired widths, and inversion failures.
+  inclusions as ranges where needed, and give origin counts, paired
+  widths, and inversion failures.
   [Frozen scoring specification](../docs/specs/SPEC-2026-10-15-t5-prototype-audit.md)
 - [ ] Stop the widening screen if any gate or width criterion fails or
   cannot be verified. Keep Phase 8 at NO-GO and record the limiting cell

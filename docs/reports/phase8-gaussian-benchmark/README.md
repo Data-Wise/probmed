@@ -16,6 +16,8 @@ by bounding each parameter box.
   counterexample and the exact 0.21-standard-error coverage certificate.
 - [Wider one-sided truncation](larger-adjustment.md) with the 0.27-square
   certificate, frozen origin replay, and obstruction to shrinking alone.
+- [Saved-data feasibility](saved-widening-feasibility.md) for the coverage
+  gates and paired-width reconstruction before designing a widening rule.
 
 ## Reproduce the certificate
 
