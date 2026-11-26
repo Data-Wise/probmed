@@ -55,9 +55,9 @@ for the dependency versions and local verification scope.
 The saved lattice requires at least 9.897% more cutoff room in the same
 profile LR family. Blanket widening can pass the saved coverage gates
 with clipping, but exceeds the 1% width budget in the limiting cell.
-One band with a constant cutoff up to 4.4963 also cannot clear both
-gates at N=100. Larger band cutoffs and other selective rules still
-need width evidence. [Single-band width bound](../docs/reports/phase8-gaussian-benchmark/radial-band-width.md)
+Comparing the width bound across 26 cells confines the unresolved
+constant cutoffs for one radial band at N=100 to [4.5497, 5.0431).
+The remaining bands need sharper endpoint bounds. [Single-band width bound](../docs/reports/phase8-gaussian-benchmark/radial-band-width.md)
 
 I7 and #47 remain stopped under the I6 decision. Phase 8 remains NO-GO.
 Package publishing and pmed submission remain on hold.

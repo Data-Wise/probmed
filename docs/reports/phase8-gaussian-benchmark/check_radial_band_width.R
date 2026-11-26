@@ -33,17 +33,41 @@ f <- function(r) log(r) + 1 / r - 1
 stopifnot(identical(sort(rows$rep), 1:50), !any(rows$active),
           critical < critical_upper, all(n * f(c(a, b)) > critical_upper))
 d <- sqrt(n * expm1(critical_upper / n))
-v_lower <- pmax(0, rows$y - d)
-v_upper <- rows$y + d
-target_bound <- (rows$x + d) * v_upper / sqrt(2 * a * (n + v_upper^2))
 epsilon <- 1e-7
-lo <- stats::qnorm(rows$ci_lower + epsilon)
-hi <- stats::qnorm(rows$ci_upper - epsilon)
-baseline_lower <- stats::pnorm(hi) - stats::pnorm(lo)
-baseline_upper <- sum(rows$ci_upper - rows$ci_lower + 2 * epsilon)
-stopifnot(all(is.finite(lo)), all(is.finite(hi)), all(hi > lo))
-shift_factor <- sqrt(a) * v_lower / sqrt(2 * b * (n + v_lower^2)) *
-  pmax(0, -lo, hi) / target_bound
+
+prepare_widths <- function(pairs) {
+  pairs <- pairs[order(pairs$radius_sq), ]
+  stopifnot(identical(sort(pairs$rep), 1:50), !any(pairs$active))
+  v_lower <- pmax(0, pairs$y - d)
+  v_upper <- pairs$y + d
+  target_bound <- (pairs$x + d) * v_upper / sqrt(2 * a * (n + v_upper^2))
+  lo <- stats::qnorm(pairs$ci_lower + epsilon)
+  hi <- stats::qnorm(pairs$ci_upper - epsilon)
+  stopifnot(all(is.finite(lo)), all(is.finite(hi)), all(hi > lo))
+  list(radius_sq = pairs$radius_sq, lo = lo, hi = hi,
+       baseline_lower = stats::pnorm(hi) - stats::pnorm(lo),
+       baseline_upper = sum(pairs$ci_upper - pairs$ci_lower + 2 * epsilon),
+       shift_factor = sqrt(a) * v_lower / sqrt(2 * b * (n + v_lower^2)) *
+         pmax(0, -lo, hi) / target_bound)
+}
+
+paired_cells <- lapply(cells, function(cell) cell[cell$rep <= 50L, ])
+paired_cells <- Filter(function(pairs) {
+  !any(pairs$active) && any(pairs$h_a != 0 | pairs$h_b != 0)
+}, paired_cells)
+width_cells <- lapply(paired_cells, prepare_widths)
+limiting_width <- prepare_widths(rows)
+
+band_ratios <- function(widths, delta, left, right) {
+  shift <- widths$shift_factor * delta
+  growth <- stats::pnorm(widths$hi + shift) - stats::pnorm(widths$lo - shift) -
+    widths$baseline_lower
+  prefix <- c(0, cumsum(growth))
+  first <- findInterval(left, widths$radius_sq, left.open = TRUE)
+  last <- findInterval(right, widths$radius_sq)
+  (sum(widths$baseline_lower) + prefix[last + 1L] - prefix[first + 1L]) /
+    widths$baseline_upper
+}
 
 at_cutoff <- function(cutoff) {
   eligible <- lapply(misses, function(cell) sort(cell$radius_sq[cell$lr_true <= cutoff]))
@@ -56,11 +80,14 @@ at_cutoff <- function(cutoff) {
   }, eligible, deficit)
   right <- Reduce(pmax, cell_right)
 
-  shift <- shift_factor * (sqrt(cutoff) - sqrt(critical_upper))
-  growth <- stats::pnorm(hi + shift) - stats::pnorm(lo - shift) - baseline_lower
-  within <- outer(rows$radius_sq, left, ">=") & outer(rows$radius_sq, right, "<=")
-  width_ratios <- (sum(baseline_lower) + colSums(within * growth)) / baseline_upper
-  data.frame(cutoff, bands = length(left), lower_ratio = min(width_ratios))
+  delta <- sqrt(cutoff) - sqrt(critical_upper)
+  limiting_ratios <- band_ratios(limiting_width, delta, left, right)
+  remaining <- rep(TRUE, length(left))
+  for (widths in width_cells) {
+    remaining <- remaining & band_ratios(widths, delta, left, right) <= 1.01
+  }
+  data.frame(cutoff, bands = length(left), lower_ratio = min(limiting_ratios),
+             bands_remaining = sum(remaining))
 }
 
 result <- do.call(rbind, lapply(cutoffs, at_cutoff))
@@ -76,8 +103,19 @@ stopifnot(length(deficit) == 9L, nrow(result) == 782L, sum(result$bands) == 3104
           result$lower_ratio[1L] > 1.0102,
           result$cutoff[first_unresolved] > 4.4963)
 print(result[c(1L, first_unresolved), ], digits = 11, row.names = FALSE)
-cat("Feasible cutoff breakpoints:", nrow(result), "\n")
+cat("Breakpoints with enough eligible misses:", nrow(result), "\n")
 cat("Minimal bands checked:", sum(result$bands), "\n")
 cat("Breakpoints excluded by the width bound:", sum(result$lower_ratio > 1.01), "\n")
 cat("Required radial span at the minimum cutoff:", format(sqrt(hull), digits = 8), "\n")
 cat("Endpoint pairs within that span:", affected_pairs, "\n")
+
+remaining <- which(result$bands_remaining > 0L)
+next_cutoff <- result$cutoff[max(remaining) + 1L]
+stopifnot(length(width_cells) == 26L, length(remaining) == 176L,
+          sum(result$bands_remaining) == 7933L, is.finite(next_cutoff))
+cat("Paired-width cells:", length(width_cells), "\n")
+cat("Breakpoints still unresolved:", length(remaining), "\n")
+cat("Minimal bands still unresolved:", sum(result$bands_remaining), "\n")
+cat("The remaining cutoff range sits inside [",
+    format(result$cutoff[min(remaining)], digits = 12), ", ",
+    format(next_cutoff, digits = 12), ")\n", sep = "")

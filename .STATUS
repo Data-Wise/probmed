@@ -159,7 +159,9 @@ limiting cell. The lower bound uses all 50 saved pairs and allows
 The saved single-band check rules out any constant band cutoff up to
 4.4963 at N=100. At the minimum coverage cutoff, a single band must
 widen at least 46 of 50 paired intervals in the limiting cell and
-exceeds its width budget.
+exceeds its width budget. Applying the bound across 26 nonorigin
+cells leaves unresolved single-band cutoffs only within [4.5497, 5.0431).
+The actual width budget for the remaining bands is open.
 See tasks/plan-phase8-follow-up.md and
 docs/reports/phase8-gaussian-benchmark/radial-band-width.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission

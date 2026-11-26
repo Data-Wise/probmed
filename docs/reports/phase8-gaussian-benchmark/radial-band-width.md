@@ -1,11 +1,9 @@
 # Width bound for a single Phase 8 widening band
 
-A constant cutoff on one radial band cannot meet both saved gates at
-$N=100$ with a cutoff of 4.4963 or less. The cutoff needed to reach the
-coverage count is at least 4.2216551163. At that minimum, even the least
-costly band increases mean width by at least 1.0202% in the limiting
-cell, above the 1% budget. The width bound is conditional on the declared
-$10^{-7}$ absolute error allowance per archived endpoint.
+With the saved $N=100$ rows, any constant cutoff on one radial band
+that can still meet both gates lies in the narrow range
+$[4.5497,\,5.0431)$, rounded outward. The width bounds use the
+declared $10^{-7}$ absolute error allowance per archived endpoint.
 
 ## Rule family
 
@@ -43,16 +41,38 @@ breakpoint. For width, apply the
 covered pairs in the limiting cell and use their baseline widths on
 all other pairs.
 
-## Saved result
+## Limiting-cell result
 
 The replay checked 310,486 minimal bands at 782 cutoff breakpoints
 where the nine cells had enough eligible misses. The bound rules out
-189 of those breakpoints and their following intervals. Its first
-unresolved breakpoint is 4.4963788516, where the smallest lower width
-ratio is 1.0066873. That lower bound leaves the actual width budget
-undecided. The check also leaves open several bands or a cutoff that
-varies within a band. It gives no candidate a pass and used no new
-simulations. Phase 8 remains NO-GO.
+189 of those breakpoints and their following intervals. At the minimum
+coverage cutoff, the least costly band increases mean width by at least
+1.0202% in the limiting cell, above the 1% budget. This cell alone
+first leaves a breakpoint unresolved at 4.4963788516.
+
+## Check across 26 cells
+
+Apply the same lower bound to every nonorigin $N=100$ cell whose 50
+paired rows are all inactive. For each of these 26 cells, the candidate
+compares with the full 50-row mean-width budget, with baseline widths
+outside the band. Exclude a band if its lower bound exceeds 1.01 in
+any one cell. Requiring another cell to meet its budget can only
+reduce the bands that survive.
+
+This check excludes all bands at 606 of the 782 breakpoints. It leaves
+7,933 of the 310,486 minimal bands unresolved at 176 breakpoints.
+Enumerating from right endpoints and using direct row masks reproduced
+the exclusion decision at all 782 breakpoints.
+The first unresolved breakpoint is 4.54971536744. The next breakpoint
+after the last unresolved one is 5.04301533671. The reported range
+contains the unresolved intervals and may also contain excluded ones.
+Every cutoff above the range fails the same necessary screen, because
+the last breakpoint also fails. Exact endpoint enclosures would be
+needed to tighten the width comparisons for the remaining bands.
+
+The check leaves several bands or cutoffs that vary within a band open.
+It gives no candidate a pass and used no new simulations. Phase 8
+remains NO-GO.
 
 ```sh
 Rscript --vanilla docs/reports/phase8-gaussian-benchmark/check_radial_band_width.R
