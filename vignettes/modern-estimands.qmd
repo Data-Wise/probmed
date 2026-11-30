@@ -1,11 +1,17 @@
 ---
 title: "Modern estimands: gauge, incremental, Sobol, Wasserstein and rg-flow"
+description: "A map of the estimands beyond pmed(): gauge, incremental, Sobol, Wasserstein and rg-flow."
 format: html
 vignette: >
   %\VignetteIndexEntry{Modern estimands}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](../index.html) › Modern estimands: gauge, incremental, Sobol, Wasserstein and rg-flow
+
+**Use this when:** you want to know which estimand fits your question.
+
 
 ```{r}
 #| label: setup
@@ -65,3 +71,7 @@ Findings from the boundary point-risk study (documented in the repository):
 The full derivations, checks and decision report are in `docs/specs/` and
 `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`. One lemma (a local-minimax two-point
 bound) is derived but not yet independently audited.
+
+::: {.next-action}
+**Next:** read [Gauge-calibrated proportion mediated](gauge-residual.html).
+:::

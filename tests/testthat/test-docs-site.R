@@ -244,3 +244,42 @@ testthat::test_that("the real README.qmd meets the home-page rules", {
   g <- .load_guards()
   testthat::expect_equal(g$.readme_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
 })
+
+# --- Criterion 4: article pages -------------------------------------------------
+
+.article_fixture <- function(description = TRUE, lead = TRUE, crumb = TRUE, n_next = 1L) {
+  c("---", "title: \"T\"", if (description) "description: \"Short summary.\"", "---", "",
+    if (crumb) "[Home](../index.html) › T", "",
+    if (lead) "**Use this when:** you need it.", "",
+    rep(c("::: {.next-action}", "**Next:** go.", ":::"), n_next))
+}
+
+testthat::test_that("the article guard accepts a complete article", {
+  g <- .load_guards()
+  testthat::expect_length(g$.article_problems(.article_fixture()), 0L)
+})
+
+testthat::test_that("the article guard flags each missing element", {
+  g <- .load_guards()
+  testthat::expect_match(g$.article_problems(.article_fixture(description = FALSE)), "description", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(lead = FALSE)), "Use this when", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(crumb = FALSE)), "breadcrumb", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(n_next = 0L)), "next-action", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(n_next = 2L)), "next-action", all = FALSE)
+})
+
+testthat::test_that("the article guard ignores elements that sit inside a code fence", {
+  g <- .load_guards()
+  lines <- c("---", "title: \"T\"", "---", "```", "**Use this when:** x", "```")
+  testthat::expect_match(g$.article_problems(lines), "Use this when", all = FALSE)
+})
+
+testthat::test_that("every real article has the four page elements", {
+  g <- .load_guards()
+  files <- list.files(.site_path("vignettes"), pattern = "[.]qmd$", full.names = TRUE)
+  problems <- unlist(lapply(files, function(f) {
+    p <- g$.article_problems(readLines(f, warn = FALSE))
+    if (length(p)) paste0(basename(f), ": ", p) else character()
+  }))
+  testthat::expect_equal(problems, character())
+})

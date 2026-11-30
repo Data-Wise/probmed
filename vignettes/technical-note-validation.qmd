@@ -1,11 +1,17 @@
 ---
 title: "Technical note: validation record"
+description: "An index of the validation reports in the repository and what each supports."
 format: html
 vignette: >
   %\VignetteIndexEntry{Technical note: validation}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](../index.html) › Technical note: validation record
+
+**Use this when:** you want the evidence behind a claim.
+
 
 ```{r}
 #| label: setup
@@ -48,3 +54,7 @@ authorize a CRAN or manuscript submission.
 Scripts live in `scripts/` (`check-boundary-*.R`, `check-gate-*.R`, `pilot-reference-estimators.R`).
 Set `VECLIB_MAXIMUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` before running forked simulations, or
 the workers stall on BLAS threads.
+
+::: {.next-action}
+**Next:** read [Choosing a confidence interval](confidence-intervals.html).
+:::

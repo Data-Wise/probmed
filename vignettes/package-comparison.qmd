@@ -1,11 +1,17 @@
 ---
 title: "Comparing probmed Workflows"
+description: "How the lm/glm, lavaan and mediation workflows differ and when to use each."
 format: html
 vignette: >
   %\VignetteIndexEntry{Comparing probmed Workflows}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](../index.html) › Comparing probmed Workflows
+
+**Use this when:** you are choosing how to supply fitted models.
+
 
 ```{r}
 #| include: false
@@ -118,3 +124,7 @@ pmed(extract)
 ## Conclusion
 
 Choose the workflow that best fits your existing analysis pipeline. `probmed` ensures that regardless of the input method, the calculation of $P_{med}$ remains consistent and robust.
+
+::: {.next-action}
+**Next:** read [Cookbook: common tasks](cookbook.html).
+:::

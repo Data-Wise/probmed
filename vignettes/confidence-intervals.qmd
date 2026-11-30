@@ -1,11 +1,17 @@
 ---
 title: "Choosing a confidence interval for P_med"
+description: "What each pmed() method supports, and what the calibration study does and does not show."
 format: html
 vignette: >
   %\VignetteIndexEntry{Choosing a confidence interval}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](../index.html) › Choosing a confidence interval for P_med
+
+**Use this when:** you are choosing among the plugin, bootstrap, MBCO and model-bootstrap methods.
+
 
 ```{r}
 #| label: setup
@@ -66,3 +72,7 @@ inflation at the stated number of draws. Use at least 1000 draws and report the 
 3. For `model_bootstrap`, report the share of incomplete replications.
 4. Do not claim nominal coverage outside the calibrated design: single mediator, binary
    treatment, with or without one binary covariate.
+
+::: {.next-action}
+**Next:** read [Cookbook: common tasks](cookbook.html).
+:::

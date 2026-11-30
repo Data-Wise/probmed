@@ -1,11 +1,17 @@
 ---
 title: "Incremental mediated elasticity: the P_med^delta curve"
+description: "The P_med^delta curve, which replaces one fixed treatment contrast with a curve."
 format: html
 vignette: >
   %\VignetteIndexEntry{Incremental mediated elasticity: the P_med^delta curve}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](../index.html) › Incremental mediated elasticity: the P_med^delta curve
+
+**Use this when:** one fixed treatment contrast is arbitrary for your design.
+
 
 ```{r}
 #| label: setup
@@ -134,3 +140,7 @@ amplification is also the hardest to explain away.
   point estimate (the estimand is itself a functional of $g$).
 - `incr_sensitivity()` extends the curve object with per-$\delta$ tipping-point
   analyses for M–Y unmeasured confounding.
+
+::: {.next-action}
+**Next:** read [Sensitivity analysis](sensitivity-analysis.html).
+:::

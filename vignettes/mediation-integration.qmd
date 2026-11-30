@@ -1,5 +1,6 @@
 ---
 title: "Integration with the mediation Package"
+description: "Compute P_med from models you already fitted with the mediation package."
 format: html
 vignette: >
   %\VignetteIndexEntry{Integration with the mediation Package}
@@ -8,6 +9,11 @@ vignette: >
 execute:
   eval: false
 ---
+
+[Home](../index.html) › Integration with the mediation Package
+
+**Use this when:** you have results from the mediation package.
+
 
 ```{r}
 #| include: false
@@ -101,3 +107,7 @@ med_out_bin <- mediate(model_m, model_y, treat = "X", mediator = "M", boot = FAL
 extract_bin <- extract_mediation(med_out_bin)
 pmed(extract_bin, method = "parametric_bootstrap", n_boot = 200)
 ```
+
+::: {.next-action}
+**Next:** read [Comparing probmed Workflows](package-comparison.html).
+:::

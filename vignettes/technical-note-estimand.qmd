@@ -1,11 +1,17 @@
 ---
 title: "Technical note: the P_med estimand"
+description: "The definition of P_med and what it does and does not identify."
 format: html
 vignette: >
   %\VignetteIndexEntry{Technical note: estimand}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](../index.html) › Technical note: the P_med estimand
+
+**Use this when:** you need the formal definition.
+
 
 ```{r}
 #| label: setup
@@ -53,3 +59,7 @@ including no unmeasured mediator-outcome confounding. That assumption is not tes
 
 The modern estimands (gauge, incremental, Sobol, Wasserstein, rg-flow) change the scale or the
 functional, not the identification conditions. See [Modern estimands](modern-estimands.html).
+
+::: {.next-action}
+**Next:** read [Technical note: validation record](technical-note-validation.html).
+:::
