@@ -290,7 +290,7 @@ new base seed.
 - [ ] I7: Manuscript + probmed #47 updates · M — STOPPED because I6 failed; no manuscript or package change authorized
 - [x] Post-I6 decision: retain the original exact-Gaussian six-cell rule. The completed follow-up passed that rule; I6 stays failed and I7 stays stopped. See the [Phase 7 plan](plan-mc-bootstrap.md).
 
-## Phase 8: MBCO composite null + T22 claim (plan: `tasks/plan-mbco-null.md`, from the Codex review)
+## Phase 8: MBCO composite null + T22 claim (research plans: `tasks/plan-mbco-null.md`, `tasks/plan-phase8-follow-up.md`)
 
 - [x] T1: Correct the T22 claim (boot-1-N1000 INCONCLUSIVE) · XS
 - [x] T2: Composite-null lattice harness (LR_true, LR_a0, LR_b0; widths on a subsample) · M
@@ -301,3 +301,8 @@ new base seed.
 - [x] ~~T5: Opt-in `null_calibration = "adaptive"` (only if T4 passes) · M~~ — closed, not pursued: T4 failed
 - [x] T5 offline reproducibility follow-up: #50 closed after squash merge `dbb4292`. See the [Phase 8 plan](plan-mbco-null.md).
 - [x] Phase 8 research follow-up screened one frozen widening rule and stopped at the inconclusive minimum-coverage gate. See the [screen and decision](plan-phase8-follow-up.md#43-screen-once-and-decide).
+- [x] P8-R1: Targetwise test problem and canonical mapping verified; ideal-model target-varying χ²₁ cutoff route ruled out · [research note](../docs/reports/phase8-gaussian-benchmark/target-mapping.md)
+- [x] P8-R2: Frozen-archive sufficiency checked; gates, hull/nonempty rule, and width objective recorded; arbitrary sign-sensitive scoring is unavailable without reconstruction · [research note](../docs/reports/phase8-gaussian-benchmark/saved-test-feasibility.md)
+- [ ] P8-R3: Continue non-LR ordering search; wide local-radius rule fails size and smaller radius remains unproved · [Wald](../docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.md), [disk](../docs/reports/phase8-gaussian-benchmark/disk-test-obstruction.md), [hybrid](../docs/reports/phase8-gaussian-benchmark/hybrid-disk-lr-width-obstruction.md), [central disk](../docs/reports/phase8-gaussian-benchmark/central-disk-ordering-screen.md), [wide local-radius counterexample](../docs/reports/phase8-gaussian-benchmark/local-radius-cutoff-counterexample.md), [smaller-radius pilot](../docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md) · M–L · depends on P8-R1/R2
+- [ ] Checkpoint: review ideal-model proof/counterexample and width tradeoffs; retain NO-GO if unresolved
+- [ ] P8-R4: Transfer only a surviving candidate to fitted-model inversion and saved-data gate replay · M · depends on checkpoint; no simulations

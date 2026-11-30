@@ -180,7 +180,7 @@ long enclose_baseline(Interval x, Interval y, double cutoff_upper, double target
     return checked;
 }
 
-int main() {
+int main(int argc, char** argv) {
     int row = 0;
     try {
         const Interval baseline_cutoff(3.84145, 3.84146);
@@ -189,7 +189,12 @@ int main() {
             (two * cdf(root(Interval(baseline_cutoff.hi))) - one).lo <= coverage.hi) {
             throw std::runtime_error("baseline cutoff bracket does not contain the chi-square quantile");
         }
-        const double widened_cutoff = decimal("4.5497").lo;
+        std::vector<double> widened_cutoffs;
+        for (int i = 1; i < argc; ++i) widened_cutoffs.push_back(decimal(argv[i]).lo);
+        if (widened_cutoffs.empty()) widened_cutoffs.push_back(decimal("4.5497").lo);
+        if (std::any_of(widened_cutoffs.begin(), widened_cutoffs.end(), [&](double cutoff) {
+            return cutoff <= baseline_cutoff.hi;
+        })) throw std::runtime_error("widened cutoff must exceed the baseline cutoff");
         const Interval epsilon = decimal("0.0000001");
         std::cout << std::setprecision(17);
         while (std::cin >> row) {
@@ -202,23 +207,26 @@ int main() {
             const Interval x = root(n * increasing(mpfr_expm1, lr_a / n));
             const Interval y = root(n * increasing(mpfr_expm1, lr_b / n));
             const auto baseline = witness(x, y, baseline_cutoff.lo);
-            const auto lower = witness(x, y, widened_cutoff);
-            const auto upper = witness(x, y, widened_cutoff);
             const Interval reflected_lo = one - archived_lo;
             const Interval p_max(std::max(reflected_lo.lo, archived_hi.lo),
                                  std::max(reflected_lo.hi, archived_hi.hi));
             if (q_lower.lo <= 0 || cdf(q_lower).hi > (p_max - epsilon).lo ||
-                cdf(q_upper).lo < (p_max + epsilon).hi || baseline.lo <= 0 || upper.lo <= 0) {
+                cdf(q_upper).lo < (p_max + epsilon).hi || baseline.lo <= 0) {
                 throw std::runtime_error("cannot bound the positive probit scale");
             }
             const double target_upper = (Interval(baseline.lo) * decimal("1.01")).hi;
             const long checked = enclose_baseline(x, y, baseline_cutoff.hi, target_upper);
             const Interval scale = Interval(q_lower.lo, q_upper.hi) /
                 Interval(baseline.lo, target_upper);
-            const Interval width = cdf(scale * upper) - cdf(scale * lower);
             const Interval baseline_width = archived_hi - archived_lo + Interval(-epsilon.hi, epsilon.hi) * two;
-            std::cout << row << ' ' << width.lo << ' ' << baseline_width.lo << ' '
-                      << baseline_width.hi << ' ' << checked << '\n';
+            for (const double cutoff : widened_cutoffs) {
+                const auto lower = witness(x, y, cutoff);
+                const auto upper = witness(x, y, cutoff);
+                if (!(upper.lo > 0)) throw std::runtime_error("upper endpoint witness must be positive");
+                const Interval width = cdf(scale * upper) - cdf(scale * lower);
+                std::cout << row << ' ' << width.lo << ' ' << baseline_width.lo << ' '
+                          << baseline_width.hi << ' ' << checked << '\n';
+            }
         }
         if (!std::cin.eof()) throw std::runtime_error("invalid row identifier");
     } catch (const std::exception& error) {

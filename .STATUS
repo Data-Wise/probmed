@@ -170,6 +170,114 @@ docs/reports/phase8-gaussian-benchmark/radial-band-endpoint-bounds.md.
 Phase 8 remains NO-GO. I7, the package release, and pmed submission
 remain on hold. No new simulations ran.
 
+2026-11-25 Phase 8 next-route plan: the sharp Gaussian result rules out a
+target-varying χ²₁ cutoff as a gain within the profile-LR ordering. The next
+research route changes the acceptance ordering, first checks the frozen
+archive's sufficiency, then requires deterministic uniform-size bounds and
+width checks before fitted-model transfer. Tasks P8-R1–R4 are in
+tasks/plan-phase8-follow-up.md and tasks/todo.md. This is planning only; no
+code, simulations, or inference candidate changed. Phase 8 remains NO-GO.
+I7, package release, and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R1 complete: under the common-design Gaussian model,
+the target maps to canonical contour `uw = n*sqrt(2d)*q/Delta`, where
+`q = Phi^-1(P_med)`, with both signed branches and the two null axes
+included. The χ²₁ cutoff is sharp at each target only for the full ideal
+Gaussian null; the fitted-model reduction is asymptotic on its stated path
+regions. See docs/reports/phase8-gaussian-benchmark/target-mapping.md.
+This self-review ran no simulations or numerical fits. Phase 8 remains
+NO-GO; I7, package release, and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R2 complete: the frozen archive has 200,000 rows,
+100 cells, 2,000 rows per cell, and 5,000 paired baseline endpoints, but
+no signed fitted paths or raw data. It can score only candidate rules whose
+decisions and paired widths are reconstructible from those saved summaries;
+arbitrary sign-sensitive non-LR scoring is unavailable without an identity
+that recovers the missing information. The exact CP gates and width/hull
+criteria are recorded in
+docs/reports/phase8-gaussian-benchmark/saved-test-feasibility.md.
+No candidate was scored against the saved archive, and no simulations or fits
+ran. Phase 8 remains NO-GO; I7, package release, and pmed submission remain
+on hold.
+
+2026-11-25 Phase 8 P8-R3 candidate screen: the radial Wald score interval
+with cutoff 0.95 inside radius 2.5 and the usual normal cutoff outside is
+not uniformly valid. A downward-rounded deterministic rectangle bound
+gives null rejection at least 0.060461 at mean (1.5,0); the origin lower
+bound is 0.033392. The test has a connected inversion, but the axis point
+breaks the 0.05 size gate. This rejects one candidate only; no general
+non-LR ordering result or probability-width result is established. See
+docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release,
+and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 exploratory screen: augment the profile-LR rejection
+rule by rejecting observations in a radius-0.236157589 origin disk. In the
+ideal Gaussian model this gives exactly 97% origin coverage, with 2.75% empty
+inversions at the origin. A wider deterministic grid found no counterexample,
+but neither it nor the 5.547% compact-region upper bound proves uniform size.
+The frozen scoring contract treats empty inversions as invalid and as coverage
+misses. Because this rule returns an empty set on every central-disk event, the
+2.75% origin empty-set probability disqualifies it; no width score was run.
+See docs/reports/phase8-gaussian-benchmark/central-disk-ordering-screen.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 smaller-disk pilot: use profile-LR outside
+||X||<=0.30 and inner cutoff 0.047957589892 inside, tuned to 97% ideal
+origin coverage. The interval remains nonempty. Axis and selected contour
+integrations found no undercoverage; 116/117 contour integrals completed and
+one failed numerically. This is not a uniform certificate. See
+docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 local-radius screen: a bounded cutoff reduction
+inside ||X||<=0.52 preserves nonempty connected inversions and gives
+96.886% ideal origin coverage. At null mean (0.56,0.56), the exact square
+[-0.35,0.35]^2 lies in its rejection region and has probability at least
+0.052545 by a rational Gaussian-density bound. Thus this rule fails uniform
+5% size. See docs/reports/phase8-gaussian-benchmark/local-radius-cutoff-counterexample.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 disk-test screen: a target-indexed disk of radius
+sqrt(2 log(1.05)) around the minimum-norm point of each product contour has
+size at most 0.05 for every Gaussian mean by a density-ratio bound. At the
+origin its coverage is 20/21 (95.24%). Its nonrejection set contains both
+tails for every observation, so the P_med hull is [0,1] and the test fails
+the width objective. See docs/reports/phase8-gaussian-benchmark/disk-test-obstruction.md.
+No simulations, fits, or numerical integrations ran. Phase 8 remains NO-GO;
+I7, package release, and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 hybrid screen: replacing profile-LR tests locally
+with the target-indexed disk test preserves the ideal uniform size bound,
+but the disk rejection set lies inside the LR acceptance set. Therefore both
+LR interval endpoints remain accepted by the hybrid, and its hull width is
+at least baseline for every observation. It cannot meet the 0.995 origin
+width ratio. See docs/reports/phase8-gaussian-benchmark/hybrid-disk-lr-width-obstruction.md.
+No simulations, fits, or numerical integrations ran. Phase 8 remains NO-GO;
+I7, package release, and pmed submission remain on hold.
+
+2026-11-26 Phase 8 P8-R3 one-sided signed-LR screen: the strong-path normal
+cutoff `Phi^-1(.95)` fails at `theta=5`, `mu=(sqrt(5),sqrt(5))`. An exact
+rational Sturm/grid certificate lower-bounds rejection probability by
+0.055832114696. This refutes the fixed cutoff only; targetwise least-favorable
+calibration and width remain open. See
+docs/reports/phase8-gaussian-benchmark/one-sided-signed-lr-counterexample.md.
+No simulations, fits, or saved-data rows were used. Phase 8 remains NO-GO;
+I7, package release, and pmed submission remain on hold.
+
+2026-11-26 Phase 8 targetwise signed-LR calibration: defining the cutoff as
+the supremum of null-contour 95th percentiles gives uniform size by
+construction. A strong-path limit gives the lower bound 1.644854; containment
+in the uniform profile-LR rejection set gives the upper bound 1.959964. Thus
+the ideal-origin theta hull is no wider than baseline, though strict and
+probability-scale width improvement remain unproved. See
+docs/reports/phase8-gaussian-benchmark/one-sided-signed-lr-counterexample.md.
+No simulations were run. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
 2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
 
 2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference

@@ -220,3 +220,150 @@ representation of the cut remains open for any future implementation.
   remaining constant-cutoff single radial band. Directed bounds rule
   out all 7,933 minimal bands left by the 26-cell check. Keep Phase 8
   at NO-GO. [Endpoint replay](../docs/reports/phase8-gaussian-benchmark/radial-band-endpoint-bounds.md)
+
+## 5. Research a non-LR acceptance ordering
+
+The constant χ²₁ cutoff is sharp for every target in the ideal product
+Gaussian experiment. Thus a target-specific cutoff on the same profile-LR
+ordering cannot reduce it while retaining uniform coverage. The next route
+must change the acceptance-region shape or ordering. A general test-inversion
+framework uses the worst-case null quantile for each target and notes that
+target-specific quantiles may tighten intervals in other models; its theorem
+does not supply a gain here. See [Batlle et al.](https://arxiv.org/abs/2310.02461)
+and the project's [sharp Gaussian proof](../docs/reports/phase8-gaussian-benchmark/proof.md).
+
+No simulation is authorized or planned in this route. Keep the current
+χ²₁ interval and `near_double_null`; Phase 8 remains NO-GO. I7, package
+release, and pmed submission remain on hold. Do not change thresholds, the
+package API, or manuscript claims.
+
+### Task P8-R1: Define the targetwise test problem
+
+- [x] Translate the fitted Gaussian `P_med` target and nuisance paths into
+  the canonical coordinates used by the archived Gaussian proof, including
+  the variance and treatment-contrast scaling.
+- [x] For each target, state the composite null, nuisance range, acceptance
+  set, and the exact uniform-size condition needed for 95% coverage.
+- [x] Explain why merely using a target-specific χ²₁ profile-LR cutoff cannot
+  improve the ideal benchmark; do not present that route as a candidate.
+
+**Acceptance:** definitions agree with the fitted-model note; no path, sign,
+variance, or target branch is omitted. **Verification:** symbolic derivation
+and review against `proof.md` and `fitted-model.md`. **Dependencies:** none.
+**Complete:** [target mapping and scope audit](../docs/reports/phase8-gaussian-benchmark/target-mapping.md).
+This is a self-review; the finite-sample fitted-model cutoff question remains
+open. **Likely files:** focused research note. **Scope:** S.
+
+### Task P8-R2: Check saved-data sufficiency and set the objective
+
+- [x] Inspect the frozen archive and document which candidate-test statistics
+  and targetwise decisions can be reconstructed without raw data or new fits.
+- [x] Define an objective for expected interval width alongside the frozen
+  gates: exact 95% Clopper–Pearson cell classifications, origin upper bound
+  ≤0.97, origin width ratio ≤0.995, and nonorigin width ratio ≤1.01.
+- [x] Require interval connectedness/nonemptiness or state how hull width and
+  empty inversions enter the objective. If the needed statistic is absent
+  from saved data, mark offline scoring infeasible and stop before scoring.
+
+**Acceptance:** archive feasibility and all gates are explicit; saved-data
+limits are not mistaken for evidence against the statistical method.
+**Verification:** read-only inspection of the frozen archive and scoring spec.
+**Complete:** [saved-test feasibility and scoring objective](../docs/reports/phase8-gaussian-benchmark/saved-test-feasibility.md).
+Candidate scoring remains conditional on reconstructing its statistic and
+widths from saved fields. No candidate was scored. **Dependencies:** P8-R1.
+**Likely files:** focused research note. **Scope:** S.
+
+### Task P8-R3: Construct and screen a changed ordering
+
+- [x] Screen a radial Wald score interval with a lower inner cutoff and
+  standard-normal outer cutoff. A downward-rounded deterministic rectangle
+  bound gives size at least 0.060461 at the null mean `(1.5,0)`, so this
+  candidate fails the uniform 0.05 requirement. The origin rejection lower
+  bound is 0.033392. This rejects the candidate, not the full class of
+  non-LR orderings. [Counterexample](../docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.md)
+- [x] Screen a target-indexed disk rejection family. A density-ratio bound
+  proves size at most 0.05 everywhere and gives 95.24% origin coverage, but
+  the inverted set is unbounded in both tails, so its probability-scale hull
+  is `[0,1]`. [Derivation](../docs/reports/phase8-gaussian-benchmark/disk-test-obstruction.md)
+- [x] Screen the natural hybrid that uses the disk test locally and profile-LR
+  tests outside. Although targetwise size remains at most 0.05, every profile-LR
+  endpoint remains accepted, so the hull width is at least baseline for every
+  observation. It cannot pass the 0.995 origin width gate.
+  [Width obstruction](../docs/reports/phase8-gaussian-benchmark/hybrid-disk-lr-width-obstruction.md)
+- [x] Screen a central-disk augmentation. It gives 97.0000% origin coverage,
+  but makes the inversion empty on the entire disk event, with 2.75% empty
+  inversions at the origin. The frozen scoring contract rejects empty
+  inversions, so stop this candidate. An expanded grid found no counterexample;
+  the exact-bin compact-region upper bound is 5.547%, too loose to certify
+  size, but no further size proof is needed for this candidate's disposition.
+  [Pilot](../docs/reports/phase8-gaussian-benchmark/central-disk-ordering-screen.md)
+- [x] Screen a local-radius adjustment that keeps the observed product
+  accepted, hence has a nonempty connected inversion. Although its origin
+  coverage is 96.886%, a rational rectangle gives size at least 5.2545% at
+  `mu=(0.56,0.56)`. Reject this rule.
+  [Counterexample](../docs/reports/phase8-gaussian-benchmark/local-radius-cutoff-counterexample.md)
+- [x] Pilot a smaller local disk (`R=0.30`) with an origin-tuned inner radius.
+  The inversion is nonempty; 116 of 117 contour integrations and the axis
+  grid found no undercoverage. One contour integral failed, and the finite
+  screen is not a coverage certificate. Keep the candidate unvalidated.
+  [Pilot](../docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md)
+- [x] Screen a one-sided signed profile-LR test with the strong-path normal
+  cutoff. At `theta=5`, `mu=(sqrt(5),sqrt(5))`, an exact rational-grid lower
+  bound gives size at least 0.0558321. Reject this fixed-cutoff candidate;
+  this does not rule out targetwise least-favorable calibration.
+  [Counterexample](../docs/reports/phase8-gaussian-benchmark/one-sided-signed-lr-counterexample.md)
+- [x] Define the targetwise least-favorable cutoff for the one-sided signed
+  root. The strong-path limit lower-bounds it by 1.644854, and containment in
+  the valid two-sided profile-LR rejection region upper-bounds it by 1.959964.
+  The ideal-origin theta hull is no wider than baseline, but strict or
+  probability-scale width improvement is unproved.
+- [ ] Propose a non-LR ordering or acceptance-region family for the target
+  contours; give its mathematical rationale and a route to uniform size.
+- [ ] Use deterministic integration plus outward bounds to test coverage
+  across the full nuisance contours, including axes, signs, weak paths, and
+  strong-path limits. A finite grid alone is not a coverage certificate.
+- [ ] Invert the tests and bound origin width, empty-set probability, and
+  strong-path width before considering the fitted-model transfer.
+
+**Acceptance:** either a reproducible candidate with a uniform ideal-model
+size proof and useful width result, or a concrete counterexample/obstruction.
+**Verification:** deterministic quadrature, interval/exact bounds, inversion
+fixtures; no Monte Carlo. **Dependencies:** P8-R1 and P8-R2. **Scope:** M–L.
+Seven candidates have been screened: the Wald and wide local-radius rules
+violate size; the disk test and its LR-tail hybrid meet size but fail the
+width objective; the unconditional central-disk augmentation fails the
+nonempty-inversion requirement; the smaller local-radius rule remains
+unproved after a finite screen. The fixed-cutoff one-sided signed-LR rule is
+also rejected at a specific balanced path. Exact targetwise calibration
+would control size by definition and is finite; its ideal-origin theta hull
+cannot exceed baseline, but strict and probability-scale width improvement
+remain unproved and the cutoff supremum has not been computed.
+P8-R3 remains open; these results do not establish a general impossibility
+theorem.
+
+### Checkpoint: Ideal-model research
+
+- [ ] Review the target mapping, coverage proof or counterexample, and width
+  tradeoffs before any fitted-model work.
+- [ ] Keep NO-GO if coverage, connected inversion, or width is unresolved.
+
+### Task P8-R4: Transfer a surviving candidate to the fitted model
+
+- [ ] Derive the estimated-variance/common-design version and state whether
+  its guarantee is finite-sample or asymptotic and over what parameter range.
+- [ ] Verify numerical inversion with deterministic branch, sign, boundary,
+  and endpoint-accuracy fixtures.
+- [ ] Score only with the saved Phase 8 archive if P8-R2 established that all
+  required inputs are recoverable. Freeze the rule before replay; report
+  PASS/FAIL/INCONCLUSIVE per frozen gate and paired widths conservatively.
+
+**Acceptance:** candidate clears both frozen coverage gates and all width
+budgets, or Phase 8 remains NO-GO with the failed/inconclusive cells named.
+**Verification:** deterministic fixtures and saved-row replay only; no new
+simulations. **Dependencies:** P8-R3 passes and checkpoint review. **Scope:** M.
+
+### Checkpoint: Phase 8 disposition
+
+- [ ] Change Phase 8 from NO-GO only if proof scope, fitted inversion, saved
+  coverage gates, and width budgets all pass and are reviewed.
+- [ ] No package release, I7, or pmed submission action is included.

@@ -1,0 +1,4 @@
+grid: 200 subdivisions per unit; qualifying rectangles: 104824
+origin N((0,0), I): rejection probability >= 0.0333918289221356097017037363363912875292329382627787382985127
+axis N((1.5,0), I): rejection probability >= 0.0604612527416479524713384863195534625488937796976842251003437
+Both bounds use disjoint rectangles wholly inside the rejection region.

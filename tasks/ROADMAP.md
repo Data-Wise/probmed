@@ -59,5 +59,33 @@ Sharper endpoint bounds exclude all remaining constant-cutoff single
 radial bands at N=100 under the saved width budget. Several bands and
 cutoffs that vary within a band remain open. [Endpoint replay](../docs/reports/phase8-gaussian-benchmark/radial-band-endpoint-bounds.md)
 
+The first changed-ordering screen also failed: a radial Wald score with a
+lower inner cutoff has null rejection at least 0.06046 at `(1.5,0)` under a
+deterministic rectangle lower bound. This rejects that rule only; P8-R3
+remains open. A target-indexed disk test has a uniform 5% size bound but
+inverts to the full `[0,1]` hull; replacing it locally while retaining LR
+tests outside preserves the LR endpoints and cannot reduce width.
+[Wald counterexample](../docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.md),
+[disk-test derivation](../docs/reports/phase8-gaussian-benchmark/disk-test-obstruction.md),
+[hybrid width bound](../docs/reports/phase8-gaussian-benchmark/hybrid-disk-lr-width-obstruction.md)
+
+A central-disk augmentation reaches 97% origin coverage, with a 2.75% empty-set
+probability there, but it makes the inversion empty on that event. The frozen
+scoring contract disqualifies empty inversions, so this candidate is stopped.
+A wider grid found no counterexample; a compact-region certificate attempt
+remains inconclusive at a 5.547% upper bound.
+[Central-disk pilot](../docs/reports/phase8-gaussian-benchmark/central-disk-ordering-screen.md)
+
+A bounded local-radius adjustment kept every inversion nonempty and achieved
+96.886% origin coverage, but a rational square proves rejection probability
+above 5.25% at `mu=(0.56,0.56)`. This candidate also fails. The result is
+specific to the tested rule.
+[Counterexample](../docs/reports/phase8-gaussian-benchmark/local-radius-cutoff-counterexample.md)
+
+A smaller local disk (`R=0.30`) with an origin-tuned radius remains a
+candidate: its interval is nonempty, and the finite deterministic screen
+found no undercoverage, but one integration failed and no uniform certificate
+exists. [Pilot](../docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md)
+
 I7 and #47 remain stopped under the I6 decision. Phase 8 remains NO-GO.
 Package publishing and pmed submission remain on hold.

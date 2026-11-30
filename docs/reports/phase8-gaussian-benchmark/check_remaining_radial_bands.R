@@ -4,55 +4,9 @@ stopifnot(length(args) == 1L, file.access(args[1L], 1L) == 0L)
 invisible(capture.output(source("docs/reports/phase8-gaussian-benchmark/check_radial_band_width.R")))
 cutoff_floor <- 4.5497
 stopifnot(cutoff_floor < min(result$cutoff[remaining]))
-
-# The grid only proposes interior points. The C++ checker verifies all losses,
-# the baseline upper enclosure, and conversion to probability widths.
-witness_grid <- function(cutoff) {
-  grid <- expand.grid(rm = seq(.84, 1.16, by = .02), ry = seq(.84, 1.16, by = .02),
-                      angle = (0:119) * pi / 60)
-  budget <- cutoff - n * (f(grid$rm) + f(grid$ry)) - 1e-7
-  grid <- grid[budget >= 0, ]
-  budget <- budget[budget >= 0]
-  transform(grid, du = sqrt(rm * budget) * cos(angle),
-            dv = sqrt(ry * budget) * sin(angle))[c("rm", "ry", "du", "dv")]
-}
-baseline_grid <- witness_grid(3.84145)
-widened_grid <- witness_grid(cutoff_floor)
-grid_targets <- function(grid, x, y) {
-  v <- y + grid$dv
-  (x + grid$du) * v / sqrt(2 * (n * grid$ry + v^2 * grid$rm))
-}
+source("docs/reports/phase8-gaussian-benchmark/radial_width_inputs.R")
 paired <- do.call(rbind, paired_cells)
-fields <- c("lr_a0", "lr_b0", "ci_lower", "ci_upper")
-archive_text <- utils::read.csv(archive_path, colClasses = setNames(rep("character", 4L), fields))
-saved_keys <- paste(archive_text$task, archive_text$rep)
-matched <- match(paste(paired$task, paired$rep), saved_keys)
-stopifnot(!anyDuplicated(saved_keys), !anyNA(matched))
-archive_text <- archive_text[matched, fields]
-stopifnot(all(vapply(fields, function(field) {
-  identical(as.numeric(archive_text[[field]]), paired[[field]])
-}, logical(1))))
-probit_center <- pmax(1 - paired$ci_lower, paired$ci_upper)
-witnesses <- lapply(seq_len(nrow(paired)), function(i) {
-  x <- paired$x[i]
-  y <- paired$y[i]
-  base <- grid_targets(baseline_grid, x, y)
-  wide <- grid_targets(widened_grid, x, y)
-  c(stats::qnorm(probit_center[i] - epsilon) - 1e-9,
-    stats::qnorm(probit_center[i] + epsilon) + 1e-9,
-    unlist(baseline_grid[which.max(base), ]), unlist(widened_grid[which.min(wide), ]),
-    unlist(widened_grid[which.max(wide), ]))
-})
-input <- tempfile()
-output <- tempfile()
-utils::write.table(cbind(row = seq_len(nrow(paired)), archive_text, do.call(rbind, witnesses)),
-                   file = input, sep = " ", quote = FALSE, row.names = FALSE, col.names = FALSE)
-status <- system2(normalizePath(args[1L]), stdin = input, stdout = output)
-stopifnot(status == 0L)
-widths <- utils::read.table(output, col.names = c("row", "widened_lower", "baseline_lower",
-                                                "baseline_upper", "boxes"))
-stopifnot(identical(widths$row, seq_len(nrow(paired))), all(is.finite(as.matrix(widths))),
-          all(widths$baseline_upper >= widths$baseline_lower), all(widths$baseline_lower > 0))
+widths <- certified_radial_widths(args[1L], paired, cutoff_floor)
 
 cell_indices <- split(seq_len(nrow(paired)), paired[c("h_a", "h_b", "cov")], drop = TRUE)
 width_bounds <- lapply(cell_indices, function(indices) {
