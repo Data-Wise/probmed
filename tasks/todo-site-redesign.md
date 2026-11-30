@@ -59,14 +59,14 @@ Nothing is pushed, opened as a PR, merged or deployed without the author's go-ah
 
 ## Phase D: article pages
 
-- [ ] **T9 Article guard (S).** Red test for criterion 4 over all 13 articles: `description:` in front matter, "Use this when" lead, exactly one next-action block, a breadcrumb line. Planted defect for each.
+- [x] **T9 Article guard (S).** Red test for criterion 4 over all 13 articles: `description:` in front matter, "Use this when" lead, exactly one next-action block, a breadcrumb line. Planted defect for each.
   - Acceptance: fails on all 13 for the right reasons. Verify: focused test. Files: `tests/testthat/test-docs-site.R`. Depends on: Checkpoint C.
-- [ ] **T10 Articles batch 1 (M).** `introduction`, `cookbook`, `parallel-mediation`, `confidence-intervals`, `sensitivity-analysis`: add the four elements. Wording comes from each article's existing text; no new scientific claim.
-- [ ] **T11 Articles batch 2 (M).** `gauge-residual`, `incremental-pmed`, `modern-estimands`, `technical-note-estimand`, `technical-note-validation`: same.
-- [ ] **T12 Articles batch 3 (S).** `lavaan-integration`, `mediation-integration`, `package-comparison` (and confirm `start-here` already complies): same.
+- [x] **T10 Articles batch 1 (M).** `introduction`, `cookbook`, `parallel-mediation`, `confidence-intervals`, `sensitivity-analysis`: add the four elements. Wording comes from each article's existing text; no new scientific claim.
+- [x] **T11 Articles batch 2 (M).** `gauge-residual`, `incremental-pmed`, `modern-estimands`, `technical-note-estimand`, `technical-note-validation`: same.
+- [x] **T12 Articles batch 3 (S).** `lavaan-integration`, `mediation-integration`, `package-comparison` (and confirm `start-here` already complies): same.
   - Acceptance for T10 to T12: T9 green for that batch; chunks and results untouched; each article builds.
   - Verify: focused test; build the batch; crawler zero broken. Files: five, five, three. Depends on: T9. T10 to T12 are independent of each other.
-- [ ] **T13 Meta-description script (S).** `scripts/add-article-meta.R` copies each article's `description:` into `<meta name="description">` and `og:description` after the build (read `medfit/scripts/add-article-meta.R` for the approach; adapt, do not edit medfit). Fixture test: escaping, idempotence, a page without `<title>` is an error.
+- [x] **T13 Meta-description script (S).** `scripts/add-article-meta.R` copies each article's `description:` into `<meta name="description">` and `og:description` after the build (read `medfit/scripts/add-article-meta.R` for the approach; adapt, do not edit medfit). Fixture test: escaping, idempotence, a page without `<title>` is an error.
   - Acceptance: on the built site every article page has the tag. Files: `scripts/add-article-meta.R`, `tests/testthat/test-docs-site.R`. Depends on: T10 to T12.
 - [ ] **T14 Wire the script into the deploy workflow (XS, ask first).** Add the step to `.github/workflows/pkgdown.yaml` after the build and before deploy. Workflow changes are ask-first; without this the live site will not get the tags.
   - Acceptance: author approves the diff before it is made. Files: `.github/workflows/pkgdown.yaml`. Depends on: T13.
@@ -76,9 +76,9 @@ Nothing is pushed, opened as a PR, merged or deployed without the author's go-ah
 
 ## Phase E: theme
 
-- [ ] **T15 Theme guard and cleanup (S).** Red tests for criterion 5: no Bootswatch theme; `font-size-base` at least 1rem; `pkgdown/extra.css.bak` absent. Then drop `bootswatch: litera`, set `font-size-base: 1rem`, delete `pkgdown/extra.css.bak`. **`docs/extra.css.bak` stays** until the `docs/` decision (spec criterion 5 says both; this narrows it, and the spec should be amended).
+- [x] **T15 Theme guard and cleanup (S).** Red tests for criterion 5: no Bootswatch theme; `font-size-base` at least 1rem; `pkgdown/extra.css.bak` absent. Then drop `bootswatch: litera`, set `font-size-base: 1rem`, delete `pkgdown/extra.css.bak`. **`docs/extra.css.bak` stays** until the `docs/` decision (spec criterion 5 says both; this narrows it, and the spec should be amended).
   - Acceptance: tests green; computed fonts match the Inter/Montserrat/Fira Code stacks (measured, not assumed). Verify: focused test; build; browser check. Files: `_pkgdown.yml`, `pkgdown/extra.css.bak` (deleted), `tests/testthat/test-docs-site.R`. Depends on: Checkpoint D.
-- [ ] **T16 `extra.scss` (M).** Add `pkgdown/extra.scss`: metric-matched fallback faces measured on this site, navbar and version-label contrast at least 4.5:1, mobile touch targets, reserved space for the logo and badges. A contrast-ratio guard computes the ratio from the declared colors; planted defects for a low-contrast pair and a missing size rule.
+- [x] **T16 `extra.scss` (M).** Add `pkgdown/extra.scss`: metric-matched fallback faces measured on this site, navbar and version-label contrast at least 4.5:1, mobile touch targets, reserved space for the logo and badges. A contrast-ratio guard computes the ratio from the declared colors; planted defects for a low-contrast pair and a missing size rule.
   - Acceptance: layout shift at most 0.1 and contrast at least 4.5:1 on the built site; no horizontal scroll at 375 px. Verify: focused test; Lighthouse and browser measurement. Files: `pkgdown/extra.scss`, `tests/testthat/test-docs-site.R`. Depends on: T15.
 
 ### Checkpoint E

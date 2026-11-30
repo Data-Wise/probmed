@@ -148,3 +148,38 @@
   if (bak_exists) problems <- c(problems, "pkgdown/extra.css.bak is still present")
   problems
 }
+
+# Contrast (WCAG 2.x relative luminance) for criterion 11.
+.luminance <- function(hex) {
+  rgb <- grDevices::col2rgb(hex)[, 1] / 255
+  lin <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
+  sum(c(0.2126, 0.7152, 0.0722) * lin)
+}
+
+.contrast <- function(fg, bg) {
+  l <- sort(c(.luminance(fg), .luminance(bg)), decreasing = TRUE)
+  (l[1] + 0.05) / (l[2] + 0.05)
+}
+
+# The navbar version label colour declared in pkgdown/extra.scss, as a hex string (NA if absent).
+.version_label_color <- function(scss_lines) {
+  text <- paste(scss_lines, collapse = " ")
+  m <- regmatches(text, regexpr("nav-text[^{]*\\{[^}]*color: *#[0-9A-Fa-f]{6}", text))
+  if (length(m) == 0L) return(NA_character_)
+  regmatches(m, regexpr("#[0-9A-Fa-f]{6}$", m))
+}
+
+# Fallback faces: the web fonts must have metric-matched fallbacks in the font stacks (layout shift).
+.font_fallback_problems <- function(scss_lines) {
+  text <- paste(scss_lines, collapse = " ")
+  problems <- character()
+  for (f in c("Inter", "Montserrat", "Fira Code")) {
+    face <- sprintf("@font-face\\s*\\{[^}]*font-family: *\"%s Fallback\"[^}]*size-adjust", f)
+    if (!grepl(face, text)) problems <- c(problems, sprintf("no size-adjusted fallback face for %s", f))
+    if (!grepl(sprintf("\"%s Fallback\"", f), sub(".*:root", "", text)) &&
+        !grepl(sprintf("%s, *\"%s Fallback\"", sub(" ", " ", f), f), text)) {
+      problems <- c(problems, sprintf("%s Fallback is not used in a font stack", f))
+    }
+  }
+  problems
+}

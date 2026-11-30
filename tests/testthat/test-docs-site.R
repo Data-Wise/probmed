@@ -361,3 +361,44 @@ testthat::test_that("the real _pkgdown.yml meets the theme rules", {
   bak <- file.exists(testthat::test_path("..", "..", "pkgdown", "extra.css.bak"))
   testthat::expect_equal(g$.theme_problems(cfg, bak_exists = bak), character())
 })
+
+# --- Criterion 11: contrast ---------------------------------------------------------
+
+testthat::test_that("the contrast function reproduces known ratios", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.contrast("#000000", "#ffffff"), 21, tolerance = 1e-6)
+  testthat::expect_equal(round(g$.contrast("#909294", "#e9e9ea"), 2), 2.57)
+  testthat::expect_gte(g$.contrast("#495057", "#e9e9ea"), 4.5)
+})
+
+testthat::test_that("the version-label colour is read from the stylesheet", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.version_label_color(c(".navbar small.nav-text {", "  color: #495057;", "}")), "#495057")
+  testthat::expect_true(is.na(g$.version_label_color(".a { color: #111111; }")))
+})
+
+testthat::test_that("the navbar version label meets 4.5:1 against the measured navbar background", {
+  g <- .load_guards()
+  scss <- .site_path("pkgdown", "extra.scss")
+  colour <- g$.version_label_color(readLines(scss, warn = FALSE))
+  testthat::expect_false(is.na(colour))
+  # #e9e9ea is the navbar background measured on the built site (tasks/plan-site-redesign.md).
+  testthat::expect_gte(g$.contrast(colour, "#e9e9ea"), 4.5)
+})
+
+# --- Layout shift: metric-matched fallback fonts --------------------------------------
+
+testthat::test_that("the fallback-font guard flags a missing face and an unused face", {
+  g <- .load_guards()
+  face <- function(f) sprintf("@font-face { font-family: \"%s Fallback\"; src: local(\"Arial\"); size-adjust: 100%%; }", f)
+  stack <- ":root { --a: Inter, \"Inter Fallback\"; --b: \"Fira Code\", \"Fira Code Fallback\"; } h1 { font-family: Montserrat, \"Montserrat Fallback\"; }"
+  ok <- c(face("Inter"), face("Montserrat"), face("Fira Code"), stack)
+  testthat::expect_length(g$.font_fallback_problems(ok), 0L)
+  testthat::expect_match(g$.font_fallback_problems(ok[-2]), "Montserrat", all = FALSE)
+  testthat::expect_match(g$.font_fallback_problems(c(face("Inter"), face("Montserrat"), face("Fira Code"), ":root { --a: Inter; }")), "not used", all = FALSE)
+})
+
+testthat::test_that("the real stylesheet declares and uses the fallback faces", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.font_fallback_problems(readLines(.site_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+})
