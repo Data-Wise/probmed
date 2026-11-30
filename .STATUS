@@ -1,3 +1,12 @@
+2026-11-30 `production` branch built locally (76633b0, not pushed; worktree ~/.git-worktrees/probmed/production, from main 7e6b574, version
+0.5.0) by scripts/make-cran-core.sh: pmed() only, no modern estimands or parallel mediation; exports pmed, PmedResult,
+extract_mediation. Guard test tests/testthat/test-core-only.R (planted-defect control) is green. Results on the built
+core: estimand gate and all core tests pass; coverage 98.09% (P_med core compute-core.R 100%, run with NOT_CRAN=true);
+R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE (New submission); tarball SHA-256 931d9252...ba1b (local, macOS, one R
+version). C8 decided: keep quarto vignettes (check skips the rebuild when quarto is absent; with quarto a planted defect is
+caught). Open: hosted matrix (C6), win-builder (C7), Description/cran-comments (C9-C10), site "GitHub only" note (C4b).
+No CRAN submission is authorized; the author's go-ahead is needed at C12 and C13.
+
 2026-11-30 v0.4.2 GitHub release published (https://github.com/Data-Wise/probmed/releases/tag/v0.4.2, Latest,
 tag on main 7e6b574). Sequence: PR #72 (site, experimental labels, FIML wording) squash-merged into dev as f20d8b5;
 PR #73 (dev to main) merge-committed as 7e6b574 after all five hosted R-CMD-check jobs passed on head 2bd9bc0; the
