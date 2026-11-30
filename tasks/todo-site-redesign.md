@@ -68,7 +68,7 @@ Nothing is pushed, opened as a PR, merged or deployed without the author's go-ah
   - Verify: focused test; build the batch; crawler zero broken. Files: five, five, three. Depends on: T9. T10 to T12 are independent of each other.
 - [x] **T13 Meta-description script (S).** `scripts/add-article-meta.R` copies each article's `description:` into `<meta name="description">` and `og:description` after the build (read `medfit/scripts/add-article-meta.R` for the approach; adapt, do not edit medfit). Fixture test: escaping, idempotence, a page without `<title>` is an error.
   - Acceptance: on the built site every article page has the tag. Files: `scripts/add-article-meta.R`, `tests/testthat/test-docs-site.R`. Depends on: T10 to T12.
-- [ ] **T14 Wire the script into the deploy workflow (XS, ask first).** Add the step to `.github/workflows/pkgdown.yaml` after the build and before deploy. Workflow changes are ask-first; without this the live site will not get the tags.
+- [x] **T14 Wire the script into the deploy workflow (XS, ask first).** Add the step to `.github/workflows/pkgdown.yaml` after the build and before deploy. Workflow changes are ask-first; without this the live site will not get the tags.
   - Acceptance: author approves the diff before it is made. Files: `.github/workflows/pkgdown.yaml`. Depends on: T13.
 
 ### Checkpoint D

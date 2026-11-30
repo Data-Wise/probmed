@@ -402,3 +402,20 @@ testthat::test_that("the real stylesheet declares and uses the fallback faces", 
   g <- .load_guards()
   testthat::expect_equal(g$.font_fallback_problems(readLines(.site_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
+
+# --- Workflow wiring -------------------------------------------------------------------
+
+testthat::test_that("the workflow guard flags a missing or misplaced meta step", {
+  g <- .load_guards()
+  good <- c("- name: Build site", "- name: Add meta", "  run: Rscript scripts/add-article-meta.R", "- name: Deploy to GitHub pages")
+  testthat::expect_length(g$.workflow_meta_problems(good), 0L)
+  testthat::expect_match(g$.workflow_meta_problems(good[-c(2, 3)]), "never runs", all = FALSE)
+  testthat::expect_match(g$.workflow_meta_problems(good[c(1, 4, 2, 3)]), "after 'Build site'", all = FALSE)
+  testthat::expect_match(g$.workflow_meta_problems(good[c(2, 3, 1, 4)]), "after 'Build site'", all = FALSE)
+})
+
+testthat::test_that("the real pkgdown workflow runs the meta step between build and deploy", {
+  g <- .load_guards()
+  wf <- .site_path(".github", "workflows", "pkgdown.yaml")
+  testthat::expect_equal(g$.workflow_meta_problems(readLines(wf, warn = FALSE)), character())
+})

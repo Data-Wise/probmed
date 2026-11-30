@@ -53,6 +53,10 @@ jobs:
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
+      - name: Add article meta descriptions
+        # pkgdown 2.2.1 passes no description to the page head for Quarto articles.
+        run: Rscript scripts/add-article-meta.R docs vignettes
+
       - name: Deploy to GitHub pages 🚀
         uses: JamesIves/github-pages-deploy-action@v4.8.0
         with:

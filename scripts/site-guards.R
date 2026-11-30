@@ -183,3 +183,16 @@
   }
   problems
 }
+
+# Workflow: the meta step must run after the build and before the deploy.
+.workflow_meta_problems <- function(lines) {
+  at <- function(pattern) grep(pattern, lines)[1]
+  build <- at("Build site")
+  meta <- at("add-article-meta[.]R")
+  deploy <- at("Deploy to GitHub pages")
+  if (is.na(meta)) return("the workflow never runs scripts/add-article-meta.R")
+  if (is.na(build) || is.na(deploy) || !(build < meta && meta < deploy)) {
+    return("add-article-meta.R must run after 'Build site' and before the deploy step")
+  }
+  character()
+}
