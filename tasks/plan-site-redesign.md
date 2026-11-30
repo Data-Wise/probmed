@@ -63,3 +63,37 @@ counts and any failures in the PR body; judge failures against `dev`.
 2. Stage 2: where Workflow Options and Advanced Features go (fold into `introduction` and `cookbook`, or keep a
    short "More" table on the home page).
 3. A hero band or card grid like medfit's, or a plainer home page.
+
+## Baseline (T1, 2026-11-30)
+
+Build of `feature/site-redesign` at 5a4466a (docs unchanged since `dev` f70424e) to a scratch destination,
+served on localhost; `git diff --name-only` after the build lists 0 tracked files, so `docs/` is untouched.
+Measured with the Chrome DevTools Lighthouse audit (mobile emulation; the audit excludes performance) and
+in-page scripts at a 375 x 812 viewport. A local server carries no `noindex`, so SEO here is not the live-site value.
+No Lighthouse CLI is installed; the DevTools audit is the tool for later stages.
+
+| Measure | Home | `introduction` |
+|---|---|---|
+| Accessibility | 96 | 96 |
+| Best practices | 77 (third-party cookies, 2; inspector issues) | 100 |
+| SEO | 100 | 91 (no meta description) |
+| Layout shift (CLS) | 0.052 | 0.091 |
+| Page height at 375 px | 9,308 px = 11.46 phone screens | 5,412 px = 6.67 screens |
+| H2 sections in `main` | 14 | 5 |
+| Paragraph font | Georgia (serif) | Georgia (serif) |
+| List, heading, code fonts | Inter, Montserrat, Fira Code | Inter (list) |
+| Body font size | 14.8 px | n/a |
+| Horizontal scroll | none | none |
+| Meta description | present (generic) | absent |
+| Breadcrumb | n/a | absent |
+
+Contrast failures (axe): the navbar version label `0.4.2` is 2.57:1 (#909294 on #e9e9ea) on both pages; on the
+home page the developer role text is 4.28:1 (#6d7073 on #edeeee). Both need 4.5:1.
+
+Link crawl (`scripts/check-site-links.R`): 118 pages, 0 broken internal links. A planted missing page and a
+planted missing fragment are both reported in the fixture tests.
+
+Reading against the success criteria: criterion 9 (at most 4 phone screens) is far off (11.46); criterion 10
+(no serif body font) fails because `litera` sets paragraphs in Georgia, confirming S6; criterion 11 fails on the
+version label; criterion 8's accessibility floor of 95 already holds (96) but contrast is the open item, and CLS is
+already under 0.1 on both pages (0.052, 0.091), so the layout-shift target is a no-regression guard here, not a fix.
