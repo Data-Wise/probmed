@@ -120,3 +120,91 @@ testthat::test_that("the crawler accepts a site with only good links", {
   testthat::expect_equal(nrow(crawler$.crawl_site(dir)), 0L)
   unlink(dir, recursive = TRUE)
 })
+
+# --- Criteria 2 and 3: navbar and menu structure -------------------------------
+
+.load_guards <- function() {
+  testthat::skip_if_not_installed("yaml")
+  env <- new.env()
+  sys.source(.site_path("scripts", "site-guards.R"), envir = env)
+  env
+}
+
+.cfg <- function(left = c("home", "start"), right = c("search", "github"), menus = list()) {
+  list(navbar = list(
+    structure = list(left = as.list(left), right = as.list(right)),
+    components = menus
+  ))
+}
+
+.menu <- function(...) list(menu = list(...))
+.entry <- function(text, href = NULL) if (is.null(href)) list(text = text) else list(text = text, href = href)
+
+testthat::test_that("the menu guard flags too many top-level navbar items", {
+  g <- .load_guards()
+  cfg <- .cfg(left = letters[1:7], right = c("search", "github"))
+  testthat::expect_match(g$.menu_problems(cfg), "top-level", all = FALSE)
+  testthat::expect_length(g$.menu_problems(.cfg()), 0L)
+})
+
+testthat::test_that("the menu guard flags a group over the link cap, split at separators", {
+  g <- .load_guards()
+  links <- lapply(1:8, function(i) .entry(paste("Page", i), paste0("articles/p", i, ".html")))
+  big <- do.call(.menu, c(list(.entry("Group")), links))
+  cfg <- .cfg(menus = list(a = big))
+  testthat::expect_match(g$.menu_problems(cfg), "group", all = FALSE)
+  split_menu <- do.call(.menu, c(links[1:4], list(.entry("-----")), links[5:8]))
+  testthat::expect_length(g$.menu_problems(.cfg(menus = list(a = split_menu))), 0L)
+})
+
+testthat::test_that("the menu guard flags an emoji in a menu label", {
+  g <- .load_guards()
+  menu <- .menu(.entry("\U0001F4CA Dashboard", "https://example.org"))
+  testthat::expect_match(g$.menu_problems(.cfg(menus = list(a = menu))), "emoji", all = FALSE)
+  testthat::expect_length(g$.menu_problems(.cfg(menus = list(a = .menu(.entry("Dashboard", "x"))))), 0L)
+})
+
+testthat::test_that("the article guard flags an article in no menu or in two menus", {
+  g <- .load_guards()
+  menus <- list(
+    a = .menu(.entry("One", "articles/one.html"), .entry("Two", "articles/two.html")),
+    b = .menu(.entry("Two again", "articles/two.html"))
+  )
+  found <- g$.article_menu_problems(.cfg(menus = menus), c("one", "two", "three"))
+  testthat::expect_match(found, "three", all = FALSE)
+  testthat::expect_match(found, "two", all = FALSE)
+  ok <- .cfg(menus = list(a = .menu(.entry("One", "articles/one.html"))))
+  testthat::expect_length(g$.article_menu_problems(ok, "one"), 0L)
+})
+
+testthat::test_that("the Start menu opens with the start-here page", {
+  g <- .load_guards()
+  bad <- .cfg(menus = list(start = .menu(.entry("Intro", "articles/introduction.html"))))
+  testthat::expect_match(g$.start_menu_problems(bad), "start-here", all = FALSE)
+  good <- .cfg(menus = list(start = .menu(.entry("Where to start", "articles/start-here.html"))))
+  testthat::expect_length(g$.start_menu_problems(good), 0L)
+  testthat::expect_match(g$.start_menu_problems(.cfg()), "Start menu", all = FALSE)
+})
+
+testthat::test_that("the real _pkgdown.yml passes the menu rules", {
+  g <- .load_guards()
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  articles <- sub("[.]qmd$", "", list.files(.site_path("vignettes"), pattern = "[.]qmd$"))
+  testthat::expect_equal(g$.menu_problems(cfg), character())
+  testthat::expect_equal(g$.article_menu_problems(cfg, articles), character())
+  testthat::expect_equal(g$.start_menu_problems(cfg), character())
+})
+
+testthat::test_that("the articles-index guard flags a vignette pkgdown would reject", {
+  g <- .load_guards()
+  cfg <- list(articles = list(list(title = "A", contents = list("one", "two"))))
+  testthat::expect_match(g$.article_index_problems(cfg, c("one", "two", "three")), "three")
+  testthat::expect_length(g$.article_index_problems(cfg, c("one", "two")), 0L)
+})
+
+testthat::test_that("every vignette is in the real articles index", {
+  g <- .load_guards()
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  articles <- sub("[.]qmd$", "", list.files(.site_path("vignettes"), pattern = "[.]qmd$"))
+  testthat::expect_equal(g$.article_index_problems(cfg, articles), character())
+})

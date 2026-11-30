@@ -28,11 +28,11 @@ Nothing is pushed, opened as a PR, merged or deployed without the author's go-ah
 
 ## Phase B: navigation
 
-- [ ] **T4 Menu guards (S).** Red tests for criterion 2: at most 8 top-level navbar items, at most 7 links per menu group, no emoji in menu labels, every article in exactly one menu entry. Planted defects for each.
+- [x] **T4 Menu guards (S).** Red tests for criterion 2: at most 8 top-level navbar items, at most 7 links per menu group, no emoji in menu labels, every article in exactly one menu entry. Planted defects for each.
   - Acceptance: tests fail on the current `_pkgdown.yml` (emoji in the Status menu) for the right reason.
   - Verify: focused test shows the expected red.
   - Files: `tests/testthat/test-docs-site.R`. Depends on: T2.
-- [ ] **T5 Start page and navbar regroup (M).** Add `vignettes/start-here.qmd` ("Where to start": three or four task-led routes, one next action). In `_pkgdown.yml`: Start menu first entry, vignettes regrouped into labeled menus of at most 7 links, emoji dropped, the internal `planning/ECOSYSTEM.md` link replaced or removed, Status trimmed to links that resolve.
+- [x] **T5 Start page and navbar regroup (M).** Add `vignettes/start-here.qmd` ("Where to start": three or four task-led routes, one next action). In `_pkgdown.yml`: Start menu first entry, vignettes regrouped into labeled menus of at most 7 links, emoji dropped, the internal `planning/ECOSYSTEM.md` link replaced or removed, Status trimmed to links that resolve.
   - Acceptance: T4 green; criterion 3 (start-here first in Start; home links it in its first screen is finished in T7); build succeeds; no article URL renamed.
   - Verify: focused test; build; crawler zero broken; check each external navbar target with `curl -I`.
   - Files: `vignettes/start-here.qmd`, `_pkgdown.yml`, `tests/testthat/test-docs-site.R`. Depends on: T3, T4.
