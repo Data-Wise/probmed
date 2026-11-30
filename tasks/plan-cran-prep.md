@@ -22,8 +22,9 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
 - [ ] **P2. Set the medfit floor.** `Imports: medfit (>= 0.3.0)` lets CRAN users pair a
       medfit that fails to load under S7 1.0.0 (CRAN medfit 0.3.2 did, run 45563290371).
       Decide the lowest medfit version actually verified, and record how.
-- [ ] **P3. Rewrite `cran-comments.md`.** It is the 0.3.0 "GitHub release, Remotes NOTE" text.
+- [~] **P3. Rewrite `cran-comments.md`.** It is the 0.3.0 "GitHub release, Remotes NOTE" text.
       Replace with the real 0.4.2 results, test environments and the new-submission note.
+      Draft written 2026-11-30 with bracketed [P6] placeholders; final results wait for P6.
 - [x] **P4. Fix README links** (`README.qmd`, regenerate `README.md`; do not edit `README.md`):
       line 318 (medfit `planning/ECOSYSTEM.md`) and line 331 (`tasks/PLAN-local-ci-transition-...md`).
       Internal planning pages should not be linked from a CRAN README.
