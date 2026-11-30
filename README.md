@@ -304,8 +304,6 @@ result_nonparam <- pmed(Y ~ X + M, formula_m = M ~ X, data = data,
 | [**medrobust**](https://github.com/data-wise/medrobust) | Sensitivity analysis | Application |
 | [**medsim**](https://github.com/data-wise/medsim) | Simulation infrastructure | Support |
 
-See [Ecosystem Coordination](https://github.com/data-wise/medfit/blob/main/planning/ECOSYSTEM.md) for version compatibility and development guidelines.
-
 ## References
 
 - Tofighi, D. (In Press). *Probabilistic Effect Sizes for Mediation Analysis*.
@@ -317,7 +315,6 @@ We welcome contributions! Please see the [Issue Tracker](https://github.com/data
 
 ## Development notes
 
-PR validation uses the [full local gate](https://github.com/Data-Wise/probmed/blob/dev/tasks/PLAN-local-ci-transition-2026-10-20.md),
-which posts a commit-specific required status after passing. GitHub Actions still
-publishes the website on `main`; R-CMD-check remains required on `main` PRs
-until branch protection is switched, while coverage is manual.
+Hosted R-CMD-check (macOS, Windows, and Ubuntu on R release, devel, and
+oldrel-1) runs on pull requests to `main` and is the required check. GitHub
+Actions also publishes the website on `main`; coverage is run manually.

@@ -24,10 +24,10 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
       Decide the lowest medfit version actually verified, and record how.
 - [ ] **P3. Rewrite `cran-comments.md`.** It is the 0.3.0 "GitHub release, Remotes NOTE" text.
       Replace with the real 0.4.2 results, test environments and the new-submission note.
-- [ ] **P4. Fix README links** (`README.qmd`, regenerate `README.md`; do not edit `README.md`):
+- [x] **P4. Fix README links** (`README.qmd`, regenerate `README.md`; do not edit `README.md`):
       line 318 (medfit `planning/ECOSYSTEM.md`) and line 331 (`tasks/PLAN-local-ci-transition-...md`).
       Internal planning pages should not be linked from a CRAN README.
-- [ ] **P5. Correct the stale CI paragraph** in `README.qmd` "Development notes" (line ~330). It
+- [x] **P5. Correct the stale CI paragraph** in `README.qmd` "Development notes" (line ~330). It
       says PR validation uses the full local gate with a required status. `CLAUDE.md` records
       the opposite (2026-10-21): hosted R-CMD-check is required; the local gates are optional.
 - [ ] **P6. Final full build.** `R CMD build` with vignettes, then `R CMD check --as-cran` on
