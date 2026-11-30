@@ -1,6 +1,6 @@
 # Spec: probmed website redesign (V1)
 
-Status: **draft, awaiting author approval.** No implementation starts before approval.
+Status: **approved 2026-11-30** with the answers recorded under Open questions.
 Plan (findings S1 to S9, stages 0 to 6): `tasks/plan-site-redesign.md`. Pattern source: medfit's
 2026-11-29 site redesign (`medfit/planning/PROPOSAL-site-redesign-gap-analysis-2026-11-29.md`).
 
@@ -121,10 +121,10 @@ Unchanged (verified by `git diff --stat` touching no `R/`, `tests/testthat/test-
 * A five-reader "find the page for X" check: needs people and a release.
 * Dark mode, search tuning, new content.
 
-## Open questions
+## Open questions (resolved 2026-11-30)
 
-1. `docs/`: keep tracking it (rebuild) or untrack it? Deferred above; it does not block Stages 0 to 5.
-2. Where do "Workflow Options" and "Advanced Features" go: fold into `introduction` and `cookbook`, or a short "More" table on the home page? Blocks Stage 2.
-3. Hero band and card grid, or a plain home page? Blocks the home-page layout in Stage 2.
-4. Is a Lighthouse CLI available locally? Not verified. Stage 0 confirms the tool; if absent, the Chrome DevTools audit is the fallback.
-5. Is R as the guard language acceptable, or should the crawler be Python like medfit's?
+1. `docs/`: left as a separate repo-hygiene decision. Not touched in this work.
+2. "Workflow Options" and "Advanced Features": fold into `introduction` and `cookbook`; no "More" table on the home page.
+3. Plain home page first. A hero band or card grid stays deferred.
+4. Lighthouse tool: still to confirm in Stage 0 (CLI if present, Chrome DevTools audit otherwise).
+5. Guards and crawler are written in R.
