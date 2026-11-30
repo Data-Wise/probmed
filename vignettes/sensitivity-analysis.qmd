@@ -8,7 +8,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-[Home](../index.html) › Sensitivity analysis for unmeasured M-Y confounding
+[Home](https://data-wise.github.io/probmed/) › Sensitivity analysis for unmeasured M-Y confounding
 
 **Use this when:** you want to know how much mediator-outcome confounding a result could tolerate.
 

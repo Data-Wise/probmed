@@ -249,7 +249,7 @@ testthat::test_that("the real README.qmd meets the home-page rules", {
 
 .article_fixture <- function(description = TRUE, lead = TRUE, crumb = TRUE, n_next = 1L) {
   c("---", "title: \"T\"", if (description) "description: \"Short summary.\"", "---", "",
-    if (crumb) "[Home](../index.html) › T", "",
+    if (crumb) "[Home](https://data-wise.github.io/probmed/) › T", "",
     if (lead) "**Use this when:** you need it.", "",
     rep(c("::: {.next-action}", "**Next:** go.", ":::"), n_next))
 }
@@ -418,4 +418,11 @@ testthat::test_that("the real pkgdown workflow runs the meta step between build 
   g <- .load_guards()
   wf <- .site_path(".github", "workflows", "pkgdown.yaml")
   testthat::expect_equal(g$.workflow_meta_problems(readLines(wf, warn = FALSE)), character())
+})
+
+testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative paths in vignette HTML)", {
+  g <- .load_guards()
+  lines <- .article_fixture()
+  lines[grepl("Home", lines)] <- "[Home](../index.html) \u203a T"
+  testthat::expect_match(g$.article_problems(lines), "breadcrumb", all = FALSE)
 })

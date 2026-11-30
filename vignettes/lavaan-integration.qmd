@@ -10,7 +10,7 @@ execute:
   eval: false
 ---
 
-[Home](../index.html) › Working with lavaan Models
+[Home](https://data-wise.github.io/probmed/) › Working with lavaan Models
 
 **Use this when:** you have a fitted lavaan model.
 

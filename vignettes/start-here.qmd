@@ -8,7 +8,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-[Home](../index.html) › Where to start
+[Home](https://data-wise.github.io/probmed/) › Where to start
 
 **Use this when:** you are new to probmed, or you are not sure which article or function you need.
 
@@ -28,7 +28,7 @@ Find the question closest to yours. Each row names one place to start.
 
 Other estimands, such as the incremental curve, the Sobol and Wasserstein versions and the scale-indexed flow, are compared in [Modern estimands](modern-estimands.html).
 
-For what the package does not support, and what its confidence intervals do and do not guarantee, read [Status and known limitations](../index.html#status-and-known-limitations) on the home page.
+For what the package does not support, and what its confidence intervals do and do not guarantee, read [Status and known limitations](https://data-wise.github.io/probmed/#status-and-known-limitations) on the home page.
 
 ## Related packages
 

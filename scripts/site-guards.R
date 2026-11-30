@@ -128,7 +128,7 @@
   problems <- character()
   if (!any(grepl("^description: *\"?[^ \"]", front))) problems <- c(problems, "no description: in the front matter")
   if (!any(grepl("^\\*\\*Use this when:\\*\\*", prose))) problems <- c(problems, "no 'Use this when' lead")
-  if (!any(grepl("^\\[Home\\]\\(\\.\\./index\\.html\\) › ", prose))) problems <- c(problems, "no breadcrumb line")
+  if (!any(grepl("^\\[Home\\]\\(https://data-wise\\.github\\.io/probmed/\\) › ", prose))) problems <- c(problems, "no breadcrumb line")
   n_next <- sum(grepl("^::: *\\{\\.next-action\\}", prose))
   if (n_next != 1L) problems <- c(problems, sprintf("%d next-action blocks (need 1)", n_next))
   problems

@@ -8,7 +8,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-[Home](../index.html) › Choosing a confidence interval for P_med
+[Home](https://data-wise.github.io/probmed/) › Choosing a confidence interval for P_med
 
 **Use this when:** you are choosing among the plugin, bootstrap, MBCO and model-bootstrap methods.
 
