@@ -426,3 +426,19 @@ testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative 
   lines[grepl("Home", lines)] <- "[Home](../index.html) \u203a T"
   testthat::expect_match(g$.article_problems(lines), "breadcrumb", all = FALSE)
 })
+
+# --- Claims: lifecycle badges -----------------------------------------------------------
+
+testthat::test_that("the lifecycle guard flags a stable badge and a missing experimental badge", {
+  g <- .load_guards()
+  stable <- "[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](x)"
+  exper <- "[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](x)"
+  testthat::expect_match(g$.lifecycle_problems(stable), "stable", all = FALSE)
+  testthat::expect_match(g$.lifecycle_problems(character()), "experimental", all = FALSE)
+  testthat::expect_length(g$.lifecycle_problems(exper), 0L)
+})
+
+testthat::test_that("the real README has no unqualified stable badge and names the experimental estimands", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.lifecycle_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
+})

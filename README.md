@@ -6,7 +6,8 @@
 
 <!-- badges: start -->
 
-[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
+[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](https://data-wise.github.io/probmed/articles/technical-note-validation.html)
+[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Website Status](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml)
 [![R-hub](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml)
@@ -173,7 +174,7 @@ return missing interval bounds. Parallel mediation keeps its legacy inversion pa
 
 ## Modern estimands
 
-Beyond the core `pmed()`, the package ships cross-fitted, influence-function-based estimators, each with its own S7 result class. See the [Modern estimands article](https://data-wise.github.io/probmed/articles/modern-estimands.html) for details and caveats.
+Beyond the core `pmed()`, the package ships cross-fitted, influence-function-based estimators, each with its own S7 result class. These estimators are **experimental**: they are not yet published or fully verified. See the [Modern estimands article](https://data-wise.github.io/probmed/articles/modern-estimands.html) for details and caveats, and its [verification status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status) table for what each has and has not been checked against.
 
 | Function | Result class | What it estimates |
 |----|----|----|

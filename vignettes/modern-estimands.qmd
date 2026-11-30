@@ -50,6 +50,27 @@ variants: they estimate the classical proportion mediated and describe cluster d
   unreliable rather than returning a number.
 - **Clustered data:** `rg_flow_contrast()`.
 
+## Verification status {#verification-status}
+
+The estimators in this article are **experimental**. Their accompanying manuscript (`pmed-modern`) is
+not yet published, and the package has not adopted a verification standard for them like the one
+behind `pmed()`. The table records what the repository documents; "no record located" means a review
+of this repository found none, not that the estimator is wrong.
+
+| Function | What the repository records | Status |
+|----------|-----------------------------|--------|
+| `ward_residual()` | The article states its `weak_id` flag is not a coverage diagnostic. | Experimental |
+| `incr_pmed()`, `incr_sensitivity()` | No calibration record located. | Experimental |
+| `sobol_pmed()` | Coverage transfers from the standardized input interval to Procedure B; Procedure B coverage can vary near zero mediation; the `ci_B2` variant is labeled experimental. | Experimental |
+| `wasserstein_pmed()`, `pmedW_dr()`, `pmedW_md()`, `sinkhorn_div()` | No point estimator is adopted at the exact boundary; the Fieller interval is the supported statement near it; one lemma is not yet independently audited (see Boundary behavior). The scientific hold on the boundary diagnostics is not cleared. | Experimental |
+| `rg_flow_contrast()`, `rg_coarse_grain()`, `g_hat_eif()` | No calibration record located. | Experimental |
+| `pmed_sensitivity()` | Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the $P_{med}$ manuscript. | Experimental |
+
+For comparison, the core `pmed()` path (plug-in, parametric and nonparametric bootstrap, and the
+Gaussian MBCO interval) is the one the $P_{med}$ manuscript describes. Its confidence-interval
+coverage statements are limited to the calibrated design; see
+[Choosing a confidence interval](confidence-intervals.html).
+
 ## Boundary behavior {#boundary-behavior}
 
 For the binary-outcome Wasserstein proportion mediated,

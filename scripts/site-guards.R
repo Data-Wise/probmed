@@ -196,3 +196,13 @@
   }
   character()
 }
+
+# Claims: the package-wide "stable" lifecycle badge overstates unverified estimators.
+.lifecycle_problems <- function(lines) {
+  stable <- grepl("lifecycle-stable|Lifecycle: stable", lines)
+  experimental <- any(grepl("experimental", lines[grepl("badge", lines)], ignore.case = TRUE))
+  problems <- character()
+  if (any(stable)) problems <- c(problems, "an unqualified lifecycle 'stable' badge is present")
+  if (!experimental) problems <- c(problems, "no 'experimental' badge for the unverified estimators")
+  problems
+}
