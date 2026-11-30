@@ -133,3 +133,18 @@
   if (n_next != 1L) problems <- c(problems, sprintf("%d next-action blocks (need 1)", n_next))
   problems
 }
+
+# Theme: criterion 5.
+.theme_problems <- function(cfg, bak_exists = FALSE, min_font_rem = 1) {
+  problems <- character()
+  if (!is.null(cfg$template$bootswatch)) {
+    problems <- c(problems, sprintf("Bootswatch theme '%s' is set", cfg$template$bootswatch))
+  }
+  size <- cfg$template$bslib$`font-size-base`
+  rem <- suppressWarnings(as.numeric(sub("rem$", "", size)))
+  if (is.null(size) || is.na(rem) || rem < min_font_rem) {
+    problems <- c(problems, sprintf("font-size-base is below %srem", min_font_rem))
+  }
+  if (bak_exists) problems <- c(problems, "pkgdown/extra.css.bak is still present")
+  problems
+}

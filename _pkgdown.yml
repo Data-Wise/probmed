@@ -2,7 +2,6 @@ url: https://data-wise.github.io/probmed
 
 template:
   bootstrap: 5
-  bootswatch: litera
   bslib:
     # Consistent academic blue across ecosystem
     primary: "#0054AD"
@@ -12,7 +11,7 @@ template:
     base_font: { google: "Inter" }
     heading_font: { google: "Montserrat" }
     code_font: { google: "Fira Code" }
-    font-size-base: 0.925rem
+    font-size-base: 1rem
 
 home:
   title: "probmed: Probabilistic Effect Sizes for Mediation"

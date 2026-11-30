@@ -283,3 +283,81 @@ testthat::test_that("every real article has the four page elements", {
   }))
   testthat::expect_equal(problems, character())
 })
+
+# --- Article meta descriptions (post-build step) ---------------------------------
+
+.load_meta <- function() {
+  testthat::skip_if_not_installed("yaml")
+  env <- new.env()
+  sys.source(.site_path("scripts", "add-article-meta.R"), envir = env)
+  env
+}
+
+.meta_fixture <- function(desc = "Short <b>\"x\"</b> & more.", title = TRUE) {
+  dir <- tempfile("meta-fixture-"); dir.create(dir)
+  qmd <- file.path(dir, "a.qmd")
+  writeLines(c("---", "title: \"A\"", if (!is.null(desc)) paste0("description: ", encodeString(desc, quote = "'")), "---", "", "body"), qmd)
+  html <- file.path(dir, "a.html")
+  writeLines(c("<html><head>", if (title) "<title>A</title>", "</head><body></body></html>"), html)
+  list(dir = dir, qmd = qmd, html = html)
+}
+
+testthat::test_that("the description is read from the front matter and escaped into the page", {
+  m <- .load_meta(); fx <- .meta_fixture()
+  testthat::expect_true(m$add_article_meta(fx$html, m$article_description(fx$qmd)))
+  page <- paste(readLines(fx$html, warn = FALSE), collapse = "\n")
+  testthat::expect_match(page, "name=\"description\" content=\"Short &lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; more.\"", fixed = TRUE)
+  testthat::expect_match(page, "og:description", fixed = TRUE)
+  unlink(fx$dir, recursive = TRUE)
+})
+
+testthat::test_that("adding the description twice leaves one copy", {
+  m <- .load_meta(); fx <- .meta_fixture()
+  m$add_article_meta(fx$html, m$article_description(fx$qmd))
+  testthat::expect_false(m$add_article_meta(fx$html, m$article_description(fx$qmd)))
+  testthat::expect_equal(sum(grepl("name=\"description\"", readLines(fx$html, warn = FALSE))), 1L)
+  unlink(fx$dir, recursive = TRUE)
+})
+
+testthat::test_that("a page without a title is an error, and a missing description is skipped", {
+  m <- .load_meta()
+  fx <- .meta_fixture(title = FALSE)
+  testthat::expect_error(m$add_article_meta(fx$html, "d"), "no <title>")
+  fx2 <- .meta_fixture(desc = NULL)
+  testthat::expect_true(is.na(m$article_description(fx2$qmd)))
+  testthat::expect_false(m$add_article_meta(fx2$html, NA_character_))
+  unlink(c(fx$dir, fx2$dir), recursive = TRUE)
+})
+
+testthat::test_that("the site step adds a tag to every built article page", {
+  m <- .load_meta()
+  site <- tempfile("site-"); dir.create(file.path(site, "articles"), recursive = TRUE)
+  qmds <- list.files(.site_path("vignettes"), pattern = "[.]qmd$", full.names = TRUE)
+  for (q in qmds) {
+    writeLines("<html><head><title>x</title></head></html>", file.path(site, "articles", sub("[.]qmd$", ".html", basename(q))))
+  }
+  testthat::expect_equal(m$add_site_article_meta(site, .site_path("vignettes")), length(qmds))
+  unlink(site, recursive = TRUE)
+})
+
+# --- Criterion 5: theme --------------------------------------------------------
+
+testthat::test_that("the theme guard flags a Bootswatch theme, a small base font and a leftover file", {
+  g <- .load_guards()
+  ok <- list(template = list(bslib = list(`font-size-base` = "1rem")))
+  testthat::expect_length(g$.theme_problems(ok), 0L)
+  bad <- list(template = list(bootswatch = "litera", bslib = list(`font-size-base` = "0.925rem")))
+  found <- g$.theme_problems(bad, bak_exists = TRUE)
+  testthat::expect_length(found, 3L)
+  testthat::expect_match(found, "Bootswatch", all = FALSE)
+  testthat::expect_match(found, "font-size-base", all = FALSE)
+  testthat::expect_match(found, "extra.css.bak", all = FALSE)
+  testthat::expect_match(g$.theme_problems(list(template = list())), "font-size-base", all = FALSE)
+})
+
+testthat::test_that("the real _pkgdown.yml meets the theme rules", {
+  g <- .load_guards()
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  bak <- file.exists(testthat::test_path("..", "..", "pkgdown", "extra.css.bak"))
+  testthat::expect_equal(g$.theme_problems(cfg, bak_exists = bak), character())
+})
