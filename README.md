@@ -73,11 +73,14 @@ S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked with `medfit` 0.21.3.
 
 ## Quick Example
 
-Here is a basic example showing how to simulate data and compute $P_{med}$ using a parametric bootstrap approach.
+Simulate a continuous treatment ($X$), mediator ($M$), outcome ($Y$) and covariate ($C$), then compute $P_{med}$ with a parametric bootstrap.
 
-### 1. Simulate Data
+<details>
 
-First, we generate a dataset with a continuous treatment ($X$), mediator ($M$), and outcome ($Y$), along with a covariate ($C$).
+<summary>
+
+Simulate the example data
+</summary>
 
 ``` r
 library(probmed)
@@ -93,9 +96,7 @@ data$M <- 0.5 * data$X + 0.3 * data$C + rnorm(n)
 data$Y <- 0.4 * data$M + 0.2 * data$X + 0.2 * data$C + rnorm(n)
 ```
 
-### 2. Compute $P_{med}$
-
-We use the `pmed()` function to estimate the effect size. We specify the models for the outcome and mediator, and select the bootstrap method.
+</details>
 
 ``` r
 result <- pmed(
@@ -109,10 +110,6 @@ result <- pmed(
   seed = 42
 )
 ```
-
-### 3. View Results
-
-The results object provides a clear summary of both $P_{med}$ and the Indirect Effect with confidence intervals.
 
 ``` r
 print(result)
