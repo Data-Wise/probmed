@@ -97,3 +97,25 @@ Reading against the success criteria: criterion 9 (at most 4 phone screens) is f
 (no serif body font) fails because `litera` sets paragraphs in Georgia, confirming S6; criterion 11 fails on the
 version label; criterion 8's accessibility floor of 95 already holds (96) but contrast is the open item, and CLS is
 already under 0.1 on both pages (0.052, 0.091), so the layout-shift target is a no-regression guard here, not a fix.
+
+## T6 finding (2026-11-30): the README's lavaan FIML claim contradicts the code
+
+Mapping of the README sections slated to move (checked against the current articles):
+
+| README section | Already covered by | Unique material |
+|---|---|---|
+| Workflow 1, formula interface | `introduction` (Basic Example) | none |
+| Workflow 2, lavaan | `lavaan-integration`, cookbook "From a fitted lavaan or mediation object" | the sentence "full support for FIML, robust estimators, and standardized estimates" and the `missing = "fiml"` example |
+| Workflow 3, mediation package | `mediation-integration` | none |
+| Advanced: GLMs | `introduction` (Advanced Example: Binary Outcome) | none |
+| Advanced: bootstrap comparison | `confidence-intervals` decision guide, cookbook "Interval by method" | none; the articles are more careful (calibrated scope) |
+
+Evidence (`devtools::load_all()` in this worktree; medfit 0.21.3.9000, lavaan 0.7.3, n = 300, simulated):
+the README lavaan example on complete data returns `P_med = 0.548 [0.531, 0.570]`; with 70 missing values in `M` and
+`Y` and `sem(..., missing = "fiml")`, `pmed()` stops with "found missing values in the model variables (`M`, `Y`).
+Use complete cases before fitting". This is the v0.4.1 missing-value guard, so "# Fit with FIML for missing data" and
+"full support for FIML" overstate what `pmed()` does. `vignettes/package-comparison.qmd` (lines 32, 89) also says
+probmed "handles FIML". Robust estimators were not tested.
+
+Consequence for T6: nothing needs transferring except that claim, which should not be copied as written. The
+removal of the two README sections belongs to T7 (home trim), with pointer lines.
