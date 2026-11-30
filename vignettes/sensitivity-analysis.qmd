@@ -1,11 +1,19 @@
 ---
 title: "Sensitivity analysis for unmeasured M-Y confounding"
+description: "How a specified bias in the mean-based indirect effect changes the share mediated."
 format: html
 vignette: >
   %\VignetteIndexEntry{Sensitivity analysis}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Sensitivity analysis for unmeasured M-Y confounding
+
+**Use this when:** you want to know how much mediator-outcome confounding a result could tolerate.
+
+**Status:** experimental. See the [verification status](modern-estimands.html#verification-status) table.
+
 
 ```{r}
 #| label: setup
@@ -64,3 +72,7 @@ See [Incremental P_med](incremental-pmed.html).
 This analysis addresses M-Y confounding only. It does not address treatment-mediator
 confounding, measurement error, or the boundary behavior described in
 [Modern estimands](modern-estimands.html#boundary-behavior).
+
+::: {.next-action}
+**Next:** read [Modern estimands](modern-estimands.html).
+:::

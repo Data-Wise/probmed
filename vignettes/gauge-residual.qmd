@@ -1,11 +1,19 @@
 ---
 title: "Gauge-calibrated proportion mediated: the residual W"
+description: "When a single proportion-mediated number can mislead, and the gauge residual W that checks it."
 format: html
 vignette: >
   %\VignetteIndexEntry{Gauge-calibrated proportion mediated: the residual W}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Gauge-calibrated proportion mediated: the residual W
+
+**Use this when:** you need to know whether the effect decomposes additively enough to interpret one proportion.
+
+**Status:** experimental. See the [verification status](modern-estimands.html#verification-status) table.
+
 
 ```{r}
 #| label: setup
@@ -172,3 +180,7 @@ total effect is not significant, and report the unnormalized effects.
   percentile intervals that are no better (0.905–0.930) and its `weak_id` flag
   is not a coverage diagnostic; `oe_regular` and the Fieller set handle the
   near-null case, where the ratio is non-regular.
+
+::: {.next-action}
+**Next:** read [Incremental mediated elasticity](incremental-pmed.html).
+:::

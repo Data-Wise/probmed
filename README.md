@@ -6,7 +6,8 @@
 
 <!-- badges: start -->
 
-[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
+[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](https://data-wise.github.io/probmed/articles/technical-note-validation.html)
+[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Website Status](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml)
 [![R-hub](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml)
@@ -19,12 +20,29 @@ scale-free, lies between 0 and 1, and is 0.5 when there is no mediation.
 
 | I want to… | Go to |
 |----|----|
+| Not sure where to start | [Where to start](https://data-wise.github.io/probmed/articles/start-here.html) |
 | Install and run a first example | [Install](#installation) and [Quick example](#quick-example) |
 | Do a specific task (intervals, binary models, sensitivity) | [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.html) |
 | Pick a confidence interval method | [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html) |
 | Understand the other estimands | [Modern estimands](https://data-wise.github.io/probmed/articles/modern-estimands.html) |
 | Check how much to trust a result | [Status and known limitations](#status-and-known-limitations) |
 | Look up a function | [Reference](https://data-wise.github.io/probmed/reference/index.html) |
+
+## Which function do I need?
+
+| Question | Function |
+|----|----|
+| How large is the mediated effect, as a probability? | `pmed()` |
+| Does the effect decompose additively enough to interpret one proportion? (experimental) | `ward_residual()` |
+| How does the mediated share change as the treatment-assignment odds are tilted? (experimental) | `incr_pmed()` |
+| What share of outcome variance is mediated? | `sobol_pmed()` |
+| Proportion mediated on a distance scale (binary outcome)? | `wasserstein_pmed()` |
+| Clustered or multilevel data? | `rg_flow_contrast()` |
+| What numerator bias would bring a mean-based mediated share to a threshold? | `pmed_sensitivity()` |
+
+## Status and known limitations
+
+Install a published version from [GitHub releases](https://github.com/Data-Wise/probmed/releases). The full suite passed with medfit 0.3.2 and 0.12.0 after the missing-value fix in probmed 0.4.1. The guard also passed its focused check with medfit 0.10.0. It checks the input before medfit can omit rows with missing values. For the binary Wasserstein proportion mediated, estimation near an exactly zero mediation path is hard: the plug-in bias is of order $n^{-1/4}$, none of the point estimators tested met the frozen bias gate (\|bias\|/SD \< .10) there, and that gate was shown to be infeasible for any estimator with values in \[0, 1\] in the zero-direct and weak-direct cells at n = 500, and the Fieller interval is the supported uncertainty statement. See the [boundary article section](https://data-wise.github.io/probmed/articles/modern-estimands.html#boundary-behavior) and `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`.
 
 ## What is $P_{med}$?
 
@@ -56,11 +74,14 @@ S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked with `medfit` 0.21.3.
 
 ## Quick Example
 
-Here is a basic example showing how to simulate data and compute $P_{med}$ using a parametric bootstrap approach.
+Simulate a continuous treatment ($X$), mediator ($M$), outcome ($Y$) and covariate ($C$), then compute $P_{med}$ with a parametric bootstrap.
 
-### 1. Simulate Data
+<details>
 
-First, we generate a dataset with a continuous treatment ($X$), mediator ($M$), and outcome ($Y$), along with a covariate ($C$).
+<summary>
+
+Simulate the example data
+</summary>
 
 ``` r
 library(probmed)
@@ -76,9 +97,7 @@ data$M <- 0.5 * data$X + 0.3 * data$C + rnorm(n)
 data$Y <- 0.4 * data$M + 0.2 * data$X + 0.2 * data$C + rnorm(n)
 ```
 
-### 2. Compute $P_{med}$
-
-We use the `pmed()` function to estimate the effect size. We specify the models for the outcome and mediator, and select the bootstrap method.
+</details>
 
 ``` r
 result <- pmed(
@@ -92,10 +111,6 @@ result <- pmed(
   seed = 42
 )
 ```
-
-### 3. View Results
-
-The results object provides a clear summary of both $P_{med}$ and the Indirect Effect with confidence intervals.
 
 ``` r
 print(result)
@@ -126,28 +141,14 @@ summary(result)
 - **$P_{med}$ = 0.55**: Holding treatment at $X = 1$, there is a 55% probability that the outcome under the treated mediator level exceeds the outcome under the control mediator level. Since 0.50 represents “no mediation effect”, this indicates a modest positive mediation effect.
 - **Indirect Effect = 0.2**: The traditional product-of-coefficients indirect effect ($a \times b$) quantifies the average change in outcome due to the mediated path.
 
-## Which function do I need?
-
-| Question | Function |
-|----|----|
-| How large is the mediated effect, as a probability? | `pmed()` |
-| Is the effect identified well enough to interpret? | `ward_residual()` |
-| What if the mediator is shifted by a factor, not switched? | `incr_pmed()` |
-| What share of outcome variance is mediated? | `sobol_pmed()` |
-| Proportion mediated on a distance scale (binary outcome)? | `wasserstein_pmed()` |
-| Clustered or multilevel data? | `rg_flow_contrast()` |
-| What numerator bias would bring a mean-based mediated share to a threshold? | `pmed_sensitivity()` |
-
 ## Learn more
 
 - [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.html): short recipes for common tasks
 - [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html): what each `method` supports, from the calibration study
 - [Sensitivity analysis](https://data-wise.github.io/probmed/articles/sensitivity-analysis.html): tipping-point analysis for M-Y confounding
 - Technical notes: [the P_med estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.html) and the [validation record](https://data-wise.github.io/probmed/articles/technical-note-validation.html)
-
-## Status and known limitations
-
-Install a published version from [GitHub releases](https://github.com/Data-Wise/probmed/releases). The full suite passed with medfit 0.3.2 and 0.12.0 after the missing-value fix in probmed 0.4.1. The guard also passed its focused check with medfit 0.10.0. It checks the input before medfit can omit rows with missing values. For the binary Wasserstein proportion mediated, estimation near an exactly zero mediation path is hard: the plug-in bias is of order $n^{-1/4}$, none of the point estimators tested met the frozen bias gate (\|bias\|/SD \< .10) there, and that gate was shown to be infeasible for any estimator with values in \[0, 1\] in the zero-direct and weak-direct cells at n = 500, and the Fieller interval is the supported uncertainty statement. See the [boundary article section](https://data-wise.github.io/probmed/articles/modern-estimands.html#boundary-behavior) and `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`.
+- [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.html) and [the mediation package](https://data-wise.github.io/probmed/articles/mediation-integration.html): the other ways to supply fitted models
+- [Contributing](.github/CONTRIBUTING.md), including how the site and checks run
 
 ## Features
 
@@ -166,14 +167,14 @@ return missing interval bounds. Parallel mediation keeps its legacy inversion pa
   - **Model-based bootstrap** (opt-in, `method = "model_bootstrap"`): refits both equations on data simulated from the fitted models, so residual scales are re-estimated too. Coverage varies by design; see `docs/reports/CALIBRATION-2026-10-14.md` in the repository.
 - **Modern Architecture**: Built on the **S7** object-oriented system, ensuring type safety, stability, and easy extensibility.
 - **Ecosystem Integration**: Works seamlessly with popular R packages:
-  - **lavaan**: Extract from Structural Equation Models with FIML and robust estimators
+  - **lavaan**: Extract from fitted Structural Equation Models (the variables in the models must be complete; see [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.html))
   - **mediation**: Direct integration with `mediate()` objects
   - Standard **lm/glm**: Native support for regression models
 - **User-Friendly Interface**: Designed to work with standard R `formula` interfaces and `data.frame` inputs.
 
 ## Modern estimands
 
-Beyond the core `pmed()`, the package ships cross-fitted, influence-function-based estimators, each with its own S7 result class. See the [Modern estimands article](https://data-wise.github.io/probmed/articles/modern-estimands.html) for details and caveats.
+Beyond the core `pmed()`, the package ships cross-fitted, influence-function-based estimators, each with its own S7 result class. These estimators are **experimental**: they are not yet published or fully verified. See the [Modern estimands article](https://data-wise.github.io/probmed/articles/modern-estimands.html) for details and caveats, and its [verification status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status) table for what each has and has not been checked against.
 
 | Function | Result class | What it estimates |
 |----|----|----|
@@ -183,138 +184,3 @@ Beyond the core `pmed()`, the package ships cross-fitted, influence-function-bas
 | `wasserstein_pmed()` | `WassersteinPmedResult` | Wasserstein proportion mediated |
 | `rg_flow_contrast()` | `RgFlowResult` | Scale-indexed NIE/TE with cluster-robust inference |
 | `pmed_sensitivity()` | `PmedSensitivity` | Tipping bias for a mean-based indirect-to-total effect ratio |
-
-## Workflow Options
-
-`probmed` offers three workflow approaches to suit your needs:
-
-### 1. Formula Interface (Recommended for Most Users)
-
-Directly specify your models using R formulas:
-
-``` r
-result <- pmed(
-  Y ~ X + M + C,             # Outcome model
-  formula_m = M ~ X + C,     # Mediator model
-  data = data,
-  treatment = "X",
-  mediator = "M",
-  method = "parametric_bootstrap"
-)
-```
-
-### 2. Integration with lavaan (For SEM Users)
-
-Extract from fitted Structural Equation Models with full support for FIML, robust estimators, and standardized estimates:
-
-``` r
-library(lavaan)
-
-# Define SEM model
-model <- '
-  M ~ a*X + C
-  Y ~ b*M + cp*X + C
-'
-
-# Fit with FIML for missing data
-fit <- sem(model, data = data, missing = "fiml")
-
-# Extract and compute P_med
-extract <- extract_mediation(fit, treatment = "X", mediator = "M")
-result <- pmed(extract, method = "parametric_bootstrap", n_boot = 5000)
-print(result)
-```
-
-### 3. Integration with mediation Package
-
-Seamlessly work with objects from the `mediation` package:
-
-``` r
-library(mediation)
-
-# Fit models
-model_m <- lm(M ~ X + C, data = data)
-model_y <- lm(Y ~ M + X + C, data = data)
-
-# Run mediate
-med_out <- mediate(model_m, model_y, treat = "X", mediator = "M", boot = TRUE)
-
-# Compute P_med from mediate object
-result <- pmed(extract_mediation(med_out))
-print(result)
-```
-
-## Advanced Features
-
-### Generalized Linear Models (GLMs)
-
-`probmed` supports GLMs for non-normal outcomes. For example, with a binary outcome:
-
-``` r
-# Binary outcome example
-data_bin <- data
-data_bin$Y_binary <- rbinom(n, 1, plogis(0.4 * data$M + 0.2 * data$X))
-
-result_bin <- pmed(
-  Y_binary ~ X + M + C,
-  formula_m = M ~ X + C,
-  data = data_bin,
-  family_y = binomial(),    # Logistic regression for binary outcome
-  treatment = "X",
-  mediator = "M",
-  method = "parametric_bootstrap",
-  n_boot = 1000
-)
-print(result_bin)
-```
-
-### Bootstrap Methods Comparison
-
-**When to use each method:**
-
-- **Plugin** (`method = "plugin"`): Fast point estimates only, no confidence intervals. Use for quick exploration.
-- **Parametric Bootstrap** (`method = "parametric_bootstrap"`): Default choice. Fast and accurate when parameter estimates are approximately normally distributed.
-- **Nonparametric Bootstrap** (`method = "nonparametric_bootstrap"`): More robust to distributional assumptions but computationally intensive. Use when parametric assumptions are questionable.
-- **MBCO** (`method = "mbco"`): Gaussian models only. Deterministic likelihood-ratio interval; check `result@diagnostics` for endpoint status.
-- **Model-based bootstrap** (`method = "model_bootstrap"`, opt-in): simulates complete datasets from the fitted models with the observed treatment and covariates fixed, refits both equations, and reports the percentile interval only when at least 99% of draws are valid. Its coverage has not yet been calibrated.
-
-``` r
-# Compare methods
-result_plugin <- pmed(Y ~ X + M, formula_m = M ~ X, data = data,
-                      treatment = "X", mediator = "M", method = "plugin")
-
-result_param <- pmed(Y ~ X + M, formula_m = M ~ X, data = data,
-                     treatment = "X", mediator = "M",
-                     method = "parametric_bootstrap", n_boot = 1000)
-
-result_nonparam <- pmed(Y ~ X + M, formula_m = M ~ X, data = data,
-                        treatment = "X", mediator = "M",
-                        method = "nonparametric_bootstrap", n_boot = 1000)
-```
-
-## Mediationverse Ecosystem
-
-**probmed** is part of the **mediationverse** ecosystem for mediation analysis in R:
-
-| Package | Purpose | Role |
-|----|----|----|
-| [**medfit**](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit ≥ 0.21.3) |
-| **probmed** (this) | Probabilistic effect size (P_med) | Application |
-| [**RMediation**](https://github.com/data-wise/rmediation) | Confidence intervals (DOP, MBCO) | Application |
-| [**medrobust**](https://github.com/data-wise/medrobust) | Sensitivity analysis | Application |
-| [**medsim**](https://github.com/data-wise/medsim) | Simulation infrastructure | Support |
-
-## References
-
-- Tofighi, D. (In Press). *Probabilistic Effect Sizes for Mediation Analysis*.
-- MacKinnon, D. P. (2008). *Introduction to Statistical Mediation Analysis*. Lawrence Erlbaum Associates.
-
-## Contributing
-
-We welcome contributions! Please see the [Issue Tracker](https://github.com/data-wise/probmed/issues) for potential features or bug reports.
-
-## Development notes
-
-Hosted R-CMD-check (macOS, Windows, and Ubuntu on R release, devel, and
-oldrel-1) runs on pull requests to `main` and is the required check. GitHub
-Actions also publishes the website on `main`; coverage is run manually.

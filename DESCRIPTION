@@ -27,7 +27,9 @@ Suggests:
     nloptr,
     rmarkdown,
     testthat (>= 3.0.0),
-    quarto
+    quarto,
+    xml2,
+    yaml
 Config/testthat/edition: 3
 Imports:
     medfit (>= 0.21.3),

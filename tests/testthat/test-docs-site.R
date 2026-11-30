@@ -1,0 +1,465 @@
+# Guards for the pkgdown site sources (docs-only redesign; see tasks/SPEC-site-redesign.md).
+# README.qmd, _pkgdown.yml and vignettes/ are .Rbuildignore'd or absent from an installed
+# package, so every file-reading test skips on CRAN and when the site sources are absent.
+# Inside a source tree a missing file is an error, not a skip.
+
+.site_path <- function(...) {
+  testthat::skip_on_cran()
+  if (!file.exists(testthat::test_path("..", "..", "_pkgdown.yml"))) {
+    testthat::skip("site sources are not part of this build")
+  }
+  path <- testthat::test_path("..", "..", ...)
+  if (!file.exists(path)) {
+    stop("missing site file: ", paste(c(...), collapse = "/"), call. = FALSE)
+  }
+  path
+}
+
+# Lines that assert availability on, or submission to, CRAN. Negations ("Not on CRAN yet",
+# "do not authorize ... submission") and statements about medfit are allowed.
+.cran_claim_problems <- function(lines) {
+  claim <- grepl("submitted to CRAN|on CRAN|from CRAN", lines, ignore.case = TRUE)
+  allowed <- grepl(
+    "not (yet )?(on|submitted|available)|do(es)? not authorize|no cran submission|medfit",
+    lines,
+    ignore.case = TRUE
+  )
+  lines[claim & !allowed]
+}
+
+# --- Criterion 6: no page claims probmed is on CRAN or submitted --------------
+
+testthat::test_that("the CRAN-claim guard flags an availability or submission claim", {
+  bad <- c(
+    "probmed is available on CRAN.",
+    "probmed has been submitted to CRAN.",
+    "Install probmed from CRAN with install.packages()."
+  )
+  for (line in bad) {
+    testthat::expect_length(.cran_claim_problems(line), 1L)
+  }
+})
+
+testthat::test_that("the CRAN-claim guard accepts negations and other packages", {
+  ok <- c(
+    "# install.packages(\"probmed\") # Not on CRAN yet",
+    "probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.",
+    "passing checks do not authorize a CRAN or manuscript submission.",
+    "No CRAN submission is authorized."
+  )
+  testthat::expect_length(.cran_claim_problems(ok), 0L)
+})
+
+testthat::test_that("no site source claims probmed is on CRAN or submitted", {
+  files <- c(
+    .site_path("README.qmd"),
+    .site_path("_pkgdown.yml"),
+    list.files(.site_path("vignettes"), pattern = "[.]qmd$", full.names = TRUE)
+  )
+  problems <- unlist(lapply(files, function(f) {
+    hits <- .cran_claim_problems(readLines(f, warn = FALSE))
+    if (length(hits)) paste0(basename(f), ": ", hits) else character()
+  }))
+  testthat::expect_length(problems, 0L)
+})
+
+# --- Criterion 7: the link crawler -------------------------------------------
+
+.load_crawler <- function() {
+  testthat::skip_if_not_installed("xml2")
+  env <- new.env()
+  sys.source(.site_path("scripts", "check-site-links.R"), envir = env)
+  env
+}
+
+.new_fixture_dir <- function() {
+  dir <- tempfile("site-fixture-")
+  dir.create(dir)
+  dir
+}
+
+.write_fixture_site <- function(dir, index_links) {
+  writeLines(
+    c("<html><body><h1 id=\"top\">Top</h1>", index_links, "</body></html>"),
+    file.path(dir, "index.html")
+  )
+  dir.create(file.path(dir, "articles"))
+  writeLines(
+    "<html><body><h2 id=\"sec\">Section</h2><a href=\"../index.html\">home</a></body></html>",
+    file.path(dir, "articles", "a.html")
+  )
+}
+
+testthat::test_that("the crawler reports a missing page and a missing fragment", {
+  crawler <- .load_crawler()
+  dir <- .new_fixture_dir()
+  .write_fixture_site(dir, c(
+    "<a href=\"articles/a.html\">ok</a>",
+    "<a href=\"articles/a.html#sec\">ok fragment</a>",
+    "<a href=\"#top\">same page</a>",
+    "<a href=\"https://example.org/x\">external</a>",
+    "<a href=\"articles/missing.html\">broken page</a>",
+    "<a href=\"articles/a.html#nope\">broken fragment</a>"
+  ))
+  found <- crawler$.crawl_site(dir)
+  testthat::expect_setequal(
+    found$href,
+    c("articles/missing.html", "articles/a.html#nope")
+  )
+  unlink(dir, recursive = TRUE)
+})
+
+testthat::test_that("the crawler accepts a site with only good links", {
+  crawler <- .load_crawler()
+  dir <- .new_fixture_dir()
+  .write_fixture_site(dir, c(
+    "<a href=\"articles/a.html#sec\">ok</a>",
+    "<a href=\"articles/\">directory index is missing here</a>"
+  ))
+  writeLines("<html><body></body></html>", file.path(dir, "articles", "index.html"))
+  testthat::expect_equal(nrow(crawler$.crawl_site(dir)), 0L)
+  unlink(dir, recursive = TRUE)
+})
+
+# --- Criteria 2 and 3: navbar and menu structure -------------------------------
+
+.load_guards <- function() {
+  testthat::skip_if_not_installed("yaml")
+  env <- new.env()
+  sys.source(.site_path("scripts", "site-guards.R"), envir = env)
+  env
+}
+
+.cfg <- function(left = c("home", "start"), right = c("search", "github"), menus = list()) {
+  list(navbar = list(
+    structure = list(left = as.list(left), right = as.list(right)),
+    components = menus
+  ))
+}
+
+.menu <- function(...) list(menu = list(...))
+.entry <- function(text, href = NULL) if (is.null(href)) list(text = text) else list(text = text, href = href)
+
+testthat::test_that("the menu guard flags too many top-level navbar items", {
+  g <- .load_guards()
+  cfg <- .cfg(left = letters[1:7], right = c("search", "github"))
+  testthat::expect_match(g$.menu_problems(cfg), "top-level", all = FALSE)
+  testthat::expect_length(g$.menu_problems(.cfg()), 0L)
+})
+
+testthat::test_that("the menu guard flags a group over the link cap, split at separators", {
+  g <- .load_guards()
+  links <- lapply(1:8, function(i) .entry(paste("Page", i), paste0("articles/p", i, ".html")))
+  big <- do.call(.menu, c(list(.entry("Group")), links))
+  cfg <- .cfg(menus = list(a = big))
+  testthat::expect_match(g$.menu_problems(cfg), "group", all = FALSE)
+  split_menu <- do.call(.menu, c(links[1:4], list(.entry("-----")), links[5:8]))
+  testthat::expect_length(g$.menu_problems(.cfg(menus = list(a = split_menu))), 0L)
+})
+
+testthat::test_that("the menu guard flags an emoji in a menu label", {
+  g <- .load_guards()
+  menu <- .menu(.entry("\U0001F4CA Dashboard", "https://example.org"))
+  testthat::expect_match(g$.menu_problems(.cfg(menus = list(a = menu))), "emoji", all = FALSE)
+  testthat::expect_length(g$.menu_problems(.cfg(menus = list(a = .menu(.entry("Dashboard", "x"))))), 0L)
+})
+
+testthat::test_that("the article guard flags an article in no menu or in two menus", {
+  g <- .load_guards()
+  menus <- list(
+    a = .menu(.entry("One", "articles/one.html"), .entry("Two", "articles/two.html")),
+    b = .menu(.entry("Two again", "articles/two.html"))
+  )
+  found <- g$.article_menu_problems(.cfg(menus = menus), c("one", "two", "three"))
+  testthat::expect_match(found, "three", all = FALSE)
+  testthat::expect_match(found, "two", all = FALSE)
+  ok <- .cfg(menus = list(a = .menu(.entry("One", "articles/one.html"))))
+  testthat::expect_length(g$.article_menu_problems(ok, "one"), 0L)
+})
+
+testthat::test_that("the Start menu opens with the start-here page", {
+  g <- .load_guards()
+  bad <- .cfg(menus = list(start = .menu(.entry("Intro", "articles/introduction.html"))))
+  testthat::expect_match(g$.start_menu_problems(bad), "start-here", all = FALSE)
+  good <- .cfg(menus = list(start = .menu(.entry("Where to start", "articles/start-here.html"))))
+  testthat::expect_length(g$.start_menu_problems(good), 0L)
+  testthat::expect_match(g$.start_menu_problems(.cfg()), "Start menu", all = FALSE)
+})
+
+testthat::test_that("the real _pkgdown.yml passes the menu rules", {
+  g <- .load_guards()
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  articles <- sub("[.]qmd$", "", list.files(.site_path("vignettes"), pattern = "[.]qmd$"))
+  testthat::expect_equal(g$.menu_problems(cfg), character())
+  testthat::expect_equal(g$.article_menu_problems(cfg, articles), character())
+  testthat::expect_equal(g$.start_menu_problems(cfg), character())
+})
+
+testthat::test_that("the articles-index guard flags a vignette pkgdown would reject", {
+  g <- .load_guards()
+  cfg <- list(articles = list(list(title = "A", contents = list("one", "two"))))
+  testthat::expect_match(g$.article_index_problems(cfg, c("one", "two", "three")), "three")
+  testthat::expect_length(g$.article_index_problems(cfg, c("one", "two")), 0L)
+})
+
+testthat::test_that("every vignette is in the real articles index", {
+  g <- .load_guards()
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  articles <- sub("[.]qmd$", "", list.files(.site_path("vignettes"), pattern = "[.]qmd$"))
+  testthat::expect_equal(g$.article_index_problems(cfg, articles), character())
+})
+
+# --- Criteria 1 and 3: the home page ------------------------------------------
+
+.readme_fixture <- function(n_h2 = 4, which_at = 5, status_at = 6, link = TRUE) {
+  lines <- rep("text", 130)
+  lines[1] <- if (link) "[start](articles/start-here.html)" else "no link"
+  lines[which_at] <- "## Which function do I need?"
+  lines[status_at] <- "## Status and known limitations"
+  extra <- setdiff(seq(10, 10 + n_h2 - 1), c(which_at, status_at))
+  lines[extra] <- "## Another section"
+  lines
+}
+
+testthat::test_that("the home guard accepts a compliant page", {
+  g <- .load_guards()
+  testthat::expect_length(g$.readme_problems(.readme_fixture()), 0L)
+})
+
+testthat::test_that("the home guard flags each rule when it is broken", {
+  g <- .load_guards()
+  testthat::expect_match(g$.readme_problems(.readme_fixture(n_h2 = 12)), "H2 sections", all = FALSE)
+  testthat::expect_match(g$.readme_problems(.readme_fixture(which_at = 90)), "Which function", all = FALSE)
+  testthat::expect_match(g$.readme_problems(.readme_fixture(status_at = 125)), "Status and known", all = FALSE)
+  testthat::expect_match(g$.readme_problems(.readme_fixture(link = FALSE)), "start-here", all = FALSE)
+})
+
+testthat::test_that("a heading-like comment inside a code fence is not counted as an H2", {
+  g <- .load_guards()
+  lines <- c("```r", "## not a heading", "```", .readme_fixture())
+  testthat::expect_length(g$.h2_lines(lines), length(g$.h2_lines(.readme_fixture())))
+})
+
+testthat::test_that("the real README.qmd meets the home-page rules", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.readme_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
+})
+
+# --- Criterion 4: article pages -------------------------------------------------
+
+.article_fixture <- function(description = TRUE, lead = TRUE, crumb = TRUE, n_next = 1L) {
+  c("---", "title: \"T\"", if (description) "description: \"Short summary.\"", "---", "",
+    if (crumb) "[Home](https://data-wise.github.io/probmed/) › T", "",
+    if (lead) "**Use this when:** you need it.", "",
+    rep(c("::: {.next-action}", "**Next:** go.", ":::"), n_next))
+}
+
+testthat::test_that("the article guard accepts a complete article", {
+  g <- .load_guards()
+  testthat::expect_length(g$.article_problems(.article_fixture()), 0L)
+})
+
+testthat::test_that("the article guard flags each missing element", {
+  g <- .load_guards()
+  testthat::expect_match(g$.article_problems(.article_fixture(description = FALSE)), "description", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(lead = FALSE)), "Use this when", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(crumb = FALSE)), "breadcrumb", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(n_next = 0L)), "next-action", all = FALSE)
+  testthat::expect_match(g$.article_problems(.article_fixture(n_next = 2L)), "next-action", all = FALSE)
+})
+
+testthat::test_that("the article guard ignores elements that sit inside a code fence", {
+  g <- .load_guards()
+  lines <- c("---", "title: \"T\"", "---", "```", "**Use this when:** x", "```")
+  testthat::expect_match(g$.article_problems(lines), "Use this when", all = FALSE)
+})
+
+testthat::test_that("every real article has the four page elements", {
+  g <- .load_guards()
+  files <- list.files(.site_path("vignettes"), pattern = "[.]qmd$", full.names = TRUE)
+  problems <- unlist(lapply(files, function(f) {
+    p <- g$.article_problems(readLines(f, warn = FALSE))
+    if (length(p)) paste0(basename(f), ": ", p) else character()
+  }))
+  testthat::expect_equal(problems, character())
+})
+
+# --- Article meta descriptions (post-build step) ---------------------------------
+
+.load_meta <- function() {
+  testthat::skip_if_not_installed("yaml")
+  env <- new.env()
+  sys.source(.site_path("scripts", "add-article-meta.R"), envir = env)
+  env
+}
+
+.meta_fixture <- function(desc = "Short <b>\"x\"</b> & more.", title = TRUE) {
+  dir <- tempfile("meta-fixture-"); dir.create(dir)
+  qmd <- file.path(dir, "a.qmd")
+  writeLines(c("---", "title: \"A\"", if (!is.null(desc)) paste0("description: ", encodeString(desc, quote = "'")), "---", "", "body"), qmd)
+  html <- file.path(dir, "a.html")
+  writeLines(c("<html><head>", if (title) "<title>A</title>", "</head><body></body></html>"), html)
+  list(dir = dir, qmd = qmd, html = html)
+}
+
+testthat::test_that("the description is read from the front matter and escaped into the page", {
+  m <- .load_meta(); fx <- .meta_fixture()
+  testthat::expect_true(m$add_article_meta(fx$html, m$article_description(fx$qmd)))
+  page <- paste(readLines(fx$html, warn = FALSE), collapse = "\n")
+  testthat::expect_match(page, "name=\"description\" content=\"Short &lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; more.\"", fixed = TRUE)
+  testthat::expect_match(page, "og:description", fixed = TRUE)
+  unlink(fx$dir, recursive = TRUE)
+})
+
+testthat::test_that("adding the description twice leaves one copy", {
+  m <- .load_meta(); fx <- .meta_fixture()
+  m$add_article_meta(fx$html, m$article_description(fx$qmd))
+  testthat::expect_false(m$add_article_meta(fx$html, m$article_description(fx$qmd)))
+  testthat::expect_equal(sum(grepl("name=\"description\"", readLines(fx$html, warn = FALSE))), 1L)
+  unlink(fx$dir, recursive = TRUE)
+})
+
+testthat::test_that("a page without a title is an error, and a missing description is skipped", {
+  m <- .load_meta()
+  fx <- .meta_fixture(title = FALSE)
+  testthat::expect_error(m$add_article_meta(fx$html, "d"), "no <title>")
+  fx2 <- .meta_fixture(desc = NULL)
+  testthat::expect_true(is.na(m$article_description(fx2$qmd)))
+  testthat::expect_false(m$add_article_meta(fx2$html, NA_character_))
+  unlink(c(fx$dir, fx2$dir), recursive = TRUE)
+})
+
+testthat::test_that("the site step adds a tag to every built article page", {
+  m <- .load_meta()
+  site <- tempfile("site-"); dir.create(file.path(site, "articles"), recursive = TRUE)
+  qmds <- list.files(.site_path("vignettes"), pattern = "[.]qmd$", full.names = TRUE)
+  for (q in qmds) {
+    writeLines("<html><head><title>x</title></head></html>", file.path(site, "articles", sub("[.]qmd$", ".html", basename(q))))
+  }
+  testthat::expect_equal(m$add_site_article_meta(site, .site_path("vignettes")), length(qmds))
+  unlink(site, recursive = TRUE)
+})
+
+# --- Criterion 5: theme --------------------------------------------------------
+
+testthat::test_that("the theme guard flags a Bootswatch theme, a small base font and a leftover file", {
+  g <- .load_guards()
+  ok <- list(template = list(bslib = list(`font-size-base` = "1rem")))
+  testthat::expect_length(g$.theme_problems(ok), 0L)
+  bad <- list(template = list(bootswatch = "litera", bslib = list(`font-size-base` = "0.925rem")))
+  found <- g$.theme_problems(bad, bak_exists = TRUE)
+  testthat::expect_length(found, 3L)
+  testthat::expect_match(found, "Bootswatch", all = FALSE)
+  testthat::expect_match(found, "font-size-base", all = FALSE)
+  testthat::expect_match(found, "extra.css.bak", all = FALSE)
+  testthat::expect_match(g$.theme_problems(list(template = list())), "font-size-base", all = FALSE)
+})
+
+testthat::test_that("the real _pkgdown.yml meets the theme rules", {
+  g <- .load_guards()
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  bak <- file.exists(testthat::test_path("..", "..", "pkgdown", "extra.css.bak"))
+  testthat::expect_equal(g$.theme_problems(cfg, bak_exists = bak), character())
+})
+
+# --- Criterion 11: contrast ---------------------------------------------------------
+
+testthat::test_that("the contrast function reproduces known ratios", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.contrast("#000000", "#ffffff"), 21, tolerance = 1e-6)
+  testthat::expect_equal(round(g$.contrast("#909294", "#e9e9ea"), 2), 2.57)
+  testthat::expect_gte(g$.contrast("#495057", "#e9e9ea"), 4.5)
+})
+
+testthat::test_that("the version-label colour is read from the stylesheet", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.version_label_color(c(".navbar small.nav-text {", "  color: #495057;", "}")), "#495057")
+  testthat::expect_true(is.na(g$.version_label_color(".a { color: #111111; }")))
+})
+
+testthat::test_that("the navbar version label meets 4.5:1 against the measured navbar background", {
+  g <- .load_guards()
+  scss <- .site_path("pkgdown", "extra.scss")
+  colour <- g$.version_label_color(readLines(scss, warn = FALSE))
+  testthat::expect_false(is.na(colour))
+  # #e9e9ea is the navbar background measured on the built site (tasks/plan-site-redesign.md).
+  testthat::expect_gte(g$.contrast(colour, "#e9e9ea"), 4.5)
+})
+
+# --- Layout shift: metric-matched fallback fonts --------------------------------------
+
+testthat::test_that("the fallback-font guard flags a missing face and an unused face", {
+  g <- .load_guards()
+  face <- function(f) sprintf("@font-face { font-family: \"%s Fallback\"; src: local(\"Arial\"); size-adjust: 100%%; }", f)
+  stack <- ":root { --a: Inter, \"Inter Fallback\"; --b: \"Fira Code\", \"Fira Code Fallback\"; } h1 { font-family: Montserrat, \"Montserrat Fallback\"; }"
+  ok <- c(face("Inter"), face("Montserrat"), face("Fira Code"), stack)
+  testthat::expect_length(g$.font_fallback_problems(ok), 0L)
+  testthat::expect_match(g$.font_fallback_problems(ok[-2]), "Montserrat", all = FALSE)
+  testthat::expect_match(g$.font_fallback_problems(c(face("Inter"), face("Montserrat"), face("Fira Code"), ":root { --a: Inter; }")), "not used", all = FALSE)
+})
+
+testthat::test_that("the real stylesheet declares and uses the fallback faces", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.font_fallback_problems(readLines(.site_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+})
+
+# --- Workflow wiring -------------------------------------------------------------------
+
+testthat::test_that("the workflow guard flags a missing or misplaced meta step", {
+  g <- .load_guards()
+  good <- c("- name: Build site", "- name: Add meta", "  run: Rscript scripts/add-article-meta.R", "- name: Deploy to GitHub pages")
+  testthat::expect_length(g$.workflow_meta_problems(good), 0L)
+  testthat::expect_match(g$.workflow_meta_problems(good[-c(2, 3)]), "never runs", all = FALSE)
+  testthat::expect_match(g$.workflow_meta_problems(good[c(1, 4, 2, 3)]), "after 'Build site'", all = FALSE)
+  testthat::expect_match(g$.workflow_meta_problems(good[c(2, 3, 1, 4)]), "after 'Build site'", all = FALSE)
+})
+
+testthat::test_that("the real pkgdown workflow runs the meta step between build and deploy", {
+  g <- .load_guards()
+  wf <- .site_path(".github", "workflows", "pkgdown.yaml")
+  testthat::expect_equal(g$.workflow_meta_problems(readLines(wf, warn = FALSE)), character())
+})
+
+testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative paths in vignette HTML)", {
+  g <- .load_guards()
+  lines <- .article_fixture()
+  lines[grepl("Home", lines)] <- "[Home](../index.html) \u203a T"
+  testthat::expect_match(g$.article_problems(lines), "breadcrumb", all = FALSE)
+})
+
+# --- Claims: lifecycle badges -----------------------------------------------------------
+
+testthat::test_that("the lifecycle guard flags a stable badge and a missing experimental badge", {
+  g <- .load_guards()
+  stable <- "[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](x)"
+  exper <- "[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](x)"
+  testthat::expect_match(g$.lifecycle_problems(stable), "stable", all = FALSE)
+  testthat::expect_match(g$.lifecycle_problems(character()), "experimental", all = FALSE)
+  testthat::expect_length(g$.lifecycle_problems(exper), 0L)
+})
+
+testthat::test_that("the real README has no unqualified stable badge and names the experimental estimands", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.lifecycle_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
+})
+
+# --- Crawler: absolute links to the site's own URL are checked, not skipped -------------
+
+testthat::test_that("the crawler checks absolute links to the site's own base URL", {
+  crawler <- .load_crawler()
+  dir <- .new_fixture_dir()
+  .write_fixture_site(dir, c(
+    "<a href=\"https://data-wise.github.io/probmed/articles/a.html#sec\">own, ok</a>",
+    "<a href=\"https://data-wise.github.io/probmed/articles/missing.html\">own, broken page</a>",
+    "<a href=\"https://data-wise.github.io/probmed/articles/a.html#nope\">own, broken fragment</a>",
+    "<a href=\"https://data-wise.github.io/probmed/\">own root</a>",
+    "<a href=\"https://example.org/x\">external, skipped</a>"
+  ))
+  found <- crawler$.crawl_site(dir, base_url = "https://data-wise.github.io/probmed/")
+  testthat::expect_setequal(
+    found$href,
+    c("https://data-wise.github.io/probmed/articles/missing.html",
+      "https://data-wise.github.io/probmed/articles/a.html#nope")
+  )
+  unlink(dir, recursive = TRUE)
+})

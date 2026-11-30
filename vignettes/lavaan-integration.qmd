@@ -1,5 +1,6 @@
 ---
 title: "Working with lavaan Models"
+description: "Extract mediation structures from a fitted lavaan model and compute P_med."
 format: html
 vignette: >
   %\VignetteIndexEntry{Working with lavaan Models}
@@ -8,6 +9,11 @@ vignette: >
 execute:
   eval: false
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Working with lavaan Models
+
+**Use this when:** you have a fitted lavaan model.
+
 
 ```{r}
 #| include: false
@@ -152,3 +158,7 @@ extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y")
 Ensure that the model actually contains the paths $M \sim X$, $Y \sim M$, and $Y \sim X$. If any of these are missing (e.g., if you fixed $c'$ to 0), `extract_mediation()` will fail because $P_{med}$ requires all three paths (though $c'$ can be 0, it must be in the model structure or handled as 0).
 
 Currently, `probmed` expects the direct effect $Y \sim X$ to be present in the model. If you omitted it (assuming full mediation), you can add it and fix it to 0 in `lavaan`: `Y ~ 0*X`.
+
+::: {.next-action}
+**Next:** read [Comparing probmed Workflows](package-comparison.html).
+:::

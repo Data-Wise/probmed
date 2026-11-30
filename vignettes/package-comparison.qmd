@@ -1,11 +1,17 @@
 ---
 title: "Comparing probmed Workflows"
+description: "How the lm/glm, lavaan and mediation workflows differ and when to use each."
 format: html
 vignette: >
   %\VignetteIndexEntry{Comparing probmed Workflows}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Comparing probmed Workflows
+
+**Use this when:** you are choosing how to supply fitted models.
+
 
 ```{r}
 #| include: false
@@ -29,7 +35,7 @@ The `probmed` package is designed to be flexible, allowing you to extract mediat
 | **Model Types** | Linear, GLM | SEM, CFA, Path Analysis | Linear, GLM, GAM, etc. |
 | **Latent Variables** | No | Yes | No |
 | **Multiple Mediators** | Manual setup | Native support | Native support |
-| **Missing Data** | `na.action` | FIML (`missing="fiml"`) | `na.action` |
+| **Missing Data** | `na.action` | FIML in the fit (`missing="fiml"`); `pmed()` still needs complete model variables | `na.action` |
 | **Standardized Est.** | Manual | Native (`standardized=TRUE`) | Manual |
 | **Ease of Use** | High | Medium | High |
 
@@ -67,7 +73,7 @@ pmed(extract)
 
 ## Workflow 2: `lavaan`
 
-Ideal for users familiar with SEM or when dealing with latent variables or FIML.
+Ideal for users familiar with SEM or when dealing with latent variables.
 
 ```{r}
 #| eval: false
@@ -86,7 +92,7 @@ pmed(extract)
 
 **Pros**:
 *   Single model specification.
-*   Handles FIML for missing data.
+*   `lavaan` can fit with FIML, but `pmed()` stops if the model variables have missing values, so drop incomplete rows first.
 *   Supports latent variables (though `probmed` currently requires observed data for bootstrapping).
 
 **Cons**:
@@ -118,3 +124,7 @@ pmed(extract)
 ## Conclusion
 
 Choose the workflow that best fits your existing analysis pipeline. `probmed` ensures that regardless of the input method, the calculation of $P_{med}$ remains consistent and robust.
+
+::: {.next-action}
+**Next:** read [Cookbook: common tasks](cookbook.html).
+:::
