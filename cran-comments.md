@@ -1,6 +1,6 @@
 <!--
 DRAFT, 2026-11-30. Not for submission: no CRAN submission is authorized. Every result below was
-measured on commit 76633b0 of the `production` branch; regenerate the tarball and re-verify each
+measured on commit f0e222a of the `production` branch; regenerate the tarball and re-verify each
 claim after any later change. Not yet run: win-builder (release, devel).
 -->
 
@@ -15,7 +15,7 @@ extraction uses the CRAN package medfit (>= 0.21.3).
 
 * Local, macOS, R 4.6.2, CRAN medfit 0.21.3: `R CMD check --as-cran` on the tarball built with
   vignettes, run with `NOT_CRAN=true`.
-* GitHub Actions R-CMD-check, run 46531101019 on commit 76633b0: macOS (R release), Windows (R
+* GitHub Actions R-CMD-check, run 46537103719 on commit f0e222a: macOS (R release), Windows (R
   release), Ubuntu (R release, R devel, R oldrel-1). All five jobs passed.
 
 ## R CMD check results
