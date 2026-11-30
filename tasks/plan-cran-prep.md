@@ -17,7 +17,7 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
 
 ## Tasks
 
-- [ ] **P1. Remove `Remotes`** from `DESCRIPTION` (`Data-Wise/medfit@v0.20.0`). CRAN rejects it.
+- [x] **P1. Remove `Remotes`** from `DESCRIPTION` (`Data-Wise/medfit@v0.20.0`). CRAN rejects it.
       Verify: `R CMD check` with CRAN medfit passes (done once in scratch).
 - [x] **P2. Set the medfit floor** (decided 2026-11-30; the `DESCRIPTION` edit goes with P1).
       CRAN has medfit 0.2.1, 0.3.2 (archive) and 0.21.3 (current). Under S7 1.0.0, 0.3.2 fails
@@ -37,8 +37,10 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
 - [x] **P5. Correct the stale CI paragraph** in `README.qmd` "Development notes" (line ~330). It
       says PR validation uses the full local gate with a required status. `CLAUDE.md` records
       the opposite (2026-10-21): hosted R-CMD-check is required; the local gates are optional.
-- [ ] **P6. Final full build.** `R CMD build` with vignettes, then `R CMD check --as-cran` on
+- [x] **P6. Final full build.** `R CMD build` with vignettes, then `R CMD check --as-cran` on
       that tarball, in the tree the release ships from. Confirm the status line and counts.
+      Done 2026-11-30 on f415a7c (local, macOS, R 4.6.2): Status 1 NOTE (new submission), 0 errors,
+      0 warnings; tests 186 s, vignettes rebuilt. Hosted matrix still to run (P9).
 - [ ] **P7. Quarto vignettes on CRAN.** `VignetteBuilder: knitr, quarto` needs quarto on the
       check machines. Not verified. Decide whether to keep it or move to knitr/rmarkdown.
 - [ ] **P8. Description field.** Check it against CRAN style (it currently restates the title in

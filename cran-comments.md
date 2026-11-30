@@ -30,16 +30,19 @@ Evidence on the CRAN-only dependency path (medfit 0.21.3 from CRAN, S7 1.0.0,
   with `--no-build-vignettes`, so its two vignette WARNINGs and the vignette
   index NOTE are build artifacts and are not claimed here.
 
-[P6] Final results on the submission tarball (built with vignettes), to fill:
-`R CMD check --as-cran` status line, platforms, and any NOTEs with explanations.
+Final local run on the tarball built with vignettes from commit f415a7c (no
+`Remotes`, `medfit (>= 0.21.3)`), R 4.6.2, macOS, CRAN medfit 0.21.3, S7 1.0.0:
+`R CMD check --as-cran --no-manual`, status: 1 NOTE. Examples (including
+`--run-donttest`), tests (186 s) and the quarto vignette rebuild (28 s) passed.
+Not yet run: the hosted multi-platform matrix on this commit (plan task P9).
 
 ## R CMD check results
 
-[P6] Replace with the final status line. Known so far:
+Status: 1 NOTE.
 
-* NOTE, "CRAN incoming feasibility": new submission.
-* Two README URLs that returned HTTP 503 in the scratch run were removed in
-  46b1297; confirm the URL check is clean in the final run.
+* NOTE, "CRAN incoming feasibility": new submission. The two README URLs that
+  returned HTTP 503 earlier were removed (46b1297); the URL check reported nothing
+  further.
 
 ## Downstream dependencies
 
