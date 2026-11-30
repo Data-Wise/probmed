@@ -10,15 +10,15 @@ Nothing is pushed, opened as a PR, merged or deployed without the author's go-ah
 
 ## Phase A: baseline and tooling
 
-- [ ] **T1 Baseline measurement (S).** Build the site to `SITE_OUT`. Confirm the Lighthouse tool (CLI, else Chrome DevTools audit). Record mobile accessibility, SEO and layout shift for home and `introduction`, phone page height at 375 x 812, computed body/heading/code fonts, navbar contrast, and an ad hoc internal-link crawl.
+- [x] **T1 Baseline measurement (S).** Build the site to `SITE_OUT`. Confirm the Lighthouse tool (CLI, else Chrome DevTools audit). Record mobile accessibility, SEO and layout shift for home and `introduction`, phone page height at 375 x 812, computed body/heading/code fonts, navbar contrast, and an ad hoc internal-link crawl.
   - Acceptance: numbers recorded in a "Baseline" section of `tasks/plan-site-redesign.md`; tool and version named.
   - Verify: `git status` shows no tracked file changed by the build (`docs/` untouched).
   - Files: `tasks/plan-site-redesign.md`. Depends on: none.
-- [ ] **T2 Test scaffold and the CRAN-claim guard (S).** Create `tests/testthat/test-docs-site.R` with a file-reading helper that calls `skip_on_cran()` and skips when `README.qmd`/`_pkgdown.yml` are absent. Add the guard for criterion 6 ("on CRAN" / "submitted to CRAN") with a planted defect.
+- [x] **T2 Test scaffold and the CRAN-claim guard (S).** Create `tests/testthat/test-docs-site.R` with a file-reading helper that calls `skip_on_cran()` and skips when `README.qmd`/`_pkgdown.yml` are absent. Add the guard for criterion 6 ("on CRAN" / "submitted to CRAN") with a planted defect.
   - Acceptance: guard passes on the current tree; the planted defect fails it. Any real hit in README, vignettes or config is reported to the author, not silently reworded.
   - Verify: focused test, and the helper skips under `NOT_CRAN=false`.
   - Files: `tests/testthat/test-docs-site.R`. Depends on: none.
-- [ ] **T3 Link crawler (S).** `scripts/check-site-links.R "<site dir>"` crawls internal links and fragments. Add a fixture test where a planted broken link and a planted missing fragment are both reported.
+- [x] **T3 Link crawler (S).** `scripts/check-site-links.R "<site dir>"` crawls internal links and fragments. Add a fixture test where a planted broken link and a planted missing fragment are both reported.
   - Acceptance: zero broken links on the T1 build, or each failure listed for triage; the fixture defects are caught (criterion 7).
   - Verify: run the script on `SITE_OUT`; focused test.
   - Files: `scripts/check-site-links.R`, `tests/testthat/test-docs-site.R`. Depends on: T1 (needs a build), T2.
