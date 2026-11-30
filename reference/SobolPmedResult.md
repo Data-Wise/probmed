@@ -34,6 +34,7 @@ SobolPmedResult(
   VT = integer(0),
   Dm = integer(0),
   se_Dm = integer(0),
+  se_B = NA_real_,
   vmed_split_p = NA_real_,
   vmed_split_reject = NA_integer_,
   theta = integer(0),
@@ -59,8 +60,7 @@ SobolPmedResult(
 - ci:
 
   Numeric length-2: **reported** confidence interval, selected by
-  `procedure` – Procedure B (default, uniformly valid) or Procedure A
-  (gated).
+  `procedure` – Procedure B (default, ungated) or Procedure A (gated).
 
 - ci_wald:
 
@@ -76,22 +76,22 @@ SobolPmedResult(
 - ci_B1:
 
   Numeric length-2: Procedure-B interval from the **same-sample**
-  `Delta_m` Wald CI mapped through `delta -> (c_m/V_T) delta^2`
-  (efficient).
+  `Delta_m +/- z * se_B` mapped through `delta -> (c_m/V_T) delta^2`
+  (efficient), intersected with `[0, 1]`.
 
 - ci_B2:
 
   Numeric length-2: **experimental** Procedure-B variant from a single
-  decorrelated split (`Delta_m` point on one half, se on the independent
-  half) mapped through the same square. Intended to break `Delta_m`/se
-  coupling, but the half-sample centre makes it high-variance and it did
-  **not** improve near-null coverage in simulation – a
-  K-fold-decorrelated se keeping the full-sample point is the open fix.
-  Not recommended; use `ci` (B1).
+  decorrelated split (`Delta_m` point on one half, `se_B` on the
+  independent half) mapped through the same square. Intended to break
+  `Delta_m`/se coupling, but the half-sample centre makes it
+  high-variance and it did **not** improve near-null coverage in
+  simulation – a K-fold-decorrelated se keeping the full-sample point is
+  the open fix. Not recommended; use `ci` (B1).
 
 - procedure:
 
-  Character: `"B"` (default, uniform sample-split CI) or `"A"` (legacy
+  Character: `"B"` (default, same-sample `ci_B1`) or `"A"` (legacy
   gated). Controls which interval is returned in `ci`.
 
 - boundary:
@@ -121,7 +121,16 @@ SobolPmedResult(
 
 - se_Dm:
 
-  Numeric: standard error of `Delta_m`.
+  Numeric: standard error of `Delta_m` (used by the boundary test).
+
+- se_B:
+
+  Numeric: standard error Studentizing the Procedure-B intervals: the se
+  of `psi = Delta_m / sqrt(V_T)` rescaled to the `Delta_m` scale,
+  `sqrt(V_T) * se(psi_hat)`. It accounts for the sampling error of
+  `V_T`; equals `se_Dm` asymptotically at `Delta_m = 0`. The ratio
+  `se_Dm / se_B` is the factor by which the pre-#67 interval was
+  mis-scaled.
 
 - vmed_split_p:
 
@@ -196,16 +205,22 @@ its standard error on the independent other half (so `z ~ N(0, 1)` even
 at the boundary).
 
 **Two interval procedures.** The default reported `ci` is **Procedure
-B**: the image of the regular two-sided `Delta_m` Wald CI under the map
-`delta -> (c_m/V_T) delta^2` (`ci_B1`/`ci_B2`). Because it is the
-continuous image of a uniformly-valid CI for the *regular* parameter
-`Delta_m`, it is uniformly valid in `Delta_m` – there is no pre-test,
-hence no boundary pathology (subject to the near-null se caveat below).
-The reported `ci` is `ci_B1`, the same-sample image (centered at the
-full `Delta_m`, so it always brackets `p_med`); `ci_B2` is an
-*experimental* single-split variant that did not improve coverage (see
-its note). **Procedure A** (`procedure = "A"`, `ci_A`) is the legacy
-*gated* rule: Wald on rejection, one-sided `[0, Pmed_upper]` otherwise.
+B**: the image of the regular two-sided Wald CI for
+`psi = Delta_m / sqrt(V_T)` under `psi -> c_m psi^2`, written on the
+`Delta_m` scale as `Delta_m +/- z * se_B` mapped through
+`delta -> (c_m/V_T) delta^2` (`ci_B1`/`ci_B2`).
+`se_B = sqrt(V_T) * se(psi)` uses the influence function of `psi`,
+`(phi_Delta - Delta_m phi_VT / (2 V_T)) / sqrt(V_T)`, so it accounts for
+the sampling error of `V_T`; it equals the `Delta_m` se only at
+`Delta_m = 0` (#67: Studentizing by `se_Dm` instead gave limiting
+coverage `2 Phi(z rho) - 1`, `rho = se_Dm / se_B`, e.g. 0.67 at nominal
+0.95). Procedure B avoids pre-test selection. See below for coverage
+near zero and full mediation. The reported `ci` is `ci_B1`, the
+same-sample image (centered at the full `Delta_m`, so it always brackets
+`p_med`); `ci_B2` is an *experimental* single-split variant that did not
+improve coverage (see its note). **Procedure A** (`procedure = "A"`,
+`ci_A`) is the legacy *gated* rule: Wald on rejection, one-sided
+`[0, Pmed_upper]` otherwise.
 
 **Coverage near the boundary (A-15).** Two distinct issues.
 
@@ -226,10 +241,24 @@ CV 0.08) from strong effects to the null, with `Delta_m` Wald coverage
 0.95-0.96; the estimator's empirical SD is within 3% of an oracle's with
 known nuisances; and `p_med`'s Procedure-B1 interval covers 0.952-0.996
 (conservative under a strong interaction; 0.952 at the boundary with 98%
-of draws gated). The only near-null pathology is the symmetric Wald
-interval for `p_med` itself (0.74 at the boundary – the same for the
-oracle: the square map, not the se), which Procedure B avoids by
-construction.
+of draws gated). Those figures predate \#67 and used the `Delta_m` se;
+away from the boundary they reflect cells with `rho >= 1` and do not
+generalize (a binary-mediator cell with `rho = 0.5` covered 0.67; with
+`se_B` it covers 0.87 at n = 2000 and 0.92 at n = 10000, alongside
+`ci_wald`'s 0.84 and 0.92). With `se_B` (n = 2000, 400 draws each): at
+the exact null `Delta_m = 0` the interval is conservative (0.998, about
+20% wider than with `se_Dm`, because `se_B` carries the estimated
+`Delta_m` and so grows with `|Delta_m|`; the boundary test is
+unaffected); near the null (`p_med = 0.027`) it covers 0.925 (`se_Dm`:
+0.853). **Full-mediation caveat:** `Delta_d = R = 0` is a second
+degenerate point – there `V_T = c_m Delta_m^2`, `psi` is constant and
+its influence function vanishes – so Procedure B under-covers in its
+neighborhood (0.887 at `Delta_d = 3/sqrt(n)`, 0.920 at `Delta_d = 0.05`,
+`p_med` about 0.97-0.98); a message flags `P_med >= 0.9`. The `se_Dm`
+interval over-covered there (1.000) only because it was too wide. The
+symmetric Wald interval for `p_med` under-covers near zero (0.74 at the
+boundary – the same for the oracle: the square map, not the se), which
+Procedure B avoids by construction.
 
 *History.* Before the fix this entry reported three "pinned facts": that
 a single fold partition was ~80% of `Var(Delta_m_hat)` near the null,
@@ -241,14 +270,14 @@ propensity; NEWS 0.4.0). Post-fix `reps > 1` has nothing left to remove,
 and the bootstrap se is 0.84-1.05x the sampling SD (slightly *narrower*
 at the transition); both remain options, not remedies.
 
-**Practical guidance.** The analytic Procedure-B default is valid across
-the measured transition; nothing needs switching near the boundary.
-`reps > 1` makes the point estimate reproducible across fold draws
-(small efficiency effect). `se_method = "bootstrap"` is an option
-costing `B` (x `reps`) refits; post-fix it is not better than the
-analytic se and slightly anti-conservative at the transition. `V_T` is
-well calibrated throughout. Use `procedure = "A"` only to reproduce the
-legacy gated behavior.
+**Practical guidance.** The analytic Procedure-B interval is the
+default. See the coverage results above for the near-zero and
+full-mediation cases. `reps > 1` makes the point estimate reproducible
+across fold draws (small efficiency effect). `se_method = "bootstrap"`
+is an option costing `B` (x `reps`) refits; post-fix it is not better
+than the analytic se and slightly anti-conservative at the transition.
+`V_T` is well calibrated throughout. Use `procedure = "A"` only to
+reproduce the legacy gated behavior.
 
 ## References
 

@@ -67,7 +67,9 @@ sobol_pmed(
 - warn_boundary:
 
   Logical: warn when the boundary test does not reject and the reported
-  interval falls back to the Procedure-A upper bound (default `TRUE`).
+  interval falls back to the Procedure-A upper bound, and note when the
+  estimate is near either boundary of Procedure B (`V_med = 0`, or full
+  mediation, `P_med >= 0.9`) (default `TRUE`).
 
 - boundary_test:
 
@@ -77,9 +79,9 @@ sobol_pmed(
 
 - procedure:
 
-  Character: interval procedure for `ci`. `"B"` (default) is the
-  sample-split CI (image of the `Delta_m` CI); `"A"` is the legacy gated
-  interval (non-uniform near the boundary). See
+  Character: interval procedure for `ci`. `"B"` (default) maps the
+  same-sample Wald CI for `psi = Delta_m / sqrt(V_T)`; `"A"` is the
+  legacy gated interval (non-uniform near the boundary). See
   [SobolPmedResult](https://data-wise.github.io/probmed/reference/SobolPmedResult.md).
 
 - reps:
@@ -122,13 +124,12 @@ squared-variance influence function degenerates and the symmetric Wald
 interval is non-regular. A Williamson et al. (2021) sample-split test on
 the regular contrast `Delta_m` decides the boundary. The default
 reported interval is **Procedure B** (`procedure = "B"`): the image of
-the regular `Delta_m` Wald CI under `delta -> (c_m/V_T) delta^2`
-(continuous mapping, no gate). Its validity inherits that of the input
-`Delta_m` CI, which the analytic se delivers: post-fix (2026-08-22) the
-`Delta_m` se is exact from strong effects to the null and the
-Procedure-B interval covers 0.952-0.996 across six cells (see the
-boundary coverage section of
-[SobolPmedResult](https://data-wise.github.io/probmed/reference/SobolPmedResult.md)).
+the Wald CI for `psi = Delta_m / sqrt(V_T)` under `psi -> c_m psi^2` (no
+gate), computed as `Delta_m +/- z * se_B` mapped through
+`delta -> (c_m/V_T) delta^2` and capped at 1. `se_B` is the se of the
+`psi` pivot on the `Delta_m` scale, so the interval accounts for the
+error in `V_T` (#67); see the boundary coverage section of
+[SobolPmedResult](https://data-wise.github.io/probmed/reference/SobolPmedResult.md).
 **Procedure A** (`procedure = "A"`) is the legacy gated rule (Wald on
 rejection, one-sided `[0, Pmed_upper]` otherwise), pointwise- but
 **not** uniformly-valid across the near-null transition (Leeb-Potscher
@@ -156,7 +157,7 @@ Y <- 0.5 * A + 0.7 * M + 0.3 * C + rnorm(n)
 sobol_pmed(data.frame(A, M, Y, C))
 #> Sobol / variance-scale proportion mediated P_med^sigma2 (onestep-crossfit, n=1500)
 #>   P_med = 0.486  se = 0.086
-#>   Wald 95% CI [0.299, 0.718]
+#>   Wald 95% CI [0.332, 0.671]
 #>   H0 V_med=0 rejected (split p=1.19e-09).
 #>   S1_med = 0.486  ST_med = 0.488
 #>   Vd=0.0524  Vm=0.0498  Vint=0.0002  VT=0.1024

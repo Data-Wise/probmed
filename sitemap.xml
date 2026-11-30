@@ -1,5 +1,6 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://data-wise.github.io/probmed/404.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/CONTRIBUTING.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/LICENSE-text.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/LICENSE.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/articles/confidence-intervals.html</loc></url>
@@ -14,6 +15,7 @@
 <url><loc>https://data-wise.github.io/probmed/articles/package-comparison.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/articles/parallel-mediation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/articles/sensitivity-analysis.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/articles/start-here.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/articles/technical-note-estimand.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/articles/technical-note-validation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/authors.html</loc></url>

@@ -1,5 +1,15 @@
 # Incremental mediated elasticity: the P_med^delta curve
 
+[Home](https://data-wise.github.io/probmed/) › Incremental mediated
+elasticity: the P_med^delta curve
+
+**Use this when:** one fixed treatment contrast is arbitrary for your
+design.
+
+**Status:** experimental. See the [verification
+status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status)
+table.
+
 ## Why a curve, not a number
 
 The standard proportion mediated $`P_{med} = \text{IIE} / \text{OE}`$
@@ -143,3 +153,6 @@ interaction-driven amplification is also the hardest to explain away.
 - [`incr_sensitivity()`](https://data-wise.github.io/probmed/reference/incr_sensitivity.md)
   extends the curve object with per-$`\delta`$ tipping-point analyses
   for M–Y unmeasured confounding.
+
+**Next:** read [Sensitivity
+analysis](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md).

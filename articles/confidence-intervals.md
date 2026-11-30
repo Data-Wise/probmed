@@ -1,5 +1,11 @@
 # Choosing a confidence interval for P_med
 
+[Home](https://data-wise.github.io/probmed/) › Choosing a confidence
+interval for P_med
+
+**Use this when:** you are choosing among the plugin, bootstrap, MBCO
+and model-bootstrap methods.
+
 `pmed(method = )` offers five inference modes. This article states what
 each does and what the calibration study supports. The numbers come from
 the frozen calibration run of 2026-10-14 (36 cells, 2000 replications
@@ -63,3 +69,6 @@ carry Monte Carlo inflation at the stated number of draws. Use at least
 3.  For `model_bootstrap`, report the share of incomplete replications.
 4.  Do not claim nominal coverage outside the calibrated design: single
     mediator, binary treatment, with or without one binary covariate.
+
+**Next:** read [Cookbook: common
+tasks](https://data-wise.github.io/probmed/articles/cookbook.md).

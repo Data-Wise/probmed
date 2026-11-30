@@ -1,5 +1,10 @@
 # Technical note: validation record
 
+[Home](https://data-wise.github.io/probmed/) › Technical note:
+validation record
+
+**Use this when:** you want the evidence behind a claim.
+
 This note indexes the validation evidence kept in the repository under
 `docs/reports/`, and states what each item supports and does not
 support.
@@ -40,3 +45,6 @@ Scripts live in `scripts/` (`check-boundary-*.R`, `check-gate-*.R`,
 `pilot-reference-estimators.R`). Set `VECLIB_MAXIMUM_THREADS=1` and
 `OPENBLAS_NUM_THREADS=1` before running forked simulations, or the
 workers stall on BLAS threads.
+
+**Next:** read [Choosing a confidence
+interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md).

@@ -7,5 +7,5 @@ coefficients `NA`).
 ## Usage
 
 ``` r
-.check_supported_extract(extract)
+.check_supported_extract(extract, method = NULL)
 ```

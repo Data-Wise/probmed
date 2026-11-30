@@ -1,5 +1,67 @@
 # Changelog
 
+## probmed 0.4.2
+
+GitHub-only bug-fix release. Not on CRAN.
+
+- Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its
+  v0.20.0 tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and
+  0.21.3 is the CRAN version verified to install and pass the checks.
+
+- Clarify the fixed-treatment, tie-adjusted comparison in two
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  vignettes and explain the mean-based ratio targeted by
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md).
+
+- The website labels the modern estimands
+  ([`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md),
+  [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md),
+  [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md),
+  [`wasserstein_pmed()`](https://data-wise.github.io/probmed/reference/wasserstein_pmed.md),
+  [`rg_flow_contrast()`](https://data-wise.github.io/probmed/reference/rg_flow_contrast.md)
+  and their helpers) as experimental and lists what the repository
+  records for each; the
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) core
+  keeps its stable label. The “handles FIML” wording is corrected:
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  stops if the model variables have missing values, even after a FIML
+  fit. A new “Where to start” page and a regrouped navbar replace the
+  single flat article menu. No estimator, interval or default changes.
+
+- Limit the website and confidence-interval guide’s MBCO coverage
+  statement to the reported finite calibration design. The study’s
+  absence of an undercoverage failure is not a uniform coverage
+  guarantee; `near_double_null` flags only the core of the conservative
+  region. No computation or calibration result changes.
+
+- The Gaussian plug-in accepts an extracted latent mediator without an
+  observed mediator column; nonparametric refitting still requires
+  observed variables.
+
+- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md):
+  the Procedure-B interval (`ci_B1`, the default `ci`, and `ci_B2`) is
+  now Studentized by `se_B`, the standard error of the pivot
+  `Delta_m / sqrt(V_T)` on the `Delta_m` scale, instead of the `Delta_m`
+  standard error, which ignored the sampling error of `V_T`. Away from
+  the null the old interval’s coverage converged to `2 Phi(z rho) - 1`
+  with `rho = se_Dm / se_B` (0.67 at nominal 0.95 in a binary-mediator
+  example) rather than to the nominal level. `se_B` is reported in the
+  result, is carried through `reps > 1` and the bootstrap, and `ci_B1`,
+  `ci_B2` and `Pmed_upper` are capped at 1. The boundary test still uses
+  `se_Dm` ([\#67](https://github.com/data-wise/probmed/issues/67)).
+
+- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md):
+  new message when Procedure B is reported near full mediation
+  (`P_med >= 0.9`). At `Delta_d = R = 0` the pivot’s influence function
+  vanishes, and the corrected interval under-covers nearby (about 0.89
+  at nominal 0.95 in simulation). At the exact null `Delta_m = 0` the
+  corrected interval is conservative
+  ([\#67](https://github.com/data-wise/probmed/issues/67)).
+
+- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md):
+  clarify that Procedure B uses no pre-test and that its coverage can
+  vary near zero mediation.
+
 ## probmed 0.4.1 (2026-10-21)
 
 GitHub release (not submitted to CRAN). Bug fix release.

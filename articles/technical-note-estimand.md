@@ -1,5 +1,10 @@
 # Technical note: the P_med estimand
 
+[Home](https://data-wise.github.io/probmed/) › Technical note: the P_med
+estimand
+
+**Use this when:** you need the formal definition.
+
 ## Definition
 
 For treatment contrast $`x`$ (treated) versus $`x^*`$ (control),
@@ -55,3 +60,6 @@ The modern estimands (gauge, incremental, Sobol, Wasserstein, rg-flow)
 change the scale or the functional, not the identification conditions.
 See [Modern
 estimands](https://data-wise.github.io/probmed/articles/modern-estimands.md).
+
+**Next:** read [Technical note: validation
+record](https://data-wise.github.io/probmed/articles/technical-note-validation.md).

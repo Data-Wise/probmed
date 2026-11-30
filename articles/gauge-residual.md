@@ -1,5 +1,15 @@
 # Gauge-calibrated proportion mediated: the residual W
 
+[Home](https://data-wise.github.io/probmed/) › Gauge-calibrated
+proportion mediated: the residual W
+
+**Use this when:** you need to know whether the effect decomposes
+additively enough to interpret one proportion.
+
+**Status:** experimental. See the [verification
+status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status)
+table.
+
 ## The problem with a single proportion-mediated number
 
 The interventional proportion mediated `P_med = IIE / OE` summarizes
@@ -194,3 +204,6 @@ report the unnormalized effects.
   better (0.905–0.930) and its `weak_id` flag is not a coverage
   diagnostic; `oe_regular` and the Fieller set handle the near-null
   case, where the ratio is non-regular.
+
+**Next:** read [Incremental mediated
+elasticity](https://data-wise.github.io/probmed/articles/incremental-pmed.md).

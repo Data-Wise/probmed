@@ -1,5 +1,10 @@
 # Working with lavaan Models
 
+[Home](https://data-wise.github.io/probmed/) › Working with lavaan
+Models
+
+**Use this when:** you have a fitted lavaan model.
+
 The `probmed` package integrates seamlessly with `lavaan`, the popular R
 package for structural equation modeling (SEM). This vignette
 demonstrates how to extract mediation structures from `lavaan` models
@@ -166,3 +171,6 @@ can be 0, it must be in the model structure or handled as 0).
 Currently, `probmed` expects the direct effect $`Y \sim X`$ to be
 present in the model. If you omitted it (assuming full mediation), you
 can add it and fix it to 0 in `lavaan`: `Y ~ 0*X`.
+
+**Next:** read [Comparing probmed
+Workflows](https://data-wise.github.io/probmed/articles/package-comparison.md).

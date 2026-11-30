@@ -1,5 +1,10 @@
 # Introduction to probmed
 
+[Home](https://data-wise.github.io/probmed/) › Introduction to probmed
+
+**Use this when:** you want to compute P_med for the first time from lm
+or glm models.
+
 ## Overview
 
 The `probmed` package provides a framework for computing
@@ -43,6 +48,11 @@ You can install the development version of `probmed` from GitHub:
 # install.packages("devtools")
 devtools::install_github("data-wise/probmed")
 ```
+
+probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7
+1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was
+verified with S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked
+with `medfit` 0.21.3.
 
 ## Basic Example: Linear Mediation
 
@@ -279,3 +289,6 @@ The `probmed` package makes it easy to compute interpretable, scale-free
 effect sizes for mediation analysis. Whether you are working with simple
 linear models or complex GLMs, $`P_{med}`$ provides a unified metric for
 understanding the magnitude of indirect effects.
+
+**Next:** read [Choosing a confidence
+interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md).

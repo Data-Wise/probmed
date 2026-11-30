@@ -1,5 +1,15 @@
 # Sensitivity analysis for unmeasured M-Y confounding
 
+[Home](https://data-wise.github.io/probmed/) › Sensitivity analysis for
+unmeasured M-Y confounding
+
+**Use this when:** you want to know how much mediator-outcome
+confounding a result could tolerate.
+
+**Status:** experimental. See the [verification
+status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status)
+table.
+
 Randomizing the treatment does not remove mediator-outcome confounding.
 [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md)
 reports how a specified additive bias $`b`$ in the mean-based indirect
@@ -63,3 +73,6 @@ This analysis addresses M-Y confounding only. It does not address
 treatment-mediator confounding, measurement error, or the boundary
 behavior described in [Modern
 estimands](https://data-wise.github.io/probmed/articles/modern-estimands.html#boundary-behavior).
+
+**Next:** read [Modern
+estimands](https://data-wise.github.io/probmed/articles/modern-estimands.md).

@@ -1,5 +1,10 @@
 # Comparing probmed Workflows
 
+[Home](https://data-wise.github.io/probmed/) › Comparing probmed
+Workflows
+
+**Use this when:** you are choosing how to supply fitted models.
+
 The `probmed` package is designed to be flexible, allowing you to
 extract mediation structures from various R objects. This vignette
 compares the different workflows available:
@@ -17,7 +22,7 @@ compares the different workflows available:
 | **Model Types** | Linear, GLM | SEM, CFA, Path Analysis | Linear, GLM, GAM, etc. |
 | **Latent Variables** | No | Yes | No |
 | **Multiple Mediators** | Manual setup | Native support | Native support |
-| **Missing Data** | `na.action` | FIML (`missing="fiml"`) | `na.action` |
+| **Missing Data** | `na.action` | FIML in the fit (`missing="fiml"`); [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) still needs complete model variables | `na.action` |
 | **Standardized Est.** | Manual | Native (`standardized=TRUE`) | Manual |
 | **Ease of Use** | High | Medium | High |
 
@@ -54,8 +59,7 @@ missing data consistency.
 
 ## Workflow 2: `lavaan`
 
-Ideal for users familiar with SEM or when dealing with latent variables
-or FIML.
+Ideal for users familiar with SEM or when dealing with latent variables.
 
 ``` r
 
@@ -72,9 +76,11 @@ extract <- extract_mediation(fit, treatment = "X", mediator = "M")
 pmed(extract)
 ```
 
-**Pros**: \* Single model specification. \* Handles FIML for missing
-data. \* Supports latent variables (though `probmed` currently requires
-observed data for bootstrapping).
+**Pros**: \* Single model specification. \* `lavaan` can fit with FIML,
+but [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+stops if the model variables have missing values, so drop incomplete
+rows first. \* Supports latent variables (though `probmed` currently
+requires observed data for bootstrapping).
 
 **Cons**: \* Requires `lavaan` package. \* Syntax is different from
 standard R formulas.
@@ -106,3 +112,6 @@ supported by
 Choose the workflow that best fits your existing analysis pipeline.
 `probmed` ensures that regardless of the input method, the calculation
 of $`P_{med}`$ remains consistent and robust.
+
+**Next:** read [Cookbook: common
+tasks](https://data-wise.github.io/probmed/articles/cookbook.md).

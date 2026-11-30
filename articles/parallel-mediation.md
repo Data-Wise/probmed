@@ -1,5 +1,11 @@
 # Parallel mediation: joint P_med
 
+[Home](https://data-wise.github.io/probmed/) › Parallel mediation: joint
+P_med
+
+**Use this when:** treatment acts through more than one mediator at
+once.
+
 ## Overview
 
 When a treatment influences an outcome through **several mediators at
@@ -225,3 +231,6 @@ pmed(ex, method = "mbco")
   formula convenience wrapper is planned.
 - **Serial / sequential** mediation ($`X \to M_1 \to M_2 \to Y`$) is a
   separate estimand and is not covered here.
+
+**Next:** read [Modern
+estimands](https://data-wise.github.io/probmed/articles/modern-estimands.md).

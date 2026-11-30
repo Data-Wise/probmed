@@ -1,5 +1,9 @@
 # Cookbook: common tasks
 
+[Home](https://data-wise.github.io/probmed/) › Cookbook: common tasks
+
+**Use this when:** you know the task and want the call.
+
 Short recipes for common tasks. Every recipe uses the simulated data
 below (continuous treatment `X`, mediator `M`, outcome `Y`, covariate
 `C`). Chunks are not evaluated when the site is built; the code was run
@@ -131,3 +135,6 @@ Columns that neither formula uses may contain missing values. Since
 
 Pass `seed` to every call. Plug-in calls honor it, MBCO is
 deterministic, and bootstrap methods draw from `seed`.
+
+**Next:** read [Choosing a confidence
+interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md).

@@ -8,5 +8,5 @@ simulated as Bernoulli.
 ## Usage
 
 ``` r
-.check_supported_data(extract)
+.check_supported_data(extract, method = NULL)
 ```
