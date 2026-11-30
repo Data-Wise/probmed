@@ -42,15 +42,15 @@ Nothing is pushed, opened as a PR, merged or deployed without the author's go-ah
 
 ## Phase C: home page
 
-- [ ] **T6 Fold Workflow Options and Advanced Features into articles (M).** Move the README's "Workflow Options" and "Advanced Features" content into `vignettes/introduction.qmd` and `vignettes/cookbook.qmd` (author decision 2026-11-30). First check each chunk's `eval` setting; if any chunk runs and prints numbers, stop and ask (analysis chunks are ask-first).
+- [x] **T6 Fold Workflow Options and Advanced Features into articles (M).** Move the README's "Workflow Options" and "Advanced Features" content into `vignettes/introduction.qmd` and `vignettes/cookbook.qmd` (author decision 2026-11-30). First check each chunk's `eval` setting; if any chunk runs and prints numbers, stop and ask (analysis chunks are ask-first).
   - Acceptance: every code example and sentence is preserved in its new home (diff review); no number, claim or limitation changes; README keeps a one-line pointer.
   - Verify: both articles build in a fresh R session; `git diff` reviewed line by line.
   - Files: `README.qmd`, `vignettes/introduction.qmd`, `vignettes/cookbook.qmd`. Depends on: Checkpoint B.
-- [ ] **T7 Home trim with guards (M).** Red tests for criterion 1 (at most 8 H2s; "Which function do I need?" within 60 lines; "Status and known limitations" within 120 lines; start-here linked in the first screen). Then trim `README.qmd` to: tagline, install, one example, which function, status and limitations, learn more; move References, Contributing and Development notes to the sidebar or `.github/CONTRIBUTING.md`; regenerate `README.md` with `quarto render README.qmd`.
+- [x] **T7 Home trim with guards (M).** Red tests for criterion 1 (at most 8 H2s; "Which function do I need?" within 60 lines; "Status and known limitations" within 120 lines; start-here linked in the first screen). Then trim `README.qmd` to: tagline, install, one example, which function, status and limitations, learn more; move References, Contributing and Development notes to the sidebar or `.github/CONTRIBUTING.md`; regenerate `README.md` with `quarto render README.qmd`.
   - Acceptance: tests green; the limitations section and scoped MBCO coverage wording unchanged and still early; no CRAN claim; README.md generated, not hand-edited.
   - Verify: focused test; `git diff README.md` shows only the regeneration; build; phone height recorded against T1.
   - Files: `README.qmd`, `README.md`, `_pkgdown.yml`, `.github/CONTRIBUTING.md` (new, ask if one exists), `tests/testthat/test-docs-site.R`. Depends on: T6, T5.
-- [ ] **T8 Task-led home description (XS).** Replace the generic `home: description` in `_pkgdown.yml` with one task-led sentence taken from existing README wording.
+- [x] **T8 Task-led home description (XS).** Replace the generic `home: description` in `_pkgdown.yml` with one task-led sentence taken from existing README wording.
   - Acceptance: description names the task, no new claim. Verify: build; `<meta name="description">` on the built home page.
   - Files: `_pkgdown.yml`. Depends on: T7.
 

@@ -208,3 +208,39 @@ testthat::test_that("every vignette is in the real articles index", {
   articles <- sub("[.]qmd$", "", list.files(.site_path("vignettes"), pattern = "[.]qmd$"))
   testthat::expect_equal(g$.article_index_problems(cfg, articles), character())
 })
+
+# --- Criteria 1 and 3: the home page ------------------------------------------
+
+.readme_fixture <- function(n_h2 = 4, which_at = 5, status_at = 6, link = TRUE) {
+  lines <- rep("text", 130)
+  lines[1] <- if (link) "[start](articles/start-here.html)" else "no link"
+  lines[which_at] <- "## Which function do I need?"
+  lines[status_at] <- "## Status and known limitations"
+  extra <- setdiff(seq(10, 10 + n_h2 - 1), c(which_at, status_at))
+  lines[extra] <- "## Another section"
+  lines
+}
+
+testthat::test_that("the home guard accepts a compliant page", {
+  g <- .load_guards()
+  testthat::expect_length(g$.readme_problems(.readme_fixture()), 0L)
+})
+
+testthat::test_that("the home guard flags each rule when it is broken", {
+  g <- .load_guards()
+  testthat::expect_match(g$.readme_problems(.readme_fixture(n_h2 = 12)), "H2 sections", all = FALSE)
+  testthat::expect_match(g$.readme_problems(.readme_fixture(which_at = 90)), "Which function", all = FALSE)
+  testthat::expect_match(g$.readme_problems(.readme_fixture(status_at = 125)), "Status and known", all = FALSE)
+  testthat::expect_match(g$.readme_problems(.readme_fixture(link = FALSE)), "start-here", all = FALSE)
+})
+
+testthat::test_that("a heading-like comment inside a code fence is not counted as an H2", {
+  g <- .load_guards()
+  lines <- c("```r", "## not a heading", "```", .readme_fixture())
+  testthat::expect_length(g$.h2_lines(lines), length(g$.h2_lines(.readme_fixture())))
+})
+
+testthat::test_that("the real README.qmd meets the home-page rules", {
+  g <- .load_guards()
+  testthat::expect_equal(g$.readme_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
+})

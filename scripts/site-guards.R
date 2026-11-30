@@ -87,3 +87,33 @@
   missing <- setdiff(articles, listed)
   if (length(missing) == 0L) character() else paste0("vignette missing from the articles index: ", missing)
 }
+
+# Home page (README.qmd) structure: criteria 1 and 3.
+.h2_lines <- function(lines) {
+  in_fence <- cumsum(grepl("^```", lines)) %% 2L == 1L
+  which(grepl("^## ", lines) & !in_fence)
+}
+
+.readme_problems <- function(lines, max_h2 = 8L, which_by = 60L, limits_by = 120L) {
+  problems <- character()
+  h2 <- .h2_lines(lines)
+  if (length(h2) > max_h2) {
+    problems <- c(problems, sprintf("%d H2 sections (limit %d)", length(h2), max_h2))
+  }
+  line_of <- function(pattern) {
+    hit <- h2[grepl(pattern, lines[h2])]
+    if (length(hit)) hit[1] else NA_integer_
+  }
+  w <- line_of("Which function")
+  if (is.na(w) || w > which_by) {
+    problems <- c(problems, sprintf("'Which function do I need?' is not within the first %d lines", which_by))
+  }
+  s <- line_of("Status and known limitations")
+  if (is.na(s) || s > limits_by) {
+    problems <- c(problems, sprintf("'Status and known limitations' is not within the first %d lines", limits_by))
+  }
+  if (!any(grepl("articles/start-here", head(lines, 60L)))) {
+    problems <- c(problems, "the home page does not link start-here within its first 60 lines")
+  }
+  problems
+}

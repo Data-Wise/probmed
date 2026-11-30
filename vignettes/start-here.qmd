@@ -30,6 +30,23 @@ Other estimands, such as the incremental curve, the Sobol and Wasserstein versio
 
 For what the package does not support, and what its confidence intervals do and do not guarantee, read [Status and known limitations](../index.html#status-and-known-limitations) on the home page.
 
+## Related packages
+
+probmed is part of the mediationverse for mediation analysis in R.
+
+| Package | Purpose | Role |
+|---------|---------|------|
+| [medfit](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit 0.21.3 or later) |
+| probmed (this package) | Probabilistic effect size (P_med) | Application |
+| [RMediation](https://github.com/data-wise/rmediation) | Confidence intervals (DOP, MBCO) | Application |
+| [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis | Application |
+| [medsim](https://github.com/data-wise/medsim) | Simulation infrastructure | Support |
+
+## References
+
+*   Tofighi, D. (In Press). *Probabilistic Effect Sizes for Mediation Analysis*.
+*   MacKinnon, D. P. (2008). *Introduction to Statistical Mediation Analysis*. Lawrence Erlbaum Associates.
+
 ::: {.next-action}
 **Next:** read [Introduction to probmed](introduction.html).
 :::
