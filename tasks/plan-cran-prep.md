@@ -19,9 +19,15 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
 
 - [ ] **P1. Remove `Remotes`** from `DESCRIPTION` (`Data-Wise/medfit@v0.20.0`). CRAN rejects it.
       Verify: `R CMD check` with CRAN medfit passes (done once in scratch).
-- [ ] **P2. Set the medfit floor.** `Imports: medfit (>= 0.3.0)` lets CRAN users pair a
-      medfit that fails to load under S7 1.0.0 (CRAN medfit 0.3.2 did, run 45563290371).
-      Decide the lowest medfit version actually verified, and record how.
+- [x] **P2. Set the medfit floor** (decided 2026-11-30; the `DESCRIPTION` edit goes with P1).
+      CRAN has medfit 0.2.1, 0.3.2 (archive) and 0.21.3 (current). Under S7 1.0.0, 0.3.2 fails
+      to install: "Class union has not been registered with S4; please call S4_register(...)"
+      (scratch install, lazy loading failed; hosted run 45563290371 also failed). 0.21.3 installs
+      and passed the full check and tests. So `medfit (>= 0.3.0)` admits a broken CRAN version.
+      Recommended floor: `medfit (>= 0.21.3)`, the only CRAN version verified to install and pass.
+      `>= 0.20.0` is verified only through the GitHub tag in hosted CI, not CRAN, so it is not
+      the defensible CRAN floor. When applying: also update the README ecosystem table
+      ("probmed requires medfit >= 0.3.0", README.qmd line 312) and the CLAUDE.md line.
 - [~] **P3. Rewrite `cran-comments.md`.** It is the 0.3.0 "GitHub release, Remotes NOTE" text.
       Replace with the real 0.4.2 results, test environments and the new-submission note.
       Draft written 2026-11-30 with bracketed [P6] placeholders; final results wait for P6.
