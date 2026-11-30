@@ -1,3 +1,18 @@
+2026-11-30 CRAN-readiness and manuscript-claim check (scratch only, no
+package change). R CMD check --as-cran of HEAD 0.4.2 with Remotes stripped,
+CRAN medfit 0.21.3, S7 1.0.0, R 4.6.2: 0 errors; tests, examples and quarto
+vignette rebuild OK. The 2 WARNINGs and the vignette-index NOTE came from the
+--no-build-vignettes scratch build; two README URLs returned 503. The pmed
+empirical illustration reproduces on probmed 0.4.2 with CRAN medfit: plug-in
+and bootstrap values identical at full precision; MBCO bounds differ from the
+2026-11-29 baseline by 5e-6 and 8e-6 (root-finder tolerance; cause not
+isolated between probmed and medfit versions); eight per-study estimates
+0.6188 to 0.7344, identical to probmed 0.4.1 with medfit 0.21.3.9000. Open
+wording items for the pmed session: "closed form" for MBCO endpoints, the
+0.3.0.9000 bib note, the footnote version list. CRAN packaging tasks are in
+tasks/plan-cran-prep.md. No CRAN submission is authorized; Phase 8 remains
+NO-GO and the I7, #47, release and pmed submission holds remain.
+
 2026-11-25 v0.4.2 hosted verification. Commit 898ffe1 on origin/dev passed
 all five jobs in GitHub R-CMD-check run 45694007920
 (https://github.com/Data-Wise/probmed/actions/runs/45694007920). R 4.6.2
