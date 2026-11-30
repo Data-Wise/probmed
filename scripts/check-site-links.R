@@ -20,7 +20,7 @@
   target
 }
 
-.crawl_site <- function(site_dir) {
+.crawl_site <- function(site_dir, base_url = "https://data-wise.github.io/probmed/") {
   site_dir <- normalizePath(site_dir)
   files <- list.files(site_dir, pattern = "[.]html$", recursive = TRUE, full.names = TRUE)
   docs <- new.env()
@@ -34,12 +34,18 @@
   for (f in files) {
     nodes <- xml2::xml_find_all(load_doc(f), "//a[@href]")
     for (href in unique(xml2::xml_attr(nodes, "href"))) {
-      if (identical(href, "") || grepl("^([a-z][a-z0-9+.-]*:|//)", href, ignore.case = TRUE)) {
+      if (nzchar(base_url) && startsWith(href, base_url)) {
+        # an absolute link to this site's own URL: check it against the built files
+        href_local <- paste0("/", substring(href, nchar(base_url) + 1L))
+      } else {
+        href_local <- href
+      }
+      if (identical(href, "") || grepl("^([a-z][a-z0-9+.-]*:|//)", href_local, ignore.case = TRUE)) {
         next
       }
-      has_fragment <- grepl("#", href, fixed = TRUE)
-      path <- sub("[?].*$", "", sub("#.*$", "", href))
-      fragment <- if (has_fragment) utils::URLdecode(sub("^[^#]*#", "", href)) else ""
+      has_fragment <- grepl("#", href_local, fixed = TRUE)
+      path <- sub("[?].*$", "", sub("#.*$", "", href_local))
+      fragment <- if (has_fragment) utils::URLdecode(sub("^[^#]*#", "", href_local)) else ""
       target <- if (nzchar(path)) .resolve_target(site_dir, f, path) else f
       problem <- NA_character_
       if (!file.exists(target)) {

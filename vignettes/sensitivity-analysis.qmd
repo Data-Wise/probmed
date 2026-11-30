@@ -12,6 +12,8 @@ vignette: >
 
 **Use this when:** you want to know how much mediator-outcome confounding a result could tolerate.
 
+**Status:** experimental. See the [verification status](modern-estimands.html#verification-status) table.
+
 
 ```{r}
 #| label: setup

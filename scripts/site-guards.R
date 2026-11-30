@@ -164,7 +164,7 @@
 # The navbar version label colour declared in pkgdown/extra.scss, as a hex string (NA if absent).
 .version_label_color <- function(scss_lines) {
   text <- paste(scss_lines, collapse = " ")
-  m <- regmatches(text, regexpr("nav-text[^{]*\\{[^}]*color: *#[0-9A-Fa-f]{6}", text))
+  m <- regmatches(text, regexpr("nav-text[^{]*\\{[^}]*(^|[^-])color: *#[0-9A-Fa-f]{6}", text))
   if (length(m) == 0L) return(NA_character_)
   regmatches(m, regexpr("#[0-9A-Fa-f]{6}$", m))
 }
@@ -177,7 +177,7 @@
     face <- sprintf("@font-face\\s*\\{[^}]*font-family: *\"%s Fallback\"[^}]*size-adjust", f)
     if (!grepl(face, text)) problems <- c(problems, sprintf("no size-adjusted fallback face for %s", f))
     if (!grepl(sprintf("\"%s Fallback\"", f), sub(".*:root", "", text)) &&
-        !grepl(sprintf("%s, *\"%s Fallback\"", sub(" ", " ", f), f), text)) {
+        !grepl(sprintf("%s, *\"%s Fallback\"", f, f), text)) {
       problems <- c(problems, sprintf("%s Fallback is not used in a font stack", f))
     }
   }

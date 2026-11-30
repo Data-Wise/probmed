@@ -442,3 +442,24 @@ testthat::test_that("the real README has no unqualified stable badge and names t
   g <- .load_guards()
   testthat::expect_equal(g$.lifecycle_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
 })
+
+# --- Crawler: absolute links to the site's own URL are checked, not skipped -------------
+
+testthat::test_that("the crawler checks absolute links to the site's own base URL", {
+  crawler <- .load_crawler()
+  dir <- .new_fixture_dir()
+  .write_fixture_site(dir, c(
+    "<a href=\"https://data-wise.github.io/probmed/articles/a.html#sec\">own, ok</a>",
+    "<a href=\"https://data-wise.github.io/probmed/articles/missing.html\">own, broken page</a>",
+    "<a href=\"https://data-wise.github.io/probmed/articles/a.html#nope\">own, broken fragment</a>",
+    "<a href=\"https://data-wise.github.io/probmed/\">own root</a>",
+    "<a href=\"https://example.org/x\">external, skipped</a>"
+  ))
+  found <- crawler$.crawl_site(dir, base_url = "https://data-wise.github.io/probmed/")
+  testthat::expect_setequal(
+    found$href,
+    c("https://data-wise.github.io/probmed/articles/missing.html",
+      "https://data-wise.github.io/probmed/articles/a.html#nope")
+  )
+  unlink(dir, recursive = TRUE)
+})

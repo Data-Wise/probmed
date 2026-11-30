@@ -49,8 +49,8 @@ scale-free, lies between 0 and 1, and is 0.5 when there is no mediation.
 | Question | Function |
 |----------|----------|
 | How large is the mediated effect, as a probability? | `pmed()` |
-| Is the effect identified well enough to interpret? | `ward_residual()` |
-| What if the mediator is shifted by a factor, not switched? | `incr_pmed()` |
+| Does the effect decompose additively enough to interpret one proportion? (experimental) | `ward_residual()` |
+| How does the mediated share change as the treatment-assignment odds are tilted? (experimental) | `incr_pmed()` |
 | What share of outcome variance is mediated? | `sobol_pmed()` |
 | Proportion mediated on a distance scale (binary outcome)? | `wasserstein_pmed()` |
 | Clustered or multilevel data? | `rg_flow_contrast()` |

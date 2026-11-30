@@ -21,8 +21,8 @@ Find the question closest to yours. Each row names one place to start.
 | I already ran `mediation::mediate()` | [Integration with the mediation Package](mediation-integration.html) |
 | I have more than one mediator | [Parallel mediation: joint P_med](parallel-mediation.html) |
 | Which confidence interval should I use? | [Choosing a confidence interval for P_med](confidence-intervals.html) |
-| Could an unmeasured M-Y confounder explain the result? | [Sensitivity analysis for unmeasured M-Y confounding](sensitivity-analysis.html) |
-| Is the effect identified well enough to interpret? | [Gauge-calibrated proportion mediated: the residual W](gauge-residual.html) |
+| How sensitive is a mean-based indirect-to-total ratio to M-Y confounding? (does not cover `pmed()` itself; experimental) | [Sensitivity analysis for unmeasured M-Y confounding](sensitivity-analysis.html) |
+| Does the effect decompose additively enough to interpret one proportion? (experimental) | [Gauge-calibrated proportion mediated: the residual W](gauge-residual.html) |
 | I want a short recipe for a common task | [Cookbook: common tasks](cookbook.html) |
 | Where is the definition, and how was it validated? | [the estimand](technical-note-estimand.html) and [the validation record](technical-note-validation.html) |
 

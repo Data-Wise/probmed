@@ -12,6 +12,8 @@ vignette: >
 
 **Use this when:** one fixed treatment contrast is arbitrary for your design.
 
+**Status:** experimental. See the [verification status](modern-estimands.html#verification-status) table.
+
 
 ```{r}
 #| label: setup

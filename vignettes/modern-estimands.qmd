@@ -60,8 +60,8 @@ of this repository found none, not that the estimator is wrong.
 | Function | What the repository records | Status |
 |----------|-----------------------------|--------|
 | `ward_residual()` | The article states its `weak_id` flag is not a coverage diagnostic. | Experimental |
-| `incr_pmed()`, `incr_sensitivity()` | No calibration record located. | Experimental |
-| `sobol_pmed()` | Coverage transfers from the standardized input interval to Procedure B; Procedure B coverage can vary near zero mediation; the `ci_B2` variant is labeled experimental. | Experimental |
+| `incr_pmed()`, `incr_sensitivity()` | NEWS records that confidence intervals were calibrated across $\delta$ after a standard-error fix (#20). That record predates the later change to the shared corner-EIF engine that `incr_pmed()` now uses, so a calibration record for the current engine was not located. | Experimental |
+| `sobol_pmed()` | Coverage transfers from the standardized input interval to Procedure B. Procedure B is conservative at the exact null (0.998 in the documented run) and under-covers near full mediation (0.887 at `Delta_d = 3/sqrt(n)`; the package flags `P_med >= 0.9`) and in the documented binary-mediator cell (0.87 at n = 2000). The `ci_B2` variant is labeled experimental. See `?sobol_pmed`. | Experimental |
 | `wasserstein_pmed()`, `pmedW_dr()`, `pmedW_md()`, `sinkhorn_div()` | No point estimator is adopted at the exact boundary; the Fieller interval is the supported statement near it; one lemma is not yet independently audited (see Boundary behavior). The scientific hold on the boundary diagnostics is not cleared. | Experimental |
 | `rg_flow_contrast()`, `rg_coarse_grain()`, `g_hat_eif()` | No calibration record located. | Experimental |
 | `pmed_sensitivity()` | Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the $P_{med}$ manuscript. | Experimental |
