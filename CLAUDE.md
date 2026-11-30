@@ -48,7 +48,7 @@ R/
 └── sobol-pmed.R, wasserstein-pmed.R, rg-flow.R, sensitivity.R
 ```
 
-Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns `medfit::MediationData`). probmed's bootstrap is its own (`R/compute-bootstrap.R`), not `medfit::bootstrap_mediation()`. Requires medfit >= 0.3.0 (on CRAN).
+Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns `medfit::MediationData`). probmed's bootstrap is its own (`R/compute-bootstrap.R`), not `medfit::bootstrap_mediation()`. Requires medfit >= 0.21.3 (on CRAN; CRAN 0.3.2 fails to install under S7 1.0.0).
 
 | Generic | Returns | Notes |
 |---------|---------|-------|

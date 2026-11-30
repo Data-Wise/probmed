@@ -2,8 +2,9 @@
 
 GitHub-only bug-fix release candidate.
 
-* GitHub installs and CI resolve `medfit` from its v0.20.0 tag
-  for compatibility with S7 1.0.0.
+* Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
+  tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is
+  the CRAN version verified to install and pass the checks.
 
 * Clarify the fixed-treatment, tie-adjusted comparison in two `pmed()`
   vignettes and explain the mean-based ratio targeted by `pmed_sensitivity()`.

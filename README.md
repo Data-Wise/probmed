@@ -50,9 +50,9 @@ Or install the development version from [GitHub](https://github.com/data-wise/pr
 devtools::install_github("data-wise/probmed")
 ```
 
-GitHub installs use `medfit` v0.20.0, which loads with S7 1.0.0.
-S7 1.0.0 requires R 4.2 or later. On R 4.1.3 we verified the install
-with S7 0.2.2.
+probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.
+S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was verified with
+S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked with `medfit` 0.21.3.
 
 ## Quick Example
 
@@ -298,7 +298,7 @@ result_nonparam <- pmed(Y ~ X + M, formula_m = M ~ X, data = data,
 
 | Package | Purpose | Role |
 |----|----|----|
-| [**medfit**](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit ≥ 0.3.0) |
+| [**medfit**](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit ≥ 0.21.3) |
 | **probmed** (this) | Probabilistic effect size (P_med) | Application |
 | [**RMediation**](https://github.com/data-wise/rmediation) | Confidence intervals (DOP, MBCO) | Application |
 | [**medrobust**](https://github.com/data-wise/medrobust) | Sensitivity analysis | Application |
