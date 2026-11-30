@@ -31,3 +31,4 @@ tests/testthat/testthat-problems.rds
 
 /.quarto/
 **/*.quarto_ipynb
+__pycache__/
