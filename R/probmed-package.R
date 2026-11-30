@@ -16,7 +16,6 @@
 #'         other fitted models
 #'   \item \strong{Comprehensive reporting}: Provides both \eqn{P_{med}} and traditional
 #'         Indirect Effect (\eqn{a \times b}) with bootstrap confidence intervals
-#'   \item \strong{Multiple mediators}: Supports parallel mediation structures
 #'   \item \strong{Bootstrap inference}: Parametric and nonparametric bootstrap
 #'         for confidence intervals
 #'   \item \strong{S7 OOP architecture}: Modern, type-safe object system for

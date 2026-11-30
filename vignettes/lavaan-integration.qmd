@@ -160,5 +160,5 @@ Ensure that the model actually contains the paths $M \sim X$, $Y \sim M$, and $Y
 Currently, `probmed` expects the direct effect $Y \sim X$ to be present in the model. If you omitted it (assuming full mediation), you can add it and fix it to 0 in `lavaan`: `Y ~ 0*X`.
 
 ::: {.next-action}
-**Next:** read [Comparing probmed Workflows](package-comparison.html).
+**Next:** read [Choosing a confidence interval](confidence-intervals.html).
 :::

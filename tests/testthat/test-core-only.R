@@ -1,0 +1,74 @@
+# Guard for the CRAN core build (`production` branch). The tree must contain no
+# modern-estimand or parallel-mediation code: those results are not yet published.
+# Active only when DESCRIPTION carries the marker written by scripts/make-cran-core.sh,
+# so the same file is inert on `dev`/`main`.
+
+.dropped_names <- c(
+  "sobol_pmed", "sobol_from_theta", "SobolPmedResult",
+  "ward_residual", "GaugePmedResult", "g_hat_eif",
+  "incr_pmed", "incr_sensitivity", "IncrPmedResult",
+  "wasserstein_pmed", "WassersteinPmedResult", "pmedW_dr", "pmedW_md", "sinkhorn_div",
+  "rg_flow_contrast", "rg_coarse_grain", "RgFlowResult",
+  "pmed_sensitivity", "PmedSensitivity",
+  "multilevel_designs", "ParallelMediationData",
+  "pmed_parallel", "mbco_parallel",
+  # dropped articles (dangling links)
+  "parallel-mediation", "gauge-residual", "incremental-pmed", "modern-estimands",
+  "sensitivity-analysis", "start-here", "package-comparison"
+)
+
+.dropped_files <- c(
+  "R/sobol-pmed.R", "R/gauge-pmed.R", "R/wasserstein-pmed.R", "R/wasserstein-observed.R",
+  "R/rg-flow.R", "R/incremental-pmed.R", "R/incremental-sensitivity.R", "R/corner.R",
+  "R/sensitivity.R", "R/compute-parallel.R", "R/compute-parallel-mbco.R",
+  "data/multilevel_designs.rda"
+)
+
+# Problems found in a package tree: dropped files present, or dropped names mentioned in
+# R/, NAMESPACE, man/, vignettes/ or README.md. Pure: takes a directory, returns character().
+.core_tree_problems <- function(root) {
+  problems <- character()
+  present <- .dropped_files[file.exists(file.path(root, .dropped_files))]
+  if (length(present)) problems <- c(problems, paste("dropped file present:", present))
+  files <- c(
+    list.files(file.path(root, c("R", "man", "vignettes")), full.names = TRUE, recursive = TRUE,
+               pattern = "[.](R|Rd|qmd|Rmd|md)$"),
+    file.path(root, c("NAMESPACE", "README.md"))
+  )
+  files <- files[file.exists(files)]
+  for (f in files) {
+    txt <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    hit <- .dropped_names[vapply(.dropped_names, grepl, logical(1), x = txt, fixed = TRUE)]
+    if (length(hit)) {
+      problems <- c(problems, sprintf("%s mentions: %s", sub(paste0(root, "/"), "", f, fixed = TRUE),
+                                      paste(hit, collapse = ", ")))
+    }
+  }
+  problems
+}
+
+test_that("guard catches a planted dropped file and a planted name (positive control)", {
+  tmp <- tempfile("core-guard-")
+  dir.create(file.path(tmp, "R"), recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  writeLines("x <- 1", file.path(tmp, "R", "ok.R"))
+  expect_length(.core_tree_problems(tmp), 0L)
+
+  writeLines("sobol_pmed <- function() 1", file.path(tmp, "R", "ok.R"))
+  expect_match(.core_tree_problems(tmp), "mentions: sobol_pmed", all = FALSE)
+
+  writeLines("x <- 1", file.path(tmp, "R", "ok.R"))
+  writeLines("x <- 1", file.path(tmp, "R", "corner.R"))
+  expect_match(.core_tree_problems(tmp), "dropped file present: R/corner.R", all = FALSE)
+})
+
+test_that("the installed core tree contains no modern-estimand or parallel code", {
+  root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
+  desc <- file.path(root, "DESCRIPTION")
+  skip_if_not(file.exists(desc), "source tree not available (installed-package test run)")
+  is_core <- any(grepl("^Config/probmed/build: *cran-core", readLines(desc, warn = FALSE)))
+  skip_if_not(is_core, "not a cran-core build")
+  expect_identical(.core_tree_problems(root), character())
+  ns <- getNamespaceExports("probmed")
+  expect_identical(intersect(ns, .dropped_names), character())
+})

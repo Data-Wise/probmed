@@ -52,13 +52,7 @@ effect equals $a b$.
 ## Identification
 
 Identification of the mediated shift requires the usual sequential ignorability conditions,
-including no unmeasured mediator-outcome confounding. That assumption is not testable; use
-[sensitivity analysis](sensitivity-analysis.html).
-
-## Relation to other estimands
-
-The modern estimands (gauge, incremental, Sobol, Wasserstein, rg-flow) change the scale or the
-functional, not the identification conditions. See [Modern estimands](modern-estimands.html).
+including no unmeasured mediator-outcome confounding. That assumption is not testable.
 
 ::: {.next-action}
 **Next:** read [Technical note: validation record](technical-note-validation.html).
