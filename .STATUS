@@ -1,9 +1,319 @@
+2026-11-30 v0.4.2 GitHub release authorized by the author ("I authorize release"), interpreted as the GitHub
+release only; CRAN, the manuscript and any "verified" claim for the modern estimands stay out. Plan:
+tasks/plan-release-0.4.2.md (steps R1 to R11). PR #72 (site redesign, experimental labels, FIML wording fix)
+merged into dev as f20d8b5. PR #73 (dev to main) is open for the hosted matrix; nothing is merged, tagged or
+released yet. win-builder results pending (CRAN-only, not a release gate). Phase 8 remains NO-GO; I7, #47 and the
+CRAN and pmed submission holds remain.
+
+2026-11-30 CRAN-readiness and manuscript-claim check (scratch only, no
+package change). R CMD check --as-cran of HEAD 0.4.2 with Remotes stripped,
+CRAN medfit 0.21.3, S7 1.0.0, R 4.6.2: 0 errors; tests, examples and quarto
+vignette rebuild OK. The 2 WARNINGs and the vignette-index NOTE came from the
+--no-build-vignettes scratch build; two README URLs returned 503. The pmed
+empirical illustration reproduces on probmed 0.4.2 with CRAN medfit: plug-in
+and bootstrap values identical at full precision; MBCO bounds differ from the
+2026-11-29 baseline by 5e-6 and 8e-6 (root-finder tolerance; cause not
+isolated between probmed and medfit versions); eight per-study estimates
+0.6188 to 0.7344, identical to probmed 0.4.1 with medfit 0.21.3.9000. Open
+wording items for the pmed session: "closed form" for MBCO endpoints, the
+0.3.0.9000 bib note, the footnote version list. CRAN packaging tasks are in
+tasks/plan-cran-prep.md. No CRAN submission is authorized; Phase 8 remains
+NO-GO and the I7, #47, release and pmed submission holds remain.
+
+2026-11-25 v0.4.2 hosted verification. Commit 898ffe1 on origin/dev passed
+all five jobs in GitHub R-CMD-check run 45694007920
+(https://github.com/Data-Wise/probmed/actions/runs/45694007920). R 4.6.2
+passed on Ubuntu, macOS, and Windows. Ubuntu also passed with R 4.5.3
+(oldrel-1) and R 4.7.0 (devel). Each job used medfit 0.20.0 (GitHub commit
+4739e8e) and S7 1.0.0 and reported R CMD check status OK, with 914 passing
+test expectations, 4 skips, and zero failures or warnings. The Procedure B
+test now checks the near-zero coverage caveat, resolving the stale assertion
+reported on 786060a in run 45688404457. v0.4.1 remains the latest GitHub
+release. Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new research simulations ran.
+
+2026-11-25 v0.4.2 candidate 1e6c488 on origin/codex/release-0.4.2 passed
+all five jobs in GitHub R-CMD-check run 45678345492
+(https://github.com/Data-Wise/probmed/actions/runs/45678345492). R 4.6.2
+passed on Ubuntu, macOS, and Windows. Ubuntu also passed with R 4.5.3
+(oldrel-1) and R 4.7.0 (devel). Each job used medfit 0.20.0 (GitHub commit
+4739e8e) and S7 1.0.0 and reported R CMD check status OK, with 914 passing
+test expectations, 4 skips, and zero failures or warnings. The candidate
+passed a clean local install and a deterministic fit on R 4.6.2.
+This clears the hosted dependency blocker from run 45563290371, where
+CRAN medfit 0.3.2 failed to load with S7 1.0.0. See tasks/ROADMAP.md for
+the release hold. v0.4.1 remains the latest GitHub release.
+Phase 8 remains NO-GO. I7, package publishing, and pmed submission remain
+on hold. No new research simulations ran.
+
+2026-11-25 v0.4.2 integration. Commit 786060a incorporates the dependency
+fixes from 1e6c488 and both Sobol boundary message corrections. Clean installs,
+a deterministic MBCO fit, and both Sobol message checks passed on R 4.1.3
+with S7 0.2.2 and R 4.6.2 with S7 1.0.0, both with medfit 0.20.0.
+Phase 8 remains NO-GO. I7, package publishing, and pmed submission remain
+on hold. No new research simulations ran.
+
+# 2026-10-29 compatibility: PR #66 merged into dev as c58e23e; latent Gaussian plug-in validation tests passed on R 4.1.3 and 4.6.2; full R 4.6.2 package check OK. No dev PR-triggered CI; prepared R 4.1 stats4 warning remains. Existing holds remain.
+coverage_docs_2026_10_24: Corrected README website source/generated Markdown and confidence-interval guide: no detected undercoverage failure in the reported finite design is not a uniform coverage guarantee; near_double_null marks only the core of the conservative region. Targeted README/home/article rendering and check_pkgdown pass; actual HTML checked for corrected text and absence of the old guarantee. No R source, simulation result, calibration decision or release/submission hold changed. Publication verification tracked in pmed preflight.
 status: on-hold
 priority: P1
 progress: 90
 kind: package
 cran_state: unblocked
-next: Phase 7 I6 COMPLETE — FAIL (2026-10-19). Hopper job 4341753 completed 300/300 tasks and 60,000 rows; Gaussian candidate d failed the frozen s6/N=1000 coverage-equivalence and width gates (paired difference +0.0090, 90% CI [0.0055, 0.0125], width ratio 1.029588). Stop before I7; see docs/reports/I6-GATE-2026-10-19.md. A separate pmed exact-Gaussian 6,000-per-cell run (job 4342657, seed 20261021) passed its original prespecified six-cell rule: each two-sided 90% exact-binomial coverage interval inside 93%-97%; see pmed's docs/reports/EDIT-REPORT-pmed-exact-gaussian-2026-10-19.md. Author decision (2026-10-20): keep that original gate and withdraw the later 94% minimum proposal. No new exact-Gaussian run is planned. Its 600 chunk hashes, 120,000 rows, six counts/bounds, and original gate independently reconcile; see docs/reports/AUDIT-exact-gaussian-hopper-2026-10-20.md. The independent Gaussian oracle and selected retained-stream replay of I2/I6/e also passed within 1e-12; see docs/reports/VERIFY-exact-gaussian-kernel-replay-2026-10-20.md. Report width and out-of-gate cells separately. medfit's generic bootstrap and RMediation's path-product CI/MBCO do not validate P_med. Phase 8 remains closed. Open: I5, #47, #50 (blocked on its script), medfit#213. Package/release and pmed submission holds remain active; passing checks do not authorize submission, merge, release, or deployment.
+next: (refreshed 2026-11-30) Phase 8 P8-R3 is open and the next research step is a uniform-coverage certificate (or counterexample) for the small local-disk candidate (R=0.30, origin-tuned radius; the finite screen found no undercoverage, one integration failed; see docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md). The Wald-ordering, central-disk and bounded local-radius candidates are stopped. v0.4.2 (GitHub-only) passed hosted R-CMD-check on origin/dev 898ffe1; v0.4.1 stays the latest GitHub release. Phase 8 remains NO-GO. I7, #47, the package release, CRAN and pmed submission remain on hold; passing checks do not authorize any of them. The earlier next: text is kept in the record below.
+
+2026-10-20 record (formerly next:): Phase 7 I6 COMPLETE — FAIL (2026-10-19). Hopper job 4341753 completed 300/300 tasks and 60,000 rows; Gaussian candidate d failed the frozen s6/N=1000 coverage-equivalence and width gates (paired difference +0.0090, 90% CI [0.0055, 0.0125], width ratio 1.029588). Stop before I7; see docs/reports/I6-GATE-2026-10-19.md. A separate pmed exact-Gaussian 6,000-per-cell run (job 4342657, seed 20261021) passed its original prespecified six-cell rule: each two-sided 90% exact-binomial coverage interval inside 93%-97%; see pmed's docs/reports/EDIT-REPORT-pmed-exact-gaussian-2026-10-19.md. Author decision (2026-10-20): keep that original gate and withdraw the later 94% minimum proposal. No new exact-Gaussian run is planned. Its 600 chunk hashes, 120,000 rows, six counts/bounds, and original gate independently reconcile; see docs/reports/AUDIT-exact-gaussian-hopper-2026-10-20.md. The independent Gaussian oracle and selected retained-stream replay of I2/I6/e also passed within 1e-12; see docs/reports/VERIFY-exact-gaussian-kernel-replay-2026-10-20.md. Report width and out-of-gate cells separately. medfit's generic bootstrap and RMediation's path-product CI/MBCO do not validate P_med. Phase 8 remains NO-GO. T5 reproducibility follow-up #50 is closed. #47 remains held with I7. Package/release and pmed submission holds remain active; passing checks do not authorize submission, merge, release, or deployment.
+
+2026-11-23 package claims audit follow-up: probmed PR #71 was squash-merged
+into dev as bc16bfd. It corrected the two vignette descriptions of the
+fixed-treatment comparison and clarified the scope of pmed_sensitivity().
+The corrected docs are live from gh-pages commit 9d4ba50. See
+tasks/PLAN-research-workflow-enhancements-2026-10-20.md for verification.
+Phase 8 remains NO-GO. I7, the
+package release, and pmed submission remain on hold.
+
+2026-11-24 mediationverse compatibility T6 closed. The README distinguishes
+the declared medfit floor (>= 0.3.0) from the versions tested and identifies
+probmed 0.4.1 as the release containing the pre-fit missing-value guard.
+See tasks/plan-mediationverse-compat.md for the saved checks.
+
+2026-11-23 manuscript follow-up complete. probmed #38 closed as completed
+(https://github.com/Data-Wise/probmed/issues/38#issuecomment-7123978507).
+pmed-modern draft includes d29215f (Gauge Results and packet from the saved
+eight-cell rerun, plus the Sobol Procedure B comparator) and dc8b25b
+(Sobol coverage wording and verified PDFs). No new simulations.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission remain on hold.
+
+2026-11-23 T5 follow-up complete: probmed #50 closed as completed after PR #70
+was squash-merged into dev as dbb4292. The offline audit reproduced 1,500
+scores from saved replications. MC21_t_05 was inconclusive, MC21_t_all was
+excluded from interval evidence, and no rule passed both frozen gates. See
+docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md.
+
+2026-11-25 Phase 8 theory follow-up: archived the Gaussian product LR
+proof and exact certificate. The fitted-model note carries the 95% bound
+to exact likelihood inversion over bounded local path regions under the
+common-design Gaussian model. Stronger-path sequences and verification
+of numerical inversion remain open. See
+docs/reports/phase8-gaussian-benchmark/README.md and
+tasks/plan-phase8-follow-up.md. Phase 8 remains NO-GO. I7, package
+publishing, and pmed submission remain on hold. No new simulations ran.
+
+2026-11-25 Phase 8 test-family research started. The radial rejection
+rule has at least 95% coverage for every product in the ideal Gaussian
+experiment. Reaching 97% ideal-origin coverage with this rule causes at
+least 2.978% empty sets there and 24.41% wider intervals in the
+strong-path limit. The rule stays a research benchmark. See
+docs/reports/phase8-gaussian-benchmark/test-family.md and
+tasks/plan-phase8-follow-up.md. Phase 8 remains NO-GO. I7, package
+publishing, and pmed submission remain on hold. No new simulations ran.
+
+2026-11-25 Phase 8 local-adjustment check. Shrinking the Gaussian product
+disk when both observations are within half a standard error of zero
+has coverage below 93.123% at the mean pair (0.5, 0.5) for any radius
+that gives at most 97% coverage at the origin. At the 97% tuning the
+zero-product test still meets 95% on both axes. See
+docs/reports/phase8-gaussian-benchmark/local-adjustment.md. Phase 8 remains
+NO-GO. I7, the package release, and pmed submission remain on hold. No new
+simulations ran.
+
+2026-11-25 Phase 8 narrower-square proof. The 0.21-standard-error
+adjustment has uniform 95% coverage and exactly 97% origin coverage in
+the independent, unit-variance Gaussian experiment. The strong-path
+bound and exact certificate cover the remainder, with 827 compact
+boxes and zero unresolved. The interval is nonempty and preserves
+strong-path widths. The origin activation rate is 2.767% and mean
+width falls about 1.59%. When the adjustment activates, its width is
+below 0.01% of the original width. See
+docs/reports/phase8-gaussian-benchmark/local-adjustment.md and
+tasks/plan-phase8-follow-up.md. Candidate selection, fitted-model
+verification, and frozen T5 scoring remain open. Phase 8 remains
+NO-GO. I7, the package release, and pmed submission remain on hold.
+No new simulations ran.
+
+2026-11-25 Phase 8 gentler adjustment screen. One-sided truncation in
+the certified 0.21-standard-error square retains at least half the
+original interval width for every observation. It preserves at least
+95% coverage for every true path pair in the independent unit-Gaussian
+experiment, with exactly 97% at the double null. Mean width falls about
+0.75% at the double null. The candidate passes the ideal Gaussian
+screen. Candidate selection, fitted-model verification, and frozen T5
+scoring remain open. See docs/reports/phase8-gaussian-benchmark/local-adjustment.md.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new simulations ran.
+
+2026-11-25 Phase 8 fitted one-sided adjustment. Exact profile inversion
+with estimated variances has at least 95% uniform asymptotic coverage
+on fixed compact sets of raw Gaussian paths under the common design.
+Six deterministic branch and endpoint fixtures pass. A positive
+probit cut near activation can round to 0.5 on the probability scale.
+All four frozen T5 origin cells are INCONCLUSIVE. Even excluding the
+null throughout the square gives the same saved coverage counts, so
+an adjustment confined to this square cannot clear the frozen origin
+gate. See docs/reports/phase8-gaussian-benchmark/fitted-model.md.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new simulations ran.
+
+2026-11-25 Phase 8 wider one-sided adjustment. The 0.27-standard-error
+square preserves at least 95% coverage in the independent Gaussian
+experiment, with 95.5% at the double null and at least half the original
+width on every observation. Both gates pass in the four frozen origin
+cells. Even including zero on every inactive origin row gives a largest
+upper bound of 96.905%. The baseline minimum gate is inconclusive in
+15 cells, so no rule that only shrinks the baseline can clear T5. The
+saved-data feasibility audit found that all 44 cells with ambiguous
+active inclusions already pass the minimum gate on inactive rows, and
+none of the 15 cells needing more inclusions has ambiguous active rows.
+The normalized profile and saved endpoint pairs provide a numerical
+route to paired widths. One rule is frozen before scoring. It raises the
+χ²₁ cutoff by 1% on a bounded band outside activation. Fixed fixtures pass
+for the cutoff and signed endpoint behavior. The saved replay passed the
+four origin ceilings and 89 of 100 minimum gates. The other 11 minimum
+gates were inconclusive. The limiting cell (h_a=h_b=4, N=100, cov=TRUE)
+gained three inclusions, reaching 1,886 of 2,000 against 1,901 required.
+The frozen stopping rule ended the screen before paired-width replay.
+The same 11 cells stay below 1,901 even if every row receives the full
+1% cutoff increase before clipping. Moving the widening band under
+that cap cannot clear the saved minimum gate. The saved likelihood
+ratios require at least 9.897% cutoff room at N=100 and 5.382% at N=1000.
+At the larger cutoff all saved coverage gates can pass with clipping.
+Blanket widening to that cutoff exceeds the 1% width budget in the
+limiting cell. The lower bound uses all 50 saved pairs and allows
+10^-7 endpoint error. The width cost of selective widening remains open.
+The saved single-band check rules out any constant band cutoff up to
+4.4963 at N=100. At the minimum coverage cutoff, a single band must
+widen at least 46 of 50 paired intervals in the limiting cell and
+exceeds its width budget. Applying the bound across 26 nonorigin
+cells leaves unresolved single-band cutoffs only within [4.5497, 5.0431).
+Directed endpoint bounds exclude all 7,933 remaining minimal bands
+at 176 breakpoints. The smallest worst-cell width ratio lower bound
+is 1.07582927 against the 1.01 budget. This closes the constant-cutoff
+single radial band in the saved screen.
+See tasks/plan-phase8-follow-up.md and
+docs/reports/phase8-gaussian-benchmark/radial-band-endpoint-bounds.md.
+Phase 8 remains NO-GO. I7, the package release, and pmed submission
+remain on hold. No new simulations ran.
+
+2026-11-25 Phase 8 next-route plan: the sharp Gaussian result rules out a
+target-varying χ²₁ cutoff as a gain within the profile-LR ordering. The next
+research route changes the acceptance ordering, first checks the frozen
+archive's sufficiency, then requires deterministic uniform-size bounds and
+width checks before fitted-model transfer. Tasks P8-R1–R4 are in
+tasks/plan-phase8-follow-up.md and tasks/todo.md. This is planning only; no
+code, simulations, or inference candidate changed. Phase 8 remains NO-GO.
+I7, package release, and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R1 complete: under the common-design Gaussian model,
+the target maps to canonical contour `uw = n*sqrt(2d)*q/Delta`, where
+`q = Phi^-1(P_med)`, with both signed branches and the two null axes
+included. The χ²₁ cutoff is sharp at each target only for the full ideal
+Gaussian null; the fitted-model reduction is asymptotic on its stated path
+regions. See docs/reports/phase8-gaussian-benchmark/target-mapping.md.
+This self-review ran no simulations or numerical fits. Phase 8 remains
+NO-GO; I7, package release, and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R2 complete: the frozen archive has 200,000 rows,
+100 cells, 2,000 rows per cell, and 5,000 paired baseline endpoints, but
+no signed fitted paths or raw data. It can score only candidate rules whose
+decisions and paired widths are reconstructible from those saved summaries;
+arbitrary sign-sensitive non-LR scoring is unavailable without an identity
+that recovers the missing information. The exact CP gates and width/hull
+criteria are recorded in
+docs/reports/phase8-gaussian-benchmark/saved-test-feasibility.md.
+No candidate was scored against the saved archive, and no simulations or fits
+ran. Phase 8 remains NO-GO; I7, package release, and pmed submission remain
+on hold.
+
+2026-11-25 Phase 8 P8-R3 candidate screen: the radial Wald score interval
+with cutoff 0.95 inside radius 2.5 and the usual normal cutoff outside is
+not uniformly valid. A downward-rounded deterministic rectangle bound
+gives null rejection at least 0.060461 at mean (1.5,0); the origin lower
+bound is 0.033392. The test has a connected inversion, but the axis point
+breaks the 0.05 size gate. This rejects one candidate only; no general
+non-LR ordering result or probability-width result is established. See
+docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release,
+and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 exploratory screen: augment the profile-LR rejection
+rule by rejecting observations in a radius-0.236157589 origin disk. In the
+ideal Gaussian model this gives exactly 97% origin coverage, with 2.75% empty
+inversions at the origin. A wider deterministic grid found no counterexample,
+but neither it nor the 5.547% compact-region upper bound proves uniform size.
+The frozen scoring contract treats empty inversions as invalid and as coverage
+misses. Because this rule returns an empty set on every central-disk event, the
+2.75% origin empty-set probability disqualifies it; no width score was run.
+See docs/reports/phase8-gaussian-benchmark/central-disk-ordering-screen.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 smaller-disk pilot: use profile-LR outside
+||X||<=0.30 and inner cutoff 0.047957589892 inside, tuned to 97% ideal
+origin coverage. The interval remains nonempty. Axis and selected contour
+integrations found no undercoverage; 116/117 contour integrals completed and
+one failed numerically. This is not a uniform certificate. See
+docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 local-radius screen: a bounded cutoff reduction
+inside ||X||<=0.52 preserves nonempty connected inversions and gives
+96.886% ideal origin coverage. At null mean (0.56,0.56), the exact square
+[-0.35,0.35]^2 lies in its rejection region and has probability at least
+0.052545 by a rational Gaussian-density bound. Thus this rule fails uniform
+5% size. See docs/reports/phase8-gaussian-benchmark/local-radius-cutoff-counterexample.md.
+No simulations or fits ran. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 disk-test screen: a target-indexed disk of radius
+sqrt(2 log(1.05)) around the minimum-norm point of each product contour has
+size at most 0.05 for every Gaussian mean by a density-ratio bound. At the
+origin its coverage is 20/21 (95.24%). Its nonrejection set contains both
+tails for every observation, so the P_med hull is [0,1] and the test fails
+the width objective. See docs/reports/phase8-gaussian-benchmark/disk-test-obstruction.md.
+No simulations, fits, or numerical integrations ran. Phase 8 remains NO-GO;
+I7, package release, and pmed submission remain on hold.
+
+2026-11-25 Phase 8 P8-R3 hybrid screen: replacing profile-LR tests locally
+with the target-indexed disk test preserves the ideal uniform size bound,
+but the disk rejection set lies inside the LR acceptance set. Therefore both
+LR interval endpoints remain accepted by the hybrid, and its hull width is
+at least baseline for every observation. It cannot meet the 0.995 origin
+width ratio. See docs/reports/phase8-gaussian-benchmark/hybrid-disk-lr-width-obstruction.md.
+No simulations, fits, or numerical integrations ran. Phase 8 remains NO-GO;
+I7, package release, and pmed submission remain on hold.
+
+2026-11-26 Phase 8 P8-R3 one-sided signed-LR screen: the strong-path normal
+cutoff `Phi^-1(.95)` fails at `theta=5`, `mu=(sqrt(5),sqrt(5))`. An exact
+rational Sturm/grid certificate lower-bounds rejection probability by
+0.055832114696. This refutes the fixed cutoff only; targetwise least-favorable
+calibration and width remain open. See
+docs/reports/phase8-gaussian-benchmark/one-sided-signed-lr-counterexample.md.
+No simulations, fits, or saved-data rows were used. Phase 8 remains NO-GO;
+I7, package release, and pmed submission remain on hold.
+
+2026-11-26 Phase 8 targetwise signed-LR calibration: defining the cutoff as
+the supremum of null-contour 95th percentiles gives uniform size by
+construction. A strong-path limit gives the lower bound 1.644854; containment
+in the uniform profile-LR rejection set gives the upper bound 1.959964. Thus
+the ideal-origin theta hull is no wider than baseline, though strict and
+probability-scale width improvement remain unproved. See
+docs/reports/phase8-gaussian-benchmark/one-sided-signed-lr-counterexample.md.
+No simulations were run. Phase 8 remains NO-GO; I7, package release, and
+pmed submission remain on hold.
+
+2026-11-23 I5 complete: the s5/N=1000 paired audit found a +0.003792 Gaussian working-model target shift. Scoring the same intervals against that target raised coverage by 2.1 percentage points for each method. See docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md. The revised I5 Results wording was approved in pmed; see pmed .STATUS. medfit#213 is closed.
+
+2026-11-23 status reconciliation: GitHub confirms PR #55 (Wasserstein inference
+repair) and PR #54 (dev-to-main integration) both merged on 2026-10-21. The
+Wasserstein boundary point-risk study closed at its negative-result endpoint;
+its frozen diagnostics and remaining scientific holds still apply. Phase 7 I7
+remains stopped after I6 failed. Package/release and pmed submission holds remain.
+Hosted R-CMD-check remains the merge gate. GitHub confirms `main` requires
+`ubuntu-latest (release)` in strict mode. The local CI transition was abandoned
+on 2026-10-21; local check scripts are optional preflight tools.
+
+Historical 2026-10-20 checkpoints (PR and CI states below are as recorded then):
 
 2026-10-20 dev-to-main integration PR #54 is open. PR #53 (local CI) is merged
 into `dev`. Review fixes are in PR #55: R >= 4.1 and qualified inference docs.
@@ -77,6 +387,8 @@ no book source, PDF, backup, or local registration belongs in this commit.
 
 2026-10-21 RELEASED v0.4.1 (GitHub release only; author instruction "ship it"): bug-fix release carrying PR #60, the pre-fit missing-value guard. Version bumped off 0.4.0.9000. Boundary hold NOT cleared; no CRAN or manuscript submission authorized.
 
+2026-10-21 local CI: abandoned at the author's instruction (the local gates take too long). Hosted CI stayed required; `main` protection and the full R-CMD-check matrix stayed in place. `scripts/check-container-local.sh` (Docker, R release/oldrel-1/devel; passed on all three) and the `check-full-local.sh` temp-dir symlink fix (PRs #62, #63) stayed as optional tools.
+
 2026-10-21 mediationverse compatibility (plan `tasks/plan-mediationverse-compat.md`): full suite against medfit 0.3.2 (CRAN) 827 pass; against 0.10.0 and 0.12.0 (r-universe) one guard test failed, because medfit >= 0.10 keeps only complete rows and the missing-value check on `extract@data` never fired, so `pmed()` fitted the two models to different rows. Fixed in PR #60 (ca9b6bf, on `dev` only; not yet on `main`): the check now runs on the caller's data before fitting. Suite 832 pass on 0.3.2 and 0.12.0. probmed uses only `extract_mediation()`, `MediationData` and `ParallelMediationData` from medfit; the `medfit (>= 0.3.0)` floor is unchanged. medsim is not used by probmed code.
 
 2026-10-21 RELEASED v0.4.0 (PR #58 merged as 9fac315, tag v0.4.0, GitHub release live; author instruction: "release to github"): version bumped from 0.3.0.9000, NEWS heading dated, Rd/R cross-references updated. 827 tests pass (0 failed, 0 skipped). GitHub release only; no CRAN or manuscript submission authorized. The scientific hold on the boundary diagnostics is NOT cleared by the release; PRs #54/#55 were merged earlier the same day at the author's instruction.
@@ -89,17 +401,14 @@ estimators failed the author's RMSE tolerances, so T4-T7 are not run; report
 family. Result: the
 frozen bias/SD < .10 gate cannot be passed by any [0,1]-valued estimator in cells 5 and 7 at
 n = 500 (population TV .1404 vs needed .179; empirical-pass probability <= 8.3e-5). No gate is
-changed, registered or frozen; PRs #54/#55 stay held under the original gates. Evidence and
+changed, registered or frozen; the scientific hold on boundary diagnostics remains. Evidence and
 reviews: `docs/specs/` (DERIVE, SPEC-...-T3, GRILL, REVIEW-codex A/B1/G, AUDIT-math, LIT).
 Known failures kept on record: T2 SD gate 17/20, T2b C1 8/10. Teaching copy drafted in
 pmed-modern `teaching/foundation/F7-*` (uncommitted there).
 
-2026-10-20 local CI transition: PR #53 integrated into `dev` as 5e3d1a3.
-GitHub CI transition remains staged. Last recorded `main` protection required
-`ubuntu-latest (release)`; recheck live settings before changing it;
-do not disable that check until a real PR head has a verified
-`local-ci/probmed-full` status and branch protection is switched. GitHub Pages
-deployment stays active. No package release or submission decision changes.
+2026-10-20 local CI transition (historical; abandoned on 2026-10-21): PR #53
+integrated into `dev` as 5e3d1a3. The proposal would have required verifying
+`local-ci/probmed-full` on a real PR head before switching branch protection.
 PR #53 review hardened the exact-commit publication guard and
 requires measured core expressions (not an empty coverage result); six isolated
 publication scenarios cover success and failure paths.
@@ -376,9 +685,8 @@ cran-comments + bump version).
    ~/Rlib/4.4-postfix (known-answer probe matches local dev to 1e-10; old libs give the
    pre-fix W = 0.2096 — positive control). Grid scripts now take GAUGE_BOOT_DIR/GAUGE_R_LIBS;
    collate stale-guard relaxed to exact equality (post-fix se_bt ~= se_an is expected).
-   NEXT: when the watcher reports all COMPLETED -> sbatch submit_collate.sh (same env) ->
-   scp gauge_boot_grid.csv to inst/sim/results/gauge_boot_coverage_nsim2000_postfix.csv
-   -> compare with the committed CSV -> post to #38.
+   Closeout (2026-11-23): the saved post-fix CSV and manuscript Table 1 were verified.
+   The manuscript follow-up is complete and #38 is closed. See the closeout above.
    docs online (package ON HOLD). Issue #11 CLOSED 2026-08-22 (resolved by PR #34 +
    #35: A2 uninformative, A1 stands); #32 CLOSED not-planned 2026-08-22 (BCa: nothing
    left for it to fix post-fix; reopen only on a post-fix miscalibration in a regular
@@ -649,8 +957,8 @@ Wasserstein, and the shared M–Y sensitivity helper (`pmed_sensitivity`).
 its first row's propensity since PR #8 (fixed PR #34). Re-measured post-fix: the gauge
 analytic Wald is calibrated (PR #35 dropped the `weak_id` warning), `sobol_pmed`'s
 near-null "bootstrap remedy" story was the bug (PR #37), `pmedW_dr` unchanged in
-conclusions. Manuscript-side corrections are tracked in issue #38; the gauge Table 1
-rerun runs on hopper from `~/gauge_boot_postfix/` (`inst/sim/hopper/README.md`).
+conclusions. The Gauge Table 1 rerun was saved, and the manuscript corrections for
+#38 are complete in pmed-modern draft (d29215f and dc8b25b).
 
 Two additions merged 2026-07-26, deliberately **not** P_med variants:
 `rg_flow_contrast()`/`RgFlowResult` (PR #30) — scale-indexed classical proportion

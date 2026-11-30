@@ -1,11 +1,17 @@
 ---
 title: "Modern estimands: gauge, incremental, Sobol, Wasserstein and rg-flow"
+description: "A map of the estimands beyond pmed(): gauge, incremental, Sobol, Wasserstein and rg-flow."
 format: html
 vignette: >
   %\VignetteIndexEntry{Modern estimands}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Modern estimands: gauge, incremental, Sobol, Wasserstein and rg-flow
+
+**Use this when:** you want to know which estimand fits your question.
+
 
 ```{r}
 #| label: setup
@@ -29,7 +35,7 @@ function's help page for runnable examples.
 | `sobol_pmed()` | `SobolPmedResult` | Variance-scale P_med | [`sobol_pmed()`](../reference/sobol_pmed.html) |
 | `wasserstein_pmed()` | `WassersteinPmedResult` | $P^W_{med} = NIE^W / (NIE^W + NDE^W)$ from 2-Wasserstein distances between corner laws | [`wasserstein_pmed()`](../reference/wasserstein_pmed.html) |
 | `rg_flow_contrast()` | `RgFlowResult` | Scale-indexed NIE/TE with cluster-robust influence-function inference | [`rg_flow_contrast()`](../reference/rg_flow_contrast.html) |
-| `pmed_sensitivity()` | `PmedSensitivity` | Unmeasured mediator-outcome confounding (tipping point) shared across estimands | [`pmed_sensitivity()`](../reference/pmed_sensitivity.html) |
+| `pmed_sensitivity()` | `PmedSensitivity` | Tipping bias for a mean-based indirect-to-total effect ratio | [`pmed_sensitivity()`](../reference/pmed_sensitivity.html) |
 
 `rg_flow_contrast()` and the `multilevel_designs` dataset are deliberately not P_med
 variants: they estimate the classical proportion mediated and describe cluster designs.
@@ -43,6 +49,27 @@ variants: they estimate the classical proportion mediated and describe cluster d
 - **Weak identification of one path:** the gauge residual, which reports when $P_{med}$ is
   unreliable rather than returning a number.
 - **Clustered data:** `rg_flow_contrast()`.
+
+## Verification status {#verification-status}
+
+The estimators in this article are **experimental**. Their accompanying manuscript (`pmed-modern`) is
+not yet published, and the package has not adopted a verification standard for them like the one
+behind `pmed()`. The table records what the repository documents; "no record located" means a review
+of this repository found none, not that the estimator is wrong.
+
+| Function | What the repository records | Status |
+|----------|-----------------------------|--------|
+| `ward_residual()` | The article states its `weak_id` flag is not a coverage diagnostic. | Experimental |
+| `incr_pmed()`, `incr_sensitivity()` | NEWS records that confidence intervals were calibrated across $\delta$ after a standard-error fix (#20). That record predates the later change to the shared corner-EIF engine that `incr_pmed()` now uses, so a calibration record for the current engine was not located. | Experimental |
+| `sobol_pmed()` | Coverage transfers from the standardized input interval to Procedure B. Procedure B is conservative at the exact null (0.998 in the documented run) and under-covers near full mediation (0.887 at `Delta_d = 3/sqrt(n)`; the package flags `P_med >= 0.9`) and in the documented binary-mediator cell (0.87 at n = 2000). The `ci_B2` variant is labeled experimental. See `?sobol_pmed`. | Experimental |
+| `wasserstein_pmed()`, `pmedW_dr()`, `pmedW_md()`, `sinkhorn_div()` | No point estimator is adopted at the exact boundary; the Fieller interval is the supported statement near it; one lemma is not yet independently audited (see Boundary behavior). The scientific hold on the boundary diagnostics is not cleared. | Experimental |
+| `rg_flow_contrast()`, `rg_coarse_grain()`, `g_hat_eif()` | No calibration record located. | Experimental |
+| `pmed_sensitivity()` | Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the $P_{med}$ manuscript. | Experimental |
+
+For comparison, the core `pmed()` path (plug-in, parametric and nonparametric bootstrap, and the
+Gaussian MBCO interval) is the one the $P_{med}$ manuscript describes. Its confidence-interval
+coverage statements are limited to the calibrated design; see
+[Choosing a confidence interval](confidence-intervals.html).
 
 ## Boundary behavior {#boundary-behavior}
 
@@ -65,3 +92,7 @@ Findings from the boundary point-risk study (documented in the repository):
 The full derivations, checks and decision report are in `docs/specs/` and
 `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`. One lemma (a local-minimax two-point
 bound) is derived but not yet independently audited.
+
+::: {.next-action}
+**Next:** read [Gauge-calibrated proportion mediated](gauge-residual.html).
+:::

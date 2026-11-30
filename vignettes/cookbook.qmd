@@ -1,11 +1,17 @@
 ---
 title: "Cookbook: common tasks"
+description: "Short recipes for common probmed tasks."
 format: html
 vignette: >
   %\VignetteIndexEntry{Cookbook}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Cookbook: common tasks
+
+**Use this when:** you know the task and want the call.
+
 
 ```{r}
 #| label: setup
@@ -117,3 +123,7 @@ the data you pass, so it also holds with medfit 0.10 and later.
 
 Pass `seed` to every call. Plug-in calls honor it, MBCO is deterministic, and bootstrap
 methods draw from `seed`.
+
+::: {.next-action}
+**Next:** read [Choosing a confidence interval](confidence-intervals.html).
+:::

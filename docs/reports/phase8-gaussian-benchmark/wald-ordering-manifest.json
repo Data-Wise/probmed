@@ -1,0 +1,84 @@
+{
+  "schema_version": 2,
+  "claim_id": "phase8-radial-wald-cutoff-counterexample",
+  "repository": {
+    "commit": "54016aec993671cefd80cd5972b187000fa9c0e9",
+    "dirty": true
+  },
+  "command": [
+    "python3 docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.py > docs/reports/phase8-gaussian-benchmark/wald-ordering-run.txt"
+  ],
+  "environment": {
+    "software": [
+      {
+        "name": "Python",
+        "version": "3.9.6"
+      }
+    ],
+    "hardware": "arm64; OS version not recorded"
+  },
+  "mathematics": {
+    "assertion_tested": "For the specified radial Wald score rule at theta=0, lower-bound rejection probability at means (0,0) and (1.5,0) using only rectangles wholly inside the rejection set.",
+    "coefficient_domain": "Exact integer grid predicates; Decimal exponential and positive sums rounded downward.",
+    "conventions": "Ideal bivariate Gaussian with identity covariance; radial cutoff 0.95 for radius <= 2.5 and 1.959963984540054 outside.",
+    "inputs": [
+      "wald-ordering-counterexample.py (SHA-256 558edd169c1a8ff7658d461bf8637403d66b1c3e2b86d39c17bb26a85bec8677)"
+    ],
+    "bounds": {
+      "grid_step": "1/200",
+      "radius_cutoff": "5/2",
+      "inner_score_cutoff": "19/20",
+      "retained_rectangles": 104824,
+      "origin_rejection_lower_bound": "0.0333918289221356097017037363363912875292329382627787382985127",
+      "axis_rejection_lower_bound_at_mean_1.5_0": "0.0604612527416479524713384863195534625488937796976842251003437"
+    },
+    "non_claims": [
+      "No bound over the entire null contour was computed.",
+      "No probability-scale width or saved-data replay was computed.",
+      "This does not rule out other non-LR acceptance orderings."
+    ]
+  },
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  },
+  "run": {
+    "started_at": "2026-11-26T03:45:02Z",
+    "runtime_seconds": 2.176,
+    "exit_status": 0,
+    "status": "completed",
+    "resource_limits": {
+      "memory_bytes": null,
+      "cpu_seconds": null,
+      "max_cores": null,
+      "max_threads": null
+    }
+  },
+  "outputs": [
+    {
+      "path": "docs/reports/phase8-gaussian-benchmark/wald-ordering-run.txt",
+      "sha256": "2991dd5868c42553d8edf73df3b4812673393d0f3c6edc0f1c6cd297c3a08124",
+      "kind": "result"
+    }
+  ],
+  "checks": [
+    "Integer inequalities ensure each retained rectangle lies within radius 2.5 and has score strictly greater than 0.95.",
+    "Each rectangle contributes its area times a lower bound on the Gaussian density over that rectangle.",
+    "The upper bound for pi and downward rounding make the summed contributions conservative."
+  ],
+  "result": "Uniform size fails for this candidate: the lower bound at the null mean (1.5,0) exceeds 0.05.",
+  "residual_risks": [
+    "The calculation checks one subset of the rejection region and two points on the theta=0 null; it is not a full-contour audit."
+  ],
+  "input_artifacts": [
+    {
+      "path": "docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.py",
+      "sha256": "558edd169c1a8ff7658d461bf8637403d66b1c3e2b86d39c17bb26a85bec8677",
+      "sha256_after": "558edd169c1a8ff7658d461bf8637403d66b1c3e2b86d39c17bb26a85bec8677"
+    }
+  ],
+  "declared_results": [
+    "docs/reports/phase8-gaussian-benchmark/wald-ordering-run.txt"
+  ]
+}

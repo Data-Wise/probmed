@@ -2,7 +2,6 @@ url: https://data-wise.github.io/probmed
 
 template:
   bootstrap: 5
-  bootswatch: litera
   bslib:
     # Consistent academic blue across ecosystem
     primary: "#0054AD"
@@ -12,15 +11,15 @@ template:
     base_font: { google: "Inter" }
     heading_font: { google: "Montserrat" }
     code_font: { google: "Fira Code" }
-    font-size-base: 0.925rem
+    font-size-base: 1rem
 
 home:
   title: "probmed: Probabilistic Effect Sizes for Mediation"
   description: >
-    Compute P_med, a scale-free probabilistic effect size for
-    causal mediation analysis. Modern S7-based architecture with
-    bootstrap inference, GLM support, and seamless integration
-    with lavaan and mediation packages.
+    Compute P_med, a scale-free probabilistic effect size for causal
+    mediation: the chance that shifting the mediator from its control
+    to its treated level leaves a person better off. Start with
+    pmed() on fitted lm, glm or lavaan models.
 
   sidebar:
     structure: [links, license, citation, authors, dev]
@@ -40,23 +39,25 @@ logo:
 
 navbar:
   structure:
-    left:  [home, reference, articles, ecosystem, status, news]
+    left:  [home, start, methods, integrate, reference, news]
     right: [search, github]
   components:
     home:
       icon: fas fa-home fa-lg
       href: index.html
       aria-label: Home
-    reference:
-      text: Reference
-      href: reference/index.html
-    articles:
-      text: Vignettes
+    start:
+      text: Start
       menu:
+      - text: "Where to start"
+        href: articles/start-here.html
       - text: "Introduction to probmed"
         href: articles/introduction.html
-      - text: "─────────────"
-      - text: "Methods"
+      - text: "Cookbook"
+        href: articles/cookbook.html
+    methods:
+      text: Methods
+      menu:
       - text: "Parallel Mediation: joint P_med"
         href: articles/parallel-mediation.html
       - text: "Gauge residual: when P_med is unreliable"
@@ -70,38 +71,31 @@ navbar:
       - text: "Sensitivity analysis"
         href: articles/sensitivity-analysis.html
       - text: "─────────────"
-      - text: "Cookbook"
-        href: articles/cookbook.html
-      - text: "─────────────"
       - text: "Technical notes"
       - text: "The P_med estimand"
         href: articles/technical-note-estimand.html
       - text: "Validation record"
         href: articles/technical-note-validation.html
-      - text: "─────────────"
-      - text: "Integration Guides"
+    integrate:
+      text: Integrate
+      menu:
       - text: "lavaan Integration"
         href: articles/lavaan-integration.html
       - text: "mediation Package Integration"
         href: articles/mediation-integration.html
       - text: "Package Comparison"
         href: articles/package-comparison.html
-    ecosystem:
-      text: Ecosystem
-      href: https://data-wise.github.io/mediationverse/articles/ecosystem.html
-    status:
-      icon: fas fa-chart-line
-      text: Status
-      menu:
-      - text: "📊 Package Status Dashboard"
-        href: https://github.com/data-wise/mediationverse/blob/main/STATUS.md
-      - text: "🗺️ Development Roadmap"
+      - text: "─────────────"
+      - text: "Ecosystem"
+      - text: "The mediationverse"
+        href: https://data-wise.github.io/mediationverse/articles/ecosystem.html
+      - text: "Development roadmap"
         href: https://data-wise.github.io/mediationverse/articles/roadmap.html
-      - text: "🤝 Contributing Guide"
+      - text: "Contributing guide"
         href: https://data-wise.github.io/mediationverse/articles/contributing.html
-      - text: "---------"
-      - text: "📋 Ecosystem Coordination"
-        href: https://github.com/data-wise/medfit/blob/main/planning/ECOSYSTEM.md
+    reference:
+      text: Reference
+      href: reference/index.html
     news:
       text: News
       href: news/index.html
@@ -189,6 +183,7 @@ articles:
   - title: "Getting Started"
     navbar: ~
     contents:
+      - start-here
       - introduction
   - title: "Methods"
     navbar: ~

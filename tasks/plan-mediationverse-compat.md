@@ -33,7 +33,7 @@ After the v0.4.0 release, confirm probmed still works against the current medfit
 
 ### Phase 3: Act on findings (only if needed)
 - [ ] T5: If probmed breaks, fix on `feature/*` and open a PR to `dev`; if the floor is wrong, raise or document it. Acceptance: suite green on both medfit versions.
-- [ ] T6: Update `.STATUS` and the ecosystem table in README if versions or roles changed.
+- [x] T6: Record the verified compatibility scope in `.STATUS` and README.
 
 ## Risks and mitigations
 | Risk | Impact | Mitigation |
@@ -61,3 +61,61 @@ Failure (one test, `test-support-guard.R:98`, missing-rows case): with medfit >=
 Proposed fix (T5, feature branch, not started): run the missing-value check on the user's `data` in the formula method, before fitting, so it does not depend on what `extract@data` retains.
 
 T5 done on `feature/guard-missing-rows`: `.check_formula_data_complete()` runs on the caller's data before fitting. Full suite after the fix: 832 passed, 0 failed on medfit 0.3.2 and on 0.12.0 (0.10.0 failed only on the guard test, which now passes: guard file run on all three versions).
+
+T6 closed 2026-11-24. [PR #60](https://github.com/Data-Wise/probmed/pull/60)
+merged as `ca9b6bf`, and the `v0.4.1` tag contains the pre-fit check. The
+declared medfit floor remains `>= 0.3.0`. The README distinguishes that floor
+from the versions covered by the saved tests. No tests or simulations were
+rerun for T6.
+
+## 2026-11-24 release preflight follow-up
+
+The 0.4.2 candidate `d8d7e9c` passed local package checks on R 4.6.2
+with `medfit 0.7.0` and `S7 0.2.2`. Hosted CI resolved `medfit 0.3.2`
+and `S7 1.0.0`. All five jobs failed before probmed tests could start
+because medfit could not register an S4 class union. Ubuntu R-devel
+failed while building medfit from source. Ubuntu release and oldrel-1,
+Windows, and macOS failed when the probmed build tried to load medfit.
+[Hosted run](https://github.com/Data-Wise/probmed/actions/runs/45563290371)
+
+Separate local libraries isolated the dependency failure.
+
+| medfit | S7 | Result |
+| --- | --- | --- |
+| 0.3.2 | 0.2.2 | medfit loaded. |
+| 0.3.2 | 1.0.0 | medfit failed to load with the same S4 registration error. |
+| 0.7.0 | 1.0.0 | medfit failed to load with the same error. |
+| 0.20.0 | 1.0.0 | probmed installed and `pmed()` fit `mtcars`. |
+
+Data-Wise r-universe also reported `medfit 0.20.0` with a successful build.
+Choose and document the dependency source for hosted CI and GitHub installs,
+then confirm clean installation and full checks on the updated candidate.
+The declared floor remains `medfit (>= 0.3.0)`. The plug-in fit is an
+installation smoke check. Phase 8 remains NO-GO, and I7, package publishing,
+and pmed submission remain on hold. No new research simulations ran.
+[medfit v0.20.0](https://github.com/Data-Wise/medfit/releases/tag/v0.20.0)
+
+## 2026-11-25 v0.4.2 integration
+
+Local `dev` incorporates the fixes from `1e6c488`. GitHub installs pin
+`medfit v0.20.0` (`4739e8e`), and probmed imports `methods::initialize`
+explicitly. The declared floors remain R 4.1, medfit 0.3.0, and S7 0.2.1.
+The Sobol messages and help now describe Procedure B as an ungated interval
+whose coverage can vary near zero mediation.
+
+| R | medfit | S7 | Local verification |
+| --- | --- | --- | --- |
+| 4.1.3 | 0.20.0 | 0.2.2 | Clean install, deterministic MBCO fit, and both Sobol message checks passed. |
+| 4.6.2 | 0.20.0 | 1.0.0 | Clean install, deterministic MBCO fit, and both Sobol message checks passed. |
+
+S7 1.0.0 requires R 4.2 or later. The R 4.1.3 check used the archived
+S7 0.2.2 source package. The reduced package checks skipped tests, examples,
+and vignette execution. On R 4.1.3 there were zero errors and warnings and
+two notes also present at `511f002` (missing suggested packages and static
+binding diagnostics). On R 4.6.2 there were zero errors, warnings, and notes.
+No new research simulations ran.
+
+The five-job hosted pass applies to `1e6c488`. The integrated revision
+still needs its own hosted matrix if release PR work resumes. Phase 8
+remains NO-GO. I7, package publishing, and pmed submission remain on hold.
+[Hosted run](https://github.com/Data-Wise/probmed/actions/runs/45678345492)

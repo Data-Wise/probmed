@@ -1,11 +1,17 @@
 ---
 title: "Parallel mediation: joint P_med"
+description: "Joint P_med for several mediators that enter one outcome equation."
 format: html
 vignette: >
   %\VignetteIndexEntry{Parallel mediation: joint P_med}
   %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
 ---
+
+[Home](https://data-wise.github.io/probmed/) › Parallel mediation: joint P_med
+
+**Use this when:** treatment acts through more than one mediator at once.
+
 
 ```{r}
 #| label: setup
@@ -170,3 +176,7 @@ pmed(ex, method = "mbco")
   formula convenience wrapper is planned.
 - **Serial / sequential** mediation ($X \to M_1 \to M_2 \to Y$) is a separate
   estimand and is not covered here.
+
+::: {.next-action}
+**Next:** read [Modern estimands](modern-estimands.html).
+:::

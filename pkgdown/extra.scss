@@ -1,0 +1,23 @@
+// The released-version label in the navbar renders at 1.53:1 on the navbar background
+// (WCAG AA needs 4.5:1). #495057 gives about 6:1; see tasks/plan-site-redesign.md.
+.navbar small.nav-text.text-default {
+  color: #495057 !important; // Bootstrap's .text-default sets its colour with !important
+}
+
+// Web-font swap. bslib writes the font stacks with no fallback, so until Inter, Montserrat and Fira Code load, text renders
+// in a narrower system font and rewraps on the swap (introduction.html layout shift 0.289 after dropping litera, which
+// had set paragraphs in system Georgia). Each fallback face is a local font scaled to the web font's width. The ratios
+// are medfit's, measured in Chrome for these same three fonts (medfit pkgdown/extra.scss): Inter/Arial 1.068,
+// Montserrat/Arial 1.124, Fira Code/Menlo 0.997. They depend only on the font pair; the layout-shift measurement
+// on this site is the check.
+@font-face { font-family: "Inter Fallback"; src: local("Arial"), local("Helvetica"), local("Roboto");
+  size-adjust: 106.8%; ascent-override: 90.8%; descent-override: 22.5%; line-gap-override: 0%; }
+@font-face { font-family: "Montserrat Fallback"; src: local("Arial"), local("Helvetica"), local("Roboto");
+  size-adjust: 112.4%; ascent-override: 86.3%; descent-override: 22.2%; line-gap-override: 0%; }
+@font-face { font-family: "Fira Code Fallback"; src: local("Menlo"), local("Courier New"), local("DejaVu Sans Mono");
+  size-adjust: 99.7%; ascent-override: 99.3%; descent-override: 32.1%; line-gap-override: 0%; }
+:root {
+  --bs-body-font-family: Inter, "Inter Fallback", sans-serif;
+  --bs-font-monospace: "Fira Code", "Fira Code Fallback", monospace;
+}
+h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, "Montserrat Fallback", sans-serif; }

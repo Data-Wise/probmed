@@ -28,3 +28,7 @@ tests/testthat/testthat-problems.rds
 # Author-requested local-only teaching book; never stage its sources or outputs.
 /docs/tutorials/wasserstein-inference/
 .codex/
+
+/.quarto/
+**/*.quarto_ipynb
+__pycache__/

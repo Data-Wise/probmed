@@ -17,7 +17,7 @@ Quick local gate: `scripts/check-local.sh`.
 | 3 | T9–T11 | PR #43 → dev `7847db5` | merged |
 | 4 | T12–T14 | PR #44 → dev `0fb9e81` | merged |
 | 5 | T15–T17 | PR #45 → dev `1d412bb` | merged; 17 PASS / 15 FAIL / 4 INCONCLUSIVE (`docs/reports/CALIBRATION-2026-10-14.md`) |
-| side | T18 | dev `ecffb97` | done; #38 comment posted |
+| side | T18 | dev `ecffb97` | done. [#38 closed 2026-11-23](https://github.com/Data-Wise/probmed/issues/38#issuecomment-7123978507) |
 
 Checkpoints B and C: user review done 2026-10-14 (SSE/n accepted; standardization kept as default).
 Stacked PRs: after each merge, rebase the next with
@@ -226,7 +226,8 @@ Stacked PRs: after each merge, rebase the next with
 **Acceptance criteria:**
 - [x] `ssh hopper ls ~/gauge_boot_postfix/` confirms the outputs exist (or the run is re-queued)
 - [x] Collated CSV committed to `inst/sim/results/`; diff against the old Table 1 numbers
-- [x] Draft comment for #38 written (`docs/reports/ISSUE-38-comment-DRAFT-2026-10-14.md`; posting needs a yes)
+- [x] Gauge and Sobol manuscript corrections verified from saved results and pushed to pmed-modern draft as `d29215f` and `dc8b25b`.
+- [x] [Closeout note posted and #38 closed as completed](https://github.com/Data-Wise/probmed/issues/38#issuecomment-7123978507).
 **Dependencies:** None · **Scope:** S
 
 ### T19: Housekeeping
@@ -284,12 +285,12 @@ new base seed.
 - [x] Checkpoint: review I1–I3 with the user — directed “do next” 2026-10-15
 - [x] I4: Head-to-head of MC controls (fresh, CRN, variance-corrected, large K, exact) · M–L, hopper — 180/180 tasks; no candidate passed every applicable cell; current b retained by the frozen rule
 - [x] Checkpoint: user picks the I6 control — d (fresh K=200k) for Gaussian cells; b for report-only binary cells, 2026-10-19
-- [ ] I5: MBCO side check (s5 misspecification) · S
+- [x] I5: MBCO side check (s5 misspecification), analysis complete 2026-11-23. Revised pmed Results wording applied and approved. [Audit and replication records](../docs/reports/I5-S5-MISSPECIFICATION-2026-11-23.md).
 - [x] I6: Authoritative rerun, prespecified gate · M, hopper — job 4341753 completed 300/300 tasks; FAIL at s6/N=1000 (19/20 Gaussian cells passed); `docs/reports/I6-GATE-2026-10-19.md`
 - [ ] I7: Manuscript + probmed #47 updates · M — STOPPED because I6 failed; no manuscript or package change authorized
-- [ ] Post-I6 decision: review the exact-Gaussian follow-up proposal and frozen claim gate; the resource pilot does not authorize a full Hopper run
+- [x] Post-I6 decision: retain the original exact-Gaussian six-cell rule. The completed follow-up passed that rule; I6 stays failed and I7 stays stopped. See the [Phase 7 plan](plan-mc-bootstrap.md).
 
-## Phase 8: MBCO composite null + T22 claim (plan: `tasks/plan-mbco-null.md`, from the Codex review)
+## Phase 8: MBCO composite null + T22 claim (research plans: `tasks/plan-mbco-null.md`, `tasks/plan-phase8-follow-up.md`)
 
 - [x] T1: Correct the T22 claim (boot-1-N1000 INCONCLUSIVE) · XS
 - [x] T2: Composite-null lattice harness (LR_true, LR_a0, LR_b0; widths on a subsample) · M
@@ -298,3 +299,10 @@ new base seed.
 - [x] T4: Offline evaluation of cutoff calibrations (prespecified acceptance) · M — all candidates FAIL; chi2 kept (min 0.9415/0.944, origin 0.997)
 - [x] Checkpoint B: user decides — 2026-10-14: stop at labeling (keep chi2 + near_double_null)
 - [x] ~~T5: Opt-in `null_calibration = "adaptive"` (only if T4 passes) · M~~ — closed, not pursued: T4 failed
+- [x] T5 offline reproducibility follow-up: #50 closed after squash merge `dbb4292`. See the [Phase 8 plan](plan-mbco-null.md).
+- [x] Phase 8 research follow-up screened one frozen widening rule and stopped at the inconclusive minimum-coverage gate. See the [screen and decision](plan-phase8-follow-up.md#43-screen-once-and-decide).
+- [x] P8-R1: Targetwise test problem and canonical mapping verified; ideal-model target-varying χ²₁ cutoff route ruled out · [research note](../docs/reports/phase8-gaussian-benchmark/target-mapping.md)
+- [x] P8-R2: Frozen-archive sufficiency checked; gates, hull/nonempty rule, and width objective recorded; arbitrary sign-sensitive scoring is unavailable without reconstruction · [research note](../docs/reports/phase8-gaussian-benchmark/saved-test-feasibility.md)
+- [ ] P8-R3: Continue non-LR ordering search; wide local-radius rule fails size and smaller radius remains unproved · [Wald](../docs/reports/phase8-gaussian-benchmark/wald-ordering-counterexample.md), [disk](../docs/reports/phase8-gaussian-benchmark/disk-test-obstruction.md), [hybrid](../docs/reports/phase8-gaussian-benchmark/hybrid-disk-lr-width-obstruction.md), [central disk](../docs/reports/phase8-gaussian-benchmark/central-disk-ordering-screen.md), [wide local-radius counterexample](../docs/reports/phase8-gaussian-benchmark/local-radius-cutoff-counterexample.md), [smaller-radius pilot](../docs/reports/phase8-gaussian-benchmark/small-disk-local-radius-screen.md) · M–L · depends on P8-R1/R2
+- [ ] Checkpoint: review ideal-model proof/counterexample and width tradeoffs; retain NO-GO if unresolved
+- [ ] P8-R4: Transfer only a surviving candidate to fitted-model inversion and saved-data gate replay · M · depends on checkpoint; no simulations
