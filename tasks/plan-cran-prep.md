@@ -51,3 +51,11 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
 
 Submission, release tagging, version bump and any lifting of the scientific holds need
 separate explicit author authorization.
+
+## Decision 2026-11-30: R 4.1.3 not pursued
+
+Hopper has no R below 4.2.0, and a local R 4.1.3 extraction was blocked on a hardcoded gfortran path and an
+nloptr build. The author decided to keep `Depends: R (>= 4.1)` and the README caveat that medfit 0.21.3 was not
+rechecked on R 4.1.3, and to stop the hunt. Earlier evidence stands: R 4.1.3 with S7 0.2.2 and medfit 0.20.0
+passed clean install, a deterministic MBCO fit and both Sobol message checks (`tasks/plan-mediationverse-compat.md`).
+S7 1.0.0, the current CRAN version, needs R >= 4.2, so an R 4.1 user installs the older S7.
