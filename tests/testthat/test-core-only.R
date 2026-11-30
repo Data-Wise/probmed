@@ -33,7 +33,7 @@
   files <- c(
     list.files(file.path(root, c("R", "man", "vignettes")), full.names = TRUE, recursive = TRUE,
                pattern = "[.](R|Rd|qmd|Rmd|md)$"),
-    file.path(root, c("NAMESPACE", "README.md"))
+    file.path(root, c("NAMESPACE", "README.md", "NEWS.md"))
   )
   files <- files[file.exists(files)]
   for (f in files) {

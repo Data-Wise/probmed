@@ -54,6 +54,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 rm -f README.qmd
 cp "$HERE/cran-core/README.md" README.md
 cp "$HERE/cran-core/_pkgdown.yml" _pkgdown.yml
+cp "$HERE/cran-core/NEWS.md" NEWS.md
+cp "$HERE/cran-core/cran-comments.md" cran-comments.md
 Rscript --vanilla -e '
 x <- readLines("vignettes/cookbook.qmd")
 drop <- c("## Two mediators", "## Tipping point for unmeasured M-Y confounding (mean-based shares)",
@@ -87,6 +89,21 @@ rm -f vignettes/*.bak
 sed -i.bak -e '/^    alabama,$/d' -e '/^    EValue (>= 4.1.0),$/d' -e '/^    xml2,$/d' -e '/^    yaml$/d' DESCRIPTION
 sed -i.bak -e 's/^    quarto,$/    quarto/' DESCRIPTION
 rm -f DESCRIPTION.bak
+
+# 3f. CRAN-style Description field (replaces everything up to the License field).
+Rscript --vanilla -e '
+x <- readLines("DESCRIPTION")
+a <- grep("^Description:", x); b <- grep("^License:", x)
+new <- c("Description: Computes P_med, a scale-free probabilistic effect size for causal mediation.",
+  "    With treatment held at its treated level for both potential outcomes, P_med is the",
+  "    probability that the outcome under the mediator\x27s treated level exceeds the outcome under",
+  "    its control level, with ties counted as one half. The direct effect cancels, so P_med is",
+  "    mediation-only and 0.5 means no mediation. Gaussian and binary mediators and outcomes with",
+  "    covariates are supported, from formulas or from mediation structures extracted with",
+  "    \x27medfit\x27. Intervals come from parametric and nonparametric bootstrap, a model-based",
+  "    bootstrap, and a deterministic likelihood-ratio interval (model-based constrained",
+  "    optimization; Tofighi and Kelley (2020) <doi:10.1037/met0000259>).")
+writeLines(c(x[seq_len(a - 1L)], new, x[b:length(x)]), "DESCRIPTION")'
 
 # 4. DESCRIPTION: version and build marker (line edits keep the file's formatting).
 sed -i.bak -e "s/^Version: .*/Version: $VERSION/" -e '/^Config\/probmed\/build:/d' DESCRIPTION
