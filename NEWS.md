@@ -1,6 +1,6 @@
 # probmed 0.4.2
 
-GitHub-only bug-fix release candidate.
+GitHub-only bug-fix release. Not on CRAN.
 
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
   tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is
@@ -8,6 +8,13 @@ GitHub-only bug-fix release candidate.
 
 * Clarify the fixed-treatment, tie-adjusted comparison in two `pmed()`
   vignettes and explain the mean-based ratio targeted by `pmed_sensitivity()`.
+
+* The website labels the modern estimands (`ward_residual()`, `incr_pmed()`, `sobol_pmed()`,
+  `wasserstein_pmed()`, `rg_flow_contrast()` and their helpers) as experimental and lists what the
+  repository records for each; the `pmed()` core keeps its stable label. The "handles FIML" wording is
+  corrected: `pmed()` stops if the model variables have missing values, even after a FIML fit. A new
+  "Where to start" page and a regrouped navbar replace the single flat article menu. No estimator,
+  interval or default changes.
 
 * Limit the website and confidence-interval guide's MBCO coverage statement to the
   reported finite calibration design. The study's absence of an undercoverage

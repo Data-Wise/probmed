@@ -1,3 +1,10 @@
+2026-11-30 v0.4.2 GitHub release authorized by the author ("I authorize release"), interpreted as the GitHub
+release only; CRAN, the manuscript and any "verified" claim for the modern estimands stay out. Plan:
+tasks/plan-release-0.4.2.md (steps R1 to R11). PR #72 (site redesign, experimental labels, FIML wording fix)
+merged into dev as f20d8b5. PR #73 (dev to main) is open for the hosted matrix; nothing is merged, tagged or
+released yet. win-builder results pending (CRAN-only, not a release gate). Phase 8 remains NO-GO; I7, #47 and the
+CRAN and pmed submission holds remain.
+
 2026-11-30 CRAN-readiness and manuscript-claim check (scratch only, no
 package change). R CMD check --as-cran of HEAD 0.4.2 with Remotes stripped,
 CRAN medfit 0.21.3, S7 1.0.0, R 4.6.2: 0 errors; tests, examples and quarto
