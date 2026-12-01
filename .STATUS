@@ -1,3 +1,9 @@
+2026-11-30 medfit PR Data-Wise/medfit#595 (test-only locale-collation fix for #594) squash-merged into medfit dev as bb8aa5f0 at the author's
+instruction; only lint and risk-tier ran and passed. Supersedes the "open, not merged" wording in the 2693357 entry below. It clears CRAN's macOS ERRORs
+only after a medfit patch release is submitted and accepted (not started). The medfit worktree and branch
+fix/sem-product-token-locale-test (~/.git-worktrees/medfit/fix-sem-product-token-locale-test) are not deleted. probmed still waits on CRAN's Windows
+binary of medfit 0.21.3, then win-builder on the current tarball; no CRAN submission authorized.
+
 2026-11-30 production 2693357: build marker moved out of the shipped DESCRIPTION into the ignored root file .cran-core; hosted R-CMD-check run
 46555587055 passed 5/5 on draft PR #74; local R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE; current tarball SHA-256 a2e0a54d...8bb8
 (supersedes bacf0981 and 762fa82b). cran-comments.md and the C12 review pack cite these. medfit fix PR Data-Wise/medfit#595 (test-only, fixes #594,
