@@ -1,7 +1,8 @@
 <!--
 DRAFT, 2026-11-30. Not for submission: no CRAN submission is authorized. Every result below was
-measured on commit f0e222a of the `production` branch; regenerate the tarball and re-verify each
-claim after any later change. Not yet run: win-builder (release, devel).
+measured on commit 9a1ba8a of the `production` branch unless stated; regenerate the tarball and
+re-verify each claim after any later change. Not yet run on the final tarball: win-builder (release
+fails only because CRAN's Windows binary of medfit 0.21.3 does not exist yet; see below).
 -->
 
 ## Release summary
@@ -14,15 +15,26 @@ extraction uses the CRAN package medfit (>= 0.21.3).
 ## Test environments
 
 * Local, macOS, R 4.6.2, CRAN medfit 0.21.3: `R CMD check --as-cran` on the tarball built with
-  vignettes, run with `NOT_CRAN=true`.
-* GitHub Actions R-CMD-check, run 46537103719 on commit f0e222a: macOS (R release), Windows (R
+  vignettes (SHA-256 bacf0981935a462ec6727d8c227a021850102483befcb0010589690d6368f96e), run with
+  `NOT_CRAN=true`.
+* GitHub Actions R-CMD-check, run 46553053976 on commit 9a1ba8a: macOS (R release), Windows (R
   release), Ubuntu (R release, R devel, R oldrel-1). All five jobs passed.
+* win-builder, R-devel (R 4.6.x under development), earlier tarball from commit f0e222a: Status 1
+  NOTE; tests and vignette rebuild passed.
+* win-builder, R-release, same earlier tarball: 1 ERROR, "Package required and available but
+  unsuitable version: 'medfit'". CRAN's Windows binary index for R 4.6 still listed medfit 0.3.2
+  when this was run (medfit 0.21.3 was published on 2026-11-28). To be re-run once the binary is
+  available.
 
 ## R CMD check results
 
 Local: 0 errors, 0 warnings, 1 NOTE.
 
 * NOTE, "CRAN incoming feasibility": new submission.
+
+The win-builder NOTE additionally listed two invalid relative links in `inst/doc/cookbook.html` and
+the maintainer's surname as a possibly misspelled word. The links are fixed in the tarball above; the
+surname is a name.
 
 The five vignettes use the quarto engine. `R CMD check` rebuilds them when quarto is available and
 skips the rebuild otherwise, using the prebuilt `inst/doc` shipped in the tarball.
