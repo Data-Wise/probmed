@@ -1,3 +1,13 @@
+2026-11-30 win-builder R-release on probmed_0.5.0 (upload 01:06Z, reply 01:10Z from ligges@statistik.tu-dortmund.de): 1 ERROR, 1 NOTE.
+ERROR is dependency timing, not a probmed defect: package dependencies check says medfit has an unsuitable version because
+CRAN's Windows binary index for R 4.6 still lists medfit 0.3.2 (0.21.3 source published 2026-11-28; CRAN's own medfit check
+page shows a partial rollout, with 0.21.3 ERRORs on r-release-macos-x86_64 and r-oldrel-macos-arm64, causes not read).
+Re-upload only after the Windows binary index lists medfit 0.21.3. NOTE: dead relative links to lavaan-integration.html and
+mediation-integration.html in inst/doc/cookbook.html (fixed on production 9a1ba8a; tarball SHA-256 bacf0981...f96e, local
+check 0 errors, 0 warnings, 1 NOTE; matrix not yet rerun on 9a1ba8a). R-devel reply not yet received. CORRECTION: earlier
+entries saying win-builder never replied for 0.4.2 are wrong; that reply arrived from ligges@statistik.tu-dortmund.de and
+was missed by a search on win-builder.r-project.org. Search the sender ligges@statistik.tu-dortmund.de.
+
 2026-11-30 production f0e222a: hosted R-CMD-check run 46537103719 passed on all five jobs (macOS, Windows, Ubuntu release/devel/oldrel-1)
 on draft PR #74 (never to be merged); local R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE (New submission), tarball
 SHA-256 762fa82b...f38f. Description (CRAN style, MBCO DOI 10.1037/met0000259), core NEWS and cran-comments drafted via
