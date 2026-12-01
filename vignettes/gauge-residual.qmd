@@ -12,7 +12,7 @@ vignette: >
 
 **Use this when:** you need to know whether the effect decomposes additively enough to interpret one proportion.
 
-**Status:** experimental. See the [verification status](modern-estimands.html#verification-status) table.
+**Status:** experimental; available from GitHub releases only. See the [verification status](modern-estimands.html#verification-status) table.
 
 
 ```{r}

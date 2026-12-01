@@ -52,7 +52,7 @@ variants: they estimate the classical proportion mediated and describe cluster d
 
 ## Verification status {#verification-status}
 
-The estimators in this article are **experimental**. Their accompanying manuscript (`pmed-modern`) is
+The estimators in this article are **experimental** and are available from GitHub releases only. Their accompanying manuscript (`pmed-modern`) is
 not yet published, and the package has not adopted a verification standard for them like the one
 behind `pmed()`. The table records what the repository documents; "no record located" means a review
 of this repository found none, not that the estimator is wrong.
