@@ -84,7 +84,7 @@ families, interactions and transformed treatment or mediator terms are rejected.
 ## From a fitted lavaan or mediation object
 
 `extract_mediation()` returns a `MediationData` object, and `pmed()` has a method for it. See
-[lavaan integration](lavaan-integration.html) and [mediation integration](mediation-integration.html).
+[lavaan integration](https://data-wise.github.io/probmed/articles/lavaan-integration.html) and [mediation integration](https://data-wise.github.io/probmed/articles/mediation-integration.html).
 
 ## Missing values
 

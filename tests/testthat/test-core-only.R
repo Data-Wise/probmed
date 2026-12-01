@@ -47,6 +47,24 @@
   problems
 }
 
+# Relative .html links in vignettes that shipped vignettes cannot resolve (win-builder NOTE).
+# Vignettes excluded by .Rbuildignore do not count as shipped.
+.dead_vignette_links <- function(root) {
+  ignore <- readLines(file.path(root, ".Rbuildignore"), warn = FALSE)
+  shipped <- list.files(file.path(root, "vignettes"), pattern = "[.]qmd$")
+  shipped <- shipped[!vapply(shipped, function(f) any(grepl(paste0("^\\^vignettes/", sub("[.]qmd$", "", f)),
+                                                           ignore)), logical(1))]
+  stems <- sub("[.]qmd$", "", shipped)
+  out <- character()
+  for (f in shipped) {
+    txt <- paste(readLines(file.path(root, "vignettes", f), warn = FALSE), collapse = "\n")
+    m <- regmatches(txt, gregexpr("\\]\\(([A-Za-z0-9_-]+)[.]html[^)]*\\)", txt))[[1]]
+    ids <- sub("^\\]\\(([A-Za-z0-9_-]+)[.]html.*", "\\1", m)
+    out <- c(out, sprintf("%s links to %s.html", f, ids[!ids %in% stems]))
+  }
+  out
+}
+
 test_that("guard catches a planted dropped file and a planted name (positive control)", {
   tmp <- tempfile("core-guard-")
   dir.create(file.path(tmp, "R"), recursive = TRUE)
@@ -69,6 +87,7 @@ test_that("the installed core tree contains no modern-estimand or parallel code"
   is_core <- any(grepl("^Config/probmed/build: *cran-core", readLines(desc, warn = FALSE)))
   skip_if_not(is_core, "not a cran-core build")
   expect_identical(.core_tree_problems(root), character())
+  expect_identical(.dead_vignette_links(root), character())
   ns <- getNamespaceExports("probmed")
   expect_identical(intersect(ns, .dropped_names), character())
 })

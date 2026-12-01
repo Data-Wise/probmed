@@ -83,6 +83,8 @@ if (length(i)) x <- x[-i]
 j <- grep("^## Relation to other estimands", x)
 if (length(j)) x <- x[-(j:(j + 4L))]
 writeLines(x, f)'
+sed -i.bak -e 's#(lavaan-integration.html)#(https://data-wise.github.io/probmed/articles/lavaan-integration.html)#' \
+  -e 's#(mediation-integration.html)#(https://data-wise.github.io/probmed/articles/mediation-integration.html)#' vignettes/cookbook.qmd
 rm -f vignettes/*.bak
 
 # 3e. Suggests used only by dropped code.
