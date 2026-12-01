@@ -8,7 +8,7 @@
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Compute P_med, a scale-free probabilistic effect size for causal mediation analysis.
+Computes P_med, a scale-free probabilistic effect size for causal mediation. With treatment held at its treated level for both potential outcomes, P_med is the probability that the outcome under the mediator's treated level exceeds the outcome under its control level, with ties counted as one half. The direct effect cancels, so P_med is mediation-only and 0.5 means no mediation. Gaussian and binary mediators and outcomes with covariates are supported, from formulas or from mediation structures extracted with 'medfit'. Intervals come from parametric and nonparametric bootstrap, a model-based bootstrap, and a deterministic likelihood-ratio interval (model-based constrained optimization; Tofighi and Kelley (2020) \doi{10.1037/met0000259}).
 
 Compute P_med, a scale-free probabilistic effect size for causal mediation
 analysis. P_med = P(Y(x, M(x)) > Y(x, M(x*))) represents the probability that
@@ -33,7 +33,6 @@ probabilistic meaning regardless of variable scales
 other fitted models
 \item \strong{Comprehensive reporting}: Provides both \eqn{P_{med}} and traditional
 Indirect Effect (\eqn{a \times b}) with bootstrap confidence intervals
-\item \strong{Multiple mediators}: Supports parallel mediation structures
 \item \strong{Bootstrap inference}: Parametric and nonparametric bootstrap
 for confidence intervals
 \item \strong{S7 OOP architecture}: Modern, type-safe object system for

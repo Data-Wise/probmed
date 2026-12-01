@@ -1,0 +1,29 @@
+url: https://data-wise.github.io/probmed
+
+template:
+  bootstrap: 5
+
+reference:
+  - title: "Core functions"
+    contents:
+      - pmed
+      - pmed-formula
+      - pmed-MediationData
+      - extract_mediation
+  - title: "Results"
+    contents:
+      - PmedResult
+      - starts_with("print")
+      - starts_with("summary")
+      - starts_with("plot")
+
+articles:
+  - title: "Articles"
+    contents:
+      - introduction
+      - cookbook
+      - confidence-intervals
+      - technical-note-estimand
+      - technical-note-validation
+      - lavaan-integration
+      - mediation-integration

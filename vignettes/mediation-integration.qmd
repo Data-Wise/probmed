@@ -109,5 +109,5 @@ pmed(extract_bin, method = "parametric_bootstrap", n_boot = 200)
 ```
 
 ::: {.next-action}
-**Next:** read [Comparing probmed Workflows](package-comparison.html).
+**Next:** read [Choosing a confidence interval](confidence-intervals.html).
 :::

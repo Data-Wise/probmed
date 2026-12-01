@@ -84,28 +84,7 @@ families, interactions and transformed treatment or mediator terms are rejected.
 ## From a fitted lavaan or mediation object
 
 `extract_mediation()` returns a `MediationData` object, and `pmed()` has a method for it. See
-[lavaan integration](lavaan-integration.html) and [mediation integration](mediation-integration.html).
-
-## Two mediators
-
-For parallel mediators use the joint P_med; see [Parallel mediation](parallel-mediation.html).
-
-## Tipping point for unmeasured M-Y confounding (mean-based shares)
-
-```{r}
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)
-```
-
-More in [Sensitivity analysis](sensitivity-analysis.html).
-
-## Weak identification check
-
-```{r}
-ward_residual(data.frame(A = as.integer(d$X > 0), M = d$M, Y = d$Y, C = d$C))
-```
-
-`ward_residual()` expects a binary 0/1 treatment `A` and covariates named in `covars` (default `"C"`). It reports gates for weak identification;
-see [Gauge residual](gauge-residual.html).
+[lavaan integration](https://data-wise.github.io/probmed/articles/lavaan-integration.html) and [mediation integration](https://data-wise.github.io/probmed/articles/mediation-integration.html).
 
 ## Missing values
 

@@ -1,48 +1,43 @@
 <!--
-DRAFT, 2026-11-30. Not for submission: no CRAN submission is authorized (see
-.STATUS and tasks/plan-cran-prep.md). Fill the bracketed [P6] results from the
-final full build; do not claim a status that has not been run on the final tarball.
+DRAFT, 2026-11-30. Not for submission: no CRAN submission is authorized. Every result below was
+measured on commit 2693357 of the `production` branch unless stated; regenerate the tarball and
+re-verify each claim after any later change (commits after 2693357 that touch only this file do not change the tarball). Not yet run on the final tarball: win-builder (release
+fails only because CRAN's Windows binary of medfit 0.21.3 does not exist yet; see below).
 -->
 
 ## Release summary
 
-probmed 0.4.2 is a new submission. It computes P_med, a scale-free probabilistic
-effect size for causal mediation, for Gaussian and binary outcomes, with
-parametric and nonparametric bootstrap intervals and a deterministic
-likelihood-ratio (MBCO) interval for the Gaussian single-mediator model. Model
-extraction uses the CRAN package medfit.
+probmed 0.5.0 is a new submission. It computes P_med, a scale-free probabilistic effect size for
+causal mediation, for Gaussian and binary mediators and outcomes, with bootstrap intervals and a
+deterministic likelihood-ratio (MBCO) interval for the Gaussian single-mediator model. Model
+extraction uses the CRAN package medfit (>= 0.21.3).
 
 ## Test environments
 
-Evidence recorded so far (all with medfit installed from GitHub tag v0.20.0, so
-these do not yet cover the CRAN-only dependency path):
-
-* GitHub R-CMD-check run 45694007920 on commit 898ffe1: R 4.6.2 on Ubuntu,
-  macOS and Windows; Ubuntu also R 4.5.3 (oldrel-1) and R 4.7.0 (devel). Every
-  job reported R CMD check status OK, with 914 passing test expectations,
-  4 skips and no failures or warnings.
-
-Evidence on the CRAN-only dependency path (medfit 0.21.3 from CRAN, S7 1.0.0,
-`Remotes` removed), local scratch run, R 4.6.2, macOS:
-
-* `R CMD check --as-cran --no-manual`: 0 errors; tests, examples (including
-  `--run-donttest`) and the quarto vignette rebuild passed. That run was built
-  with `--no-build-vignettes`, so its two vignette WARNINGs and the vignette
-  index NOTE are build artifacts and are not claimed here.
-
-Final local run on the tarball built with vignettes from commit f415a7c (no
-`Remotes`, `medfit (>= 0.21.3)`), R 4.6.2, macOS, CRAN medfit 0.21.3, S7 1.0.0:
-`R CMD check --as-cran --no-manual`, status: 1 NOTE. Examples (including
-`--run-donttest`), tests (186 s) and the quarto vignette rebuild (28 s) passed.
-Not yet run: the hosted multi-platform matrix on this commit (plan task P9).
+* Local, macOS, R 4.6.2, CRAN medfit 0.21.3: `R CMD check --as-cran` on the tarball built with
+  vignettes (SHA-256 a2e0a54df5e508f60285d3d70f5ece4acd7c011a6d20369f0b6a31a454c58bb8), run with
+  `NOT_CRAN=true`.
+* GitHub Actions R-CMD-check, run 46555587055 on commit 2693357: macOS (R release), Windows (R
+  release), Ubuntu (R release, R devel, R oldrel-1). All five jobs passed.
+* win-builder, R-devel (R 4.6.x under development), earlier tarball from commit f0e222a: Status 1
+  NOTE; tests and vignette rebuild passed.
+* win-builder, R-release, same earlier tarball: 1 ERROR, "Package required and available but
+  unsuitable version: 'medfit'". CRAN's Windows binary index for R 4.6 still listed medfit 0.3.2
+  when this was run (medfit 0.21.3 was published on 2026-11-28). To be re-run once the binary is
+  available.
 
 ## R CMD check results
 
-Status: 1 NOTE.
+Local: 0 errors, 0 warnings, 1 NOTE.
 
-* NOTE, "CRAN incoming feasibility": new submission. The two README URLs that
-  returned HTTP 503 earlier were removed (46b1297); the URL check reported nothing
-  further.
+* NOTE, "CRAN incoming feasibility": new submission.
+
+The win-builder NOTE additionally listed two invalid relative links in `inst/doc/cookbook.html` and
+the maintainer's surname as a possibly misspelled word. The links are fixed in the tarball above; the
+surname is a name.
+
+The five vignettes use the quarto engine. `R CMD check` rebuilds them when quarto is available and
+skips the rebuild otherwise, using the prebuilt `inst/doc` shipped in the tarball.
 
 ## Downstream dependencies
 

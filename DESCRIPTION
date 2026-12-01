@@ -1,12 +1,19 @@
 Package: probmed
 Title: Probabilistic Effect Sizes for Causal Mediation Analysis
-Version: 0.4.2
+Version: 0.5.0
 Authors@R: person(given = "Davood", family = "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
     comment = c(ORCID = "0000-0001-8523-7776"))
-Description: Compute P_med, a scale-free probabilistic effect size for
-    causal mediation analysis.
+Description: Computes P_med, a scale-free probabilistic effect size for causal mediation.
+    With treatment held at its treated level for both potential outcomes, P_med is the
+    probability that the outcome under the mediator's treated level exceeds the outcome under
+    its control level, with ties counted as one half. The direct effect cancels, so P_med is
+    mediation-only and 0.5 means no mediation. Gaussian and binary mediators and outcomes with
+    covariates are supported, from formulas or from mediation structures extracted with
+    'medfit'. Intervals come from parametric and nonparametric bootstrap, a model-based
+    bootstrap, and a deterministic likelihood-ratio interval (model-based constrained
+    optimization; Tofighi and Kelley (2020) <doi:10.1037/met0000259>).
 License: MIT + file LICENSE
 URL: https://data-wise.github.io/probmed/, https://github.com/data-wise/probmed
 BugReports: https://github.com/data-wise/probmed/issues
@@ -17,8 +24,6 @@ Language: en-US
 Roxygen: list(markdown = TRUE)
 LazyData: true
 Suggests:
-    alabama,
-    EValue (>= 4.1.0),
     knitr,
     lavaan,
     lpSolve,
@@ -27,9 +32,7 @@ Suggests:
     nloptr,
     rmarkdown,
     testthat (>= 3.0.0),
-    quarto,
-    xml2,
-    yaml
+    quarto
 Config/testthat/edition: 3
 Imports:
     medfit (>= 0.21.3),
