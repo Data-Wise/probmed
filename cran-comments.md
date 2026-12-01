@@ -1,7 +1,7 @@
 <!--
 DRAFT, 2026-11-30. Not for submission: no CRAN submission is authorized. Every result below was
-measured on commit 9a1ba8a of the `production` branch unless stated; regenerate the tarball and
-re-verify each claim after any later change. Not yet run on the final tarball: win-builder (release
+measured on commit 2693357 of the `production` branch unless stated; regenerate the tarball and
+re-verify each claim after any later change (commits after 2693357 that touch only this file do not change the tarball). Not yet run on the final tarball: win-builder (release
 fails only because CRAN's Windows binary of medfit 0.21.3 does not exist yet; see below).
 -->
 
@@ -15,9 +15,9 @@ extraction uses the CRAN package medfit (>= 0.21.3).
 ## Test environments
 
 * Local, macOS, R 4.6.2, CRAN medfit 0.21.3: `R CMD check --as-cran` on the tarball built with
-  vignettes (SHA-256 bacf0981935a462ec6727d8c227a021850102483befcb0010589690d6368f96e), run with
+  vignettes (SHA-256 a2e0a54df5e508f60285d3d70f5ece4acd7c011a6d20369f0b6a31a454c58bb8), run with
   `NOT_CRAN=true`.
-* GitHub Actions R-CMD-check, run 46553053976 on commit 9a1ba8a: macOS (R release), Windows (R
+* GitHub Actions R-CMD-check, run 46555587055 on commit 2693357: macOS (R release), Windows (R
   release), Ubuntu (R release, R devel, R oldrel-1). All five jobs passed.
 * win-builder, R-devel (R 4.6.x under development), earlier tarball from commit f0e222a: Status 1
   NOTE; tests and vignette rebuild passed.
