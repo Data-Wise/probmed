@@ -1,3 +1,9 @@
+2026-11-30 production 2693357: build marker moved out of the shipped DESCRIPTION into the ignored root file .cran-core; hosted R-CMD-check run
+46555587055 passed 5/5 on draft PR #74; local R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE; current tarball SHA-256 a2e0a54d...8bb8
+(supersedes bacf0981 and 762fa82b). cran-comments.md and the C12 review pack cite these. medfit fix PR Data-Wise/medfit#595 (test-only, fixes #594,
+open, not merged; worktree ~/.git-worktrees/medfit/fix-sem-product-token-locale-test on branch fix/sem-product-token-locale-test). Still open: medfit
+Windows binary 0.21.3 on CRAN, win-builder re-run on the new tarball, arXiv reference (C11), author approval and go (C12, C13). No CRAN submission authorized.
+
 2026-11-30 medfit dependency for the CRAN core: issue Data-Wise/medfit#594 filed. medfit 0.21.3 (CRAN, published 2026-11-28) shows ERROR on
 r-release-macos-x86_64, r-oldrel-macos-arm64 and r-oldrel-macos-x86_64 from one failing test (test-sem-product-token.R:162, a locale-collation
 planted-defect test; cause inferred from the test source, not reproduced; same test is on medfit dev 0.22.1.9000). CRAN's Windows binary index for
