@@ -1,3 +1,11 @@
+2026-11-30 medfit dependency for the CRAN core: issue Data-Wise/medfit#594 filed. medfit 0.21.3 (CRAN, published 2026-11-28) shows ERROR on
+r-release-macos-x86_64, r-oldrel-macos-arm64 and r-oldrel-macos-x86_64 from one failing test (test-sem-product-token.R:162, a locale-collation
+planted-defect test; cause inferred from the test source, not reproduced; same test is on medfit dev 0.22.1.9000). CRAN's Windows binary index for
+R 4.6 still listed medfit 0.3.2 when last checked, so win-builder R-release fails the dependency check until 0.21.3 is built. How CRAN treats a
+dependent submission while its dependency has ERRORs is unverified. Next: re-check the Windows binary index and the medfit check page, then re-run
+win-builder (release and devel) on the exact tarball. C12 review pack (scratchpad, may be cleared): C12-review-pack.md; tarball SHA-256
+bacf0981...f96e from production 9a1ba8a, production pushed at b5bd4e5. No CRAN submission authorized.
+
 2026-11-30 win-builder R-release on probmed_0.5.0 (upload 01:06Z, reply 01:10Z from ligges@statistik.tu-dortmund.de): 1 ERROR, 1 NOTE.
 ERROR is dependency timing, not a probmed defect: package dependencies check says medfit has an unsuitable version because
 CRAN's Windows binary index for R 4.6 still lists medfit 0.3.2 (0.21.3 source published 2026-11-28; CRAN's own medfit check
