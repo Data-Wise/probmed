@@ -42,4 +42,3 @@ Imports:
     utils
 VignetteBuilder: knitr, quarto
 RoxygenNote: 7.3.3
-Config/probmed/build: cran-core

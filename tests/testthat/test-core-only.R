@@ -1,6 +1,6 @@
 # Guard for the CRAN core build (`production` branch). The tree must contain no
 # modern-estimand or parallel-mediation code: those results are not yet published.
-# Active only when DESCRIPTION carries the marker written by scripts/make-cran-core.sh,
+# Active only when the root file .cran-core (written by scripts/make-cran-core.sh, excluded from the tarball) exists,
 # so the same file is inert on `dev`/`main`.
 
 .dropped_names <- c(
@@ -84,7 +84,7 @@ test_that("the installed core tree contains no modern-estimand or parallel code"
   root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
   desc <- file.path(root, "DESCRIPTION")
   skip_if_not(file.exists(desc), "source tree not available (installed-package test run)")
-  is_core <- any(grepl("^Config/probmed/build: *cran-core", readLines(desc, warn = FALSE)))
+  is_core <- file.exists(file.path(root, ".cran-core"))
   skip_if_not(is_core, "not a cran-core build")
   expect_identical(.core_tree_problems(root), character())
   expect_identical(.dead_vignette_links(root), character())

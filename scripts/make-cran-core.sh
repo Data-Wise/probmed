@@ -108,8 +108,11 @@ new <- c("Description: Computes P_med, a scale-free probabilistic effect size fo
 writeLines(c(x[seq_len(a - 1L)], new, x[b:length(x)]), "DESCRIPTION")'
 
 # 4. DESCRIPTION: version and build marker (line edits keep the file's formatting).
-sed -i.bak -e "s/^Version: .*/Version: $VERSION/" -e '/^Config\/probmed\/build:/d' DESCRIPTION
-printf 'Config/probmed/build: cran-core\n' >> DESCRIPTION
+sed -i.bak -e "s/^Version: .*/Version: $VERSION/" DESCRIPTION
+# The build marker is a root file excluded from the tarball, not a DESCRIPTION field (CRAN sees DESCRIPTION).
+sed -i.bak -e '/^Config\/probmed\/build:/d' DESCRIPTION
+printf 'cran-core\n' > .cran-core
+grep -qxF '^\.cran-core$' .Rbuildignore || printf '^\.cran-core$\n' >> .Rbuildignore
 rm -f DESCRIPTION.bak
 
 # 5. Regenerate NAMESPACE and man/ with the pinned roxygen2.

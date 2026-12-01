@@ -31,3 +31,4 @@
 ^tasks$
 ^\.token-optimizer$
 ^inst/sim/results/calibration$
+^\.cran-core$
