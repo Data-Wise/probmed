@@ -384,3 +384,181 @@ test_that("a level at the attained extremum is a tangent root (crosses = FALSE)"
   expect_true(all(two$crosses))
   expect_equal(nrow(.pps_m1_roots(stats::pnorm(E + 0.02), 1, 1, 1, 1, 1)), 0L)
 })
+
+# ==============================================================================
+# T3: Method 2 (gaussian_cross_world) math
+# ==============================================================================
+
+# Manuscript eq. `a5-var` (pmed.qmd, a5-sensitivity-calc chunk), Delta = 1.
+ms_a5 <- function(rhoM, rhoY, a, b, sM, sY) {
+  VarD <- 2 * b^2 * sM^2 * (1 - rhoM) + 2 * sY^2 * (1 - rhoY)
+  stats::pnorm(a * b / sqrt(VarD))
+}
+
+test_that("Method 2 reproduces manuscript eq. a5-var to 1e-12", {
+  g <- seq(-0.95, 0.95, by = 0.05)
+  grid <- expand.grid(rho_m = g, rho_y = g)
+  for (pars in list(c(0.5, 0.4, 1, 1), c(-0.7, 0.9, 1.3, 0.6), c(0.2, -0.5, 0.4, 2))) {
+    got <- .pps_m2_p(grid$rho_m, grid$rho_y, a = pars[1], b = pars[2],
+                     sM = pars[3], s = pars[4], Delta = 1)
+    expect_equal(got, ms_a5(grid$rho_m, grid$rho_y, pars[1], pars[2], pars[3], pars[4]),
+                 tolerance = 1e-12)
+  }
+})
+
+test_that("(0, 0) is the independence reference and Delta enters via mu", {
+  expect_equal(.pps_m2_p(0, 0, 0.3, 0.8, 1.2, 0.9, Delta = 2),
+               .pps_m1_p0(0.3, 0.8, 1.2, 0.9, Delta = 2), tolerance = 1e-12)
+  rm <- c(-0.5, 0.2, 0.9); ry <- c(0.3, -0.8, 0.1)
+  v <- 2 * 0.6^2 * 1.1^2 * (1 - rm) + 2 * 0.8^2 * (1 - ry)
+  expect_equal(.pps_m2_p(rm, ry, 0.4, 0.6, 1.1, 0.8, Delta = -1.5),
+               stats::pnorm(0.4 * 0.6 * -1.5 / sqrt(v)), tolerance = 1e-12)
+})
+
+test_that("degenerate set is rho_y = 1 and (rho_m = 1 or b = 0)", {
+  g <- c(-1, -0.5, 0, 0.5, 1)
+  grid <- expand.grid(rho_m = g, rho_y = g)
+  for (b in c(0.7, 0)) {
+    got <- .pps_m2_degenerate(grid$rho_m, grid$rho_y, b, sM = 1, s = 1)
+    want <- grid$rho_y == 1 & (grid$rho_m == 1 | b == 0)
+    expect_identical(got, want)
+  }
+})
+
+test_that("degenerate points return 1 / 0 / 0.5 by the sign of mu", {
+  expect_identical(.pps_m2_p(1, 1, a = 0.5, b = 0.4, sM = 1, s = 1, Delta = 1), 1)
+  expect_identical(.pps_m2_p(1, 1, a = -0.5, b = 0.4, sM = 1, s = 1, Delta = 1), 0)
+  expect_identical(.pps_m2_p(1, 1, a = 0, b = 0.4, sM = 1, s = 1, Delta = 1), 0.5)
+  # b = 0, rho_y = 1: mu = 0 so the tie rule gives 0.5 for any rho_m
+  expect_identical(.pps_m2_p(c(-1, 0, 1), c(1, 1, 1), 0.5, 0, 1, 1, 1), rep(0.5, 3))
+  # lower order complements, degenerate points included
+  expect_identical(.pps_m2_p(1, 1, 0.5, 0.4, 1, 1, 1, lower = TRUE), 0)
+  expect_identical(.pps_m2_p(1, 1, -0.5, 0.4, 1, 1, 1, lower = TRUE), 1)
+  expect_identical(.pps_m2_p(1, 1, 0, 0.4, 1, 1, 1, lower = TRUE), 0.5)
+  g <- c(-1, -0.4, 0.3, 1)
+  grid <- expand.grid(rho_m = g, rho_y = g)
+  expect_equal(.pps_m2_p(grid$rho_m, grid$rho_y, 0.5, 0.4, 1, 1, 1, lower = TRUE),
+               1 - .pps_m2_p(grid$rho_m, grid$rho_y, 0.5, 0.4, 1, 1, 1),
+               tolerance = 1e-14)
+})
+
+test_that("mu = 0 makes the whole square 0.5", {
+  g <- seq(-1, 1, length.out = 9)
+  grid <- expand.grid(rho_m = g, rho_y = g)
+  for (pars in list(c(0, 0.7, 1, 1, 1), c(0.5, 0, 1, 1, 1), c(0.5, 0.7, 1, 1, 0))) {
+    got <- .pps_m2_p(grid$rho_m, grid$rho_y, pars[1], pars[2], pars[3], pars[4], pars[5])
+    expect_identical(got, rep(0.5, nrow(grid)))
+  }
+})
+
+test_that("P - 0.5 keeps the sign of mu over the whole square", {
+  g <- seq(-1, 1, length.out = 41)
+  grid <- expand.grid(rho_m = g, rho_y = g)
+  set.seed(41)
+  for (i in 1:30) {
+    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    Delta <- sample(c(1, 2, -1), 1)
+    p <- .pps_m2_p(grid$rho_m, grid$rho_y, a, b, stats::runif(1, 0.3, 2),
+                   stats::runif(1, 0.3, 2), Delta)
+    expect_true(all(sign(p - 0.5) == sign(a * b * Delta)))
+  }
+})
+
+test_that("inputs are validated", {
+  expect_error(.pps_m2_p(1.2, 0, 0.5, 0.4, 1, 1, 1), "rho")
+  expect_error(.pps_m2_p(0, NA_real_, 0.5, 0.4, 1, 1, 1), "rho")
+  expect_error(.pps_m2_p(c(0, 0.5), c(0, 0.5, 1), 0.5, 0.4, 1, 1, 1), "length")
+  expect_error(.pps_m2_p(0, 0, 0.5, 0.4, 0, 1, 1), "sM")
+  expect_error(.pps_m2_p(0, 0, 0.5, 0.4, 1, 0, 1), "s")
+})
+
+test_that("attainable range matches the closed form and the grid extremes", {
+  g <- seq(-1, 1, length.out = 81)
+  grid <- expand.grid(rho_m = g, rho_y = g)
+  set.seed(42)
+  for (i in 1:30) {
+    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    Delta <- sample(c(1, 2, -1), 1)
+    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    mu <- a * b * Delta
+    rg <- .pps_m2_range(a, b, sM, s, Delta)
+    p <- .pps_m2_p(grid$rho_m, grid$rho_y, a, b, sM, s, Delta)
+    edge <- stats::pnorm(mu / (2 * sqrt(b^2 * sM^2 + s^2)))
+    if (mu > 0) {
+      expect_equal(c(rg$lower, rg$upper), c(edge, 1), tolerance = 1e-12)
+    } else {
+      expect_equal(c(rg$lower, rg$upper), c(0, edge), tolerance = 1e-12)
+    }
+    expect_equal(c(rg$lower_closed, rg$upper_closed), c(TRUE, TRUE))
+    expect_equal(c(min(p), max(p)), c(rg$lower, rg$upper), tolerance = 1e-12)
+    lo <- .pps_m2_range(a, b, sM, s, Delta, lower = TRUE)
+    expect_equal(c(lo$lower, lo$upper), 1 - c(rg$upper, rg$lower), tolerance = 1e-14)
+  }
+  flat <- .pps_m2_range(0, 0.5, 1, 1, 1)
+  expect_equal(c(flat$lower, flat$upper), c(0.5, 0.5))
+})
+
+test_that("the level curve needs sign(mu) = sign(z_t): no false crossings", {
+  # Codex rev-3 blocker: a = Delta = b = sM = s = 1, t = Phi(-1) reported
+  # (rho_m, rho_y) = (1, 0.5), where P is really Phi(1).
+  cv <- .pps_m2_curve(stats::pnorm(-1), rho_m = 1, a = 1, b = 1, sM = 1, s = 1, Delta = 1)
+  expect_identical(cv$status, "empty")
+  expect_true(all(is.na(cv$curve$rho_y)))
+  # Fable rev-3: v = (mu / z_t)^2 also solves level 1 - t (mu = 0.6, t = 0.35)
+  cv2 <- .pps_m2_curve(0.35, rho_m = seq(-1, 1, 0.1), a = 0.6, b = 1, sM = 1, s = 1, Delta = 1)
+  expect_identical(cv2$status, "empty")
+  expect_true(all(is.na(cv2$curve$rho_y)))
+})
+
+test_that("level-curve points lie on the level; off-domain solutions are NA", {
+  set.seed(43)
+  rm <- seq(-1, 1, by = 0.05)
+  for (i in 1:60) {
+    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    Delta <- sample(c(1, 2, -1), 1)
+    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    lower <- stats::runif(1) < 0.5
+    t <- stats::runif(1, 0.03, 0.97)
+    cv <- .pps_m2_curve(t, rm, a, b, sM, s, Delta, lower = lower)
+    expect_identical(cv$curve$rho_m, rm)
+    ok <- !is.na(cv$curve$rho_y)
+    expect_true(all(abs(cv$curve$rho_y[ok]) <= 1 + 1e-12))
+    if (any(ok)) {
+      p <- .pps_m2_p(cv$curve$rho_m[ok], pmin(1, pmax(-1, cv$curve$rho_y[ok])),
+                     a, b, sM, s, Delta, lower = lower)
+      expect_equal(p, rep(t, sum(ok)), tolerance = 1e-8)
+    }
+    # brute force: along each rho_m a sign change of P - t exists iff a point is returned
+    ry <- seq(-1, 1, length.out = 4001)
+    for (k in which(!ok)) {
+      pk <- .pps_m2_p(rep(rm[k], length(ry)), ry, a, b, sM, s, Delta, lower = lower)
+      expect_true(all(pk > t) || all(pk < t) || cv$status == "empty")
+    }
+    for (k in which(ok)) {
+      pk <- .pps_m2_p(rep(rm[k], length(ry)), ry, a, b, sM, s, Delta, lower = lower)
+      expect_true(any(diff(sign(pk - t)) != 0))
+    }
+  }
+})
+
+test_that("mu = 0: empty for t != 0.5, whole domain at 0.5; mu != 0 at 0.5 is empty", {
+  rm <- seq(-1, 1, by = 0.5)
+  expect_identical(.pps_m2_curve(0.3, rm, 0, 0.7, 1, 1, 1)$status, "empty")
+  expect_identical(.pps_m2_curve(0.5, rm, 0, 0.7, 1, 1, 1)$status, "whole_domain")
+  expect_identical(.pps_m2_curve(0.5, rm, 0.5, 0.7, 1, 1, 1)$status, "empty")
+})
+
+test_that("extreme levels use qnorm directly", {
+  # a = b = sM = s = Delta = 1: mu = 1, v <= 8, so z_t near 9 needs v near 0.012.
+  rm <- seq(-1, 1, by = 0.25)
+  for (lower in c(FALSE, TRUE)) {
+    # lower order reaches 1e-20 directly; 1 - 1e-20 would round to 1
+    t <- if (lower) 1e-20 else 1 - 1e-12
+    cv <- .pps_m2_curve(t, rm, 1, 1, 1, 1, 1, lower = lower)
+    ok <- !is.na(cv$curve$rho_y)
+    expect_true(any(ok))
+    zt <- if (lower) -stats::qnorm(t) else stats::qnorm(t)
+    v <- 2 * (1 - rm[ok]) + 2 * (1 - cv$curve$rho_y[ok])
+    expect_equal(1 / sqrt(v), rep(zt, sum(ok)), tolerance = 1e-8)
+  }
+})

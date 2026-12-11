@@ -25,7 +25,7 @@ are at most 5.
     testthat property tests (dense-grid sign changes all matched).
   - Files: `R/sensitivity-probability.R`, `tests/testthat/test-sensitivity-probability.R`.
 
-- [ ] **T3: Method 2 math (`gaussian_cross_world`)**
+- [x] **T3: Method 2 math (`gaussian_cross_world`)**
   - Acceptance: `P` equals manuscript eq. `a5-var` to `1e-12`; degenerate set
     (`rho_y = 1` and (`rho_m = 1` or `b = 0`)) returns `1/0/0.5` with `degenerate`;
     attainable ranges for `mu > 0` and `mu < 0`; level curve with the sign condition

@@ -385,3 +385,110 @@ PmedProbabilitySensitivity <- S7::new_class(
          lower_closed = lo_closed, upper_closed = hi_closed)
   }
 }
+
+# ==============================================================================
+# Method 2: gaussian_cross_world (manuscript eq. `a5-var`)
+# ==============================================================================
+# Fitted marginals fixed; corr(e_M, e_M') = rho_m, corr(e_Y, e_Y') = rho_y; all
+# other error pairs independent.
+#   v = 2 b^2 sM^2 (1 - rho_m) + 2 s^2 (1 - rho_y),  P = Phi(mu / sqrt(v)),
+# with mu = a b Delta. At v = 0, D = mu exactly and P = 1 / 0 / 0.5 by sign(mu).
+
+#' Validate and recycle a pair of Method 2 correlation vectors
+#' @keywords internal
+.pps_m2_check_rho <- function(rho_m, rho_y) {
+  chk <- function(x, nm) {
+    if (!is.numeric(x) || length(x) < 1L || anyNA(x) || any(!is.finite(x)) ||
+        any(abs(x) > 1)) {
+      stop("`", nm, "` must be numeric, finite and inside [-1, 1] (rho).", call. = FALSE)
+    }
+  }
+  chk(rho_m, "rho_m")
+  chk(rho_y, "rho_y")
+  n <- max(length(rho_m), length(rho_y))
+  if (!length(rho_m) %in% c(1L, n) || !length(rho_y) %in% c(1L, n)) {
+    stop("`rho_m` and `rho_y` must have the same length (or length 1).", call. = FALSE)
+  }
+  list(rho_m = rep_len(rho_m, n), rho_y = rep_len(rho_y, n))
+}
+
+#' Variance of the mediated shift under Method 2
+#' @keywords internal
+.pps_m2_v <- function(rho_m, rho_y, b, sM, s) {
+  2 * b^2 * sM^2 * (1 - rho_m) + 2 * s^2 * (1 - rho_y)
+}
+
+#' Where is the Method 2 variance exactly zero?
+#' @keywords internal
+.pps_m2_degenerate <- function(rho_m, rho_y, b, sM, s) {
+  r <- .pps_m2_check_rho(rho_m, rho_y)
+  .pps_m2_v(r$rho_m, r$rho_y, b, sM, s) == 0
+}
+
+#' Method 2 probability over paired `(rho_m, rho_y)` (`lower = TRUE`: `1 - P`)
+#' @keywords internal
+.pps_m2_p <- function(rho_m, rho_y, a, b, sM, s, Delta, lower = FALSE) {
+  .pps_check_params(a, b, sM, s, Delta)
+  r <- .pps_m2_check_rho(rho_m, rho_y)
+  mu <- a * b * Delta
+  v <- .pps_m2_v(r$rho_m, r$rho_y, b, sM, s)
+  z <- numeric(length(v))
+  pos <- v > 0
+  z[pos] <- mu / sqrt(v[pos])
+  p <- if (lower) stats::pnorm(-z) else stats::pnorm(z)
+  deg <- !pos
+  if (any(deg)) {
+    hi <- if (mu > 0) 1 else if (mu < 0) 0 else 0.5
+    p[deg] <- if (lower) 1 - hi else hi
+  }
+  p
+}
+
+#' Attainable range of Method 2 on the probability scale
+#'
+#' `mu > 0`: `[Phi(mu / (2 sqrt(b^2 sM^2 + s^2))), 1]`; `mu < 0` the mirror
+#' image; `mu = 0` flat at 0.5. Both ends are attained (the upper end at the
+#' degenerate corner under the tie rule), so both flags are `TRUE`.
+#' `lower = TRUE` maps through `1 - P`.
+#' @keywords internal
+.pps_m2_range <- function(a, b, sM, s, Delta, lower = FALSE) {
+  .pps_check_params(a, b, sM, s, Delta)
+  mu <- a * b * Delta
+  edge <- stats::pnorm(mu / (2 * sqrt(b^2 * sM^2 + s^2)))
+  lo_hi <- if (mu > 0) c(edge, 1) else if (mu < 0) c(0, edge) else c(0.5, 0.5)
+  if (lower) lo_hi <- 1 - rev(lo_hi)
+  list(lower = lo_hi[1], upper = lo_hi[2], lower_closed = TRUE, upper_closed = TRUE)
+}
+
+#' Level-`t` curve of Method 2: `rho_y` as a function of `rho_m`
+#'
+#' Requires `mu != 0` and `sign(mu) = sign(z_t)` with `z_t = qnorm(t)`
+#' (`-qnorm(t)` for `lower`; never `1 - t`); then `v = (mu / z_t)^2` is solved
+#' for `rho_y` along each `rho_m`. The sign condition comes first because
+#' `v = (mu / z_t)^2` alone also solves level `1 - t`. Solutions outside
+#' `[-1, 1]` are `NA` (never clipped) and each reported point is verified on the
+#' z scale. Returns `list(status, curve)` with `status` one of `"curve"`,
+#' `"empty"` (no level set) or `"whole_domain"` (`mu = 0` at level 0.5).
+#' @keywords internal
+.pps_m2_curve <- function(t, rho_m, a, b, sM, s, Delta, lower = FALSE) {
+  .pps_check_params(a, b, sM, s, Delta)
+  if (!is.numeric(t) || length(t) != 1L || !is.finite(t) || t <= 0 || t >= 1) {
+    stop("`t` must be a single number strictly between 0 and 1.", call. = FALSE)
+  }
+  r <- .pps_m2_check_rho(rho_m, 0)
+  zt <- if (lower) -stats::qnorm(t) else stats::qnorm(t)
+  mu <- a * b * Delta
+  curve <- data.frame(rho_m = r$rho_m, rho_y = rep(NA_real_, length(r$rho_m)))
+  if (mu == 0) {
+    return(list(status = if (zt == 0) "whole_domain" else "empty", curve = curve))
+  }
+  if (sign(mu) != sign(zt)) return(list(status = "empty", curve = curve))
+  v_star <- (mu / zt)^2
+  ry <- 1 - (v_star - 2 * b^2 * sM^2 * (1 - r$rho_m)) / (2 * s^2)
+  inside <- ry >= -1 & ry <= 1
+  v <- .pps_m2_v(r$rho_m, ry, b, sM, s)
+  ok <- inside & v > 0
+  ok[ok] <- abs(mu / sqrt(v[ok]) - zt) <= 1e-9 * max(1, abs(zt))
+  curve$rho_y[ok] <- ry[ok]
+  list(status = "curve", curve = curve)
+}
