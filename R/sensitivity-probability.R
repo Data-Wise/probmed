@@ -27,7 +27,7 @@
 #' @param outcome_order Character: `"higher"` or `"lower"` is favorable.
 #' @param call Call object: original call.
 #'
-#' @keywords internal
+#' @export
 PmedProbabilitySensitivity <- S7::new_class(
   "PmedProbabilitySensitivity",
   package = "probmed",
@@ -491,4 +491,254 @@ PmedProbabilitySensitivity <- S7::new_class(
   ok[ok] <- abs(mu / sqrt(v[ok]) - zt) <= 1e-9 * max(1, abs(zt))
   curve$rho_y[ok] <- ry[ok]
   list(status = "curve", curve = curve)
+}
+
+# ==============================================================================
+# Exported function, result assembly, print
+# ==============================================================================
+
+#' Sensitivity of the Probability of Mediated Shift
+#'
+#' @description
+#' Scenario analysis for the tie-adjusted probability of mediated shift
+#' \eqn{P_{med}} (Definition 1) in an additive Gaussian single-mediator model.
+#' Two methods reproduce the sensitivity analyses of the manuscript:
+#' `"residual_correlation"` (confounding trace) and `"gaussian_cross_world"`
+#' (A5 coupling). The existing [pmed_sensitivity()] for the indirect-to-total
+#' effect ratio is unchanged.
+#'
+#' @details
+#' Write `a`, `b` for the fitted treatment-to-mediator and mediator-to-outcome
+#' coefficients, `sM` and `s` for the mediator and outcome residual SDs,
+#' `Delta = x_value - x_ref` and `mu = a * b * Delta`.
+#'
+#' **`"residual_correlation"`** indexes unmeasured mediator-outcome confounding
+#' by the correlation `rho` between the mediator and outcome equations
+#' (Imai, Keele and Yamamoto). The structural parameters are recovered from the
+#' ordinary least squares fit as `tau = s / sqrt(1 - rho^2)` and
+#' `b_s = b - rho * tau / sM`. The two-draw probability is **evaluated under
+#' A5** (independent draws in the two worlds and between the mediator and
+#' outcome errors): `rho` changes the structural marginals only. It is not a
+#' complete joint specification when confounding and cross-world dependence vary
+#' together. `rho` must lie strictly inside `(-1, 1)`.
+#'
+#' **`"gaussian_cross_world"`** keeps the fitted marginals and relaxes A5 within
+#' a Gaussian dependence family: `rho_m` couples the pair of potential mediators
+#' and `rho_y` the pair of outcome errors. The result is \eqn{P_{med}} under that
+#' coupling, with `v = 2 b^2 sM^2 (1 - rho_m) + 2 s^2 (1 - rho_y)`. Both
+#' correlations range over the closed square `[-1, 1]^2`; at `v = 0` the
+#' shift is the constant `mu` and the tie rule gives 1, 0 or 0.5. Because
+#' `P - 0.5` keeps the sign of `mu`, the 0.5 level set is empty unless `mu = 0`;
+#' use `threshold` for other levels.
+#'
+#' Both are **scenario analyses, not identified estimates**. The ranges they
+#' report are sensitivity ranges, not sampling uncertainty (no confidence
+#' interval is computed).
+#'
+#' @param fit A [PmedResult] (its `x_ref`, `x_value` and source model are used) or
+#'   a `medfit::MediationData` from an `lm`/`glm` fit with Gaussian mediator and
+#'   outcome, no case weights, and no treatment-by-mediator interaction.
+#' @param method `"residual_correlation"` or `"gaussian_cross_world"`.
+#' @param held_arm `1L` holds treatment at `x_value`, `0L` at `x_ref`. For the
+#'   additive Gaussian model the value does not change the numbers; it is
+#'   validated and recorded.
+#' @param outcome_order `"higher"` (default) or `"lower"`: which direction of the
+#'   outcome is favorable. `"lower"` reports `1 - P`.
+#' @param rho Numeric vector in `(-1, 1)` for `method = "residual_correlation"`
+#'   only. Default `seq(-0.6, 0.6, by = 0.01)`.
+#' @param scenarios Data frame with numeric columns `rho_m` and `rho_y` in
+#'   `[-1, 1]` for `method = "gaussian_cross_world"` only. Default: a 21 by 21
+#'   grid on `[-1, 1]^2`.
+#' @param threshold A single number in `(0, 1)`: the probability level for
+#'   crossings and plots, on the reported scale. Default 0.5.
+#' @param ... `x_ref` and `x_value` (treatment contrast; defaults 0 and 1) when
+#'   `fit` is a `MediationData`. Not allowed with a `PmedResult`.
+#'
+#' @return A [PmedProbabilitySensitivity] object with the scenario table,
+#'   reference value, threshold, contrast, closed-form crossings, attainable and
+#'   evaluated ranges, and diagnostics.
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 400
+#' X <- rbinom(n, 1, 0.5)
+#' M <- 0.5 * X + rnorm(n)
+#' Y <- 0.3 * X + 0.6 * M + rnorm(n)
+#' d <- data.frame(X, M, Y)
+#' fit <- extract_mediation(
+#'   lm(M ~ X, data = d), treatment = "X", mediator = "M",
+#'   model_y = lm(Y ~ X + M, data = d), data = d
+#' )
+#' # Confounding trace: rho at which P_med reaches 0.5
+#' s1 <- pmed_probability_sensitivity(fit)
+#' s1@crossings
+#' # A5 coupling: P_med under cross-world dependence
+#' s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+#' s2@range_attainable
+#' @export
+pmed_probability_sensitivity <- function(fit,
+                                         method = c("residual_correlation",
+                                                    "gaussian_cross_world"),
+                                         held_arm = 1L,
+                                         outcome_order = c("higher", "lower"),
+                                         rho = seq(-0.6, 0.6, by = 0.01),
+                                         scenarios = NULL,
+                                         threshold = 0.5,
+                                         ...) {
+  cl <- match.call()
+  rho_arg <- if (missing(rho)) NULL else rho
+  args <- .pps_validate_args(method, held_arm, outcome_order, rho_arg,
+                             scenarios, threshold)
+  dots <- list(...)
+  if (length(dots)) {
+    nm <- names(dots)
+    if (is.null(nm) || any(!nzchar(nm))) {
+      stop("Extra arguments must be named `x_ref` or `x_value`.", call. = FALSE)
+    }
+    bad <- setdiff(nm, c("x_ref", "x_value"))
+    if (length(bad)) {
+      stop("Unused argument(s): ", paste0("`", bad, "`", collapse = ", "),
+           ". Only `x_ref` and `x_value` are accepted.", call. = FALSE)
+    }
+    if (S7::S7_inherits(fit, PmedResult)) {
+      stop("`x_ref` and `x_value` come from the PmedResult; do not supply them.",
+           call. = FALSE)
+    }
+  }
+  p <- do.call(.pps_prepare, c(list(fit), dots))
+  lower <- identical(args$outcome_order, "lower")
+  res <- if (args$method == "residual_correlation") {
+    .pps_assemble_m1(p, args, lower)
+  } else {
+    .pps_assemble_m2(p, args, lower)
+  }
+  fit_estimate <- if (S7::S7_inherits(fit, PmedResult)) {
+    list(estimate = if (lower) 1 - fit@estimate else fit@estimate,
+         method = fit@method)
+  }
+  res$reference <- list(
+    closed_form = if (lower) 1 - .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta)
+    else .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta),
+    fit_estimate = fit_estimate
+  )
+  res$diagnostics$params <- list(a = p$a, b = p$b, sM = p$sM, s = p$s)
+  PmedProbabilitySensitivity(
+    scenarios = res$scenarios, reference = res$reference,
+    threshold = args$threshold,
+    contrast = list(Delta = p$Delta, mu = p$mu, x_ref = p$x_ref,
+                    x_value = p$x_value,
+                    held_value = .pps_held_value(p, args$held_arm)),
+    crossings = res$crossings,
+    range_attainable = res$range_attainable,
+    range_evaluated = res$range_evaluated,
+    diagnostics = res$diagnostics,
+    method = args$method, held_arm = args$held_arm,
+    outcome_order = args$outcome_order, call = cl
+  )
+}
+
+#' Assemble Method 1 results
+#' @keywords internal
+.pps_assemble_m1 <- function(p, args, lower) {
+  rho <- args$rho
+  p_med <- .pps_m1_p(rho, p$a, p$b, p$sM, p$s, p$Delta, lower = lower)
+  roots <- .pps_m1_roots(args$threshold, p$a, p$b, p$sM, p$s, p$Delta, lower = lower)
+  list(
+    scenarios = data.frame(rho = rho, p_med = p_med,
+                           degenerate = rep(FALSE, length(rho))),
+    crossings = data.frame(
+      rho = roots$rho,
+      in_grid = roots$rho >= min(rho) & roots$rho <= max(rho),
+      crosses = roots$crosses
+    ),
+    range_attainable = .pps_m1_range(p$a, p$b, p$sM, p$s, p$Delta, lower = lower),
+    range_evaluated = list(lower = min(p_med), upper = max(p_med),
+                           lower_closed = TRUE, upper_closed = TRUE),
+    diagnostics = list(
+      identically_at_threshold = p$a * p$Delta == 0 && args$threshold == 0.5,
+      assumption = "A5 held: independent draws; rho changes the structural marginals only"
+    )
+  )
+}
+
+#' Assemble Method 2 results
+#' @keywords internal
+.pps_assemble_m2 <- function(p, args, lower) {
+  sc <- args$scenarios
+  p_med <- .pps_m2_p(sc$rho_m, sc$rho_y, p$a, p$b, p$sM, p$s, p$Delta, lower = lower)
+  deg <- .pps_m2_degenerate(sc$rho_m, sc$rho_y, p$b, p$sM, p$s)
+  cv <- .pps_m2_curve(args$threshold, sort(unique(sc$rho_m)), p$a, p$b, p$sM,
+                      p$s, p$Delta, lower = lower)
+  keep <- !is.na(cv$curve$rho_y)
+  cr <- cv$curve[keep, , drop = FALSE]
+  list(
+    scenarios = data.frame(rho_m = sc$rho_m, rho_y = sc$rho_y, p_med = p_med,
+                           degenerate = deg),
+    crossings = data.frame(
+      rho_m = cr$rho_m, rho_y = cr$rho_y,
+      in_grid = cr$rho_y >= min(sc$rho_y) & cr$rho_y <= max(sc$rho_y),
+      crosses = rep(TRUE, nrow(cr))
+    ),
+    range_attainable = .pps_m2_range(p$a, p$b, p$sM, p$s, p$Delta, lower = lower),
+    range_evaluated = list(lower = min(p_med), upper = max(p_med),
+                           lower_closed = TRUE, upper_closed = TRUE),
+    diagnostics = list(
+      identically_at_threshold = identical(cv$status, "whole_domain"),
+      level_set_status = cv$status,
+      assumption = "A5 relaxed within a Gaussian dependence family; fitted marginals fixed"
+    )
+  )
+}
+
+#' Format an interval with endpoint-inclusion brackets
+#' @keywords internal
+.pps_fmt_range <- function(r) {
+  sprintf("%s%.4f, %.4f%s", if (r$lower_closed) "[" else "(", r$lower, r$upper,
+          if (r$upper_closed) "]" else ")")
+}
+
+#' @export
+S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
+  m1 <- identical(x@method, "residual_correlation")
+  title <- if (m1) {
+    "P_med sensitivity: residual correlation between the mediator and outcome equations"
+  } else {
+    "P_med sensitivity: Gaussian cross-world coupling (A5 relaxed)"
+  }
+  cat(title, "\n", sep = "")
+  if (m1) {
+    cat("  The two-draw probability is evaluated under A5 (independent draws);\n",
+        "  rho changes the structural marginals only. This is not a complete joint\n",
+        "  specification when confounding and cross-world dependence vary together.\n",
+        sep = "")
+  } else {
+    cat("  A5 is relaxed within a Gaussian dependence family: rho_m couples the\n",
+        "  potential mediators and rho_y the outcome errors; fitted marginals are fixed.\n",
+        "  Values are P_med under that cross-world coupling.\n", sep = "")
+  }
+  cat(sprintf("  Favorable outcome: %s | held arm %d (treatment = %s) | contrast Delta = %s\n",
+              x@outcome_order, x@held_arm, format(x@contrast$held_value),
+              format(x@contrast$Delta)))
+  cat(sprintf("  Reference at independence: %.4f\n", x@reference$closed_form))
+  cat(sprintf("  Evaluated range over %d scenarios: %s\n", nrow(x@scenarios),
+              .pps_fmt_range(x@range_evaluated)))
+  cat(sprintf("  Attainable range: %s\n", .pps_fmt_range(x@range_attainable)))
+  cr <- x@crossings
+  if (isTRUE(x@diagnostics$identically_at_threshold)) {
+    cat(sprintf("  P equals %.3f over the whole domain (no crossing to report).\n",
+                x@threshold))
+  } else if (!nrow(cr)) {
+    cat(sprintf("  No scenario in the domain reaches %.3f.\n", x@threshold))
+  } else if (m1) {
+    cat(sprintf("  Crossing of %.3f at rho = %s\n", x@threshold,
+                paste0(sprintf("%.4f", cr$rho),
+                       ifelse(cr$in_grid, "", " (outside the evaluated grid)"),
+                       ifelse(cr$crosses, "", " (tangent)"), collapse = "; ")))
+  } else {
+    cat(sprintf("  Level %.3f is reached along a curve: %d point(s) on the rho_m grid.\n",
+                x@threshold, nrow(cr)))
+  }
+  cat("  Scenario analysis, not identified estimates. Ranges are sensitivity\n",
+      "  ranges, not sampling uncertainty.\n", sep = "")
+  invisible(x)
 }

@@ -562,3 +562,196 @@ test_that("extreme levels use qnorm directly", {
     expect_equal(1 / sqrt(v), rep(zt, sum(ok)), tolerance = 1e-8)
   }
 })
+
+# ==============================================================================
+# T4: exported function, result object, crossings, ranges, print
+# ==============================================================================
+
+pps_res <- function(x_ref = 0, x_value = 1, d = pps_data()) {
+  pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
+       mediator = "M", method = "plugin", x_ref = x_ref, x_value = x_value,
+       n_sim = 2000, seed = 1)
+}
+
+test_that("Method 1 returns the documented object", {
+  ex <- pps_extract()
+  p <- .pps_prepare(ex)
+  r <- pmed_probability_sensitivity(ex, method = "residual_correlation")
+  expect_s7_class(r, PmedProbabilitySensitivity)
+  expect_identical(r@method, "residual_correlation")
+  expect_identical(r@held_arm, 1L)
+  expect_identical(r@outcome_order, "higher")
+  expect_equal(r@threshold, 0.5)
+  expect_named(r@scenarios, c("rho", "p_med", "degenerate"))
+  expect_equal(r@scenarios$rho, seq(-0.6, 0.6, by = 0.01))
+  expect_equal(r@scenarios$p_med,
+               .pps_m1_p(r@scenarios$rho, p$a, p$b, p$sM, p$s, p$Delta))
+  expect_false(any(r@scenarios$degenerate))
+  expect_equal(r@reference$closed_form, .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta))
+  expect_null(r@reference$fit_estimate)
+  expect_equal(r@contrast$Delta, 1)
+  expect_equal(r@contrast$mu, p$a * p$b)
+  expect_equal(r@range_evaluated$lower, min(r@scenarios$p_med))
+  expect_equal(r@range_evaluated$upper, max(r@scenarios$p_med))
+  expect_equal(r@range_attainable[c("lower", "upper")],
+               .pps_m1_range(p$a, p$b, p$sM, p$s, p$Delta)[c("lower", "upper")])
+  expect_equal(r@crossings$rho, p$b * p$sM / sqrt((p$b * p$sM)^2 + p$s^2))
+  expect_true(r@crossings$crosses)
+  expect_false(r@diagnostics$identically_at_threshold)
+})
+
+test_that("crossings carry in_grid for the supplied rho grid", {
+  ex <- pps_extract()
+  p <- .pps_prepare(ex)
+  rs <- p$b * p$sM / sqrt((p$b * p$sM)^2 + p$s^2)
+  wide <- pmed_probability_sensitivity(ex, rho = seq(-0.95, 0.95, by = 0.05))
+  narrow <- pmed_probability_sensitivity(ex, rho = seq(rs + 0.05, rs + 0.3, by = 0.01))
+  expect_true(wide@crossings$in_grid || abs(rs) > 0.95)
+  expect_false(narrow@crossings$in_grid)
+  expect_equal(narrow@crossings$rho, rs)
+})
+
+test_that("lower order maps the scale, the threshold and the flags", {
+  ex <- pps_extract()
+  hi <- pmed_probability_sensitivity(ex, threshold = 0.45)
+  lo <- pmed_probability_sensitivity(ex, outcome_order = "lower", threshold = 0.55)
+  expect_gt(nrow(hi@crossings), 0L)
+  expect_equal(lo@scenarios$p_med, 1 - hi@scenarios$p_med, tolerance = 1e-14)
+  expect_equal(lo@reference$closed_form, 1 - hi@reference$closed_form, tolerance = 1e-14)
+  expect_equal(lo@crossings$rho, hi@crossings$rho, tolerance = 1e-9)
+  expect_equal(c(lo@range_attainable$lower, lo@range_attainable$upper),
+               1 - c(hi@range_attainable$upper, hi@range_attainable$lower),
+               tolerance = 1e-14)
+  expect_equal(c(lo@range_attainable$lower_closed, lo@range_attainable$upper_closed),
+               c(hi@range_attainable$upper_closed, hi@range_attainable$lower_closed))
+  expect_identical(lo@outcome_order, "lower")
+})
+
+test_that("a * Delta = 0 is flat: identically_at_threshold only at threshold 0.5", {
+  ex <- pps_extract()
+  ex@a_path <- 0
+  at <- pmed_probability_sensitivity(ex)
+  expect_true(at@diagnostics$identically_at_threshold)
+  expect_equal(nrow(at@crossings), 0L)
+  expect_true(all(at@scenarios$p_med == 0.5))
+  off <- pmed_probability_sensitivity(ex, threshold = 0.3)
+  expect_false(off@diagnostics$identically_at_threshold)
+  expect_equal(nrow(off@crossings), 0L)
+})
+
+test_that("Method 2 returns the documented object", {
+  ex <- pps_extract()
+  p <- .pps_prepare(ex)
+  r <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world")
+  expect_named(r@scenarios, c("rho_m", "rho_y", "p_med", "degenerate"))
+  expect_equal(nrow(r@scenarios), 441L)
+  expect_equal(r@scenarios$p_med,
+               .pps_m2_p(r@scenarios$rho_m, r@scenarios$rho_y, p$a, p$b, p$sM, p$s, p$Delta))
+  expect_equal(sum(r@scenarios$degenerate), 1L)
+  expect_true(r@scenarios$degenerate[r@scenarios$rho_m == 1 & r@scenarios$rho_y == 1])
+  expect_equal(r@reference$closed_form, .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta))
+  expect_equal(nrow(r@crossings), 0L)
+  expect_identical(r@diagnostics$level_set_status, "empty")
+  expect_equal(c(r@range_attainable$lower, r@range_attainable$upper),
+               unlist(.pps_m2_range(p$a, p$b, p$sM, p$s, p$Delta)[c("lower", "upper")]),
+               ignore_attr = TRUE)
+  expect_equal(r@range_evaluated$upper, 1)
+})
+
+test_that("Method 2 crossings lie on a level inside the attainable range", {
+  ex <- pps_extract()
+  p <- .pps_prepare(ex)
+  rg <- .pps_m2_range(p$a, p$b, p$sM, p$s, p$Delta)
+  lvl <- (rg$lower + 0.5 * (rg$upper - rg$lower)) # strictly inside, on the mu sign side
+  lvl <- if (p$mu > 0) max(lvl, 0.5 + 1e-3) else min(lvl, 0.5 - 1e-3)
+  r <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world", threshold = lvl)
+  expect_identical(r@diagnostics$level_set_status, "curve")
+  expect_gt(nrow(r@crossings), 0L)
+  expect_named(r@crossings, c("rho_m", "rho_y", "in_grid", "crosses"))
+  pp <- .pps_m2_p(r@crossings$rho_m, r@crossings$rho_y, p$a, p$b, p$sM, p$s, p$Delta)
+  expect_equal(pp, rep(lvl, nrow(r@crossings)), tolerance = 1e-8)
+  expect_true(all(r@crossings$crosses))
+})
+
+test_that("Method 2: mu = 0 gives the whole domain at 0.5", {
+  ex <- pps_extract()
+  ex@b_path <- 0
+  r <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world")
+  expect_true(r@diagnostics$identically_at_threshold)
+  expect_identical(r@diagnostics$level_set_status, "whole_domain")
+  expect_true(all(r@scenarios$p_med == 0.5))
+  expect_equal(nrow(r@crossings), 0L)
+})
+
+test_that("rho and scenarios are checked against the method", {
+  ex <- pps_extract()
+  expect_error(pmed_probability_sensitivity(ex, method = "gaussian_cross_world",
+                                            rho = c(-0.1, 0.1)), "rho")
+  expect_error(pmed_probability_sensitivity(ex, method = "residual_correlation",
+                                            scenarios = data.frame(rho_m = 0, rho_y = 0)),
+               "scenarios")
+  sc <- data.frame(rho_m = c(-0.5, 0.5), rho_y = c(0.2, -0.2))
+  r <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world", scenarios = sc)
+  expect_equal(r@scenarios[c("rho_m", "rho_y")], sc, ignore_attr = TRUE)
+})
+
+test_that("PmedResult supplies its contrast; MediationData takes x_ref/x_value", {
+  res <- pps_res(x_ref = 0, x_value = 2)
+  r1 <- pmed_probability_sensitivity(res)
+  expect_equal(r1@contrast$Delta, 2)
+  expect_equal(r1@contrast$x_value, 2)
+  r2 <- pmed_probability_sensitivity(res@source_extract, x_ref = 0, x_value = 2)
+  expect_equal(r2@scenarios$p_med, r1@scenarios$p_med)
+  expect_error(pmed_probability_sensitivity(res, x_value = 3), "PmedResult")
+  expect_error(pmed_probability_sensitivity(res@source_extract, bogus = 1), "bogus")
+  expect_error(pmed_probability_sensitivity(list()), "PmedResult")
+  # held_arm picks the held value and does not change the Gaussian numbers
+  h0 <- pmed_probability_sensitivity(res, held_arm = 0L)
+  expect_identical(h0@held_arm, 0L)
+  expect_equal(h0@contrast$held_value, 0)
+  expect_equal(r1@contrast$held_value, 2)
+  expect_equal(h0@scenarios$p_med, r1@scenarios$p_med)
+})
+
+test_that("fit_estimate is informational and mapped to the reported scale", {
+  res <- pps_res()
+  hi <- pmed_probability_sensitivity(res)
+  lo <- pmed_probability_sensitivity(res, outcome_order = "lower")
+  expect_equal(hi@reference$fit_estimate$estimate, res@estimate)
+  expect_equal(lo@reference$fit_estimate$estimate, 1 - res@estimate)
+  expect_identical(hi@reference$fit_estimate$method, "plugin")
+})
+
+test_that("the closed-form reference agrees with a large plugin run", {
+  d <- pps_data(n = 400, seed = 8)
+  for (xv in c(1, 2)) {
+    res <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
+                mediator = "M", method = "plugin", x_ref = 0, x_value = xv,
+                n_sim = 1e6, seed = 3)
+    r <- pmed_probability_sensitivity(res)
+    # MC SE <= 0.5 / sqrt(1e6) = 0.0005; 4 SE = 0.002
+    expect_lt(abs(r@reference$closed_form - res@estimate), 0.002)
+  }
+})
+
+test_that("print states what is held or relaxed and the scenario caveats", {
+  ex <- pps_extract()
+  o1 <- paste(utils::capture.output(print(pmed_probability_sensitivity(ex))), collapse = "\n")
+  expect_match(o1, "residual correlation", ignore.case = TRUE)
+  expect_match(o1, "A5")
+  expect_match(o1, "not identified", ignore.case = TRUE)
+  expect_match(o1, "sampling uncertainty", ignore.case = TRUE)
+  expect_match(o1, "not a complete joint", ignore.case = TRUE)
+  o2 <- paste(utils::capture.output(print(
+    pmed_probability_sensitivity(ex, method = "gaussian_cross_world"))), collapse = "\n")
+  expect_match(o2, "cross-world", ignore.case = TRUE)
+  expect_match(o2, "relaxed", ignore.case = TRUE)
+  expect_match(o2, "not identified", ignore.case = TRUE)
+  expect_match(o1, "attainable", ignore.case = TRUE)
+})
+
+test_that("invisible return from print", {
+  r <- pmed_probability_sensitivity(pps_extract())
+  utils::capture.output(vis <- withVisible(print(r)))
+  expect_identical(vis$visible, FALSE)
+})

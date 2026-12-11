@@ -35,7 +35,7 @@ are at most 5.
     (`a = Delta = b = sM = s = 1`, `t = Phi(-1)`) must return no point.
   - Files: `R/sensitivity-probability.R`, `tests/testthat/test-sensitivity-probability.R`.
 
-- [ ] **T4: Result assembly, crossings, ranges, print**
+- [x] **T4: Result assembly, crossings, ranges, print**
   - Acceptance: `@scenarios`, `@reference` (closed form, informational
     `fit_estimate`), `@threshold`, `@contrast`, `@crossings` (`in_grid`, `crosses`),
     `@range_attainable` and `@range_evaluated` with endpoint flags (flipped for

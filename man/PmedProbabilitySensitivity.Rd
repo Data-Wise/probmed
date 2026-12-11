@@ -52,4 +52,3 @@ grid, the reference value, the stored threshold and contrast, closed-form
 crossings, attainable and evaluated ranges, and diagnostics. Results are
 scenario analyses, not identified estimates.
 }
-\keyword{internal}
