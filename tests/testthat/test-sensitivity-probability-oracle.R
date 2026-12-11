@@ -28,8 +28,10 @@ mc_prob <- function(draw_d, n = N_DRAW, chunks = 4L) {
 # Method 1 truth: structural world, A5 evaluation draws
 direct_m1 <- function(a, b_s, sM, tau, Delta, within_rho = 0) {
   mc_prob(function(m) {
-    zm1 <- stats::rnorm(m); zm2 <- stats::rnorm(m)
-    zy1 <- stats::rnorm(m); zy2 <- stats::rnorm(m)
+    zm1 <- stats::rnorm(m)
+    zm2 <- stats::rnorm(m)
+    zy1 <- stats::rnorm(m)
+    zy2 <- stats::rnorm(m)
     ey1 <- within_rho * zm1 + sqrt(1 - within_rho^2) * zy1
     ey2 <- within_rho * zm2 + sqrt(1 - within_rho^2) * zy2
     b_s * (a * Delta + sM * (zm1 - zm2)) + tau * (ey1 - ey2)
@@ -77,7 +79,8 @@ test_that("Method 1 (layer ii): data with correlated errors, OLS refit, exported
   for (k in c(1L, 3L)) {
     st <- oracle_sets[[k]]
     X <- if (st$Delta == 1) stats::rbinom(N, 1, 0.5) else stats::rnorm(N)
-    zm <- stats::rnorm(N); zy <- stats::rnorm(N)
+    zm <- stats::rnorm(N)
+    zy <- stats::rnorm(N)
     M <- st$a * X + st$sM * zm
     Y <- 0.2 * X + st$b_s * M + st$tau * (st$rho * zm + sqrt(1 - st$rho^2) * zy)
     d <- data.frame(X = X, M = M, Y = Y)
@@ -187,7 +190,7 @@ test_that("positive controls: the oracle rejects wrong Method 1 variants", {
   # correlation in the evaluation draws targets it, and it differs from the A5 value.
   coupled <- direct_m1(st$a, st$b_s, st$sM, st$tau, st$Delta, within_rho = st$rho)
   rev2 <- stats::pnorm(st$a * st$Delta * st$b_s /
-    sqrt(2 * (st$b_s^2 * st$sM^2 + st$tau^2 + 2 * st$b_s * st$rho * st$tau * st$sM)))
+                         sqrt(2 * (st$b_s^2 * st$sM^2 + st$tau^2 + 2 * st$b_s * st$rho * st$tau * st$sM)))
   expect_lt(abs(coupled - rev2), TOL_I)
   expect_gt(abs(coupled - truth), 0.01)
   # lower order not flipped
@@ -196,7 +199,7 @@ test_that("positive controls: the oracle rejects wrong Method 1 variants", {
 
 test_that("positive controls: contrast ignored, Method 2 correlations swapped", {
   set.seed(6302)
-  st <- oracle_sets[[3]]   # Delta = 2
+  st <- oracle_sets[[3]]  # contrast of 2
   ols <- pop_ols(st$b_s, st$tau, st$sM, st$rho)
   truth <- direct_m1(st$a, st$b_s, st$sM, st$tau, st$Delta)
   expect_lt(abs(.pps_m1_p(st$rho, st$a, ols$b, st$sM, ols$s, st$Delta) - truth), TOL_I)

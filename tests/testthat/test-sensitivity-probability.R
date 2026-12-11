@@ -261,8 +261,10 @@ test_that("a * Delta = 0 is flat at exactly 0.5; b = 0 is not flat", {
 test_that("default level: unique root rho* = beta / sqrt(beta^2 + s^2)", {
   set.seed(31)
   for (i in 1:25) {
-    a <- stats::rnorm(1); b <- stats::rnorm(1)
-    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    a <- stats::rnorm(1)
+    b <- stats::rnorm(1)
+    sM <- stats::runif(1, 0.3, 2)
+    s <- stats::runif(1, 0.3, 2)
     r <- .pps_m1_roots(0.5, a, b, sM, s, Delta = 1)
     rs <- b * sM / sqrt((b * sM)^2 + s^2)
     expect_equal(r$rho, rs, tolerance = 1e-12)
@@ -281,9 +283,11 @@ test_that("level roots are verified and every grid sign change has a root", {
   set.seed(32)
   rr <- seq(-0.999999, 0.999999, length.out = 2e5)
   for (i in 1:150) {
-    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    a <- stats::rnorm(1)
+    b <- stats::rnorm(1)
     Delta <- sample(c(1, 2, 0.5, -1), 1)
-    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    sM <- stats::runif(1, 0.3, 2)
+    s <- stats::runif(1, 0.3, 2)
     lower <- stats::runif(1) < 0.5
     t <- stats::runif(1, 0.02, 0.98)
     r <- .pps_m1_roots(t, a, b, sM, s, Delta, lower = lower)
@@ -328,9 +332,11 @@ test_that("extreme levels use qnorm directly and stay verified", {
 test_that("attainable range: attained extremum and non-attained limit", {
   set.seed(33)
   for (i in 1:40) {
-    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    a <- stats::rnorm(1)
+    b <- stats::rnorm(1)
     Delta <- sample(c(1, 2, -1), 1)
-    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    sM <- stats::runif(1, 0.3, 2)
+    s <- stats::runif(1, 0.3, 2)
     beta <- b * sM
     E <- sign(a * Delta * beta) * abs(a * Delta) *
       sqrt((beta^2 + s^2) / (beta^2 + 2 * s^2)) / (sqrt(2) * sM)
@@ -409,7 +415,8 @@ test_that("Method 2 reproduces manuscript eq. a5-var to 1e-12", {
 test_that("(0, 0) is the independence reference and Delta enters via mu", {
   expect_equal(.pps_m2_p(0, 0, 0.3, 0.8, 1.2, 0.9, Delta = 2),
                .pps_m1_p0(0.3, 0.8, 1.2, 0.9, Delta = 2), tolerance = 1e-12)
-  rm <- c(-0.5, 0.2, 0.9); ry <- c(0.3, -0.8, 0.1)
+  rm <- c(-0.5, 0.2, 0.9)
+  ry <- c(0.3, -0.8, 0.1)
   v <- 2 * 0.6^2 * 1.1^2 * (1 - rm) + 2 * 0.8^2 * (1 - ry)
   expect_equal(.pps_m2_p(rm, ry, 0.4, 0.6, 1.1, 0.8, Delta = -1.5),
                stats::pnorm(0.4 * 0.6 * -1.5 / sqrt(v)), tolerance = 1e-12)
@@ -456,7 +463,8 @@ test_that("P - 0.5 keeps the sign of mu over the whole square", {
   grid <- expand.grid(rho_m = g, rho_y = g)
   set.seed(41)
   for (i in 1:30) {
-    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    a <- stats::rnorm(1)
+    b <- stats::rnorm(1)
     Delta <- sample(c(1, 2, -1), 1)
     p <- .pps_m2_p(grid$rho_m, grid$rho_y, a, b, stats::runif(1, 0.3, 2),
                    stats::runif(1, 0.3, 2), Delta)
@@ -477,9 +485,11 @@ test_that("attainable range matches the closed form and the grid extremes", {
   grid <- expand.grid(rho_m = g, rho_y = g)
   set.seed(42)
   for (i in 1:30) {
-    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    a <- stats::rnorm(1)
+    b <- stats::rnorm(1)
     Delta <- sample(c(1, 2, -1), 1)
-    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    sM <- stats::runif(1, 0.3, 2)
+    s <- stats::runif(1, 0.3, 2)
     mu <- a * b * Delta
     rg <- .pps_m2_range(a, b, sM, s, Delta)
     p <- .pps_m2_p(grid$rho_m, grid$rho_y, a, b, sM, s, Delta)
@@ -514,9 +524,11 @@ test_that("level-curve points lie on the level; off-domain solutions are NA", {
   set.seed(43)
   rm <- seq(-1, 1, by = 0.05)
   for (i in 1:60) {
-    a <- stats::rnorm(1); b <- stats::rnorm(1)
+    a <- stats::rnorm(1)
+    b <- stats::rnorm(1)
     Delta <- sample(c(1, 2, -1), 1)
-    sM <- stats::runif(1, 0.3, 2); s <- stats::runif(1, 0.3, 2)
+    sM <- stats::runif(1, 0.3, 2)
+    s <- stats::runif(1, 0.3, 2)
     lower <- stats::runif(1) < 0.5
     t <- stats::runif(1, 0.03, 0.97)
     cv <- .pps_m2_curve(t, rm, a, b, sM, s, Delta, lower = lower)
@@ -742,8 +754,8 @@ test_that("print states what is held or relaxed and the scenario caveats", {
   expect_match(o1, "not identified", ignore.case = TRUE)
   expect_match(o1, "sampling uncertainty", ignore.case = TRUE)
   expect_match(o1, "not a complete joint", ignore.case = TRUE)
-  o2 <- paste(utils::capture.output(print(
-    pmed_probability_sensitivity(ex, method = "gaussian_cross_world"))), collapse = "\n")
+  r2 <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world")
+  o2 <- paste(utils::capture.output(print(r2)), collapse = "\n")
   expect_match(o2, "cross-world", ignore.case = TRUE)
   expect_match(o2, "relaxed", ignore.case = TRUE)
   expect_match(o2, "not identified", ignore.case = TRUE)
@@ -859,7 +871,8 @@ test_that("contour spec is the scenario matrix with the level curve and referenc
   sp <- .pps_plot_spec(r, "contour")
   expect_equal(sp$x, sort(unique(r@scenarios$rho_m)))
   expect_equal(sp$y, sort(unique(r@scenarios$rho_y)))
-  i <- 7; j <- 15
+  i <- 7
+  j <- 15
   hit <- r@scenarios$rho_m == sp$x[i] & r@scenarios$rho_y == sp$y[j]
   expect_equal(sp$z[i, j], r@scenarios$p_med[hit])
   expect_equal(sp$curve$rho_m, r@crossings$rho_m)

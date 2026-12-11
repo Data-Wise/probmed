@@ -48,18 +48,18 @@ PmedProbabilitySensitivity <- S7::new_class(
   validator = function(self) {
     errors <- character(0)
     if (length(self@method) != 1L ||
-        !self@method %in% c("residual_correlation", "gaussian_cross_world")) {
+          !self@method %in% c("residual_correlation", "gaussian_cross_world")) {
       errors <- c(errors, "method must be 'residual_correlation' or 'gaussian_cross_world'")
     }
     if (length(self@held_arm) != 1L || !self@held_arm %in% c(0L, 1L)) {
       errors <- c(errors, "held_arm must be 0L or 1L")
     }
     if (length(self@outcome_order) != 1L ||
-        !self@outcome_order %in% c("higher", "lower")) {
+          !self@outcome_order %in% c("higher", "lower")) {
       errors <- c(errors, "outcome_order must be 'higher' or 'lower'")
     }
     if (length(self@threshold) != 1L || !is.finite(self@threshold) ||
-        self@threshold <= 0 || self@threshold >= 1) {
+          self@threshold <= 0 || self@threshold >= 1) {
       errors <- c(errors, "threshold must be a single number in (0, 1)")
     }
     if (length(errors)) errors else NULL
@@ -97,11 +97,11 @@ PmedProbabilitySensitivity <- S7::new_class(
   method <- .pps_choice(method, .pps_methods, "method")
   outcome_order <- .pps_choice(outcome_order, .pps_orders, "outcome_order")
   if (!is.numeric(held_arm) || length(held_arm) != 1L ||
-      !isTRUE(held_arm %in% c(0, 1))) {
+        !isTRUE(held_arm %in% c(0, 1))) {
     stop("`held_arm` must be 0L or 1L.", call. = FALSE)
   }
   if (!is.numeric(threshold) || length(threshold) != 1L ||
-      !is.finite(threshold) || threshold <= 0 || threshold >= 1) {
+        !is.finite(threshold) || threshold <= 0 || threshold >= 1) {
     stop("`threshold` must be a single number strictly between 0 and 1.",
          call. = FALSE)
   }
@@ -112,7 +112,7 @@ PmedProbabilitySensitivity <- S7::new_class(
     }
     if (is.null(rho)) rho <- seq(-0.6, 0.6, by = 0.01)
     if (!is.numeric(rho) || length(rho) < 1L || anyNA(rho) ||
-        any(!is.finite(rho)) || any(abs(rho) >= 1)) {
+          any(!is.finite(rho)) || any(abs(rho) >= 1)) {
       stop("`rho` must be a non-empty numeric vector of finite values ",
            "strictly inside (-1, 1).", call. = FALSE)
     }
@@ -165,7 +165,7 @@ PmedProbabilitySensitivity <- S7::new_class(
          "(source_package \"stats\", \"stats::lm\" or \"stats::glm\"); got \"", pkg, "\".", call. = FALSE)
   }
   if (!.pps_gaussian_identity(extract@family_m) ||
-      !.pps_gaussian_identity(extract@family_y)) {
+        !.pps_gaussian_identity(extract@family_y)) {
     stop("pmed_probability_sensitivity() needs a Gaussian (identity-link) ",
          "mediator and outcome; binary and other families are not supported in V1.",
          call. = FALSE)
@@ -366,15 +366,24 @@ PmedProbabilitySensitivity <- S7::new_class(
   beta <- b * sM
   lim <- abs(c1) / (2 * sM)
   if (beta == 0) {
-    z_lo <- -lim; z_hi <- lim; lo_closed <- FALSE; hi_closed <- FALSE
+    z_lo <- -lim
+    z_hi <- lim
+    lo_closed <- FALSE
+    hi_closed <- FALSE
   } else {
     E <- sign(c1 * beta) * abs(c1) * sqrt((beta^2 + s^2) / (beta^2 + 2 * s^2)) /
       (sqrt(2) * sM)
     L <- -sign(E) * lim
     if (E > 0) {
-      z_lo <- L; z_hi <- E; lo_closed <- FALSE; hi_closed <- TRUE
+      z_lo <- L
+      z_hi <- E
+      lo_closed <- FALSE
+      hi_closed <- TRUE
     } else {
-      z_lo <- E; z_hi <- L; lo_closed <- TRUE; hi_closed <- FALSE
+      z_lo <- E
+      z_hi <- L
+      lo_closed <- TRUE
+      hi_closed <- FALSE
     }
   }
   if (lower) {
@@ -399,7 +408,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 .pps_m2_check_rho <- function(rho_m, rho_y) {
   chk <- function(x, nm) {
     if (!is.numeric(x) || length(x) < 1L || anyNA(x) || any(!is.finite(x)) ||
-        any(abs(x) > 1)) {
+          any(abs(x) > 1)) {
       stop("`", nm, "` must be numeric, finite and inside [-1, 1] (rho).", call. = FALSE)
     }
   }
@@ -822,9 +831,11 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
       spec$crossing_points <- data.frame(x = cr$rho[inside],
                                          y = rep(x@threshold, sum(inside)))
       if (any(!inside)) {
-        spec$notes <- c(spec$notes, sprintf(
-          "Crossing at rho = %s is outside the plotted range.",
-          paste(sprintf("%.3f", cr$rho[!inside]), collapse = ", ")))
+        outside <- paste(sprintf("%.3f", cr$rho[!inside]), collapse = ", ")
+        spec$notes <- c(
+          spec$notes,
+          sprintf("Crossing at rho = %s is outside the plotted range.", outside)
+        )
       }
       spec$xlim <- range(sc$rho)
     } else {
