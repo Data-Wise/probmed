@@ -87,3 +87,14 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`). v0.4.0 and v0.4.1 are GitHub releases only: no CRAN or manuscript submission is authorized.
 
 **Version**: 0.4.2 candidate. The latest published GitHub release is 0.4.1.
+
+## Harness: probmed development
+
+**Goal:** a spec -> plan -> test-first build -> local checks -> adversarial review loop for probmed's estimators, sensitivity analyses and tests.
+
+**Orchestrator:** `probmed-orchestrator` (agents `probmed-builder`, `probmed-tester`, `probmed-reviewer`; skills `probmed-local-checks`, `probmed-math-review`; all under `.claude/`). Use it for spec, plan, build, check and review work; answer trivial questions directly.
+
+**Change history:**
+| Date | Change | Target | Reason |
+|------|--------|--------|--------|
+| 2026-12-11 | Initial setup | All | Codify the workflow used for #75 (spec, review, tests first, mutation checks, local checks) |
