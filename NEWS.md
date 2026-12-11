@@ -2,6 +2,17 @@
 
 GitHub-only bug-fix release. Not on CRAN.
 
+* New `pmed_probability_sensitivity()` for scenario analyses of the tie-adjusted probability of mediated
+  shift in additive Gaussian single-mediator fits (#75). `method = "residual_correlation"` varies the
+  residual correlation between the mediator and outcome equations and evaluates the two-draw probability
+  under A5; `method = "gaussian_cross_world"` relaxes A5 with Gaussian cross-world couplings. Both
+  reproduce the manuscript's formulas and return a `PmedProbabilitySensitivity` object with the scenario
+  grid, reference value, closed-form crossings, and attainable and evaluated ranges. `plot()` draws
+  traces, contours and ranges in base graphics. The results are scenario analyses, not identified
+  estimates, and the ranges are sensitivity ranges, not sampling uncertainty. Weighted fits, interactions
+  and binary models are not supported yet. `pmed_sensitivity()` is unchanged. `grDevices` and `graphics`
+  are now declared in `Imports`.
+
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
   tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is
   the CRAN version verified to install and pass the checks.

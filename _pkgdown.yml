@@ -138,9 +138,11 @@ reference:
   - title: "Sensitivity analysis"
     desc: >
       Unmeasured mediator-outcome confounding: tipping-point analysis shared
-      across the estimands.
+      across the estimands, and scenario analyses for the probability of
+      mediated shift under residual correlation or cross-world coupling.
     contents:
       - pmed_sensitivity
+      - pmed_probability_sensitivity
 
   - title: "S7 Class Definitions"
     desc: >
@@ -154,6 +156,7 @@ reference:
       - WassersteinPmedResult
       - RgFlowResult
       - PmedSensitivity
+      - PmedProbabilitySensitivity
 
   - title: "Methods and Utilities"
     desc: >
