@@ -15,7 +15,7 @@ are at most 5.
   - Files: `R/sensitivity-probability.R`, `tests/testthat/test-sensitivity-probability.R`,
     `DESCRIPTION` (Imports `graphics`), `NAMESPACE`.
 
-- [ ] **T2: Method 1 math (`residual_correlation`)**
+- [x] **T2: Method 1 math (`residual_correlation`)**
   - Acceptance: `P(rho)` equals the manuscript's `pmed_sensitivity()` to `1e-12`;
     `rho*` at the default level; level roots via the verified quadratic with
     `crosses`, `A = 0`, negative discriminant, `t` near 0 and 1; attainable range

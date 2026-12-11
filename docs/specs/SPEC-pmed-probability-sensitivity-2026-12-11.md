@@ -71,8 +71,9 @@ With `u = rho / sqrt(1 - rho^2)` (bijection onto R), `Q(u) = beta^2 + s^2 -
   (none if `|B| <= 1e-12 S`); if the discriminant is below `-1e-12 S^2` there are no
   roots, else clamp it at 0; keep roots with
   `sign(a Delta (beta - u s)) = sign(z_t)`; map `rho = u / sqrt(1 + u^2)`; **every
-  candidate is verified** by evaluating `P(rho)` (reject if `|P - t| > 1e-9` or
-  `|rho| = 1`). Each reported root carries `crosses` (TRUE when `P - t` changes sign;
+  candidate is verified** by evaluating `z(rho)` (reject if
+  `|z - z_t| > 1e-9 max(1, |z_t|)` or `|rho| = 1`; the z scale is the same check as
+  `P` in the Phi metric but stays sharp in the tails). Each reported root carries `crosses` (TRUE when `P - t` changes sign;
   FALSE at tangency). At most two roots; monotonicity in `rho` is **not** assumed.
 - **Attainable range** (`beta != 0`, `a Delta != 0`): `z` has one attained
   extremum `E = sign(a Delta beta) |a Delta| sqrt((beta^2 + s^2)/(beta^2 + 2 s^2)) /

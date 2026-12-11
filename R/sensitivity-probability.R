@@ -239,3 +239,149 @@ PmedProbabilitySensitivity <- S7::new_class(
 .pps_held_value <- function(prepared, held_arm) {
   if (identical(as.integer(held_arm), 1L)) prepared$x_value else prepared$x_ref
 }
+
+# ==============================================================================
+# Method 1: residual_correlation (manuscript eq. `rho-sens`)
+# ==============================================================================
+# P(rho) = Phi( a Delta b_s(rho) / sqrt(2 (b_s(rho)^2 sM^2 + tau(rho)^2)) ) with
+# tau = s / sqrt(1 - rho^2), b_s = b - rho tau / sM, evaluated under A5
+# (independent draws). With u = rho / sqrt(1 - rho^2) and beta = b sM:
+#   z(u) = a Delta (beta - u s) / (sM sqrt(2 Q(u))),
+#   Q(u) = beta^2 + s^2 - 2 beta s u + 2 s^2 u^2.
+
+#' Validate the fitted parameters used by the Method 1 / 2 formulas
+#' @keywords internal
+.pps_check_params <- function(a, b, sM, s, Delta) {
+  fin <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
+  if (!fin(a) || !fin(b)) stop("`a` and `b` must be single finite numbers.", call. = FALSE)
+  if (!fin(Delta)) stop("`Delta` must be a single finite number.", call. = FALSE)
+  if (!fin(sM) || sM <= 0) stop("`sM` must be a single positive finite number.", call. = FALSE)
+  if (!fin(s) || s <= 0) stop("`s` must be a single positive finite number.", call. = FALSE)
+  invisible(TRUE)
+}
+
+#' Method 1 z-score on the `u = rho / sqrt(1 - rho^2)` scale
+#' @keywords internal
+.pps_m1_zu <- function(u, a, b, sM, s, Delta) {
+  beta <- b * sM
+  Q <- beta^2 + s^2 - 2 * beta * s * u + 2 * s^2 * u^2
+  a * Delta * (beta - u * s) / (sM * sqrt(2 * Q))
+}
+
+#' Method 1 z-score as a function of `rho` in (-1, 1)
+#' @keywords internal
+.pps_m1_z <- function(rho, a, b, sM, s, Delta) {
+  .pps_check_params(a, b, sM, s, Delta)
+  if (!is.numeric(rho) || anyNA(rho) || any(!is.finite(rho)) || any(abs(rho) >= 1)) {
+    stop("`rho` must be finite and strictly inside (-1, 1).", call. = FALSE)
+  }
+  .pps_m1_zu(rho / sqrt(1 - rho^2), a, b, sM, s, Delta)
+}
+
+#' Method 1 probability `P(rho)` (`lower = TRUE` returns `1 - P`)
+#' @keywords internal
+.pps_m1_p <- function(rho, a, b, sM, s, Delta, lower = FALSE) {
+  z <- .pps_m1_z(rho, a, b, sM, s, Delta)
+  if (lower) stats::pnorm(-z) else stats::pnorm(z)
+}
+
+#' Independence reference `P0` (higher order)
+#' @keywords internal
+.pps_m1_p0 <- function(a, b, sM, s, Delta) {
+  .pps_check_params(a, b, sM, s, Delta)
+  stats::pnorm(a * b * Delta / sqrt(2 * (b^2 * sM^2 + s^2)))
+}
+
+#' Roots of `P(rho) = t` (data frame with `rho`, `crosses`)
+#'
+#' Level 0.5 (`z_t` exactly 0) uses only the closed-form `rho*`. Other levels
+#' solve the squared equation, a quadratic in `u`, with the sign filter, the
+#' linear fallback for `A = 0`, a discriminant tolerance, and verification of
+#' every candidate on the z scale. `lower = TRUE` targets `1 - P = t`, using
+#' `z_t = -qnorm(t)` (never `1 - t`). `crosses` is `FALSE` for tangent roots.
+#' @keywords internal
+.pps_m1_roots <- function(t, a, b, sM, s, Delta, lower = FALSE) {
+  .pps_check_params(a, b, sM, s, Delta)
+  if (!is.numeric(t) || length(t) != 1L || !is.finite(t) || t <= 0 || t >= 1) {
+    stop("`t` must be a single number strictly between 0 and 1.", call. = FALSE)
+  }
+  empty <- data.frame(rho = numeric(0), crosses = logical(0))
+  zt <- if (lower) -stats::qnorm(t) else stats::qnorm(t)
+  c1 <- a * Delta
+  if (c1 == 0) return(empty)
+  beta <- b * sM
+  if (zt == 0) {
+    return(data.frame(rho = beta / sqrt(beta^2 + s^2), crosses = TRUE))
+  }
+  A <- c1^2 * s^2 - 4 * zt^2 * sM^2 * s^2
+  B <- -2 * c1^2 * beta * s + 4 * zt^2 * sM^2 * beta * s
+  C <- c1^2 * beta^2 - 2 * zt^2 * sM^2 * (beta^2 + s^2)
+  S <- max(abs(c(A, B, C)))
+  u <- if (abs(A) <= 1e-12 * S) {
+    if (abs(B) <= 1e-12 * S) numeric(0) else -C / B
+  } else {
+    d <- B^2 - 4 * A * C
+    if (d < -1e-12 * S^2) {
+      numeric(0)
+    } else {
+      sq <- sqrt(max(d, 0))
+      c((-B + sq) / (2 * A), (-B - sq) / (2 * A))
+    }
+  }
+  u <- u[is.finite(u)]
+  u <- u[sign(c1 * (beta - u * s)) == sign(zt)]
+  if (!length(u)) return(empty)
+  rho <- u / sqrt(1 + u^2)
+  keep <- abs(rho) < 1 &
+    abs(.pps_m1_zu(u, a, b, sM, s, Delta) - zt) <= 1e-9 * max(1, abs(zt))
+  u <- u[keep]
+  rho <- rho[keep]
+  if (!length(u)) return(empty)
+  o <- order(rho)
+  u <- u[o]
+  rho <- rho[o]
+  first <- !duplicated(round(rho, 10))
+  u <- u[first]
+  rho <- rho[first]
+  delta <- 1e-6 * (1 + abs(u))
+  g_lo <- .pps_m1_zu(u - delta, a, b, sM, s, Delta) - zt
+  g_hi <- .pps_m1_zu(u + delta, a, b, sM, s, Delta) - zt
+  data.frame(rho = rho, crosses = g_lo * g_hi < 0)
+}
+
+#' Attainable range of Method 1 on the probability scale
+#'
+#' `z(u)` has one attained extremum `E` (at `u = -s / beta`) and two
+#' non-attained limits `+/- |a Delta| / (2 sM)` as `|u| -> Inf`; for
+#' `beta = 0` both ends are open limits. `a Delta = 0` is flat at 0.5.
+#' Returns `lower`, `upper` and endpoint-inclusion flags; `lower = TRUE` maps
+#' the range through `1 - P` and swaps the flags.
+#' @keywords internal
+.pps_m1_range <- function(a, b, sM, s, Delta, lower = FALSE) {
+  .pps_check_params(a, b, sM, s, Delta)
+  c1 <- a * Delta
+  if (c1 == 0) {
+    return(list(lower = 0.5, upper = 0.5, lower_closed = TRUE, upper_closed = TRUE))
+  }
+  beta <- b * sM
+  lim <- abs(c1) / (2 * sM)
+  if (beta == 0) {
+    z_lo <- -lim; z_hi <- lim; lo_closed <- FALSE; hi_closed <- FALSE
+  } else {
+    E <- sign(c1 * beta) * abs(c1) * sqrt((beta^2 + s^2) / (beta^2 + 2 * s^2)) /
+      (sqrt(2) * sM)
+    L <- -sign(E) * lim
+    if (E > 0) {
+      z_lo <- L; z_hi <- E; lo_closed <- FALSE; hi_closed <- TRUE
+    } else {
+      z_lo <- E; z_hi <- L; lo_closed <- TRUE; hi_closed <- FALSE
+    }
+  }
+  if (lower) {
+    list(lower = stats::pnorm(-z_hi), upper = stats::pnorm(-z_lo),
+         lower_closed = hi_closed, upper_closed = lo_closed)
+  } else {
+    list(lower = stats::pnorm(z_lo), upper = stats::pnorm(z_hi),
+         lower_closed = lo_closed, upper_closed = hi_closed)
+  }
+}
