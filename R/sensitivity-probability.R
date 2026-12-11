@@ -80,7 +80,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   x
 }
 
-#' Default Method 2 scenario grid: 21 x 21 points on [-1, 1]^2
+#' Default Method 2 scenario grid: 21 x 21 points on `[-1, 1]^2`
 #' @keywords internal
 .pps_default_scenarios <- function() {
   g <- seq(-1, 1, length.out = 21L)

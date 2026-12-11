@@ -2,11 +2,11 @@
 % Please edit documentation in R/sensitivity-probability.R
 \name{.pps_default_scenarios}
 \alias{.pps_default_scenarios}
-\title{Default Method 2 scenario grid: 21 x 21 points on \link{-1, 1}^2}
+\title{Default Method 2 scenario grid: 21 x 21 points on \verb{[-1, 1]^2}}
 \usage{
 .pps_default_scenarios()
 }
 \description{
-Default Method 2 scenario grid: 21 x 21 points on \link{-1, 1}^2
+Default Method 2 scenario grid: 21 x 21 points on \verb{[-1, 1]^2}
 }
 \keyword{internal}

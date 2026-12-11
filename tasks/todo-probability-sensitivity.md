@@ -66,7 +66,7 @@ are at most 5.
     pass counts and wall time.
   - Files: `tests/testthat/test-sensitivity-probability-oracle.R`, helper if needed.
 
-- [ ] **T7: Docs, NEWS, pkgdown, full check**
+- [x] **T7: Docs, NEWS, pkgdown, full check**
   - Acceptance: roxygen with `@examples` (additive Gaussian fit) and a section
     stating what each method holds or relaxes and that results are not identified;
     NEWS entry under the development version; `_pkgdown.yml` reference entry beside
