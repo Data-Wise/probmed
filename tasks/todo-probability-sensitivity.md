@@ -46,7 +46,7 @@ are at most 5.
   - Verify: object-contract tests; print snapshot or `expect_output` checks.
   - Files: `R/sensitivity-probability.R`, `tests/testthat/test-sensitivity-probability.R`.
 
-- [ ] **T5: `plot()` methods (base graphics)**
+- [x] **T5: `plot()` methods (base graphics)**
   - Acceptance: `type = "trace"`, `"contour"` (regular grid only, else a clear
     error) and `"range"` run for the applicable method, return `invisible(x)`,
     draw the stored threshold, mark the independence reference and label "sensitivity

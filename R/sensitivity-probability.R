@@ -742,3 +742,252 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
       "  ranges, not sampling uncertainty.\n", sep = "")
   invisible(x)
 }
+
+# ==============================================================================
+# plot(): base graphics, driven by a testable plot specification
+# ==============================================================================
+
+.pps_plot_types <- c("trace", "contour", "range")
+
+#' Complete rectangular grid of Method 2 scenarios for `contour`
+#' @keywords internal
+.pps_regular_grid <- function(sc) {
+  xs <- sort(unique(sc$rho_m))
+  ys <- sort(unique(sc$rho_y))
+  n <- length(xs) * length(ys)
+  ok <- length(xs) >= 2L && length(ys) >= 2L && nrow(sc) == n &&
+    nrow(unique(sc[c("rho_m", "rho_y")])) == n
+  if (!ok) {
+    stop("`type = \"contour\"` needs a regular grid: every `rho_m` x `rho_y` ",
+         "combination (at least two values each) must appear exactly once in ",
+         "`scenarios`.", call. = FALSE)
+  }
+  z <- matrix(NA_real_, length(xs), length(ys))
+  z[cbind(match(sc$rho_m, xs), match(sc$rho_y, ys))] <- sc$p_med
+  list(x = xs, y = ys, z = z)
+}
+
+#' Padded y or x limits that never collapse to a point
+#' @keywords internal
+.pps_limits <- function(v) {
+  r <- range(v, finite = TRUE)
+  w <- diff(r)
+  if (w < 1e-8) return(r + c(-0.05, 0.05))
+  r + c(-0.05, 0.05) * w
+}
+
+#' Plot specification: everything `plot()` draws, as data
+#'
+#' The drawing code only renders this list, so the tests can check the
+#' threshold, ranges, curves and markers without inspecting pixels.
+#' @keywords internal
+.pps_plot_spec <- function(x, type = c("trace", "contour", "range")) {
+  type <- .pps_choice(type, .pps_plot_types, "type")
+  m1 <- identical(x@method, "residual_correlation")
+  if (type == "contour" && m1) {
+    stop("`type = \"contour\"` needs method = \"gaussian_cross_world\" ",
+         "(two correlations).", call. = FALSE)
+  }
+  lower <- identical(x@outcome_order, "lower")
+  prm <- x@diagnostics$params
+  sc <- x@scenarios
+  cr <- x@crossings
+  levels <- list(threshold = x@threshold, neutral = 0.5,
+                 reference = x@reference$closed_form)
+  spec <- list(
+    type = type,
+    title = if (m1) "P_med under A5 vs residual correlation"
+    else "P_med with A5 relaxed (Gaussian cross-world coupling)",
+    subtitle = if (m1) "Held: A5 (independent draws). Varied: rho."
+    else "Relaxed: A5. Fitted marginals fixed.",
+    footer = "Sensitivity range of a scenario analysis; no sampling uncertainty is shown.",
+    levels = levels,
+    ylab = sprintf("P_med (%s outcome favorable)", x@outcome_order),
+    notes = character(0)
+  )
+  if (isTRUE(x@diagnostics$identically_at_threshold)) {
+    spec$notes <- c(spec$notes, sprintf("P equals %.3f over the whole domain.", x@threshold))
+  } else if (!m1 && identical(x@diagnostics$level_set_status, "empty")) {
+    spec$notes <- c(spec$notes,
+                    sprintf("Level %.3f is not reached anywhere in the domain.", x@threshold))
+  }
+  if (type == "trace") {
+    if (m1) {
+      spec$xlab <- "residual correlation rho"
+      spec$curves <- list(list(label = "P_med", x = sc$rho, y = sc$p_med))
+      spec$reference <- if (min(sc$rho) <= 0 && max(sc$rho) >= 0) {
+        list(x = 0, y = levels$reference)
+      }
+      inside <- cr$in_grid
+      spec$crossing_points <- data.frame(x = cr$rho[inside],
+                                         y = rep(x@threshold, sum(inside)))
+      if (any(!inside)) {
+        spec$notes <- c(spec$notes, sprintf(
+          "Crossing at rho = %s is outside the plotted range.",
+          paste(sprintf("%.3f", cr$rho[!inside]), collapse = ", ")))
+      }
+      spec$xlim <- range(sc$rho)
+    } else {
+      xs <- c(seq(-1, 0, length.out = 101L), seq(0, 1, length.out = 101L)[-1L])
+      spec$xlab <- "cross-world correlation (the other held at 0)"
+      spec$curves <- list(
+        list(label = "rho_m varies (rho_y = 0)", x = xs,
+             y = .pps_m2_p(xs, 0, prm$a, prm$b, prm$sM, prm$s, x@contrast$Delta,
+                           lower = lower)),
+        list(label = "rho_y varies (rho_m = 0)", x = xs,
+             y = .pps_m2_p(0, xs, prm$a, prm$b, prm$sM, prm$s, x@contrast$Delta,
+                           lower = lower))
+      )
+      spec$reference <- list(x = 0, y = levels$reference)
+      spec$crossing_points <- data.frame(x = numeric(0), y = numeric(0))
+      spec$xlim <- c(-1, 1)
+    }
+    allv <- c(unlist(lapply(spec$curves, `[[`, "y")), levels$threshold, 0.5,
+              levels$reference)
+    spec$ylim <- .pps_limits(allv)
+  } else if (type == "range") {
+    spec$xlab <- "P_med"
+    spec$ranges <- list(attainable = x@range_attainable, evaluated = x@range_evaluated)
+    mk <- function(closed) if (isTRUE(closed)) 16L else 1L
+    spec$markers <- list(
+      attainable = list(lower = mk(x@range_attainable$lower_closed),
+                        upper = mk(x@range_attainable$upper_closed)),
+      evaluated = list(lower = mk(x@range_evaluated$lower_closed),
+                       upper = mk(x@range_evaluated$upper_closed))
+    )
+    spec$xlim <- .pps_limits(c(x@range_attainable$lower, x@range_attainable$upper,
+                               x@range_evaluated$lower, x@range_evaluated$upper,
+                               levels$threshold, 0.5, levels$reference))
+  } else {
+    g <- .pps_regular_grid(sc)
+    spec$x <- g$x
+    spec$y <- g$y
+    spec$z <- g$z
+    spec$xlab <- "rho_m (potential mediators)"
+    spec$ylab <- "rho_y (outcome errors)"
+    spec$curve <- data.frame(rho_m = cr$rho_m, rho_y = cr$rho_y)
+    spec$reference <- if (min(g$x) <= 0 && max(g$x) >= 0 && min(g$y) <= 0 && max(g$y) >= 0) {
+      list(x = 0, y = 0)
+    }
+  }
+  spec
+}
+
+#' Draw a plot specification with base graphics
+#' @keywords internal
+.pps_draw <- function(spec) {
+  lv <- spec$levels
+  thr_col <- "firebrick"
+  op <- graphics::par(mar = c(6.2, if (spec$type == "range") 7 else 4.4, 4.4, 1.2))
+  on.exit(graphics::par(op), add = TRUE)
+  frame <- function() {
+    graphics::mtext(spec$subtitle, side = 3, line = 0.3, cex = 0.8)
+    graphics::mtext(paste(spec$notes, collapse = " "), side = 1, line = 4, cex = 0.75)
+    graphics::mtext(spec$footer, side = 1, line = 5, cex = 0.75, col = "gray30")
+  }
+  if (spec$type == "trace") {
+    graphics::plot(NA, xlim = spec$xlim, ylim = spec$ylim, xlab = spec$xlab,
+                   ylab = spec$ylab, main = spec$title)
+    graphics::abline(h = lv$threshold, col = thr_col, lty = 2, lwd = 2)
+    if (lv$threshold != lv$neutral) graphics::abline(h = lv$neutral, col = "gray50", lty = 3)
+    cols <- c("black", "steelblue")
+    for (i in seq_along(spec$curves)) {
+      graphics::lines(spec$curves[[i]]$x, spec$curves[[i]]$y, lwd = 2, col = cols[i])
+    }
+    if (!is.null(spec$reference)) {
+      graphics::points(spec$reference$x, spec$reference$y, pch = 23, bg = "white", cex = 1.3)
+    }
+    if (nrow(spec$crossing_points)) {
+      graphics::points(spec$crossing_points$x, spec$crossing_points$y, pch = 19,
+                       col = thr_col, cex = 1.2)
+    }
+    labs <- vapply(spec$curves, `[[`, "", "label")
+    neutral <- lv$threshold != lv$neutral
+    nl <- length(labs)
+    graphics::legend(
+      "topright",
+      legend = c(labs, sprintf("level %.3f", lv$threshold),
+                 if (neutral) "neutral 0.5", "independence reference"),
+      col = c(cols[seq_len(nl)], thr_col, if (neutral) "gray50", "black"),
+      lty = c(rep(1, nl), 2, if (neutral) 3, NA),
+      lwd = c(rep(2, nl), 2, if (neutral) 1, NA),
+      pch = c(rep(NA, nl), NA, if (neutral) NA, 23),
+      bg = "white", box.lty = 0, cex = 0.8
+    )
+    frame()
+  } else if (spec$type == "range") {
+    graphics::plot(NA, xlim = spec$xlim, ylim = c(0.4, 3.1), yaxt = "n", xlab = spec$xlab,
+                   ylab = "", main = spec$title)
+    graphics::axis(2, at = c(1, 2), labels = c("attainable", "evaluated"), las = 1)
+    graphics::abline(v = lv$threshold, col = thr_col, lty = 2, lwd = 2)
+    if (lv$threshold != lv$neutral) graphics::abline(v = lv$neutral, col = "gray50", lty = 3)
+    graphics::abline(v = lv$reference, col = "steelblue", lty = 3)
+    rows <- c(attainable = 1, evaluated = 2)
+    for (nm in names(rows)) {
+      r <- spec$ranges[[nm]]
+      graphics::segments(r$lower, rows[[nm]], r$upper, rows[[nm]], lwd = 3)
+      graphics::points(c(r$lower, r$upper), rep(rows[[nm]], 2), pch = unlist(spec$markers[[nm]]),
+                       cex = 1.3)
+    }
+    neutral <- lv$threshold != lv$neutral
+    graphics::legend(
+      "topright",
+      legend = c(sprintf("level %.3f", lv$threshold), if (neutral) "neutral 0.5",
+                 "independence reference"),
+      col = c(thr_col, if (neutral) "gray50", "steelblue"),
+      lty = c(2, if (neutral) 3, 3), lwd = c(2, if (neutral) 1, 1),
+      bg = "white", box.lty = 0, cex = 0.8
+    )
+    frame()
+  } else {
+    m <- max(abs(spec$z - 0.5), 0.01)
+    graphics::image(spec$x, spec$y, spec$z, zlim = c(0.5 - m, 0.5 + m),
+                    col = grDevices::hcl.colors(64, "Blue-Red 3"), xlab = spec$xlab,
+                    ylab = spec$ylab, main = spec$title)
+    zr <- range(spec$z)
+    guide <- setdiff(pretty(zr, n = 6), c(lv$threshold, lv$neutral))
+    guide <- guide[guide > zr[1] & guide < zr[2]]
+    if (length(guide)) {
+      graphics::contour(spec$x, spec$y, spec$z, levels = guide, add = TRUE,
+                        lwd = 0.6, col = "gray35", labcex = 0.7)
+    }
+    if (lv$threshold > zr[1] && lv$threshold < zr[2]) {
+      graphics::contour(spec$x, spec$y, spec$z, levels = lv$threshold, add = TRUE,
+                        drawlabels = FALSE, lwd = 2, col = "black")
+    }
+    if (lv$threshold != lv$neutral && lv$neutral > zr[1] && lv$neutral < zr[2]) {
+      graphics::contour(spec$x, spec$y, spec$z, levels = lv$neutral, add = TRUE,
+                        drawlabels = FALSE, lwd = 1, lty = 3, col = "gray30")
+    }
+    if (nrow(spec$curve)) {
+      graphics::lines(spec$curve$rho_m, spec$curve$rho_y, col = thr_col, lwd = 2, lty = 2)
+    }
+    if (!is.null(spec$reference)) {
+      graphics::points(spec$reference$x, spec$reference$y, pch = 23, bg = "white", cex = 1.3)
+    }
+    frame()
+  }
+  invisible(NULL)
+}
+
+#' Plot a probability-sensitivity result
+#'
+#' @description
+#' Base-graphics plots of a [PmedProbabilitySensitivity] object. `"trace"` shows
+#' `P_med` against `rho` (Method 1) or against each cross-world correlation with
+#' the other held at 0 (Method 2); `"contour"` shows the `rho_m` by `rho_y`
+#' surface (Method 2, complete rectangular grid); `"range"` compares the
+#' attainable and evaluated ranges. Every plot marks the stored threshold, the
+#' neutral probability 0.5 and the independence reference, and states that the
+#' ranges are sensitivity ranges, not sampling uncertainty.
+#'
+#' @param x A [PmedProbabilitySensitivity] object.
+#' @param type One of `"trace"` (default), `"contour"`, `"range"`.
+#' @param ... Unused.
+#' @return `x`, invisibly.
+#' @name plot-PmedProbabilitySensitivity
+#' @export
+S7::method(plot, PmedProbabilitySensitivity) <- function(x, type = c("trace", "contour", "range"), ...) {
+  .pps_draw(.pps_plot_spec(x, type))
+  invisible(x)
+}

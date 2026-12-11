@@ -32,6 +32,7 @@ Suggests:
     yaml
 Config/testthat/edition: 3
 Imports:
+    grDevices,
     graphics,
     medfit (>= 0.21.3),
     methods,

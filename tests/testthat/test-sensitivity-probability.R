@@ -755,3 +755,175 @@ test_that("invisible return from print", {
   utils::capture.output(vis <- withVisible(print(r)))
   expect_identical(vis$visible, FALSE)
 })
+
+# ==============================================================================
+# T5: plot() methods (base graphics)
+# ==============================================================================
+
+with_null_device <- function(code) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  force(code)
+}
+
+pps_m1 <- function(...) pmed_probability_sensitivity(pps_extract(), ...)
+pps_m2 <- function(...) {
+  pmed_probability_sensitivity(pps_extract(), method = "gaussian_cross_world", ...)
+}
+
+test_that("plot() runs for every applicable type and returns x invisibly", {
+  r1 <- pps_m1()
+  r2 <- pps_m2()
+  for (obj_type in list(list(r1, "trace"), list(r1, "range"),
+                        list(r2, "trace"), list(r2, "contour"), list(r2, "range"))) {
+    with_null_device({
+      vis <- withVisible(plot(obj_type[[1]], type = obj_type[[2]]))
+    })
+    expect_false(vis$visible)
+    expect_identical(vis$value, obj_type[[1]])
+  }
+  with_null_device(expect_no_error(plot(r1)))            # default type
+  with_null_device(expect_no_error(plot(pps_m1(outcome_order = "lower"), type = "trace")))
+})
+
+test_that("type is validated and contour needs Method 2", {
+  r1 <- pps_m1()
+  with_null_device({
+    expect_error(plot(r1, type = "heat"), "type")
+    expect_error(plot(r1, type = "contour"), "gaussian_cross_world")
+  })
+})
+
+test_that("contour requires a complete rectangular grid", {
+  bad <- data.frame(rho_m = c(-0.5, 0, 0.5, 0.2), rho_y = c(0, 0.3, -0.3, 0.9))
+  r <- pps_m2(scenarios = bad)
+  with_null_device(expect_error(plot(r, type = "contour"), "regular grid"))
+  ok <- expand.grid(rho_m = c(-1, -0.2, 0.3, 1), rho_y = c(-0.9, 0, 0.4, 0.6, 1))
+  with_null_device(expect_no_error(plot(pps_m2(scenarios = ok), type = "contour")))
+  # a single value per axis cannot form a contour
+  one <- data.frame(rho_m = c(0, 0), rho_y = c(0, 0.5))
+  with_null_device(expect_error(plot(pps_m2(scenarios = one), type = "contour"), "regular grid"))
+})
+
+test_that("plot spec: stored threshold, neutral 0.5, reference and footer", {
+  for (thr in c(0.5, 0.45)) {
+    r1 <- pps_m1(threshold = thr)
+    r2 <- pps_m2(threshold = thr)
+    for (spec in list(.pps_plot_spec(r1, "trace"), .pps_plot_spec(r1, "range"),
+                      .pps_plot_spec(r2, "trace"), .pps_plot_spec(r2, "contour"),
+                      .pps_plot_spec(r2, "range"))) {
+      expect_equal(spec$levels$threshold, thr)
+      expect_equal(spec$levels$neutral, 0.5)
+      expect_match(spec$footer, "sensitivity range", ignore.case = TRUE)
+      expect_match(spec$footer, "sampling uncertainty", ignore.case = TRUE)
+    }
+  }
+  expect_equal(.pps_plot_spec(pps_m1(), "trace")$levels$reference,
+               pps_m1()@reference$closed_form)
+  expect_match(.pps_plot_spec(pps_m1(), "trace")$title, "A5")
+  expect_match(.pps_plot_spec(pps_m2(), "trace")$title, "A5 relaxed")
+})
+
+test_that("Method 1 trace spec holds the scenario curve and in-grid crossings", {
+  r <- pps_m1(rho = seq(-0.2, 0.2, by = 0.01), threshold = 0.5)
+  sp <- .pps_plot_spec(r, "trace")
+  expect_equal(sp$curves[[1]]$x, r@scenarios$rho)
+  expect_equal(sp$curves[[1]]$y, r@scenarios$p_med)
+  expect_equal(sp$reference$x, 0)
+  expect_equal(sp$reference$y, r@reference$closed_form)
+  # rho* (about 0.30 here) lies outside this grid: not drawn, but noted
+  expect_equal(nrow(sp$crossing_points), 0L)
+  expect_match(paste(sp$notes, collapse = " "), "outside the plotted")
+  wide <- .pps_plot_spec(pps_m1(rho = seq(-0.9, 0.9, by = 0.01)), "trace")
+  expect_equal(nrow(wide$crossing_points), 1L)
+  expect_equal(wide$crossing_points$y, 0.5)
+  # lower order plots the reported scale
+  lo <- pps_m1(outcome_order = "lower")
+  expect_equal(.pps_plot_spec(lo, "trace")$curves[[1]]$y, lo@scenarios$p_med)
+})
+
+test_that("Method 2 trace spec draws the two one-at-a-time slices", {
+  r <- pps_m2()
+  sp <- .pps_plot_spec(r, "trace")
+  expect_length(sp$curves, 2L)
+  p <- .pps_prepare(pps_extract())
+  x <- sp$curves[[1]]$x
+  expect_equal(sp$curves[[1]]$y, .pps_m2_p(x, 0, p$a, p$b, p$sM, p$s, p$Delta))
+  expect_equal(sp$curves[[2]]$y, .pps_m2_p(0, x, p$a, p$b, p$sM, p$s, p$Delta))
+  expect_equal(sp$curves[[1]]$y[x == 0], r@reference$closed_form)
+  expect_equal(sp$curves[[2]]$y[x == 0], r@reference$closed_form)
+})
+
+test_that("contour spec is the scenario matrix with the level curve and reference", {
+  r <- pps_m2(threshold = 0.56)
+  sp <- .pps_plot_spec(r, "contour")
+  expect_equal(sp$x, sort(unique(r@scenarios$rho_m)))
+  expect_equal(sp$y, sort(unique(r@scenarios$rho_y)))
+  i <- 7; j <- 15
+  hit <- r@scenarios$rho_m == sp$x[i] & r@scenarios$rho_y == sp$y[j]
+  expect_equal(sp$z[i, j], r@scenarios$p_med[hit])
+  expect_equal(sp$curve$rho_m, r@crossings$rho_m)
+  expect_equal(sp$curve$rho_y, r@crossings$rho_y)
+  expect_equal(c(sp$reference$x, sp$reference$y), c(0, 0))
+})
+
+test_that("range spec carries both ranges and open/closed markers", {
+  r <- pps_m1()
+  sp <- .pps_plot_spec(r, "range")
+  expect_equal(sp$ranges$attainable[c("lower", "upper")], r@range_attainable[c("lower", "upper")])
+  expect_equal(sp$ranges$evaluated[c("lower", "upper")], r@range_evaluated[c("lower", "upper")])
+  # closed ends are filled (pch 16), non-attained ends open (pch 1)
+  att <- r@range_attainable
+  expect_equal(sp$markers$attainable$lower, if (att$lower_closed) 16L else 1L)
+  expect_equal(sp$markers$attainable$upper, if (att$upper_closed) 16L else 1L)
+  expect_equal(sp$markers$evaluated, list(lower = 16L, upper = 16L))
+})
+
+test_that("flat results still plot (identically at the threshold)", {
+  ex <- pps_extract()
+  ex@a_path <- 0
+  r <- pmed_probability_sensitivity(ex)
+  with_null_device({
+    for (ty in c("trace", "range")) expect_no_error(plot(r, type = ty))
+  })
+  sp <- .pps_plot_spec(r, "trace")
+  expect_gt(diff(sp$ylim), 0)
+  expect_match(paste(sp$notes, collapse = " "), "whole domain", ignore.case = TRUE)
+})
+
+test_that("the drawn threshold is the stored threshold", {
+  seen <- list()
+  testthat::local_mocked_bindings(
+    abline = function(h = NULL, v = NULL, ...) {
+      seen[[length(seen) + 1L]] <<- list(h = h, v = v)
+      invisible(NULL)
+    },
+    .package = "graphics"
+  )
+  r <- pps_m1(threshold = 0.45)
+  with_null_device(plot(r, type = "trace"))
+  hs <- unlist(lapply(seen, `[[`, "h"))
+  expect_true(0.45 %in% hs)
+  expect_true(0.5 %in% hs)
+  seen <- list()
+  with_null_device(plot(r, type = "range"))
+  vs <- unlist(lapply(seen, `[[`, "v"))
+  expect_true(0.45 %in% vs)
+  expect_true(0.5 %in% vs)
+})
+
+test_that("Method 2 trace under lower order plots 1 - P", {
+  hi <- .pps_plot_spec(pps_m2(), "trace")
+  lo <- .pps_plot_spec(pps_m2(outcome_order = "lower"), "trace")
+  for (k in 1:2) {
+    expect_equal(lo$curves[[k]]$y, 1 - hi$curves[[k]]$y, tolerance = 1e-14)
+  }
+  expect_equal(lo$levels$reference, 1 - hi$levels$reference, tolerance = 1e-14)
+})
+
+test_that("contour rejects a duplicated scenario row even on a complete grid", {
+  ok <- expand.grid(rho_m = c(-1, 0, 1), rho_y = c(-1, 0.5, 1))
+  dup <- rbind(ok, ok[1, ])
+  with_null_device(expect_error(plot(pps_m2(scenarios = dup), type = "contour"),
+                                "regular grid"))
+})
