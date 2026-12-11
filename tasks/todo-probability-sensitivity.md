@@ -55,7 +55,7 @@ are at most 5.
     threshold equals `@threshold` and the range shown equals `@range_*`.
   - Files: `R/sensitivity-probability.R` (or `R/methods-print.R`), test file.
 
-- [ ] **T6: Monte Carlo oracle and positive controls**
+- [x] **T6: Monte Carlo oracle and positive controls**
   - Acceptance: layers (i) and (ii) for Method 1 and the paired-draw oracle for
     Method 2 pass at the spec's tolerances (fixed seed, `n_draw = 4e6`, `N = 1e6`);
     every positive control (flipped sign, within-world coupling, fixed-`b, s`,
