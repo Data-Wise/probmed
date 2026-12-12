@@ -98,6 +98,17 @@ PmedProbabilitySensitivity <- S7::new_class(
     errors <- c(errors, paste0("range_attainable and range_evaluated must contain ",
                                paste(rng, collapse = ", ")))
   }
+  flag_ok <- function(r) {
+    all(vapply(c("lower_closed", "upper_closed"), function(k) {
+      is.logical(r[[k]]) && length(r[[k]]) == 1L && !is.na(r[[k]])
+    }, logical(1)))
+  }
+  if (all(rng %in% names(self@range_attainable)) &&
+        all(rng %in% names(self@range_evaluated)) &&
+        !(flag_ok(self@range_attainable) && flag_ok(self@range_evaluated))) {
+    errors <- c(errors, paste0("lower_closed and upper_closed in range_attainable ",
+                               "and range_evaluated must be TRUE or FALSE"))
+  }
   if (!all(c("a", "b", "sM", "s") %in% names(self@diagnostics$params))) {
     errors <- c(errors, "diagnostics$params must contain a, b, sM and s")
   }
@@ -173,6 +184,7 @@ PmedProbabilitySensitivity <- S7::new_class(
       }
       scenarios <- scenarios[c("rho_m", "rho_y")]
       ok <- nrow(scenarios) >= 1L &&
+        is.null(dim(scenarios$rho_m)) && is.null(dim(scenarios$rho_y)) &&
         is.numeric(scenarios$rho_m) && is.numeric(scenarios$rho_y) &&
         all(is.finite(scenarios$rho_m)) && all(is.finite(scenarios$rho_y)) &&
         all(abs(scenarios$rho_m) <= 1) && all(abs(scenarios$rho_y) <= 1)
@@ -383,8 +395,10 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' solve the squared equation, a quadratic in `u`, with the sign filter, the
 #' linear fallback for `A = 0`, a discriminant tolerance, and verification of
 #' every candidate on the z scale at the reported `rho`. Roots whose correlation
-#' rounds to +/-1 are omitted; roots closer than 1e-6 in `rho` are reported once
-#' (indistinguishable from a tangent root). `lower = TRUE` targets `1 - P = t`, using
+#' rounds to +/-1 are omitted. A tangent root (discriminant zero to rounding
+#' error) is reported once with `crosses = FALSE`; two distinct roots, however
+#' close, are both reported with `crosses = TRUE`. `lower = TRUE` targets
+#' `1 - P = t`, using
 #' `z_t = -qnorm(t)` (never `1 - t`). `crosses` is `FALSE` for tangent roots.
 #' @keywords internal
 .pps_m1_roots <- function(t, a, b, sM, s, Delta, lower = FALSE) {
@@ -412,6 +426,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   B <- -2 * bh * (c1^2 - 2 * zt^2 * sM^2)
   C <- c1^2 * bh^2 - 2 * zt^2 * sM^2 * (bh^2 + sh^2)
   S <- max(abs(c(A, B, C)))
+  tangent <- FALSE
   w <- if (abs(A) <= 1e-12 * max(c1^2, 4 * zt^2 * sM^2)) {
     if (abs(B) <= 1e-12 * S) numeric(0) else -C / B
   } else {
@@ -419,9 +434,11 @@ PmedProbabilitySensitivity <- S7::new_class(
     if (d < -1e-12 * S^2) {
       numeric(0)
     } else {
+      ## a double root: the discriminant is zero to rounding error only
+      tangent <- abs(d) <= 1e-13 * S^2
       sq <- sqrt(max(d, 0))
       q <- -0.5 * (B + (if (B < 0) -1 else 1) * sq)
-      c(q / A, if (q != 0) C / q else q / A)
+      if (tangent) q / A else c(q / A, if (q != 0) C / q else q / A)
     }
   }
   w <- w[is.finite(w)]
@@ -449,14 +466,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   o <- order(rho)
   u <- u[o]
   rho <- rho[o]
-  # a tangent (double) root splits into two numerically distinct roots
-  first <- c(TRUE, diff(rho) > 1e-6)
-  u <- u[first]
-  rho <- rho[first]
-  delta <- 1e-6 * (1 + abs(u))
-  g_lo <- .pps_m1_zu(u - delta, a, b, sM, s, Delta) - zt
-  g_hi <- .pps_m1_zu(u + delta, a, b, sM, s, Delta) - zt
-  data.frame(rho = rho, crosses = g_lo * g_hi < 0)
+  data.frame(rho = rho, crosses = rep(!tangent, length(rho)))
 }
 
 #' Attainable range of Method 1 on the probability scale
@@ -534,7 +544,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' Variance of the mediated shift under Method 2
 #' @keywords internal
 .pps_m2_v <- function(rho_m, rho_y, b, sM, s) {
-  2 * b^2 * sM^2 * (1 - rho_m) + 2 * s^2 * (1 - rho_y)
+  2 * (b * sM)^2 * (1 - rho_m) + 2 * s^2 * (1 - rho_y)
 }
 
 #' Where is the Method 2 variance exactly zero?
@@ -573,7 +583,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 .pps_m2_range <- function(a, b, sM, s, Delta, lower = FALSE) {
   .pps_check_params(a, b, sM, s, Delta)
   mu <- a * b * Delta
-  zE <- mu / (2 * sqrt(b^2 * sM^2 + s^2))
+  zE <- mu / (2 * sqrt((b * sM)^2 + s^2))
   ## the lower-order tail is computed directly, never as 1 - P (cancellation)
   lo_hi <- if (!lower) {
     edge <- stats::pnorm(zE)
@@ -591,7 +601,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' (`-qnorm(t)` for `lower`; never `1 - t`); then `v = (mu / z_t)^2` is solved
 #' for `rho_y` along each `rho_m`. The sign condition comes first because
 #' `v = (mu / z_t)^2` alone also solves level `1 - t`. Solutions outside
-#' `[-1, 1]` are `NA` (never clipped) and each reported point is verified on the
+#' `[-1, 1]` by more than rounding (1e-12) are `NA`; the rest are clamped and each reported point is verified on the
 #' z scale. Returns `list(status, curve)` with `status` one of `"curve"`,
 #' `"empty"` (no level set) or `"whole_domain"` (`mu = 0` at level 0.5).
 #' @keywords internal
@@ -609,8 +619,11 @@ PmedProbabilitySensitivity <- S7::new_class(
   }
   if (sign(mu) != sign(zt)) return(list(status = "empty", curve = curve))
   v_star <- (mu / zt)^2
-  ry <- 1 - (v_star - 2 * b^2 * sM^2 * (1 - r$rho_m)) / (2 * s^2)
-  inside <- ry >= -1 & ry <= 1
+  ry <- 1 - (v_star - 2 * (b * sM)^2 * (1 - r$rho_m)) / (2 * s^2)
+  ## a root within rounding of +/-1 is the boundary root: clamp it, then verify
+  edge <- 1e-12
+  inside <- ry >= -1 - edge & ry <= 1 + edge
+  ry[inside] <- pmin(pmax(ry[inside], -1), 1)
   v <- .pps_m2_v(r$rho_m, ry, b, sM, s)
   ok <- inside & v > 0
   ok[ok] <- abs(mu / sqrt(v[ok]) - zt) <= 1e-9 * max(1, abs(zt))
@@ -978,8 +991,9 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
       pts <- lapply(spec$curves, function(cv) {
         g <- cv$y - levels$threshold
         i <- which(g[-length(g)] * g[-1L] < 0)
-        data.frame(x = cv$x[i] + (cv$x[i + 1L] - cv$x[i]) * g[i] / (g[i] - g[i + 1L]),
-                   y = rep(levels$threshold, length(i)))
+        z <- which(g == 0)  # a crossing or touch that lands exactly on a sample
+        x <- c(cv$x[i] + (cv$x[i + 1L] - cv$x[i]) * g[i] / (g[i] - g[i + 1L]), cv$x[z])
+        data.frame(x = x, y = rep(levels$threshold, length(x)))
       })
       spec$crossing_points <- do.call(rbind, pts)
       spec$xlim <- c(-1, 1)

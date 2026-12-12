@@ -11,8 +11,10 @@ Level 0.5 (\code{z_t} exactly 0) uses only the closed-form \verb{rho*}. Other le
 solve the squared equation, a quadratic in \code{u}, with the sign filter, the
 linear fallback for \code{A = 0}, a discriminant tolerance, and verification of
 every candidate on the z scale at the reported \code{rho}. Roots whose correlation
-rounds to +/-1 are omitted; roots closer than 1e-6 in \code{rho} are reported once
-(indistinguishable from a tangent root). \code{lower = TRUE} targets \code{1 - P = t}, using
+rounds to +/-1 are omitted. A tangent root (discriminant zero to rounding
+error) is reported once with \code{crosses = FALSE}; two distinct roots, however
+close, are both reported with \code{crosses = TRUE}. \code{lower = TRUE} targets
+\code{1 - P = t}, using
 \code{z_t = -qnorm(t)} (never \code{1 - t}). \code{crosses} is \code{FALSE} for tangent roots.
 }
 \keyword{internal}

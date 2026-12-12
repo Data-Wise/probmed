@@ -181,7 +181,9 @@ CamelCase, no `ifelse()` on scalars.
    differs from the correct value by at least 0.01): flipped `rho` sign;
    within-world-coupled variant (revision 2); fixed-`b, s` variant; Method 2 with
    `rho_m`/`rho_y` swapped; Method 2 level curve without the sign condition;
-   Method 1 level roots without the verification step; `lower` returning `P`
+   Method 1 level roots without the sign filter (the verification step is
+   defensive and not observable by a test: 40,000 random parameter sets found no
+   case it changes); `lower` returning `P`
    instead of `1 - P`; `Delta` ignored.
 5. `plot()` for each `type`: invisible return; plotted threshold equals
    `@threshold`; evaluated vs attainable ranges checked. `@reference$closed_form`

@@ -11,7 +11,7 @@ Requires \code{mu != 0} and \code{sign(mu) = sign(z_t)} with \code{z_t = qnorm(t
 (\code{-qnorm(t)} for \code{lower}; never \code{1 - t}); then \code{v = (mu / z_t)^2} is solved
 for \code{rho_y} along each \code{rho_m}. The sign condition comes first because
 \code{v = (mu / z_t)^2} alone also solves level \code{1 - t}. Solutions outside
-\verb{[-1, 1]} are \code{NA} (never clipped) and each reported point is verified on the
+\verb{[-1, 1]} by more than rounding (1e-12) are \code{NA}; the rest are clamped and each reported point is verified on the
 z scale. Returns \code{list(status, curve)} with \code{status} one of \code{"curve"},
 \code{"empty"} (no level set) or \code{"whole_domain"} (\code{mu = 0} at level 0.5).
 }
