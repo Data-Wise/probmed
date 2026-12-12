@@ -105,3 +105,12 @@ s1@crossings
 s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
 s2@range_attainable
 }
+\seealso{
+Other sensitivity analyses:
+\code{\link[=incr_sensitivity]{incr_sensitivity()}},
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}},
+\code{\link{probmed-sensitivity}},
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}},
+\code{\link[=sensitivity_info]{sensitivity_info()}}
+}
+\concept{sensitivity analyses}

@@ -15,8 +15,9 @@ report per \code{delta} (default \code{0} = "bias that makes the share vanish").
 \item{...}{Unused.}
 }
 \value{
-A data frame: one row per \code{delta} with columns \code{delta}, \code{med},
-\code{tot}, \code{Pmed}, \code{tipping}, \code{tipping_threshold}.
+A data frame (class \code{c("probmed_incr_sensitivity", "data.frame")}): one
+row per \code{delta} with columns \code{delta}, \code{med}, \code{tot}, \code{Pmed}, \code{tipping},
+\code{tipping_threshold}. Describe it with \code{\link[=sensitivity_info]{sensitivity_info()}}.
 }
 \description{
 Per-\code{delta} M--Y unmeasured-confounding sensitivity for an \link{IncrPmedResult}.
@@ -35,3 +36,12 @@ fit <- incr_pmed(data.frame(A, M, Y, C), deltas = c(0.5, 1, 2))
 incr_sensitivity(fit, threshold = 0)
 
 }
+\seealso{
+Other sensitivity analyses:
+\code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}},
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}},
+\code{\link{probmed-sensitivity}},
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}},
+\code{\link[=sensitivity_info]{sensitivity_info()}}
+}
+\concept{sensitivity analyses}
