@@ -1,14 +1,14 @@
 # probmed roadmap
 
-**Reviewed 2026-11-25.** This roadmap records the package's current priorities.
+**Reviewed 2026-11-25; updated 2026-12-12** (new section below; the Phase 7 and Phase 8 text is unchanged from the 2026-11-25 review). This roadmap records the package's current priorities.
 [.STATUS](../.STATUS) owns the current state, and the [task checklist](todo.md)
 links to the acceptance rules and evidence for each phase.
 
 ## Current position
 
 - **Package.** `dev` integrates through `main` for releases. Version
-  [0.4.1](https://github.com/Data-Wise/probmed/releases/tag/v0.4.1) is the
-  latest GitHub release. The integrated 0.4.2 candidate (`898ffe1` on `dev`)
+  [0.4.2](https://github.com/Data-Wise/probmed/releases/tag/v0.4.2) is the
+  latest GitHub release (2026-11-30). The 0.4.2 release candidate (`898ffe1` on `dev`)
   passed all five hosted R-CMD-check jobs with `medfit v0.20.0` and `S7 1.0.0`.
   Each job reported 914 passing test expectations, 4 skips, and zero
   failures or warnings. medfit provides model extraction, and probmed owns
@@ -32,6 +32,37 @@ links to the acceptance rules and evidence for each phase.
   left 11 of 100 minimum-coverage gates inconclusive. The screen ended
   before paired-width verification.
   [Saved coverage replay](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md)
+
+## Since the 2026-11-25 review
+
+| Date | Item | Status |
+| --- | --- | --- |
+| 2026-11-30 | v0.4.2 GitHub release | Published. Not on CRAN. |
+| 2026-11-30 | `production` branch: core-only CRAN build (`pmed()` only, version 0.5.0) from `scripts/make-cran-core.sh` | Built and checked locally and on hosted CI. **No CRAN submission is authorized.** Waiting on CRAN's Windows binary of medfit 0.21.3 and a win-builder re-run, the arXiv reference, and the author's approval. See `tasks/plan-cran-production.md`. |
+| 2026-12-11 | `pmed_probability_sensitivity()` ([#75](https://github.com/Data-Wise/probmed/issues/75)) and the review fixes | Merged to `dev` (#76, #79, #80). |
+| 2026-12-12 | `sensitivity_catalog()` and `sensitivity_info()` | Merged to `dev` ([#82](https://github.com/Data-Wise/probmed/pull/82)); decision record `docs/decisions/ADR-001-sensitivity-catalog.md`. |
+| 2026-12-12 | `sensitivity_run()` front door | **On hold for the author's study; nothing built.** Proposal, specs, review records and [ADR-002](../docs/decisions/ADR-002-sensitivity-front-door.md) are in `dev`. Entry point: [the proposal](../docs/specs/PROPOSAL-sensitivity-front-door-2026-12-12.md). |
+
+Open items for the sensitivity line, in the order they block work:
+
+1. Statistical review of the two one-coupling analyses in the
+   [coupling-methods spec](../docs/specs/SPEC-pmed-coupling-methods-2026-12-12.md).
+   The front door waits on it.
+2. Production strip list: `scripts/make-cran-core.sh` and `test-core-only.R` on
+   `production` do not list `R/sensitivity-probability.R` or
+   `R/sensitivity-catalog.R`, so regenerating production would ship them into
+   the CRAN core. Not fixed; needs the author's go-ahead (different branch).
+3. [Issue #84](https://github.com/Data-Wise/probmed/issues/84): align catalog
+   names and docs with the pmed and JRSS-B manuscripts (crosswalk aliases,
+   description, tipping note, `range_attainable` wording).
+4. Rename the catalog keys and the `relaxes` argument to the plain-word names
+   and `mechanism` when the front door is built (code still uses the old
+   names).
+5. A later JRSS-B bounds analysis would add a `method` argument and a
+   `bounds` evidence kind.
+
+Open probmed issues: #84 and [#47](https://github.com/Data-Wise/probmed/issues/47)
+(held with I7). Phase 7 and Phase 8 holds below are unchanged.
 
 ## Recent closeouts
 
