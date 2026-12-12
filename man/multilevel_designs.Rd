@@ -33,7 +33,7 @@ sampled count.}
 \item{cluster_response_rate}{Numeric. Cluster-level response rate as
 reported by the source, or \code{NA} when none is given. The ECLS-K:1998-99
 value is the \emph{weighted} school response rate.}
-\item{restricted_use}{Logical. \code{TRUE} when a restricted-use data licence
+\item{restricted_use}{Logical. \code{TRUE} when a restricted-use data license
 is required to obtain cluster (school) identifiers, which a multilevel
 analysis needs.}
 \item{sampling_note}{Character. Source-specific qualifications: which
@@ -94,7 +94,7 @@ plain numbers; treat them as approximate.
 \examples{
 multilevel_designs[, c("study", "cohort", "clusters_participating")]
 
-# Sources obtainable without a restricted-use licence
+# Sources obtainable without a restricted-use license
 subset(multilevel_designs, !restricted_use)
 }
 \keyword{datasets}
