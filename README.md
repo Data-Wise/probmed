@@ -174,7 +174,7 @@ return missing interval bounds. Parallel mediation keeps its legacy inversion pa
 
 ## Modern estimands
 
-Beyond the core `pmed()`, the package ships cross-fitted, influence-function-based estimators, each with its own S7 result class. These estimators are **experimental**: they are not yet published or fully verified. See the [Modern estimands article](https://data-wise.github.io/probmed/articles/modern-estimands.html) for details and caveats, and its [verification status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status) table for what each has and has not been checked against.
+Beyond the core `pmed()`, the package ships cross-fitted, influence-function-based estimators, each with its own S7 result class. These estimators are **experimental**: they are not yet published or fully verified, and they are available from GitHub releases only. See the [Modern estimands article](https://data-wise.github.io/probmed/articles/modern-estimands.html) for details and caveats, and its [verification status](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status) table for what each has and has not been checked against.
 
 | Function | Result class | What it estimates |
 |----|----|----|
