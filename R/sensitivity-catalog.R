@@ -1,0 +1,286 @@
+# Sensitivity catalog: one table that says, for every sensitivity analysis, what it
+# varies, what it holds, which estimand it targets, which parameter it uses and what
+# kind of evidence it gives. Spec: docs/specs/SPEC-sensitivity-catalog-2026-12-12.md.
+#
+# Keys are mechanism names, never bare assumption numbers: the numbers are
+# paper-scoped and collide (the gauge paper's A4 is "no exposure-induced M-Y
+# confounding", pmed.qmd's A4 is positivity). Numbers appear only as display
+# aliases in the crosswalk. Nothing is stored on a result: the row is looked up
+# from the result's class and its `@method`.
+#
+# The computation fields of an existing id (estimand, relaxes, held, parameter,
+# domain, null_value) are frozen: a changed computation gets a new id. The test
+# file tests/testthat/_sens_ids.txt guards this.
+
+#' Mechanisms a sensitivity analysis can vary or hold
+#' @keywords internal
+#' @noRd
+.sens_vocab <- function() {
+  data.frame(
+    mechanism = c("residual_correlation", "cross_world_mediator",
+                  "cross_world_outcome", "unmodeled_offset", "positivity",
+                  "measurement", "parametric"),
+    definition = c(
+      "Correlation between the mediator and outcome equation errors (the model-level content of cross-world assumption A2)",
+      "Dependence between the two potential mediators M(1) and M(0) given covariates",
+      "Dependence between the two cross-world outcome errors given the mediators",
+      "An additive offset on the numerator of a ratio; no explicit confounding model",
+      "Overlap of the treatment arms (and of mediator support) given covariates",
+      "Misclassification or measurement error in the exposure or the mediator",
+      "Functional-form or distributional model assumptions (Gaussian, additive, no interaction)"
+    ),
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Paper-scoped display aliases for mechanisms
+#'
+#' `anchor` is the heading anchor in the manuscript (`pmed.qmd`); `revised` is the
+#' date the mapping was last checked against it.
+#' @keywords internal
+#' @noRd
+.sens_crosswalk <- function() {
+  data.frame(
+    mechanism = c("residual_correlation", "cross_world_mediator",
+                  "cross_world_outcome", "positivity", "unmodeled_offset",
+                  "measurement", "parametric"),
+    paper = "pmed.qmd",
+    label = c("A2", "A5(i)", "A5(ii)", "A4", NA, NA, NA),
+    anchor = c("asm-a2", "asm-a5", "asm-a5", "asm-a4", NA, NA, NA),
+    revised = "2026-12-12",
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Display text for an estimand key
+#' @keywords internal
+#' @noRd
+.sens_estimand_label <- function(key) {
+  lab <- c(pmed_def1 = "P_med (Definition 1)",
+           ratio_share = "indirect/total ratio",
+           incr_ratio_share = "incremental ratio share",
+           nie_nde = "NIE and NDE")
+  out <- unname(lab[key])
+  ifelse(is.na(out), key, out)
+}
+
+#' The catalog table (internal)
+#' @keywords internal
+#' @noRd
+.sens_catalog <- function() {
+  row <- function(id, fun, method = NA_character_, package = "probmed",
+                  status = "available", estimand = NA_character_,
+                  applies_to = NA_character_, relaxes = NA_character_,
+                  held = NA_character_, parameter = NA_character_,
+                  domain = NA_character_, null_value = NA_character_,
+                  null_returns = NA_character_, outputs = NA_character_,
+                  evidence_kind = "scenario", offset_model = FALSE) {
+    data.frame(id = id, fun = fun, method = method, package = package,
+               status = status, estimand = estimand, applies_to = applies_to,
+               relaxes = relaxes, held = held, parameter = parameter,
+               domain = domain, null_value = null_value,
+               null_returns = null_returns, outputs = outputs,
+               evidence_kind = evidence_kind, offset_model = offset_model,
+               stringsAsFactors = FALSE)
+  }
+  none <- function(fun) {
+    row(paste0("none_yet:", fun), fun, status = "none_yet", applies_to = fun)
+  }
+  rbind(
+    row("pmed_sensitivity", "pmed_sensitivity", estimand = "ratio_share",
+        applies_to = "ward_residual", relaxes = "unmodeled_offset",
+        parameter = "b", domain = "real (numerator units)", null_value = "0",
+        null_returns = "ratio", outputs = "tipping;trace;evalue",
+        offset_model = TRUE),
+    row("pmed_probability_sensitivity:residual_correlation",
+        "pmed_probability_sensitivity", "residual_correlation",
+        estimand = "pmed_def1", applies_to = "pmed",
+        relaxes = "residual_correlation",
+        held = "cross_world_mediator;cross_world_outcome",
+        parameter = "rho", domain = "(-1, 1)", null_value = "0",
+        null_returns = "plug_in_pmed", outputs = "tipping;trace;range"),
+    row("pmed_probability_sensitivity:gaussian_cross_world",
+        "pmed_probability_sensitivity", "gaussian_cross_world",
+        estimand = "pmed_def1", applies_to = "pmed",
+        relaxes = "cross_world_mediator;cross_world_outcome",
+        held = "residual_correlation", parameter = "rho_m;rho_y",
+        domain = "[-1, 1]^2", null_value = "0;0",
+        null_returns = "plug_in_pmed", outputs = "tipping;trace;range"),
+    row("incr_sensitivity", "incr_sensitivity", status = "delegated",
+        estimand = "incr_ratio_share", applies_to = "incr_pmed",
+        relaxes = "unmodeled_offset", parameter = "b",
+        domain = "real (derivative-numerator units)", null_value = "0",
+        null_returns = "ratio", outputs = "tipping", offset_model = TRUE),
+    none("sobol_pmed"), none("wasserstein_pmed"), none("rg_flow_contrast"),
+    row("medrobust::bound_ne", "bound_ne", package = "medrobust",
+        status = "external", estimand = "nie_nde", relaxes = "measurement",
+        parameter = "sn0;sp0;psi_sn;psi_sp",
+        domain = "[0, 1];[0, 1];(0, Inf);(0, Inf)",
+        outputs = "bounds;falsification", evidence_kind = "bounds")
+  )
+}
+
+#' Catalog of Sensitivity Analyses
+#'
+#' @description
+#' A table of the sensitivity analyses of the mediationverse, one row each, that
+#' says what the analysis **varies** (`relaxes`), what it **holds** (`held`), which
+#' estimand it targets, which parameter and domain it uses, what it returns at the
+#' null value, and what kind of evidence it gives (`evidence_kind`). Use it to
+#' find the analysis for a mechanism or an estimand. Analyses that do not exist yet
+#' appear with `status = "none_yet"`; analyses in other packages appear with
+#' `status = "external"`.
+#'
+#' Mechanism keys are names such as `residual_correlation` and
+#' `cross_world_outcome`, not assumption numbers: the numbers belong to a paper and
+#' collide across papers (see [sensitivity_info()] for the display aliases).
+#'
+#' @param relaxes `NULL` or one mechanism key: keep the rows that vary it.
+#' @param estimand `NULL` or one estimand key (for example `"pmed_def1"`).
+#'
+#' @return A data frame, one row per analysis, with columns `id`, `fun`,
+#'   `method`, `package`, `status` (`"available"`, `"delegated"`, `"none_yet"` or
+#'   `"external"`), `estimand`, `applies_to` (the estimand generics it covers),
+#'   `relaxes`, `held` (`;`-separated mechanism keys), `parameter`, `domain`,
+#'   `null_value`, `null_returns`, `outputs`, `evidence_kind` (`"scenario"` or
+#'   `"bounds"`) and `offset_model` (`TRUE` when the analysis is an additive offset
+#'   with no explicit confounding model).
+#'
+#' @seealso [sensitivity_info()], [probmed-sensitivity]
+#' @family sensitivity analyses
+#'
+#' @examples
+#' sensitivity_catalog()
+#' # Which analysis varies the cross-world outcome coupling?
+#' sensitivity_catalog(relaxes = "cross_world_outcome")
+#' @export
+sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
+  one <- function(x, nm) {
+    if (!is.null(x) && !(is.character(x) && length(x) == 1L && !is.na(x))) {
+      stop("`", nm, "` must be NULL or a single string.", call. = FALSE)
+    }
+  }
+  one(relaxes, "relaxes")
+  one(estimand, "estimand")
+  cat <- .sens_catalog()
+  keep <- rep(TRUE, nrow(cat))
+  if (!is.null(relaxes)) {
+    keep <- keep & vapply(strsplit(cat$relaxes, ";", fixed = TRUE),
+                          function(v) relaxes %in% v, logical(1))
+  }
+  if (!is.null(estimand)) keep <- keep & (cat$estimand %in% estimand)
+  out <- cat[keep, , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
+#' The catalog id of a sensitivity result, from its class (and `@method`)
+#' @keywords internal
+#' @noRd
+.sens_id <- function(x) {
+  if (S7::S7_inherits(x, PmedProbabilitySensitivity)) {
+    return(paste0("pmed_probability_sensitivity:", x@method))
+  }
+  if (S7::S7_inherits(x, PmedSensitivity)) return("pmed_sensitivity")
+  if (is.data.frame(x) && inherits(x, "probmed_incr_sensitivity")) {
+    return("incr_sensitivity")
+  }
+  stop("`x` carries no sensitivity metadata: it is not a probmed sensitivity ",
+       "result, or its class was lost (merge(), transform() and ",
+       "as.data.frame() drop it). Re-run the analysis.", call. = FALSE)
+}
+
+#' Display text of a `;`-separated mechanism list with paper-scoped aliases
+#' @keywords internal
+#' @noRd
+.sens_display <- function(keys) {
+  if (is.na(keys)) return(NA_character_)
+  cw <- .sens_crosswalk()
+  parts <- strsplit(keys, ";", fixed = TRUE)[[1L]]
+  paste(vapply(parts, function(k) {
+    i <- match(k, cw$mechanism)
+    if (is.na(i) || is.na(cw$label[i])) k else paste0(k, " (", cw$paper[i], " ", cw$label[i], ")")
+  }, character(1)), collapse = ", ")
+}
+
+#' Describe a Sensitivity Result
+#'
+#' @description
+#' One-row description of a sensitivity result: the catalog row of the analysis
+#' that produced it, with display text for the mechanisms (`relaxes_display`,
+#' `held_display`) that names the paper-scoped assumption alias where one exists.
+#' The row is looked up from the class of `x` (and the `@method` slot of
+#' [PmedProbabilitySensitivity]); nothing is stored on the result.
+#'
+#' @param x A [PmedSensitivity], a [PmedProbabilitySensitivity], or the data frame
+#'   returned by [incr_sensitivity()].
+#'
+#' @return A one-row data frame with the columns of [sensitivity_catalog()] plus
+#'   `estimand_label`, `relaxes_display` and `held_display`. An error, never a
+#'   guess, if `x` is not a sensitivity result or lost its class (the data frame
+#'   of [incr_sensitivity()] loses it through `merge()`, `transform()` and
+#'   `as.data.frame()`).
+#'
+#' @seealso [sensitivity_catalog()]
+#' @family sensitivity analyses
+#'
+#' @examples
+#' sensitivity_info(pmed_sensitivity(indirect = 0.3, total = 0.5))
+#' @export
+sensitivity_info <- function(x) {
+  id <- .sens_id(x)
+  cat <- .sens_catalog()
+  row <- cat[cat$id == id, , drop = FALSE]
+  if (nrow(row) != 1L) {
+    stop("The catalog has no row for `", id, "`.", call. = FALSE)
+  }
+  row$estimand_label <- .sens_estimand_label(row$estimand)
+  row$relaxes_display <- .sens_display(row$relaxes)
+  row$held_display <- .sens_display(row$held)
+  rownames(row) <- NULL
+  row
+}
+
+#' One header line for print methods, from the catalog row
+#' @keywords internal
+#' @noRd
+.sens_header <- function(x) {
+  i <- sensitivity_info(x)
+  rel <- i$relaxes_display
+  if (isTRUE(i$offset_model)) rel <- paste0(rel, "; no explicit confounding model")
+  held <- if (is.na(i$held_display)) "" else paste0(" | Held at evaluation: ", i$held_display)
+  paste0("Estimand: ", i$estimand_label, " | Relaxes: ", rel, held)
+}
+
+#' Sensitivity Analyses in probmed
+#'
+#' @description
+#' probmed has several sensitivity analyses. They answer different questions, so
+#' tell them apart by what they **vary**, what they **hold**, which **estimand**
+#' they target and what kind of **evidence** they give. [sensitivity_catalog()]
+#' lists them; [sensitivity_info()] describes the one that produced a result.
+#'
+#' | Function | Estimand | Varies | Parameter |
+#' |---|---|---|---|
+#' | [pmed_sensitivity()] | indirect/total ratio | additive numerator offset | `b` |
+#' | [pmed_probability_sensitivity()] `"residual_correlation"` | P_med | residual correlation | `rho` |
+#' | [pmed_probability_sensitivity()] `"gaussian_cross_world"` | P_med | cross-world couplings | `rho_m`, `rho_y` |
+#' | [incr_sensitivity()] | incremental ratio share | additive numerator offset per `delta` | `b` |
+#'
+#' Not yet available: sensitivity analyses for [sobol_pmed()], [wasserstein_pmed()]
+#' and [rg_flow_contrast()]. The package medrobust bounds effects under
+#' differential misclassification (a different mechanism and a different kind of
+#' evidence: bounds, not scenarios).
+#'
+#' @section Assumption numbers:
+#' Assumption numbers belong to a paper and collide across papers: in the
+#' gauge and incremental papers A4 is "no exposure-induced mediator-outcome
+#' confounding", while in the probability manuscript (`pmed.qmd`) A4 is positivity
+#' and mediator-outcome unconfoundedness sits inside A1. The catalog therefore
+#' keys on mechanism names and shows numbers only as aliases scoped to a paper.
+#'
+#' @name probmed-sensitivity
+#' @aliases probmed-sensitivity
+#' @family sensitivity analyses
+#' @seealso [sensitivity_catalog()], [sensitivity_info()]
+NULL

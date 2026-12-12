@@ -18,6 +18,14 @@ GitHub-only bug-fix release. Not on CRAN.
   `pmed_sensitivity()` is unchanged. `grDevices` and `graphics`
   are now declared in `Imports`.
 
+* New `sensitivity_catalog()` and `sensitivity_info()` tell the sensitivity analyses apart by what each
+  varies, what it holds, its estimand, parameter and kind of evidence. Keys are mechanism names
+  (`residual_correlation`, `cross_world_outcome`, ...), not assumption numbers, which collide across
+  papers; numbers appear only as paper-scoped aliases. The description is looked up from the result's
+  class, so nothing new is stored on a result. `incr_sensitivity()` now returns a data frame with the
+  extra class `probmed_incr_sensitivity`. The `pmed_sensitivity()` print and help no longer label the
+  numerator offset "A4" (positivity in the probability manuscript). See `?probmed-sensitivity`.
+
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
   tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is
   the CRAN version verified to install and pass the checks.

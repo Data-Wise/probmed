@@ -91,9 +91,12 @@ PmedSensitivity <- S7::new_class(
 #'
 #' @details
 #' The additive bias model applies to the mean-based gauge and incremental
-#' shares from [ward_residual()] and [incr_pmed()]. In those frameworks the bias
-#' represents a shift in the cross-world mean when their assumption A4 (no
-#' exposure-induced mediator--outcome confounding) fails.
+#' shares from [ward_residual()] and [incr_pmed()]. The offset is not tied to a
+#' named assumption of the probability manuscript: it is a parametric shift in the
+#' cross-world mean, with no explicit confounding model. (The gauge and incremental
+#' papers motivate it by their own assumption A4, no exposure-induced
+#' mediator--outcome confounding; in the probability manuscript A4 is positivity.
+#' See [probmed-sensitivity].)
 #'
 #' The tie-adjusted stochastic-superiority probability from [pmed()] and the
 #' manuscript's A2/A5 sensitivity analyses are outside the scope of this helper.
@@ -137,6 +140,7 @@ PmedSensitivity <- S7::new_class(
 #' fit <- ward_residual(data.frame(A, M, Y, C))
 #' pmed_sensitivity(fit, threshold = 0)
 #' }
+#' @family sensitivity analyses
 #' @export
 pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
                              bias_grid = NULL, threshold = NA_real_,
@@ -210,7 +214,8 @@ pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
 #' @export
 S7::method(print, PmedSensitivity) <- function(x, ...) {
   lbl <- if (!is.na(x@scale)) paste0(" [", x@scale, "]") else ""
-  cat("P_med M-Y confounding sensitivity (A4)", lbl, "\n", sep = "")
+  cat("Indirect-to-total ratio: additive numerator-offset sensitivity", lbl, "\n", sep = "")
+  cat("  ", .sens_header(x), "\n", sep = "")
   cat(sprintf("  P_med = %.3f  (indirect=%.3f / total=%.3f)\n",
               x@p_med, x@indirect, x@total))
   cat(sprintf("  Tipping bias (indirect -> 0): b = %.3f\n", x@tipping_indirect))

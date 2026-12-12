@@ -717,6 +717,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' # A5 coupling: P_med under cross-world dependence
 #' s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
 #' s2@range_attainable
+#' @family sensitivity analyses
 #' @export
 pmed_probability_sensitivity <- function(fit,
                                          method = c("residual_correlation",
@@ -848,6 +849,7 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
     "P_med sensitivity: Gaussian cross-world coupling (A5 relaxed)"
   }
   cat(title, "\n", sep = "")
+  cat("  ", .sens_header(x), "\n", sep = "")
   if (m1) {
     cat("  The two-draw probability is evaluated under A5 (independent draws);\n",
         "  rho changes the structural marginals only. This is not a complete joint\n",

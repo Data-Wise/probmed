@@ -12,8 +12,10 @@
 #'   report per `delta` (default `0` = "bias that makes the share vanish").
 #' @param ... Unused.
 #'
-#' @return A data frame: one row per `delta` with columns `delta`, `med`,
-#'   `tot`, `Pmed`, `tipping`, `tipping_threshold`.
+#' @return A data frame (class `c("probmed_incr_sensitivity", "data.frame")`): one
+#'   row per `delta` with columns `delta`, `med`, `tot`, `Pmed`, `tipping`,
+#'   `tipping_threshold`. Describe it with [sensitivity_info()].
+#' @family sensitivity analyses
 #'
 #' @examples
 #' set.seed(1)
@@ -48,5 +50,6 @@ incr_sensitivity <- function(object, threshold = 0, ...) {
   })
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+  class(out) <- c("probmed_incr_sensitivity", "data.frame")
   out
 }

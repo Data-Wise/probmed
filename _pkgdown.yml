@@ -141,6 +141,9 @@ reference:
       across the estimands, and scenario analyses for the probability of
       mediated shift under residual correlation or cross-world coupling.
     contents:
+      - probmed-sensitivity
+      - sensitivity_catalog
+      - sensitivity_info
       - pmed_sensitivity
       - pmed_probability_sensitivity
 

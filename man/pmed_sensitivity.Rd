@@ -52,9 +52,12 @@ indirect effect zero or bring the ratio to a user-specified threshold.
 }
 \details{
 The additive bias model applies to the mean-based gauge and incremental
-shares from \code{\link[=ward_residual]{ward_residual()}} and \code{\link[=incr_pmed]{incr_pmed()}}. In those frameworks the bias
-represents a shift in the cross-world mean when their assumption A4 (no
-exposure-induced mediator--outcome confounding) fails.
+shares from \code{\link[=ward_residual]{ward_residual()}} and \code{\link[=incr_pmed]{incr_pmed()}}. The offset is not tied to a
+named assumption of the probability manuscript: it is a parametric shift in the
+cross-world mean, with no explicit confounding model. (The gauge and incremental
+papers motivate it by their own assumption A4, no exposure-induced
+mediator--outcome confounding; in the probability manuscript A4 is positivity.
+See \link{probmed-sensitivity}.)
 
 The tie-adjusted stochastic-superiority probability from \code{\link[=pmed]{pmed()}} and the
 manuscript's A2/A5 sensitivity analyses are outside the scope of this helper.
@@ -80,3 +83,12 @@ fit <- ward_residual(data.frame(A, M, Y, C))
 pmed_sensitivity(fit, threshold = 0)
 }
 }
+\seealso{
+Other sensitivity analyses:
+\code{\link[=incr_sensitivity]{incr_sensitivity()}},
+\code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}},
+\code{\link{probmed-sensitivity}},
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}},
+\code{\link[=sensitivity_info]{sensitivity_info()}}
+}
+\concept{sensitivity analyses}
