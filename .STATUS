@@ -1,3 +1,5 @@
+2026-12-12 production gap (pre-regeneration blocker): scripts/make-cran-core.sh and tests/testthat/test-core-only.R on `production` do not list R/sensitivity-probability.R or pmed_probability_sensitivity, so regenerating production would ship the new function into the CRAN core. Not fixed (different branch, needs the author's go-ahead). See docs/specs/SPEC-sensitivity-catalog-2026-12-12.md (production gap) and docs/reports/panel-sensitivity-taxonomy-2026-12-12/facts.md F4.
+
 2026-11-30 medfit PR Data-Wise/medfit#595 (test-only locale-collation fix for #594) squash-merged into medfit dev as bb8aa5f0 at the author's
 instruction; only lint and risk-tier ran and passed. Supersedes the "open, not merged" wording in the 2693357 entry below. It clears CRAN's macOS ERRORs
 only after a medfit patch release is submitted and accepted (not started). The medfit worktree and branch
