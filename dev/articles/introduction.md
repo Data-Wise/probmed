@@ -1,5 +1,10 @@
 # Introduction to probmed
 
+[Home](https://data-wise.github.io/probmed/) › Introduction to probmed
+
+**Use this when:** you want to compute P_med for the first time from lm
+or glm models.
+
 ## Overview
 
 The `probmed` package provides a framework for computing
@@ -11,26 +16,26 @@ $`P_{med}`$ offers a clear probabilistic interpretation.
 
 ### What is $`P_{med}`$?
 
-$`P_{med}`$ is defined as the probability that the outcome for an
-individual in the treatment group ($`Y(1)`$) is superior to the outcome
-for an individual in the control group ($`Y(0)`$), specifically due to
-the indirect effect transmitted through the mediator ($`M`$).
+$`P_{med}`$ is defined with treatment held at its treated level $`x`$
+for both potential outcomes, so only the mediator varies. It is the
+probability that the outcome under the mediator’s treated level exceeds
+the outcome under its control level, with ties counted as one half.
 
-Mathematically, for a treatment $`X`$, mediator $`M`$, and outcome
-$`Y`$:
+Mathematically, for a treatment $`X`$ (treated $`x`$, control $`x^*`$),
+mediator $`M`$, and outcome $`Y`$:
 
 ``` math
- P_{med} = P(Y(1, M(1)) > Y(0, M(0))) 
+ P_{med} = P(Y(x, M(x)) > Y(x, M(x^*))) + \tfrac{1}{2} P(Y(x, M(x)) = Y(x, M(x^*))) 
 ```
 
-where the direct effect of $`X`$ on $`Y`$ is held constant or accounted
-for, focusing purely on the mediation path.
+The direct effect of $`X`$ on $`Y`$ cancels, because $`X`$ is the same
+in both potential outcomes, so $`P_{med}`$ is mediation-only.
 
 Key advantages:
 
 1.  **Scale-Free**: It does not depend on the units of $`Y`$ or $`M`$.
-2.  **Bounded**: It ranges from 0 to 1 (or 0.5 for no effect in some
-    contexts).
+2.  **Bounded**: It ranges from 0 to 1, with 0.5 meaning no mediation
+    effect.
 3.  **Robust**: It works well for both linear and generalized linear
     models (GLMs).
 
@@ -43,6 +48,11 @@ You can install the development version of `probmed` from GitHub:
 # install.packages("devtools")
 devtools::install_github("data-wise/probmed")
 ```
+
+probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7
+1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was
+verified with S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked
+with `medfit` 0.21.3.
 
 ## Basic Example: Linear Mediation
 
@@ -118,10 +128,9 @@ Indirect Effect with their 95% confidence intervals.
 
 **Understanding the Output:**
 
-- **$`P_{med}`$ Estimate**: A value significantly greater than 0.50
-  indicates a positive mediation effect. For example, $`P_{med} = 0.56`$
-  means there’s a 56% probability that a treated individual has a higher
-  outcome than a control individual through the indirect path.
+- **$`P_{med}`$ estimate.** A value of 0.56 means that, with treatment
+  held fixed, the probability of a higher outcome under the treated
+  mediator value plus half the probability of a tie is 0.56.
 - **Indirect Effect (IE)**: The traditional product-of-coefficients
   ($`a \times b`$) measure, useful for comparing with other mediation
   analyses.
@@ -159,7 +168,46 @@ And visualize the bootstrap distribution:
 plot(result)
 ```
 
+### Model-based bootstrap (opt-in)
+
+`method = "model_bootstrap"` simulates complete synthetic datasets from
+the fitted mediator and outcome models, with the observed treatment and
+covariate rows held fixed, refits both equations on the same rows, and
+recomputes $`P_{med}`$. Unlike the parametric bootstrap, it re-estimates
+the residual scales as well as the coefficients. The estimate is the
+fitted-model plug-in; the percentile interval is reported only when at
+least 99% of the draws are valid (see `result@diagnostics`). It is not
+the default, and its coverage has not yet been calibrated.
+
+``` r
+
+result_mb <- pmed(
+  Y ~ X + M + C,
+  formula_m = M ~ X + C,
+  data = data,
+  treatment = "X",
+  mediator = "M",
+  method = "model_bootstrap",
+  n_boot = 1000,
+  seed = 1
+)
+result_mb@diagnostics$interval_status
+```
+
 ### MBCO intervals (deterministic)
+
+At the exact null, the Gaussian procedure compares the reduced models
+`a = 0` and `b = 0` and retains their maximum likelihood. This repair
+does not establish coverage calibration; the expanded validation plan
+remains pending.
+
+Single-mediator MBCO uses ML SSE/n residual variances consistently in
+its point estimate and likelihood. Inspect `result@diagnostics` for
+endpoint and interval status. Truncated bounds are not verified LR
+roots; detected disconnected sets and numerical failures return missing
+bounds. A full bounded-domain scan checks re-entry at its recorded
+resolution, but it can miss narrower components. The parallel-mediator
+implementation retains its legacy inversion behavior.
 
 For Gaussian models you can use the Model-Based Constrained Optimization
 (MBCO) interval, which inverts a likelihood-ratio test instead of
@@ -241,3 +289,6 @@ The `probmed` package makes it easy to compute interpretable, scale-free
 effect sizes for mediation analysis. Whether you are working with simple
 linear models or complex GLMs, $`P_{med}`$ provides a unified metric for
 understanding the magnitude of indirect effects.
+
+**Next:** read [Choosing a confidence
+interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).

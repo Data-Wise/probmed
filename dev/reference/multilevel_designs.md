@@ -73,7 +73,7 @@ A data frame with 3 rows and 13 columns:
 
 - restricted_use:
 
-  Logical. `TRUE` when a restricted-use data licence is required to
+  Logical. `TRUE` when a restricted-use data license is required to
   obtain cluster (school) identifiers, which a multilevel analysis
   needs.
 
@@ -137,7 +137,7 @@ multilevel_designs[, c("study", "cohort", "clusters_participating")]
 #> 2             ECLS-K 2010-11                    970
 #> 3 mediation::student    <NA>                    568
 
-# Sources obtainable without a restricted-use licence
+# Sources obtainable without a restricted-use license
 subset(multilevel_designs, !restricted_use)
 #>                study cohort   design_type clusters_sampled clusters_eligible
 #> 3 mediation::student   <NA> teaching data               NA                NA

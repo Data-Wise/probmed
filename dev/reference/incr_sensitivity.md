@@ -34,8 +34,19 @@ incr_sensitivity(object, threshold = 0, ...)
 
 ## Value
 
-A data frame: one row per `delta` with columns `delta`, `med`, `tot`,
-`Pmed`, `tipping`, `tipping_threshold`.
+A data frame (class `c("probmed_incr_sensitivity", "data.frame")`): one
+row per `delta` with columns `delta`, `med`, `tot`, `Pmed`, `tipping`,
+`tipping_threshold`. Describe it with
+[`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md).
+
+## See also
+
+Other sensitivity analyses:
+[`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md),
+[`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md),
+[`probmed-sensitivity`](https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.md),
+[`sensitivity_catalog()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.md),
+[`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md)
 
 ## Examples
 

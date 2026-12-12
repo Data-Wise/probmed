@@ -10,4 +10,4 @@ lm_class
 
 ## Format
 
-An object of class `S7_S3_class` of length 3.
+An internal S7 wrapper for the `lm` class.

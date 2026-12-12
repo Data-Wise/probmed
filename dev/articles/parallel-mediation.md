@@ -1,5 +1,11 @@
 # Parallel mediation: joint P_med
 
+[Home](https://data-wise.github.io/probmed/) › Parallel mediation: joint
+P_med
+
+**Use this when:** treatment acts through more than one mediator at
+once.
+
 ## Overview
 
 When a treatment influences an outcome through **several mediators at
@@ -139,7 +145,7 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> 
 #> Indirect Effect (Product of Coefficients):
 #> Estimate: 0.508 
-#> 95% CI: [ 0.455 ,  0.563 ]
+#> 95% CI: [ 0.456 ,  0.564 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -225,3 +231,6 @@ pmed(ex, method = "mbco")
   a formula convenience wrapper is planned.
 - **Serial / sequential** mediation ($`X \to M_1 \to M_2 \to Y`$) is a
   separate estimand and is not covered here.
+
+**Next:** read [Modern
+estimands](https://data-wise.github.io/probmed/dev/articles/modern-estimands.md).

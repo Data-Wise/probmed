@@ -1,5 +1,10 @@
 # Modern estimands: gauge, incremental, Sobol, Wasserstein and rg-flow
 
+[Home](https://data-wise.github.io/probmed/) › Modern estimands: gauge,
+incremental, Sobol, Wasserstein and rg-flow
+
+**Use this when:** you want to know which estimand fits your question.
+
 ## Overview
 
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
@@ -18,7 +23,7 @@ function’s help page for runnable examples.
 | [`sobol_pmed()`](https://data-wise.github.io/probmed/dev/reference/sobol_pmed.md) | `SobolPmedResult` | Variance-scale P_med | [`sobol_pmed()`](https://data-wise.github.io/probmed/dev/reference/sobol_pmed.md) |
 | [`wasserstein_pmed()`](https://data-wise.github.io/probmed/dev/reference/wasserstein_pmed.md) | `WassersteinPmedResult` | $`P^W_{med} = NIE^W / (NIE^W + NDE^W)`$ from 2-Wasserstein distances between corner laws | [`wasserstein_pmed()`](https://data-wise.github.io/probmed/dev/reference/wasserstein_pmed.md) |
 | [`rg_flow_contrast()`](https://data-wise.github.io/probmed/dev/reference/rg_flow_contrast.md) | `RgFlowResult` | Scale-indexed NIE/TE with cluster-robust influence-function inference | [`rg_flow_contrast()`](https://data-wise.github.io/probmed/dev/reference/rg_flow_contrast.md) |
-| [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) | `PmedSensitivity` | Unmeasured mediator-outcome confounding (tipping point) shared across estimands | [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) |
+| [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) | `PmedSensitivity` | Tipping bias for a mean-based indirect-to-total effect ratio | [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) |
 
 [`rg_flow_contrast()`](https://data-wise.github.io/probmed/dev/reference/rg_flow_contrast.md)
 and the `multilevel_designs` dataset are deliberately not P_med
@@ -36,6 +41,35 @@ cluster designs.
   when $`P_{med}`$ is unreliable rather than returning a number.
 - **Clustered data:**
   [`rg_flow_contrast()`](https://data-wise.github.io/probmed/dev/reference/rg_flow_contrast.md).
+
+## Verification status
+
+The estimators in this article are **experimental** and are available
+from GitHub releases only. Their accompanying manuscript (`pmed-modern`)
+is not yet published, and the package has not adopted a verification
+standard for them like the one behind
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
+The table records what the repository documents; “no record located”
+means a review of this repository found none, not that the estimator is
+wrong.
+
+| Function | What the repository records | Status |
+|----|----|----|
+| [`ward_residual()`](https://data-wise.github.io/probmed/dev/reference/ward_residual.md) | The article states its `weak_id` flag is not a coverage diagnostic. | Experimental |
+| [`incr_pmed()`](https://data-wise.github.io/probmed/dev/reference/incr_pmed.md), [`incr_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/incr_sensitivity.md) | NEWS records that confidence intervals were calibrated across $`\delta`$ after a standard-error fix (#20). That record predates the later change to the shared corner-EIF engine that [`incr_pmed()`](https://data-wise.github.io/probmed/dev/reference/incr_pmed.md) now uses, so a calibration record for the current engine was not located. | Experimental |
+| [`sobol_pmed()`](https://data-wise.github.io/probmed/dev/reference/sobol_pmed.md) | Coverage transfers from the standardized input interval to Procedure B. Procedure B is conservative at the exact null (0.998 in the documented run) and under-covers near full mediation (0.887 at `Delta_d = 3/sqrt(n)`; the package flags `P_med >= 0.9`) and in the documented binary-mediator cell (0.87 at n = 2000). The `ci_B2` variant is labeled experimental. See [`?sobol_pmed`](https://data-wise.github.io/probmed/dev/reference/sobol_pmed.md). | Experimental |
+| [`wasserstein_pmed()`](https://data-wise.github.io/probmed/dev/reference/wasserstein_pmed.md), [`pmedW_dr()`](https://data-wise.github.io/probmed/dev/reference/pmedW_dr.md), [`pmedW_md()`](https://data-wise.github.io/probmed/dev/reference/pmedW_md.md), [`sinkhorn_div()`](https://data-wise.github.io/probmed/dev/reference/sinkhorn_div.md) | No point estimator is adopted at the exact boundary; the Fieller interval is the supported statement near it; one lemma is not yet independently audited (see Boundary behavior). The scientific hold on the boundary diagnostics is not cleared. | Experimental |
+| [`rg_flow_contrast()`](https://data-wise.github.io/probmed/dev/reference/rg_flow_contrast.md), [`rg_coarse_grain()`](https://data-wise.github.io/probmed/dev/reference/rg_coarse_grain.md), [`g_hat_eif()`](https://data-wise.github.io/probmed/dev/reference/g_hat_eif.md) | No calibration record located. | Experimental |
+| [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) | Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the $`P_{med}`$ manuscript. | Experimental |
+| [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md) | Scenario analysis for the A2 and A5 sensitivity of $`P_{med}`$ in an additive Gaussian single-mediator model. It computes no interval, and it is in the development version, not in the 0.4.2 release. | Experimental |
+
+For comparison, the core
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+path (plug-in, parametric and nonparametric bootstrap, and the Gaussian
+MBCO interval) is the one the $`P_{med}`$ manuscript describes. Its
+confidence-interval coverage statements are limited to the calibrated
+design; see [Choosing a confidence
+interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).
 
 ## Boundary behavior
 
@@ -62,3 +96,6 @@ The full derivations, checks and decision report are in `docs/specs/`
 and `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`. One lemma
 (a local-minimax two-point bound) is derived but not yet independently
 audited.
+
+**Next:** read [Gauge-calibrated proportion
+mediated](https://data-wise.github.io/probmed/dev/articles/gauge-residual.md).

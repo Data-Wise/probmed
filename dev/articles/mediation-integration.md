@@ -1,5 +1,10 @@
 # Integration with the mediation Package
 
+[Home](https://data-wise.github.io/probmed/) › Integration with the
+mediation Package
+
+**Use this when:** you have results from the mediation package.
+
 The `probmed` package can extract mediation structures directly from
 objects created by the popular `mediation` package. This allows you to
 easily compute $`P_{med}`$ for models you have already fitted using
@@ -67,10 +72,12 @@ While the `mediation` package provides excellent tools for estimating
 natural direct and indirect effects (ADE and ACME), `probmed` adds the
 **Probabilistic Index of Mediation ($`P_{med}`$)**.
 
-$`P_{med}`$ is a scale-free effect size that represents the probability
-that the outcome for a treated individual is higher than for a control
-individual, specifically due to the indirect path. This complements the
-raw effect estimates provided by `mediation`.
+$`P_{med}`$ complements the effect estimates from `mediation` with a
+scale-free measure. For the same individual, it compares the two
+potential outcomes under the treated and control mediator values while
+holding treatment fixed at its treated level. It gives full credit to a
+higher outcome under the treated mediator value and half credit to a
+tie.
 
 ## Supported Models
 
@@ -97,3 +104,6 @@ med_out_bin <- mediate(model_m, model_y, treat = "X", mediator = "M", boot = FAL
 extract_bin <- extract_mediation(med_out_bin)
 pmed(extract_bin, method = "parametric_bootstrap", n_boot = 200)
 ```
+
+**Next:** read [Comparing probmed
+Workflows](https://data-wise.github.io/probmed/dev/articles/package-comparison.md).

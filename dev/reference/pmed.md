@@ -52,6 +52,12 @@ pmed(object, ...)
 
 - `method`: Inference method used
 
+## Details
+
+For additive Gaussian extracted models, the plug-in may use a latent
+mediator without an observed mediator column. The nonparametric
+bootstrap requires observed variables for refitting.
+
 ## Methods
 
 Available inference methods via `method` argument:
@@ -97,7 +103,7 @@ print(result)
 #> 
 #> Indirect Effect (Product of Coefficients):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.317 ]
+#> 95% CI: [ 0.116 ,  0.316 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -109,9 +115,36 @@ print(result)
 #>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
 #> 
 
-if (FALSE) { # \dontrun{
 # View bootstrap distribution
 summary(result)
+#> 
+#> P_med: Probability of Mediated Shift
+#> ====================================
+#> 
+#> Estimate: 0.551 
+#> 95% CI: [ 0.529 ,  0.578 ]
+#> 
+#> Indirect Effect (Product of Coefficients):
+#> Estimate: 0.204 
+#> 95% CI: [ 0.116 ,  0.316 ]
+#> 
+#> Inference: parametric_bootstrap 
+#> Bootstrap samples: 500 
+#> 
+#> Treatment contrast: X = 1 vs. X* = 0 
+#> 
+#> Interpretation:
+#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.551
+#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#> 
+#> Bootstrap Distribution:
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
+#> 
+#> Standard Error: 0.01274476 
+#> 
+#> Source: stats::glm 
+#> Sample size: 200 
 plot(result)
-} # }
+
 ```
