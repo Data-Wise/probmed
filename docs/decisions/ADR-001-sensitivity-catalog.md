@@ -29,3 +29,6 @@ probmed has three sensitivity analyses (`pmed_sensitivity()`, `pmed_probability_
 - The mislabel found in `pmed_sensitivity()` is fixed; two more manuscript mismatches are tracked in issue #84.
 - The production branch strip list does not yet include the catalog file (it would fail there: it references classes absent from core); recorded in `.STATUS`.
 - A class lost by `merge()`, `transform()` or `as.data.frame()` makes `sensitivity_info()` error rather than guess.
+
+## Amendment 2026-12-12 (key names)
+The catalog is unreleased, so its mechanism keys are renamed once, without an alias: `residual_correlation` -> `mediator_outcome_confounding`, `cross_world_mediator` -> `mediator_cross_world_independence`, `cross_world_outcome` -> `outcome_cross_world_independence`, `unmodeled_offset` -> `additive_indirect_bias`, `parametric` -> `model_form`, `measurement` -> `misclassification`. Method strings are unchanged. Reason: a key that names a parameter does not say which assumption is tested (grill decision 10, ADR-002 amendment). The frozen-ids file and tests change in the build.

@@ -4,7 +4,7 @@ Status: proposed; **statistical-methods delta, to be reviewed before the front d
 Author decision (2026-12-12): keep two cross-world keys, each backed by its own analysis.
 
 ## Objective
-Give `cross_world_mediator` and `cross_world_outcome` real, exactly labeled analyses. Each varies one coupling of the Gaussian dependence family and holds the other at 0 (its A5 value). The manuscript does this in its Figure S2 ("one cross-world coupling at a time, holding the other at independence", `pmed.qmd`); JRSS-B's table in supplement C.5 treats the two parts of A5 as separately retained or dropped.
+Give `mediator_cross_world_independence` and `outcome_cross_world_independence` real, exactly labeled analyses. Each varies one coupling of the Gaussian dependence family and holds the other at 0 (its A5 value). The manuscript does this in its Figure S2 ("one cross-world coupling at a time, holding the other at independence", `pmed.qmd`); JRSS-B's table in supplement C.5 treats the two parts of A5 as separately retained or dropped.
 
 ## Scope
 Two new `method` values of `pmed_probability_sensitivity()`; existing methods, signature defaults and the joint method `gaussian_cross_world` unchanged (additive change). Same result class and slots.
@@ -21,7 +21,7 @@ At `v = 0` the existing tie rule applies (1, 0 or 0.5 by sign of `mu`). Reuse `.
 2. **Attainable range within the slice** (not the joint range): mediator slice, `mu > 0`: `[Phi(mu / sqrt(2 s^2 + 4 beta^2)), Phi(mu / (sqrt(2) s))]`; outcome slice: `[Phi(mu / sqrt(2 beta^2 + 4 s^2)), Phi(mu / (sqrt(2) |beta|))]`, upper end 1 when `beta = 0` (tie rule); mirrored for `mu < 0`; flat at 0.5 for `mu = 0`. Ends are attained (closed). The slice range is narrower than the joint range.
 3. **Threshold solution.** Closed form: with `v* = (mu / z_t)^2`, `rho_m = 1 - (v* - 2 s^2) / (2 beta^2)` (mediator), `rho_y = 1 - (v* - 2 beta^2) / (2 s^2)` (outcome); sign condition `sign(mu) = sign(z_t)` first; keep roots in [-1, 1] (clamp within 1e-12), verify on the z scale; `crosses` is TRUE except a tangent. No root when the level is outside the slice range.
 4. **Constant slices.** `beta = 0` (so `mu = 0`) makes either slice flat at 0.5; `a * Delta = 0` likewise. Whole-domain status as in method 2.
-5. **Result identity.** Own method values and own catalog ids (`pmed_probability_sensitivity:mediator_coupling`, `:outcome_coupling`), `relaxes` = the one coupling key, `held` = `residual_correlation` and the other coupling. The fixed coupling and its value are stored in `@diagnostics$held_values` (for example `list(rho_y = 0)`) and printed in the header and help.
+5. **Result identity.** Own method values and own catalog ids (`pmed_probability_sensitivity:mediator_coupling`, `:outcome_coupling`), `relaxes` = the one coupling key, `held` = `mediator_outcome_confounding` and the other coupling. The fixed coupling and its value are stored in `@diagnostics$held_values` (for example `list(rho_y = 0)`) and printed in the header and help.
 6. **Evaluation draws and reference.** Same A5 evaluation draws and `@reference$closed_form` (independence value) as method 2; at `rho = 0` the slice equals the reference.
 7. **Plots.** `plot()` types work (trace shows the one curve; contour is not offered for a one-parameter slice; range shows slice attainable vs evaluated).
 

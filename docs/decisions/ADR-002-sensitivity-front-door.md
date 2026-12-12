@@ -40,3 +40,6 @@ Open, needs the author:
 Risks:
 - The name is a one-way door (exports are hard to remove).
 - The production strip list is a deny list (fail-open); the new file, the catalog file and `sensitivity-probability.R` must be listed on the production branch, with a guard test (separate branch, needs the author's go-ahead).
+
+## Amendment 2026-12-12 (key names)
+Mechanism keys are now the assumption in plain words: `mediator_outcome_confounding`, `mediator_cross_world_independence`, `outcome_cross_world_independence`, `additive_indirect_bias`, `positivity`, `model_form`, `misclassification`. Method strings (`residual_correlation`, `gaussian_cross_world`, `mediator_coupling`, `outcome_coupling`) keep naming the parametrization. See grill decision 10.

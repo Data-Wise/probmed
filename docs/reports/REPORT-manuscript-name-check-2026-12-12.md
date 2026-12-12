@@ -1,6 +1,6 @@
 # Do the sensitivity names match the manuscripts? (2026-12-12)
 
-*Read-only check of two manuscripts in `~/projects/research/pmed/`: `pmed.qmd` (Psych Methods) and `jrssb/jrssb.qmd` with its supplement (JRSS-B). Nothing was changed. Spelling here is US English; the `jrssb/` folder itself uses UK spelling.*
+*Written before the key rename (grill decision 10): key names in this report are the old ones (`residual_correlation` is now `mediator_outcome_confounding`, `cross_world_mediator` is `mediator_cross_world_independence`, `cross_world_outcome` is `outcome_cross_world_independence`, `unmodeled_offset` is `additive_indirect_bias`). Read-only check of two manuscripts in `~/projects/research/pmed/`: `pmed.qmd` (Psych Methods) and `jrssb/jrssb.qmd` with its supplement (JRSS-B). Nothing was changed. Spelling here is US English; the `jrssb/` folder itself uses UK spelling.*
 
 ## TL;DR
 - **Most names match** (residual correlation, cross-world, coupling, positivity, `rho_m`/`rho_y`).
@@ -54,6 +54,16 @@ Read in full: `jrssb.qmd`. Read in part: supplement C.5 and D.8. Not read: suppl
 3. **Naming trap: `range_attainable`.** Ours is the range within the Gaussian copula family, [Phi(mu/(2 tau)), 1]. JRSS-B's "attainable Gaussian range" is over all couplings compatible with the retained assumptions (class A): (L_G, 1] with L_G = 2 Phi(|mu|/(2 tau)) - 1, endpoint not attained. The paper's own NHEFS table lists them as separate rows ("Gaussian couplings, all (rho_M, rho_Y)" and "Class A"). Our docs and print line "Attainable range" should say "within the Gaussian dependence family".
 4. **The two couplings relax separately.** Supplement C.5 tabulates each part of A5 as retained or dropped (four cells, each a named result). A single `cross_world` key must say how it keeps the other coupling at baseline.
 5. **Other points.** Coupling classes B, C, U are nested (I_B within I_C within I_U). A1 and A4 each split into (i) and (ii) parts. "A5 reference value" matches our `@reference`. The estimation section names `probmed` as implementing the estimator, but none of the sensitivity functions. The bounds analyses are for finite supports; ours are Gaussian-only.
+
+## 7. Which assumptions have parts? (checked 2026-12-12)
+| Assumption | `jrssb.qmd` | `pmed.qmd` |
+|---|---|---|
+| A1 sequential ignorability | two labeled parts: (i) joint treatment exchangeability, (ii) mediator-outcome exchangeability within arms | two unlabeled conditions: treatment unconfounded given C; mediator-outcome unconfounded within arms |
+| A2 cross-world independence | no parts; a pairwise form (for the NIE) and a joint form (needed for P_med) | same distinction in prose |
+| A4 positivity | two labeled parts: (i) treatment positivity, (ii) directional mediator overlap | two unlabeled conditions |
+| A5 | two labeled parts (i), (ii) | same |
+
+Consequence: the confounding analysis varies **A1(ii)** and **A2 (joint form)**; A1(i) is retained (JRSS-B says so). The alias for `mediator_outcome_confounding` should be A1(ii) and A2 joint in both papers, not "A1" or "A2" alone. `pmed.qmd` has no part labels for A1 and A4: use a plain description there, or add (i)/(ii) labels to the manuscript.
 
 ## Not done / not verified
 - No code, catalog or spec was changed.

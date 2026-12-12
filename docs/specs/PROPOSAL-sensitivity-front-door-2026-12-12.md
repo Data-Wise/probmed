@@ -12,7 +12,7 @@ Add one exported function:
 sensitivity_run(fit, mechanism, ..., threshold = NULL)
 ```
 
-- `mechanism` is required (no default): a set of catalog mechanism keys (`residual_correlation`, `cross_world_mediator`, `cross_world_outcome`, `unmodeled_offset`; both cross-world keys together run the joint analysis), read as an exact, order-independent set. A missing or unknown key stops with a table of the mechanisms valid for this `fit`.
+- `mechanism` is required (no default): a set of catalog mechanism keys (`mediator_outcome_confounding`, `mediator_cross_world_independence`, `outcome_cross_world_independence`, `additive_indirect_bias`; both cross-world keys together run the joint analysis), read as an exact, order-independent set. A missing or unknown key stops with a table of the mechanisms valid for this `fit`.
 - The function picks the existing analysis from `(mechanism, class of fit)` and returns **that function's own result** (same class and slots); `sensitivity_info()` works on it. `@call` records the user's `sensitivity_run(...)` call.
 - `threshold` passes through unchanged (its meaning follows the analysis; the header says which). Arguments after `mechanism` are named-only. One-coupling analyses are real analyses with their own method and catalog id (not a front-door argument); a `which` argument was considered and dropped after review.
 - Ties (two rows on one key) are an error asking for `method`; that argument arrives only when a second analysis exists.
