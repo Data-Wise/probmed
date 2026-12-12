@@ -18,7 +18,10 @@
 #' @param threshold Numeric: probability level used for crossings and plots.
 #' @param contrast List: `Delta` (treatment contrast) and `mu` (`a * b * Delta`).
 #' @param crossings Data frame of verified roots (`rho` or `rho_m`/`rho_y`,
-#'   `in_grid`, `crosses`).
+#'   `in_grid`, `crosses`). `in_grid` means the root lies inside the evaluated
+#'   `rho` range (Method 1) or inside the range of the supplied `rho_y`
+#'   values (Method 2). Method 2 roots are solved at the supplied `rho_m`
+#'   values only.
 #' @param range_attainable,range_evaluated Lists with `lower`, `upper` and
 #'   endpoint-inclusion flags.
 #' @param diagnostics List: method-specific notes and flags.
@@ -62,9 +65,44 @@ PmedProbabilitySensitivity <- S7::new_class(
           self@threshold <= 0 || self@threshold >= 1) {
       errors <- c(errors, "threshold must be a single number in (0, 1)")
     }
+    errors <- c(errors, .pps_validate_slots(self))
     if (length(errors)) errors else NULL
   }
 )
+
+#' Structural checks of the stored results (used by the S7 validator)
+#' @keywords internal
+.pps_validate_slots <- function(self) {
+  m1 <- identical(self@method, "residual_correlation")
+  need_sc <- if (m1) c("rho", "p_med") else c("rho_m", "rho_y", "p_med")
+  need_cr <- c(if (m1) "rho" else c("rho_m", "rho_y"), "in_grid", "crosses")
+  rng <- c("lower", "upper", "lower_closed", "upper_closed")
+  errors <- character(0)
+  if (!all(need_sc %in% names(self@scenarios)) || nrow(self@scenarios) < 1L) {
+    errors <- c(errors, paste0("scenarios must have at least one row and columns ",
+                               paste(need_sc, collapse = ", ")))
+  }
+  if (!all(need_cr %in% names(self@crossings))) {
+    errors <- c(errors, paste0("crossings must have columns ",
+                               paste(need_cr, collapse = ", ")))
+  }
+  if (!is.numeric(self@reference$closed_form) ||
+        length(self@reference$closed_form) != 1L) {
+    errors <- c(errors, "reference$closed_form must be a single number")
+  }
+  if (!all(c("Delta", "mu", "held_value") %in% names(self@contrast))) {
+    errors <- c(errors, "contrast must contain Delta, mu and held_value")
+  }
+  if (!all(rng %in% names(self@range_attainable)) ||
+        !all(rng %in% names(self@range_evaluated))) {
+    errors <- c(errors, paste0("range_attainable and range_evaluated must contain ",
+                               paste(rng, collapse = ", ")))
+  }
+  if (!all(c("a", "b", "sM", "s") %in% names(self@diagnostics$params))) {
+    errors <- c(errors, "diagnostics$params must contain a, b, sM and s")
+  }
+  errors
+}
 
 .pps_methods <- c("residual_correlation", "gaussian_cross_world")
 .pps_orders <- c("higher", "lower")
@@ -111,7 +149,7 @@ PmedProbabilitySensitivity <- S7::new_class(
            "use `rho` with method = \"residual_correlation\".", call. = FALSE)
     }
     if (is.null(rho)) rho <- seq(-0.6, 0.6, by = 0.01)
-    if (!is.numeric(rho) || length(rho) < 1L || anyNA(rho) ||
+    if (!is.numeric(rho) || !is.null(dim(rho)) || length(rho) < 1L || anyNA(rho) ||
           any(!is.finite(rho)) || any(abs(rho) >= 1)) {
       stop("`rho` must be a non-empty numeric vector of finite values ",
            "strictly inside (-1, 1).", call. = FALSE)
@@ -156,6 +194,34 @@ PmedProbabilitySensitivity <- S7::new_class(
   identical(family$family, "gaussian") && identical(family$link, "identity")
 }
 
+#' Does the extract reproduce an unweighted OLS fit of its stored data?
+#'
+#' medfit's `lm` extractor does not record case weights, so they are detected
+#' by refitting both equations without weights on `extract@data` and comparing
+#' `a`, `b` and both residual SDs. Returns `TRUE` (reproduced), `FALSE`
+#' (does not) or `NA` (cannot be checked: no stored data or predictors that are
+#' not columns of it).
+#' @keywords internal
+.pps_unweighted_check <- function(extract) {
+  dat <- extract@data
+  if (!is.data.frame(dat)) return(NA)
+  mp <- setdiff(extract@mediator_predictors, "(Intercept)")
+  op <- setdiff(extract@outcome_predictors, "(Intercept)")
+  vars <- unique(c(extract@mediator, extract@outcome, mp, op))
+  if (!all(vars %in% names(dat))) return(NA)
+  fm <- try(stats::lm(stats::reformulate(mp, response = extract@mediator),
+                      data = dat), silent = TRUE)
+  fy <- try(stats::lm(stats::reformulate(op, response = extract@outcome),
+                      data = dat), silent = TRUE)
+  if (inherits(fm, "try-error") || inherits(fy, "try-error")) return(NA)
+  a <- unname(stats::coef(fm)[extract@treatment])
+  b <- unname(stats::coef(fy)[extract@mediator])
+  got <- c(a, b, stats::sigma(fm), stats::sigma(fy))
+  want <- c(extract@a_path, extract@b_path, extract@sigma_m, extract@sigma_y)
+  if (anyNA(got) || anyNA(want)) return(NA)
+  isTRUE(all(abs(got - want) <= 1e-6 * pmax(1, abs(want))))
+}
+
 #' Eligibility checks (spec "Eligibility"); errors before any computation
 #' @keywords internal
 .pps_check_eligible <- function(extract) {
@@ -174,6 +240,12 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (!is.null(attr(extract@data, "medfit_weights"))) {
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)
+  }
+  if (isFALSE(.pps_unweighted_check(extract))) {
+    stop("pmed_probability_sensitivity() supports unweighted fits only: the ",
+         "extract does not reproduce an unweighted least-squares fit of its ",
+         "stored data (case weights, a `subset`, or a modified model?).",
+         call. = FALSE)
   }
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
   op <- setdiff(extract@outcome_predictors, "(Intercept)")
@@ -231,7 +303,8 @@ PmedProbabilitySensitivity <- S7::new_class(
   Delta <- x_value - x_ref
   list(a = a, b = b, sM = extract@sigma_m, s = extract@sigma_y,
        x_ref = x_ref, x_value = x_value, Delta = Delta,
-       mu = a * b * Delta, extract = extract)
+       mu = a * b * Delta, extract = extract,
+       unweighted_verified = .pps_unweighted_check(extract))
 }
 
 #' Treatment value held fixed under `held_arm`
@@ -257,6 +330,11 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (!fin(Delta)) stop("`Delta` must be a single finite number.", call. = FALSE)
   if (!fin(sM) || sM <= 0) stop("`sM` must be a single positive finite number.", call. = FALSE)
   if (!fin(s) || s <= 0) stop("`s` must be a single positive finite number.", call. = FALSE)
+  big <- 1e50
+  if (max(abs(c(a, b, Delta))) > big || max(sM, s) > big || min(sM, s) < 1 / big) {
+    stop("Parameters beyond 1e50 in magnitude (or residual SDs below 1e-50) ",
+         "overflow the closed forms; rescale the variables.", call. = FALSE)
+  }
   invisible(TRUE)
 }
 
@@ -264,8 +342,11 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' @keywords internal
 .pps_m1_zu <- function(u, a, b, sM, s, Delta) {
   beta <- b * sM
-  Q <- beta^2 + s^2 - 2 * beta * s * u + 2 * s^2 * u^2
-  a * Delta * (beta - u * s) / (sM * sqrt(2 * Q))
+  L <- max(abs(beta), s)
+  bh <- beta / L
+  w <- u * (s / L)
+  Q <- bh^2 + (s / L)^2 - 2 * bh * w + 2 * w^2
+  a * Delta * (bh - w) / (sM * sqrt(2 * Q))
 }
 
 #' Method 1 z-score as a function of `rho` in (-1, 1)
@@ -313,11 +394,16 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (zt == 0) {
     return(data.frame(rho = beta / sqrt(beta^2 + s^2), crosses = TRUE))
   }
-  A <- c1^2 * s^2 - 4 * zt^2 * sM^2 * s^2
-  B <- -2 * c1^2 * beta * s + 4 * zt^2 * sM^2 * beta * s
-  C <- c1^2 * beta^2 - 2 * zt^2 * sM^2 * (beta^2 + s^2)
+  # Work in w = u * s / L with L = max(|beta|, s) so every coefficient is O(1)
+  # whatever the ratio of s to |beta| (quadratic in w, from the squared equation).
+  L <- max(abs(beta), s)
+  bh <- beta / L
+  sh <- s / L
+  A <- c1^2 - 4 * zt^2 * sM^2
+  B <- -2 * bh * (c1^2 - 2 * zt^2 * sM^2)
+  C <- c1^2 * bh^2 - 2 * zt^2 * sM^2 * (bh^2 + sh^2)
   S <- max(abs(c(A, B, C)))
-  u <- if (abs(A) <= 1e-12 * S) {
+  w <- if (abs(A) <= 1e-12 * max(c1^2, 4 * zt^2 * sM^2)) {
     if (abs(B) <= 1e-12 * S) numeric(0) else -C / B
   } else {
     d <- B^2 - 4 * A * C
@@ -325,13 +411,15 @@ PmedProbabilitySensitivity <- S7::new_class(
       numeric(0)
     } else {
       sq <- sqrt(max(d, 0))
-      c((-B + sq) / (2 * A), (-B - sq) / (2 * A))
+      q <- -0.5 * (B + (if (B < 0) -1 else 1) * sq)
+      c(q / A, if (q != 0) C / q else q / A)
     }
   }
-  u <- u[is.finite(u)]
-  u <- u[sign(c1 * (beta - u * s)) == sign(zt)]
-  if (!length(u)) return(empty)
-  rho <- u / sqrt(1 + u^2)
+  w <- w[is.finite(w)]
+  w <- w[sign(c1 * (bh - w)) == sign(zt)]
+  if (!length(w)) return(empty)
+  u <- w / sh
+  rho <- w / sqrt(sh^2 + w^2)
   keep <- abs(rho) < 1 &
     abs(.pps_m1_zu(u, a, b, sM, s, Delta) - zt) <= 1e-9 * max(1, abs(zt))
   u <- u[keep]
@@ -340,7 +428,8 @@ PmedProbabilitySensitivity <- S7::new_class(
   o <- order(rho)
   u <- u[o]
   rho <- rho[o]
-  first <- !duplicated(round(rho, 10))
+  # a tangent (double) root splits into two numerically distinct roots
+  first <- c(TRUE, diff(rho) > 1e-6)
   u <- u[first]
   rho <- rho[first]
   delta <- 1e-6 * (1 + abs(u))
@@ -546,7 +635,11 @@ PmedProbabilitySensitivity <- S7::new_class(
 #'
 #' @param fit A [PmedResult] (its `x_ref`, `x_value` and source model are used) or
 #'   a `medfit::MediationData` from an `lm`/`glm` fit with Gaussian mediator and
-#'   outcome, no case weights, and no treatment-by-mediator interaction.
+#'   outcome, no case weights, and no treatment-by-mediator interaction. medfit
+#'   does not record `lm` case weights, so they are detected by refitting both
+#'   equations unweighted on the stored data and comparing `a`, `b` and the
+#'   residual SDs; with no stored data the check is skipped (see
+#'   `diagnostics$unweighted_verified`). Magnitudes beyond 1e50 are rejected.
 #' @param method `"residual_correlation"` or `"gaussian_cross_world"`.
 #' @param held_arm `1L` holds treatment at `x_value`, `0L` at `x_ref`. For the
 #'   additive Gaussian model the value does not change the numbers; it is
@@ -631,6 +724,7 @@ pmed_probability_sensitivity <- function(fit,
     fit_estimate = fit_estimate
   )
   res$diagnostics$params <- list(a = p$a, b = p$b, sM = p$sM, s = p$s)
+  res$diagnostics$unweighted_verified <- isTRUE(p$unweighted_verified)
   PmedProbabilitySensitivity(
     scenarios = res$scenarios, reference = res$reference,
     threshold = args$threshold,
@@ -736,6 +830,10 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
   if (isTRUE(x@diagnostics$identically_at_threshold)) {
     cat(sprintf("  P equals %.3f over the whole domain (no crossing to report).\n",
                 x@threshold))
+  } else if (!nrow(cr) && !m1 &&
+               !identical(x@diagnostics$level_set_status, "empty")) {
+    cat(sprintf("  Level %.3f is not reached on the supplied rho_m values.\n",
+                x@threshold))
   } else if (!nrow(cr)) {
     cat(sprintf("  No scenario in the domain reaches %.3f.\n", x@threshold))
   } else if (m1) {
@@ -823,7 +921,8 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
   if (type == "trace") {
     if (m1) {
       spec$xlab <- "residual correlation rho"
-      spec$curves <- list(list(label = "P_med", x = sc$rho, y = sc$p_med))
+      o <- order(sc$rho)
+      spec$curves <- list(list(label = "P_med", x = sc$rho[o], y = sc$p_med[o]))
       spec$reference <- if (min(sc$rho) <= 0 && max(sc$rho) >= 0) {
         list(x = 0, y = levels$reference)
       }
@@ -850,7 +949,13 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
                            lower = lower))
       )
       spec$reference <- list(x = 0, y = levels$reference)
-      spec$crossing_points <- data.frame(x = numeric(0), y = numeric(0))
+      pts <- lapply(spec$curves, function(cv) {
+        g <- cv$y - levels$threshold
+        i <- which(g[-length(g)] * g[-1L] < 0)
+        data.frame(x = cv$x[i] + (cv$x[i + 1L] - cv$x[i]) * g[i] / (g[i] - g[i + 1L]),
+                   y = rep(levels$threshold, length(i)))
+      })
+      spec$crossing_points <- do.call(rbind, pts)
       spec$xlim <- c(-1, 1)
     }
     allv <- c(unlist(lapply(spec$curves, `[[`, "y")), levels$threshold, 0.5,
@@ -990,7 +1095,9 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
 #' surface (Method 2, complete rectangular grid); `"range"` compares the
 #' attainable and evaluated ranges. Every plot marks the stored threshold, the
 #' neutral probability 0.5 and the independence reference, and states that the
-#' ranges are sensitivity ranges, not sampling uncertainty.
+#' ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
+#' draws the two axis slices (one correlation varied, the other 0) whatever
+#' `scenarios` were supplied, and marks where those curves cross the threshold.
 #'
 #' @param x A [PmedProbabilitySensitivity] object.
 #' @param type One of `"trace"` (default), `"contour"`, `"range"`.

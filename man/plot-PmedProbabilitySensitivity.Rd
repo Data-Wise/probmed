@@ -24,5 +24,7 @@ the other held at 0 (Method 2); \code{"contour"} shows the \code{rho_m} by \code
 surface (Method 2, complete rectangular grid); \code{"range"} compares the
 attainable and evaluated ranges. Every plot marks the stored threshold, the
 neutral probability 0.5 and the independence reference, and states that the
-ranges are sensitivity ranges, not sampling uncertainty.
+ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
+draws the two axis slices (one correlation varied, the other 0) whatever
+\code{scenarios} were supplied, and marks where those curves cross the threshold.
 }

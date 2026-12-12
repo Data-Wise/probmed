@@ -18,7 +18,11 @@ pmed_probability_sensitivity(
 \arguments{
 \item{fit}{A \link{PmedResult} (its \code{x_ref}, \code{x_value} and source model are used) or
 a \code{medfit::MediationData} from an \code{lm}/\code{glm} fit with Gaussian mediator and
-outcome, no case weights, and no treatment-by-mediator interaction.}
+outcome, no case weights, and no treatment-by-mediator interaction. medfit
+does not record \code{lm} case weights, so they are detected by refitting both
+equations unweighted on the stored data and comparing \code{a}, \code{b} and the
+residual SDs; with no stored data the check is skipped (see
+\code{diagnostics$unweighted_verified}). Magnitudes beyond 1e50 are rejected.}
 
 \item{method}{\code{"residual_correlation"} or \code{"gaussian_cross_world"}.}
 

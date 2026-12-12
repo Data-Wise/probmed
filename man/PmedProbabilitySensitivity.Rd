@@ -31,7 +31,10 @@ PmedProbabilitySensitivity(
 \item{contrast}{List: \code{Delta} (treatment contrast) and \code{mu} (\code{a * b * Delta}).}
 
 \item{crossings}{Data frame of verified roots (\code{rho} or \code{rho_m}/\code{rho_y},
-\code{in_grid}, \code{crosses}).}
+\code{in_grid}, \code{crosses}). \code{in_grid} means the root lies inside the evaluated
+\code{rho} range (Method 1) or inside the range of the supplied \code{rho_y}
+values (Method 2). Method 2 roots are solved at the supplied \code{rho_m}
+values only.}
 
 \item{range_attainable, range_evaluated}{Lists with \code{lower}, \code{upper} and
 endpoint-inclusion flags.}

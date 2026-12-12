@@ -154,6 +154,31 @@ test_that("weighted fits are rejected via the medfit_weights attribute", {
   expect_error(.pps_prepare(ex), "weight")
 })
 
+test_that("real weighted lm and glm fits are rejected (medfit stores no weights)", {
+  d <- pps_data()
+  d$W <- stats::runif(nrow(d), 0.2, 4)
+  ex_lm <- extract_mediation(
+    stats::lm(M ~ X + C, data = d, weights = W), treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + C, data = d, weights = W), data = d
+  )
+  expect_error(pmed_probability_sensitivity(ex_lm), "unweighted")
+  ex_glm <- extract_mediation(
+    stats::glm(M ~ X + C, data = d, weights = W), treatment = "X", mediator = "M",
+    model_y = stats::glm(Y ~ X + M + C, data = d, weights = W), data = d
+  )
+  expect_error(pmed_probability_sensitivity(ex_glm), "unweighted")
+})
+
+test_that("unweighted fits pass and are recorded as verified; no data is unverified", {
+  ex <- pps_extract()
+  s <- pmed_probability_sensitivity(ex)
+  expect_true(s@diagnostics$unweighted_verified)
+  expect_true(.pps_unweighted_check(ex))
+  ex@data <- NULL
+  expect_true(is.na(.pps_unweighted_check(ex)))
+  expect_false(pmed_probability_sensitivity(ex)@diagnostics$unweighted_verified)
+})
+
 test_that("mediator covariates must be a subset of the outcome covariates", {
   d <- pps_data()
   ex <- extract_mediation(
@@ -166,9 +191,11 @@ test_that("mediator covariates must be a subset of the outcome covariates", {
 test_that("non-positive residual SDs are rejected", {
   ex <- pps_extract()
   ex@sigma_m <- 0
+  ex@data <- NULL  # hand-edited slot: skip the unweighted-refit check
   expect_error(.pps_prepare(ex), "sigma_m|residual")
   ex <- pps_extract()
   ex@sigma_y <- 0
+  ex@data <- NULL  # hand-edited slot: skip the unweighted-refit check
   expect_error(.pps_prepare(ex), "sigma_y|residual")
 })
 
@@ -642,6 +669,7 @@ test_that("lower order maps the scale, the threshold and the flags", {
 test_that("a * Delta = 0 is flat: identically_at_threshold only at threshold 0.5", {
   ex <- pps_extract()
   ex@a_path <- 0
+  ex@data <- NULL  # hand-edited slot: skip the unweighted-refit check
   at <- pmed_probability_sensitivity(ex)
   expect_true(at@diagnostics$identically_at_threshold)
   expect_equal(nrow(at@crossings), 0L)
@@ -688,6 +716,7 @@ test_that("Method 2 crossings lie on a level inside the attainable range", {
 test_that("Method 2: mu = 0 gives the whole domain at 0.5", {
   ex <- pps_extract()
   ex@b_path <- 0
+  ex@data <- NULL  # hand-edited slot: skip the unweighted-refit check
   r <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world")
   expect_true(r@diagnostics$identically_at_threshold)
   expect_identical(r@diagnostics$level_set_status, "whole_domain")
@@ -895,6 +924,7 @@ test_that("range spec carries both ranges and open/closed markers", {
 test_that("flat results still plot (identically at the threshold)", {
   ex <- pps_extract()
   ex@a_path <- 0
+  ex@data <- NULL  # hand-edited slot: skip the unweighted-refit check
   r <- pmed_probability_sensitivity(ex)
   with_null_device({
     for (ty in c("trace", "range")) expect_no_error(plot(r, type = ty))
@@ -939,4 +969,99 @@ test_that("contour rejects a duplicated scenario row even on a complete grid", {
   dup <- rbind(ok, ok[1, ])
   with_null_device(expect_error(plot(pps_m2(scenarios = dup), type = "contour"),
                                 "regular grid"))
+})
+
+# --- adversarial-review regressions -------------------------------------------
+
+test_that("Method 1 roots survive a tiny s / (|b| sM) ratio", {
+  for (args in list(c(0.6, 1, 1, 1, 1e-6, 1), c(0.6, 1, 1e3, 1, 1, 1),
+                    c(0.6, 1, 1, 1, 1e-5, 1))) {
+    r <- do.call(.pps_m1_roots, as.list(args))
+    expect_equal(nrow(r), 1L)
+    z <- .pps_m1_z(r$rho, args[2], args[3], args[4], args[5], args[6])
+    expect_equal(z, stats::qnorm(args[1]), tolerance = 1e-3)
+  }
+})
+
+test_that("a tangent root is reported once", {
+  rg <- .pps_m1_range(1, 1, 1, 1, 1)
+  r <- .pps_m1_roots(rg$upper, 1, 1, 1, 1, 1)
+  expect_equal(nrow(r), 1L)
+  expect_false(r$crosses)
+})
+
+test_that("magnitudes that overflow the closed forms are rejected, not mis-computed", {
+  expect_error(.pps_m1_p(0.3, 1, 1e200, 1, 1, 1), "1e50")
+  expect_error(.pps_m1_p(0.3, 1, 1, 1, 1e200, 1), "1e50")
+  expect_error(.pps_m1_roots(0.6, 1e160, 1, 1, 1, 1), "1e50")
+  expect_error(.pps_m1_p(0.3, 1, 1, 1, 1e-200, 1), "1e50")
+})
+
+test_that("matrix rho is rejected", {
+  expect_error(.pps_validate_args("residual_correlation",
+                                  rho = matrix(c(0.1, 0.2, 0.3, 0.4), 2)), "rho")
+})
+
+test_that("unsorted rho is drawn in increasing order", {
+  s <- pmed_probability_sensitivity(pps_extract(), rho = c(0.5, -0.5, 0.2, 0))
+  sp <- .pps_plot_spec(s)
+  expect_equal(sp$curves[[1]]$x, c(-0.5, 0, 0.2, 0.5))
+  expect_equal(sp$curves[[1]]$y,
+               .pps_m1_p(c(-0.5, 0, 0.2, 0.5), s@diagnostics$params$a,
+                         s@diagnostics$params$b, s@diagnostics$params$sM,
+                         s@diagnostics$params$s, s@contrast$Delta))
+})
+
+test_that("the S7 validator rejects a default-constructed or hollow object", {
+  expect_error(PmedProbabilitySensitivity(method = "residual_correlation",
+                                          held_arm = 1L, outcome_order = "higher"),
+               "scenarios")
+  s <- pmed_probability_sensitivity(pps_extract())
+  expect_error({ s@scenarios <- data.frame(zz = 1) }, "scenarios")
+  expect_error({ s@contrast <- list() }, "contrast")
+})
+
+test_that("Method 2 print does not claim a domain-wide miss from a coarse grid", {
+  s <- pmed_probability_sensitivity(
+    pps_extract(), method = "gaussian_cross_world",
+    scenarios = data.frame(rho_m = 0, rho_y = 0), threshold = 0.95
+  )
+  txt <- paste(utils::capture.output(print(s)), collapse = "\n")
+  if (identical(s@diagnostics$level_set_status, "empty")) {
+    expect_match(txt, "No scenario in the domain")
+  } else {
+    expect_false(grepl("No scenario in the domain", txt, fixed = TRUE))
+    expect_match(txt, "supplied rho_m")
+  }
+})
+
+test_that("Method 2 trace uses Delta and marks threshold crossings", {
+  ex <- pps_extract()
+  s <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world",
+                                    x_ref = 0, x_value = 2, threshold = 0.6)
+  sp <- .pps_plot_spec(s)
+  prm <- s@diagnostics$params
+  expect_equal(s@contrast$Delta, 2)
+  expect_equal(sp$curves[[1]]$y,
+               .pps_m2_p(sp$curves[[1]]$x, 0, prm$a, prm$b, prm$sM, prm$s, 2))
+  cp <- sp$crossing_points
+  expect_gt(nrow(cp), 0L)
+  expect_true(all(cp$y == 0.6))
+  ## each marked x lies on a curve at the threshold
+  on_curve <- vapply(seq_len(nrow(cp)), function(i) {
+    any(abs(c(.pps_m2_p(cp$x[i], 0, prm$a, prm$b, prm$sM, prm$s, 2),
+              .pps_m2_p(0, cp$x[i], prm$a, prm$b, prm$sM, prm$s, 2)) - 0.6) < 5e-3)
+  }, logical(1))
+  expect_true(all(on_curve))
+})
+
+test_that("Method 2 in_grid means rho_y inside the supplied rho_y range", {
+  ex <- pps_extract()
+  sc <- expand.grid(rho_m = seq(-1, 1, by = 0.5), rho_y = seq(-0.2, 0.4, by = 0.1))
+  s <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world",
+                                    scenarios = sc, threshold = 0.55)
+  cr <- s@crossings
+  expect_gt(nrow(cr), 0L)
+  expect_equal(cr$in_grid, cr$rho_y >= -0.2 & cr$rho_y <= 0.4)
+  expect_true(any(cr$in_grid) && any(!cr$in_grid))
 })
