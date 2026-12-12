@@ -1065,3 +1065,68 @@ test_that("Method 2 in_grid means rho_y inside the supplied rho_y range", {
   expect_equal(cr$in_grid, cr$rho_y >= -0.2 & cr$rho_y <= 0.4)
   expect_true(any(cr$in_grid) && any(!cr$in_grid))
 })
+
+# ---- Codex review regressions (gpt-6.2-sol) ----------------------------------
+
+test_that("terms that are not raw columns do not bypass the unweighted check", {
+  set.seed(7)
+  d <- data.frame(X = stats::rnorm(100), C = stats::rnorm(100))
+  d$M <- d$X + stats::rnorm(100)
+  d$Y <- d$M + stats::rnorm(100)
+  ym <- stats::lm(Y ~ X + M + I(C^2), d)
+  ex <- function(m) {
+    extract_mediation(m, treatment = "X", mediator = "M", model_y = ym, data = d)
+  }
+  ## weights plus a transformed term
+  expect_error(
+    pmed_probability_sensitivity(
+      ex(stats::lm(M ~ X + I(C^2), d, weights = exp(X)))),
+    "unweighted")
+  ## a treatment-dependent offset is not an ordinary least-squares fit either
+  expect_error(
+    pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2) + offset(X), d))),
+    "unweighted")
+  ## the genuine unweighted fit with a transformed term is accepted and verified
+  ok <- pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2), d)))
+  expect_true(ok@diagnostics$unweighted_verified)
+})
+
+test_that("Method 1 never reports a root outside (-1, 1) or off the level", {
+  ## rho* = beta / sqrt(beta^2 + s^2) rounds to 1 here: not representable
+  r <- .pps_m1_roots(0.5, 1, 1, 1, 1e-9, 1)
+  expect_true(all(abs(r$rho) < 1))
+  ## the reported rho is within one representable step of the true root
+  zt <- stats::qnorm(0.6)
+  r <- .pps_m1_roots(0.6, 1, 1, 1, 1e-6, 1)
+  expect_equal(nrow(r), 1L)
+  step <- 2.3e-16
+  z_lo <- .pps_m1_z(r$rho - step, 1, 1, 1, 1e-6, 1) - zt
+  z_hi <- .pps_m1_z(min(r$rho + step, 1 - 1e-16), 1, 1, 1, 1e-6, 1) - zt
+  expect_lte(z_lo * z_hi, 0)
+})
+
+test_that("lower-tail reference and ranges do not cancel to zero", {
+  expect_gt(.pps_m1_p0(1, 1, 1, 1, 30, lower = TRUE), 0)
+  expect_equal(.pps_m1_p0(1, 1, 1, 1, 30, lower = TRUE),
+               stats::pnorm(-30 / 2), tolerance = 1e-10)
+  rg <- .pps_m2_range(1, 1, 1, 1, 30, lower = TRUE)
+  expect_gt(rg$upper, 0)
+  expect_equal(rg$upper, stats::pnorm(-30 / (2 * sqrt(2))), tolerance = 1e-10)
+  expect_equal(rg$lower, 0)
+  ## negative mu mirrors it
+  rn <- .pps_m2_range(-1, 1, 1, 1, 30, lower = TRUE)
+  expect_equal(rn$upper, 1)
+  expect_equal(rn$lower, stats::pnorm(30 / (2 * sqrt(2))), tolerance = 1e-10)
+  ## end to end: the attainable upper end covers every evaluated scenario
+  set.seed(7)
+  d <- data.frame(X = stats::rnorm(100))
+  d$M <- d$X + stats::rnorm(100)
+  d$Y <- d$M + stats::rnorm(100)
+  f <- extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+                         model_y = stats::lm(Y ~ X + M, d), data = d)
+  s <- pmed_probability_sensitivity(
+    f, method = "gaussian_cross_world", outcome_order = "lower", x_value = 30,
+    scenarios = data.frame(rho_m = c(-1, 0), rho_y = c(-1, 0)))
+  expect_gte(s@range_attainable$upper, max(s@scenarios$p_med))
+  expect_gt(s@reference$closed_form, 0)
+})

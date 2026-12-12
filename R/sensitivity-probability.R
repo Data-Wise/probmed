@@ -199,16 +199,19 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' medfit's `lm` extractor does not record case weights, so they are detected
 #' by refitting both equations without weights on `extract@data` and comparing
 #' `a`, `b` and both residual SDs. Returns `TRUE` (reproduced), `FALSE`
-#' (does not) or `NA` (cannot be checked: no stored data or predictors that are
-#' not columns of it).
+#' (does not) or `NA` (cannot be checked: no stored data, variables that are not
+#' columns of it, or predictor names that are not formula terms).
 #' @keywords internal
 .pps_unweighted_check <- function(extract) {
   dat <- extract@data
   if (!is.data.frame(dat)) return(NA)
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
   op <- setdiff(extract@outcome_predictors, "(Intercept)")
-  vars <- unique(c(extract@mediator, extract@outcome, mp, op))
-  if (!all(vars %in% names(dat))) return(NA)
+  ## predictors may be term labels such as `I(C^2)`; check the variables they use
+  vars <- try(all.vars(stats::reformulate(c(mp, op), response = extract@outcome)),
+              silent = TRUE)
+  if (inherits(vars, "try-error")) return(NA)
+  if (!all(unique(c(extract@mediator, vars)) %in% names(dat))) return(NA)
   fm <- try(stats::lm(stats::reformulate(mp, response = extract@mediator),
                       data = dat), silent = TRUE)
   fy <- try(stats::lm(stats::reformulate(op, response = extract@outcome),
@@ -366,11 +369,12 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (lower) stats::pnorm(-z) else stats::pnorm(z)
 }
 
-#' Independence reference `P0` (higher order)
+#' Independence reference `P0` (`lower = TRUE` returns `1 - P0` without cancellation)
 #' @keywords internal
-.pps_m1_p0 <- function(a, b, sM, s, Delta) {
+.pps_m1_p0 <- function(a, b, sM, s, Delta, lower = FALSE) {
   .pps_check_params(a, b, sM, s, Delta)
-  stats::pnorm(a * b * Delta / sqrt(2 * (b^2 * sM^2 + s^2)))
+  z <- a * b * Delta / sqrt(2 * (b^2 * sM^2 + s^2))
+  if (lower) stats::pnorm(-z) else stats::pnorm(z)
 }
 
 #' Roots of `P(rho) = t` (data frame with `rho`, `crosses`)
@@ -378,7 +382,9 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' Level 0.5 (`z_t` exactly 0) uses only the closed-form `rho*`. Other levels
 #' solve the squared equation, a quadratic in `u`, with the sign filter, the
 #' linear fallback for `A = 0`, a discriminant tolerance, and verification of
-#' every candidate on the z scale. `lower = TRUE` targets `1 - P = t`, using
+#' every candidate on the z scale at the reported `rho`. Roots whose correlation
+#' rounds to +/-1 are omitted; roots closer than 1e-6 in `rho` are reported once
+#' (indistinguishable from a tangent root). `lower = TRUE` targets `1 - P = t`, using
 #' `z_t = -qnorm(t)` (never `1 - t`). `crosses` is `FALSE` for tangent roots.
 #' @keywords internal
 .pps_m1_roots <- function(t, a, b, sM, s, Delta, lower = FALSE) {
@@ -392,7 +398,10 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (c1 == 0) return(empty)
   beta <- b * sM
   if (zt == 0) {
-    return(data.frame(rho = beta / sqrt(beta^2 + s^2), crosses = TRUE))
+    rs <- beta / sqrt(beta^2 + s^2)
+    ## |rho*| rounds to 1 when s is tiny relative to |beta|: not representable
+    if (abs(rs) >= 1) return(empty)
+    return(data.frame(rho = rs, crosses = TRUE))
   }
   # Work in w = u * s / L with L = max(|beta|, s) so every coefficient is O(1)
   # whatever the ratio of s to |beta| (quadratic in w, from the squared equation).
@@ -420,8 +429,20 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (!length(w)) return(empty)
   u <- w / sh
   rho <- w / sqrt(sh^2 + w^2)
-  keep <- abs(rho) < 1 &
-    abs(.pps_m1_zu(u, a, b, sM, s, Delta) - zt) <= 1e-9 * max(1, abs(zt))
+  ## Verify the rho that is reported, not the pre-conversion u: a candidate stays
+  ## if it reproduces the level to 1e-9 or if the level lies between its
+  ## neighbouring representable correlations (|rho| near 1 loses digits).
+  zr <- function(r) .pps_m1_zu(r / sqrt(1 - r^2), a, b, sM, s, Delta) - zt
+  tol <- 1e-9 * max(1, abs(zt))
+  keep <- abs(rho) < 1 & vapply(seq_along(rho), function(i) {
+    r <- rho[i]
+    if (!(abs(r) < 1)) return(FALSE)
+    if (abs(zr(r)) <= tol) return(TRUE)
+    st <- 2 * .Machine$double.eps
+    lo <- max(r - st, -1 + .Machine$double.eps / 2)
+    hi <- min(r + st, 1 - .Machine$double.eps / 2)
+    zr(lo) * zr(hi) <= 0
+  }, logical(1))
   u <- u[keep]
   rho <- rho[keep]
   if (!length(u)) return(empty)
@@ -552,9 +573,15 @@ PmedProbabilitySensitivity <- S7::new_class(
 .pps_m2_range <- function(a, b, sM, s, Delta, lower = FALSE) {
   .pps_check_params(a, b, sM, s, Delta)
   mu <- a * b * Delta
-  edge <- stats::pnorm(mu / (2 * sqrt(b^2 * sM^2 + s^2)))
-  lo_hi <- if (mu > 0) c(edge, 1) else if (mu < 0) c(0, edge) else c(0.5, 0.5)
-  if (lower) lo_hi <- 1 - rev(lo_hi)
+  zE <- mu / (2 * sqrt(b^2 * sM^2 + s^2))
+  ## the lower-order tail is computed directly, never as 1 - P (cancellation)
+  lo_hi <- if (!lower) {
+    edge <- stats::pnorm(zE)
+    if (mu > 0) c(edge, 1) else if (mu < 0) c(0, edge) else c(0.5, 0.5)
+  } else {
+    edge <- stats::pnorm(-zE)
+    if (mu > 0) c(0, edge) else if (mu < 0) c(edge, 1) else c(0.5, 0.5)
+  }
   list(lower = lo_hi[1], upper = lo_hi[2], lower_closed = TRUE, upper_closed = TRUE)
 }
 
@@ -719,8 +746,7 @@ pmed_probability_sensitivity <- function(fit,
          method = fit@method)
   }
   res$reference <- list(
-    closed_form = if (lower) 1 - .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta)
-    else .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta),
+    closed_form = .pps_m1_p0(p$a, p$b, p$sM, p$s, p$Delta, lower = lower),
     fit_estimate = fit_estimate
   )
   res$diagnostics$params <- list(a = p$a, b = p$b, sM = p$sM, s = p$s)
