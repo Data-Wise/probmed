@@ -2,7 +2,7 @@
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, dev]
   release:
     types: [published]
   workflow_dispatch:
@@ -49,17 +49,38 @@ jobs:
           # tracked files are untouched.
           rm -f CLAUDE.md AGENTS.md
 
+      - name: Build the development site from dev
+        # A push to dev builds the development site. pkgdown writes it to docs/dev
+        # when development mode is "devel"; this checkout is a disposable CI copy,
+        # so switching the mode here leaves the tracked _pkgdown.yml untouched.
+        if: github.ref_name == 'dev'
+        run: |
+          sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
+          grep -n '^  mode: devel$' _pkgdown.yml
+        shell: bash
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
       - name: Add article meta descriptions
         # pkgdown 2.2.1 passes no description to the page head for Quarto articles.
-        run: Rscript scripts/add-article-meta.R docs vignettes
+        run: Rscript scripts/add-article-meta.R ${{ github.ref_name == 'dev' && 'docs/dev' || 'docs' }} vignettes
 
-      - name: Deploy to GitHub pages 🚀
+      - name: Deploy the release site to GitHub pages 🚀
+        if: github.ref_name != 'dev'
         uses: JamesIves/github-pages-deploy-action@v4.8.0
         with:
           clean: false
           branch: gh-pages
           folder: docs
+
+      - name: Deploy the development site to gh-pages/dev 🚀
+        # Replaces only dev/ on gh-pages; the release site at the root is untouched.
+        if: github.ref_name == 'dev'
+        uses: JamesIves/github-pages-deploy-action@v4.8.0
+        with:
+          clean: true
+          branch: gh-pages
+          folder: docs/dev
+          target-folder: dev

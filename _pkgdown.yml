@@ -40,7 +40,7 @@ logo:
 navbar:
   structure:
     left:  [home, start, methods, integrate, reference, news]
-    right: [search, github]
+    right: [search, versions, github]
   components:
     home:
       icon: fas fa-home fa-lg
@@ -99,6 +99,13 @@ navbar:
     news:
       text: News
       href: news/index.html
+    versions:
+      text: Version
+      menu:
+      - text: "Release (stable)"
+        href: https://data-wise.github.io/probmed/
+      - text: "Development (dev branch)"
+        href: https://data-wise.github.io/probmed/dev/
     github:
       icon: fab fa-github fa-lg
       href: https://github.com/data-wise/probmed
