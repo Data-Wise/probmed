@@ -10,7 +10,12 @@ GitHub-only bug-fix release. Not on CRAN.
   grid, reference value, closed-form crossings, and attainable and evaluated ranges. `plot()` draws
   traces, contours and ranges in base graphics. The results are scenario analyses, not identified
   estimates, and the ranges are sensitivity ranges, not sampling uncertainty. Weighted fits, interactions
-  and binary models are not supported yet. `pmed_sensitivity()` is unchanged. `grDevices` and `graphics`
+  and binary models are not supported yet. An independent review hardened it before release: fits with
+  case weights, offsets or transformed terms such as `I(C^2)` are checked by refitting and rejected unless
+  they are plain unweighted least squares; level roots are never reported at a correlation of exactly +/-1
+  and tangent roots are told apart from two close real roots; lower-tail probabilities stay positive at
+  extreme contrasts; and results reject missing range flags and matrix-valued scenario columns.
+  `pmed_sensitivity()` is unchanged. `grDevices` and `graphics`
   are now declared in `Imports`.
 
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
