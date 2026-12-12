@@ -383,7 +383,7 @@ the Fieller interval is the supported uncertainty statement there.
 * The **#11 validation grid ran** (48,000 reps, 24 cells,
   `inst/sim/hopper/run_weakid_validation.R`; results in `inst/sim/results/`,
   adversarially re-verified from the raw reps) and settled the two gates'
-  division of labour — differently from what the docs had anticipated:
+  division of labor — differently from what the docs had anticipated:
   - `weak_id` (percentile/Wald width ratio ≥ 3): flagged draws do have worse
     Wald coverage in **all 24 cells**, but that separation is **almost entirely
     explained by the Wald interval's own width** (the flag's effect collapses

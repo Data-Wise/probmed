@@ -115,7 +115,7 @@
 #' @param ci_B2 Numeric length-2: **experimental** Procedure-B variant from a
 #'   single decorrelated split (`Delta_m` point on one half, `se_B` on the
 #'   independent half) mapped through the same square. Intended to break `Delta_m`/se coupling,
-#'   but the half-sample centre makes it high-variance and it did **not** improve
+#'   but the half-sample center makes it high-variance and it did **not** improve
 #'   near-null coverage in simulation -- a K-fold-decorrelated se keeping the
 #'   full-sample point is the open fix. Not recommended; use `ci` (B1).
 #' @param procedure Character: `"B"` (default, same-sample `ci_B1`) or `"A"`

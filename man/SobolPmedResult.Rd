@@ -57,7 +57,7 @@ interval off-boundary, or \verb{[0, Pmed_upper]} at the boundary. Pointwise- but
 \item{ci_B2}{Numeric length-2: \strong{experimental} Procedure-B variant from a
 single decorrelated split (\code{Delta_m} point on one half, \code{se_B} on the
 independent half) mapped through the same square. Intended to break \code{Delta_m}/se coupling,
-but the half-sample centre makes it high-variance and it did \strong{not} improve
+but the half-sample center makes it high-variance and it did \strong{not} improve
 near-null coverage in simulation -- a K-fold-decorrelated se keeping the
 full-sample point is the open fix. Not recommended; use \code{ci} (B1).}
 
