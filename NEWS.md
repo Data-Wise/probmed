@@ -1,6 +1,4 @@
-# probmed 0.4.2
-
-GitHub-only bug-fix release. Not on CRAN.
+# probmed (development version)
 
 * New `pmed_probability_sensitivity()` for scenario analyses of the tie-adjusted probability of mediated
   shift in additive Gaussian single-mediator fits (#75). `method = "residual_correlation"` varies the
@@ -25,6 +23,14 @@ GitHub-only bug-fix release. Not on CRAN.
   class, so nothing new is stored on a result. `incr_sensitivity()` now returns a data frame with the
   extra class `probmed_incr_sensitivity`. The `pmed_sensitivity()` print and help no longer label the
   numerator offset "A4" (positivity in the probability manuscript). See `?probmed-sensitivity`.
+
+* Sensitivity vignette, cookbook, start page and README now cover `pmed_probability_sensitivity()`,
+  `sensitivity_catalog()` and `sensitivity_info()`, with a table of which analysis answers which
+  question. No code changes.
+
+# probmed 0.4.2
+
+GitHub-only bug-fix release. Not on CRAN.
 
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
   tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is

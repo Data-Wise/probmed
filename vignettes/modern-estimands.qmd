@@ -65,6 +65,7 @@ of this repository found none, not that the estimator is wrong.
 | `wasserstein_pmed()`, `pmedW_dr()`, `pmedW_md()`, `sinkhorn_div()` | No point estimator is adopted at the exact boundary; the Fieller interval is the supported statement near it; one lemma is not yet independently audited (see Boundary behavior). The scientific hold on the boundary diagnostics is not cleared. | Experimental |
 | `rg_flow_contrast()`, `rg_coarse_grain()`, `g_hat_eif()` | No calibration record located. | Experimental |
 | `pmed_sensitivity()` | Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the $P_{med}$ manuscript. | Experimental |
+| `pmed_probability_sensitivity()` | Scenario analysis for the A2 and A5 sensitivity of $P_{med}$ in an additive Gaussian single-mediator model. It computes no interval, and it is in the development version, not in the 0.4.2 release. | Experimental |
 
 For comparison, the core `pmed()` path (plug-in, parametric and nonparametric bootstrap, and the
 Gaussian MBCO interval) is the one the $P_{med}$ manuscript describes. Its confidence-interval

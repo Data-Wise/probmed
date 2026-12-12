@@ -55,6 +55,7 @@ scale-free, lies between 0 and 1, and is 0.5 when there is no mediation.
 | Proportion mediated on a distance scale (binary outcome)? | `wasserstein_pmed()` |
 | Clustered or multilevel data? | `rg_flow_contrast()` |
 | What numerator bias would bring a mean-based mediated share to a threshold? | `pmed_sensitivity()` |
+| How does P_med change under residual M-Y correlation or cross-world dependence? (development version) | `pmed_probability_sensitivity()` |
 
 ## Status and known limitations
 
@@ -196,3 +197,5 @@ Beyond the core `pmed()`, the package ships cross-fitted, influence-function-bas
 | `wasserstein_pmed()` | `WassersteinPmedResult` | Wasserstein proportion mediated |
 | `rg_flow_contrast()` | `RgFlowResult` | Scale-indexed NIE/TE with cluster-robust inference |
 | `pmed_sensitivity()` | `PmedSensitivity` | Tipping bias for a mean-based indirect-to-total effect ratio |
+| `pmed_probability_sensitivity()` | `PmedProbabilitySensitivity` | Scenario analysis for P_med under residual correlation or cross-world coupling (development version) |
+| `sensitivity_catalog()`, `sensitivity_info()` | data frame | Which sensitivity analysis answers which question (development version) |

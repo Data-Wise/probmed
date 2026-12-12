@@ -98,6 +98,19 @@ pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)
 
 More in [Sensitivity analysis](sensitivity-analysis.html).
 
+## Scenario analysis for $P_{med}$ itself
+
+```{r}
+# fit: an extract_mediation() result from lm fits with a Gaussian mediator and outcome
+s <- pmed_probability_sensitivity(fit)   # residual mediator-outcome correlation
+s@crossings                              # rho at which P_med reaches 0.5
+pmed_probability_sensitivity(fit, method = "gaussian_cross_world")@range_attainable
+sensitivity_catalog()                    # which analysis answers which question
+```
+
+A scenario analysis, not an estimate: no confidence interval. Available in the development version;
+not in the 0.4.2 release. Details in [Sensitivity analysis](sensitivity-analysis.html#the-probability-of-mediated-shift).
+
 ## Weak identification check
 
 ```{r}
