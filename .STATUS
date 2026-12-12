@@ -731,7 +731,7 @@ cran-comments + bump version).
    valid everywhere (0.952-0.996); the near-null "0.8x se / fold-split 80% / bootstrap
    remedy" doc story was the weight bug -> needs a worktree (doc + boundary message).
    pmedW_dr: weight fix cut empSD ~25%, no bias, dr bootstrap calibrated (0.93-1.00)
-   -> nothing to change. Item 3 handoff written (HANDOFF-2026-08-22-gauge-manuscript-postfix.md); tracked as
+   -> nothing to change. Item 3 handoff written (docs/specs/HANDOFF-2026-08-22-gauge-manuscript-postfix.md); tracked as
    issue #38 (gauge Table 1 rerun + sobol near-null story; pmed-modern edits are the author's).
    🚀 #38 gauge Table 1 RERUN LAUNCHED on hopper 2026-08-22 21:53 MDT: jobs 4311422 (pilot,
    tasks 1+33, kept) + 4311424 (tasks 2-32,34-64), account 2016507, all 64 RUNNING at
