@@ -10,7 +10,7 @@
 medfit's \code{lm} extractor does not record case weights, so they are detected
 by refitting both equations without weights on \code{extract@data} and comparing
 \code{a}, \code{b} and both residual SDs. Returns \code{TRUE} (reproduced), \code{FALSE}
-(does not) or \code{NA} (cannot be checked: no stored data or predictors that are
-not columns of it).
+(does not) or \code{NA} (cannot be checked: no stored data, variables that are not
+columns of it, or predictor names that are not formula terms).
 }
 \keyword{internal}

@@ -1065,3 +1065,130 @@ test_that("Method 2 in_grid means rho_y inside the supplied rho_y range", {
   expect_equal(cr$in_grid, cr$rho_y >= -0.2 & cr$rho_y <= 0.4)
   expect_true(any(cr$in_grid) && any(!cr$in_grid))
 })
+
+# ---- Codex review regressions (gpt-6.2-sol) ----------------------------------
+
+test_that("terms that are not raw columns do not bypass the unweighted check", {
+  set.seed(7)
+  d <- data.frame(X = stats::rnorm(100), C = stats::rnorm(100))
+  d$M <- d$X + stats::rnorm(100)
+  d$Y <- d$M + stats::rnorm(100)
+  ym <- stats::lm(Y ~ X + M + I(C^2), d)
+  ex <- function(m) {
+    extract_mediation(m, treatment = "X", mediator = "M", model_y = ym, data = d)
+  }
+  ## weights plus a transformed term
+  expect_error(
+    pmed_probability_sensitivity(
+      ex(stats::lm(M ~ X + I(C^2), d, weights = exp(X)))),
+    "unweighted")
+  ## a treatment-dependent offset is not an ordinary least-squares fit either
+  expect_error(
+    pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2) + offset(X), d))),
+    "unweighted")
+  ## the genuine unweighted fit with a transformed term is accepted and verified
+  ok <- pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2), d)))
+  expect_true(ok@diagnostics$unweighted_verified)
+})
+
+test_that("Method 1 never reports a root outside (-1, 1) or off the level", {
+  ## rho* = beta / sqrt(beta^2 + s^2) rounds to 1 here: not representable
+  r <- .pps_m1_roots(0.5, 1, 1, 1, 1e-9, 1)
+  expect_true(all(abs(r$rho) < 1))
+  ## the reported rho is within one representable step of the true root
+  zt <- stats::qnorm(0.6)
+  r <- .pps_m1_roots(0.6, 1, 1, 1, 1e-6, 1)
+  expect_equal(nrow(r), 1L)
+  step <- 2.3e-16
+  z_lo <- .pps_m1_z(r$rho - step, 1, 1, 1, 1e-6, 1) - zt
+  z_hi <- .pps_m1_z(min(r$rho + step, 1 - 1e-16), 1, 1, 1, 1e-6, 1) - zt
+  expect_lte(z_lo * z_hi, 0)
+})
+
+test_that("lower-tail reference and ranges do not cancel to zero", {
+  expect_gt(.pps_m1_p0(1, 1, 1, 1, 30, lower = TRUE), 0)
+  expect_equal(.pps_m1_p0(1, 1, 1, 1, 30, lower = TRUE),
+               stats::pnorm(-30 / 2), tolerance = 1e-10)
+  rg <- .pps_m2_range(1, 1, 1, 1, 30, lower = TRUE)
+  expect_gt(rg$upper, 0)
+  expect_equal(rg$upper, stats::pnorm(-30 / (2 * sqrt(2))), tolerance = 1e-10)
+  expect_equal(rg$lower, 0)
+  ## negative mu mirrors it
+  rn <- .pps_m2_range(-1, 1, 1, 1, 30, lower = TRUE)
+  expect_equal(rn$upper, 1)
+  expect_equal(rn$lower, stats::pnorm(30 / (2 * sqrt(2))), tolerance = 1e-10)
+  ## end to end: the attainable upper end covers every evaluated scenario
+  set.seed(7)
+  d <- data.frame(X = stats::rnorm(100))
+  d$M <- d$X + stats::rnorm(100)
+  d$Y <- d$M + stats::rnorm(100)
+  f <- extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+                         model_y = stats::lm(Y ~ X + M, d), data = d)
+  s <- pmed_probability_sensitivity(
+    f, method = "gaussian_cross_world", outcome_order = "lower", x_value = 30,
+    scenarios = data.frame(rho_m = c(-1, 0), rho_y = c(-1, 0)))
+  expect_gte(s@range_attainable$upper, max(s@scenarios$p_med))
+  expect_gt(s@reference$closed_form, 0)
+})
+
+test_that("Method 1 keeps two real roots that are close but not tangent", {
+  tt <- stats::pnorm(sqrt(1 / 3))
+  ## E = sqrt(1/3) for a = b = sM = s = Delta = 1: the exact maximum is tangent
+  tan <- .pps_m1_roots(tt, 1, 1, 1, 1, 1)
+  expect_equal(nrow(tan), 1L)
+  expect_false(tan$crosses)
+  ## a level just below the maximum has two simple, distinct roots
+  for (eps in c(1e-10, 1e-12)) {
+    two <- .pps_m1_roots(tt - eps, 1, 1, 1, 1, 1)
+    expect_equal(nrow(two), 2L)
+    expect_true(all(two$crosses))
+  }
+})
+
+test_that("Method 2 variance does not underflow through b^2 * sM^2", {
+  expect_equal(.pps_m2_p(0, 1, 1e50, 1e-170, 1e50, 1, 1), stats::pnorm(1 / sqrt(2)))
+  expect_false(.pps_m2_degenerate(0, 1, 1e-170, 1e50, 1))
+  rg <- .pps_m2_range(1e50, 1e-170, 1e50, 1, 1)
+  expect_equal(rg$lower, stats::pnorm(1e-120 / (2 * sqrt(1 + 1e-240))))
+})
+
+test_that("Method 2 keeps a level-curve root on the boundary", {
+  cv <- .pps_m2_curve(stats::pnorm(1 / sqrt(8)), -1, 1, 1, 1, 1, 1)
+  expect_equal(cv$curve$rho_y, -1)
+})
+
+test_that("Method 2 trace reports a crossing that falls exactly on a sample", {
+  set.seed(3)
+  d <- data.frame(X = stats::rnorm(100))
+  d$M <- d$X + stats::rnorm(100)
+  d$Y <- d$M + stats::rnorm(100)
+  f <- extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+                         model_y = stats::lm(Y ~ X + M, d), data = d)
+  p0 <- pmed_probability_sensitivity(f, method = "gaussian_cross_world")
+  q <- p0@diagnostics$params
+  ## the level is exactly the value the plotted curves take at x = 0
+  lev <- .pps_m2_p(0, 0, q$a, q$b, q$sM, q$s, p0@contrast$Delta)
+  s <- pmed_probability_sensitivity(f, method = "gaussian_cross_world",
+                                    threshold = lev)
+  sp <- .pps_plot_spec(s, "trace")
+  expect_gte(sum(sp$crossing_points$x == 0), 1L)
+})
+
+test_that("results reject missing range flags and matrix scenario columns", {
+  d <- data.frame(X = stats::rnorm(60))
+  d$M <- d$X + stats::rnorm(60)
+  d$Y <- d$M + stats::rnorm(60)
+  f <- extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+                         model_y = stats::lm(Y ~ X + M, d), data = d)
+  s <- pmed_probability_sensitivity(f)
+  ra <- s@range_attainable
+  ra$lower_closed <- NA
+  expect_error(s@range_attainable <- ra, "lower_closed")
+  ev <- s@range_evaluated
+  ev$upper_closed <- c(TRUE, FALSE)
+  expect_error(s@range_evaluated <- ev, "upper_closed")
+  expect_error(
+    pmed_probability_sensitivity(f, method = "gaussian_cross_world",
+      scenarios = data.frame(rho_m = I(matrix(0, 2, 2)), rho_y = c(0, 0))),
+    "finite numeric")
+})

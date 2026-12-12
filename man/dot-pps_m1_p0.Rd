@@ -2,11 +2,11 @@
 % Please edit documentation in R/sensitivity-probability.R
 \name{.pps_m1_p0}
 \alias{.pps_m1_p0}
-\title{Independence reference \code{P0} (higher order)}
+\title{Independence reference \code{P0} (\code{lower = TRUE} returns \code{1 - P0} without cancellation)}
 \usage{
-.pps_m1_p0(a, b, sM, s, Delta)
+.pps_m1_p0(a, b, sM, s, Delta, lower = FALSE)
 }
 \description{
-Independence reference \code{P0} (higher order)
+Independence reference \code{P0} (\code{lower = TRUE} returns \code{1 - P0} without cancellation)
 }
 \keyword{internal}
