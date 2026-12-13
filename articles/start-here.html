@@ -34,8 +34,17 @@
 
     <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
 
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+    <div class="pm-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+</div>
+<script>
+  (function () {
+    const links = document.currentScript.previousElementSibling.children;
+    const dev = /\/dev(?:\/|$)/.test(location.pathname);
+    links[dev ? 1 : 0].setAttribute("aria-current", "true");
+  })();
+</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -99,7 +108,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/v0.4.2/vignettes/start-here.qmd" class="external-link"><code>vignettes/start-here.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/main/vignettes/start-here.qmd" class="external-link"><code>vignettes/start-here.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -199,7 +208,6 @@
 </table></section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
-<li>Tofighi, D. (In Press). <em>Probabilistic Effect Sizes for Mediation Analysis</em>.</li>
 <li>MacKinnon, D. P. (2008). <em>Introduction to Statistical Mediation Analysis</em>. Lawrence Erlbaum Associates.</li>
 </ul>
 <div class="next-action">

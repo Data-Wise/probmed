@@ -9,8 +9,17 @@
 
     <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
 
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+    <div class="pm-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+</div>
+<script>
+  (function () {
+    const links = document.currentScript.previousElementSibling.children;
+    const dev = /\/dev(?:\/|$)/.test(location.pathname);
+    links[dev ? 1 : 0].setAttribute("aria-current", "true");
+  })();
+</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -59,7 +68,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Validate the numerical controls shared by every method</h1>
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/v0.4.2/R/support-guard.R" class="external-link"><code>R/support-guard.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/main/R/support-guard.R" class="external-link"><code>R/support-guard.R</code></a></small>
       <div class="d-none name"><code>dot-check_controls.Rd</code></div>
     </div>
 

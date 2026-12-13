@@ -9,8 +9,17 @@
 
     <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
 
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+    <div class="pm-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+</div>
+<script>
+  (function () {
+    const links = document.currentScript.previousElementSibling.children;
+    const dev = /\/dev(?:\/|$)/.test(location.pathname);
+    links[dev ? 1 : 0].setAttribute("aria-current", "true");
+  })();
+</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -72,7 +81,7 @@
 
     <div class="section level2">
       <h2 id="citation">Citation</h2>
-      <p><small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/v0.4.2/DESCRIPTION" class="external-link"><code>DESCRIPTION</code></a></small></p>
+      <p><small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/main/DESCRIPTION" class="external-link"><code>DESCRIPTION</code></a></small></p>
 
       <p>Tofighi D (2026).
 <em>probmed: Probabilistic Effect Sizes for Causal Mediation Analysis</em>.

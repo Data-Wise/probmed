@@ -29,8 +29,17 @@ mediation."><meta property="og:image" content="https://data-wise.github.io/probm
 
     <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
 
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+    <div class="pm-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+</div>
+<script>
+  (function () {
+    const links = document.currentScript.previousElementSibling.children;
+    const dev = /\/dev(?:\/|$)/.test(location.pathname);
+    links[dev ? 1 : 0].setAttribute("aria-current", "true");
+  })();
+</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -79,7 +88,7 @@ mediation."><meta property="og:image" content="https://data-wise.github.io/probm
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Compute P_med: Probabilistic Effect Size for Mediation</h1>
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/v0.4.2/R/generics.R" class="external-link"><code>R/generics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/probmed/blob/main/R/generics.R" class="external-link"><code>R/generics.R</code></a></small>
       <div class="d-none name"><code>pmed.Rd</code></div>
     </div>
 
@@ -173,7 +182,7 @@ requires observed variables for refitting.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Indirect Effect (Product of Coefficients):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.204 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.316 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.317 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 500 </span>
@@ -196,7 +205,7 @@ requires observed variables for refitting.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Indirect Effect (Product of Coefficients):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.204 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.316 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.317 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 500 </span>
@@ -209,9 +218,9 @@ requires observed variables for refitting.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap Distribution:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5211  0.5423  0.5504  0.5511  0.5590  0.5921 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01274476 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01276197 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Source: stats::glm </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sample size: 200 </span>
