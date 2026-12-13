@@ -65,7 +65,7 @@ coefficients, \code{sM} and \code{s} for the mediator and outcome residual SDs,
 \code{Delta = x_value - x_ref} and \code{mu = a * b * Delta}.
 
 \strong{\code{"residual_correlation"}} indexes unmeasured mediator-outcome confounding
-by the correlation \code{rho} between the mediator and outcome equations
+by the residual correlation \code{rho} between the errors in the two equations
 (Imai, Keele and Yamamoto). The structural parameters are recovered from the
 ordinary least squares fit as \code{tau = s / sqrt(1 - rho^2)} and
 \code{b_s = b - rho * tau / sM}. The two-draw probability is \strong{evaluated under

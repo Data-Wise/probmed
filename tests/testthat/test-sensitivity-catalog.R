@@ -130,19 +130,46 @@ test_that("computation fields of an existing id are frozen", {
   }
 })
 
-test_that("the crosswalk matches the manuscript anchors", {
-  ms <- path.expand("~/projects/research/pmed/pmed.qmd")
-  skip_if_not(file.exists(ms))
-  txt <- readLines(ms, warn = FALSE)
-  cw <- probmed:::.sens_crosswalk()
-  cw <- cw[!is.na(cw$anchor), ]
-  expect_gt(nrow(cw), 0L)
-  for (i in seq_len(nrow(cw))) {
-    hit <- grep(paste0("{#", cw$anchor[i], "}"), txt, fixed = TRUE, value = TRUE)
-    expect_length(hit, 1L)
-    lab <- sub("\\(.*", "", cw$label[i])        # "A5(i)" -> "A5"
-    expect_true(grepl(paste0("(", lab, ")"), hit, fixed = TRUE), info = cw$mechanism[i])
-  }
+test_that("display labels follow key and source order without duplicate pairs", {
+  refs <- data.frame(
+    mechanism = c("m", "m", "n", "m", "m", "m", "m", "m"),
+    source = c("Z", "Z", "Y", "A", "Z", NA, "", "X"),
+    label = c("B", "A", "C", "B", "B", "X", "Y", NA)
+  )
+  expect_identical(probmed:::.sens_display("n;m;other", refs),
+                   "n (Y C), m (Z B, Z A, A B), other")
+  expect_identical(probmed:::.sens_display("m", refs[0, ]), "m")
+  expect_identical(probmed:::.sens_display("m", refs[6:8, ]), "m")
+  expect_identical(probmed:::.sens_display(NA_character_, refs), NA_character_)
+})
+
+test_that("source labels are bundled and never expand the catalog", {
+  refs <- probmed:::.sens_crosswalk()
+  expect_false(anyDuplicated(refs[c("mechanism", "source", "label")]) > 0L)
+  fit <- .cat_fit()
+  trace <- pmed_probability_sensitivity(fit)
+  coupled <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+  label <- "residual_correlation (pmed.qmd A1(ii), pmed.qmd A2)"
+  info <- sensitivity_info(trace)
+  expect_identical(info$relaxes_display, label)
+  expect_identical(sensitivity_info(coupled)$held_display, label)
+  expect_identical(info$held_display, paste0("cross_world_mediator (pmed.qmd A5(i)), ",
+                                             "cross_world_outcome (pmed.qmd A5(ii))"))
+  expect_identical(info[names(sensitivity_catalog())],
+                   sensitivity_catalog(relaxes = "residual_correlation", estimand = "pmed_def1"))
+  expect_equal(nrow(sensitivity_catalog(relaxes = "A2")), 0L)
+  expect_output(print(trace), label, fixed = TRUE)
+  expect_output(print(trace), "unmeasured mediator-outcome confounding")
+  expect_output(print(coupled), "Evaluated range over")
+  expect_output(print(coupled), "Attainable range (Gaussian dependence family)", fixed = TRUE)
+  expect_output(print(coupled), "Attainable range (class A", fixed = TRUE)
+})
+
+test_that("ratio tipping points name the target and numerator scale", {
+  x <- pmed_sensitivity(indirect = 0.3, total = 0.5, threshold = 0.5)
+  expect_output(print(x), "numerator units")
+  expect_output(print(x), "Tipping bias (ratio -> 0.500): b = -0.050", fixed = TRUE)
+  expect_output(print(x), "Tipping bias (indirect -> 0): b = -0.300", fixed = TRUE)
 })
 
 test_that("every mechanism used by a row is in the vocabulary", {
@@ -152,4 +179,16 @@ test_that("every mechanism used by a row is in the vocabulary", {
   expect_true(all(used %in% probmed:::.sens_vocab()$mechanism))
   expect_true(all(probmed:::.sens_crosswalk()$mechanism %in%
                     probmed:::.sens_vocab()$mechanism))
+})
+
+test_that("the help distinguishes the probability ranges and crossing scales", {
+  topic <- "probmed-sensitivity.Rd"
+  path <- testthat::test_path("..", "..", "man", topic)
+  rd <- if (file.exists(path)) tools::parse_Rd(path) else tools::Rd_db("probmed")[[topic]]
+  text <- paste(utils::capture.output(tools::Rd2txt(rd, options = list(width = 200))), collapse = " ")
+  expect_match(text, "range_evaluated.{1,25}evaluated grid")
+  expect_match(text, "range_attainable.{1,25}Gaussian dependence family")
+  expect_match(text, "range_class_a.{1,25}class A")
+  expect_match(text, "numerator units")
+  expect_match(text, "unitless correlation")
 })

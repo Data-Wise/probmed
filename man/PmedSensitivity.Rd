@@ -2,7 +2,7 @@
 % Please edit documentation in R/sensitivity.R
 \name{PmedSensitivity}
 \alias{PmedSensitivity}
-\title{P_med Sensitivity Result (M--Y Confounding)}
+\title{Sensitivity Result for an Indirect-to-Total Ratio}
 \usage{
 PmedSensitivity(
   p_med = integer(0),
@@ -27,12 +27,12 @@ PmedSensitivity(
 
 \item{bias_grid}{Numeric: the grid of numerator biases \code{b} evaluated.}
 
-\item{p_med_bias}{Numeric: \code{P_med} at each \code{b}, i.e. \code{(indirect + b)/total}.}
+\item{p_med_bias}{Numeric: ratio at each \code{b}, i.e. \code{(indirect + b)/total}.}
 
 \item{tipping_indirect}{Numeric: bias \code{b} at which \code{indirect + b = 0}
-(the indirect effect vanishes). \code{NA} if \code{total == 0}.}
+(the indirect effect vanishes).}
 
-\item{tipping_threshold}{Numeric: bias \code{b} at which \code{P_med} hits
+\item{tipping_threshold}{Numeric: bias \code{b} at which the ratio hits
 \code{threshold}; \code{NA} if not requested.}
 
 \item{threshold}{Numeric: the ratio target used for \code{tipping_threshold}

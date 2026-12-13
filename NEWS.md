@@ -1,5 +1,9 @@
 # probmed (development version)
 
+* `sensitivity_info()` now shows all related source labels in one row.
+  The sensitivity guide and printed results distinguish bias in indirect
+  effect units from residual correlation (#84).
+
 * The sensitivity guide now compares the three ranges on one
   reproducible example and explains how to interpret each threshold.
 

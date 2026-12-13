@@ -1,4 +1,4 @@
-#' P_med Sensitivity Result (M--Y Confounding)
+#' Sensitivity Result for an Indirect-to-Total Ratio
 #'
 #' @description
 #' S7 result for the sensitivity of an indirect-to-total effect ratio to an
@@ -10,10 +10,10 @@
 #' @param indirect Numeric: the indirect (mediated) component, the numerator.
 #' @param total Numeric: the total effect, the denominator.
 #' @param bias_grid Numeric: the grid of numerator biases `b` evaluated.
-#' @param p_med_bias Numeric: `P_med` at each `b`, i.e. `(indirect + b)/total`.
+#' @param p_med_bias Numeric: ratio at each `b`, i.e. `(indirect + b)/total`.
 #' @param tipping_indirect Numeric: bias `b` at which `indirect + b = 0`
-#'   (the indirect effect vanishes). `NA` if `total == 0`.
-#' @param tipping_threshold Numeric: bias `b` at which `P_med` hits
+#'   (the indirect effect vanishes).
+#' @param tipping_threshold Numeric: bias `b` at which the ratio hits
 #'   `threshold`; `NA` if not requested.
 #' @param threshold Numeric: the ratio target used for `tipping_threshold`
 #'   (`NA` if not requested).
@@ -81,7 +81,7 @@ PmedSensitivity <- S7::new_class(
   c(indirect = ind, total = tot)
 }
 
-#' M--Y Confounding Sensitivity for a Proportion-Mediated Estimand
+#' Additive Bias Sensitivity for an Indirect-to-Total Ratio
 #'
 #' @description
 #' For a mean-based proportion mediated, this function adds a specified bias
@@ -91,15 +91,19 @@ PmedSensitivity <- S7::new_class(
 #'
 #' @details
 #' The additive bias model applies to the mean-based gauge and incremental
-#' shares from [ward_residual()] and [incr_pmed()]. The offset is not tied to a
-#' named assumption of the probability manuscript: it is a parametric shift in the
-#' cross-world mean, with no explicit confounding model. (The gauge and incremental
-#' papers motivate it by their own assumption A4, no exposure-induced
-#' mediator--outcome confounding; in the probability manuscript A4 is positivity.
-#' See [probmed-sensitivity].)
+#' shares from [ward_residual()] and [incr_pmed()]. Bias `b` is an additive
+#' shift in numerator units. It does not specify a confounding model.
+#' `tipping_indirect` is the bias that brings the indirect effect to zero.
+#' `tipping_threshold` is the bias that brings the ratio to `threshold`.
+#' For an indirect effect of 0.30 and a total effect of 0.50, the biases
+#' are -0.30 for a zero indirect effect and -0.05 for a ratio of 0.50.
 #'
-#' The tie-adjusted stochastic-superiority probability from [pmed()] and the
-#' manuscript's A2/A5 sensitivity analyses are outside the scope of this helper.
+#' To explore unmeasured mediator-outcome confounding for the tie-adjusted
+#' probability from [pmed()], use [pmed_probability_sensitivity()] with
+#' `method = "residual_correlation"`. A crossing there gives the unitless
+#' residual correlation `rho` at which the probability reaches its target.
+#' See [probmed-sensitivity].
+#'
 #' For a Sobol variance share, callers would need to supply a separately
 #' justified perturbation of the variance component.
 #'
@@ -128,7 +132,7 @@ PmedSensitivity <- S7::new_class(
 #'
 #' @examples
 #' ## From mean-based effect components:
-#' pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0)
+#' pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50)
 #'
 #' \donttest{
 #' ## From a Paper 1 fit:
@@ -216,15 +220,15 @@ S7::method(print, PmedSensitivity) <- function(x, ...) {
   lbl <- if (!is.na(x@scale)) paste0(" [", x@scale, "]") else ""
   cat("Indirect-to-total ratio: additive numerator-offset sensitivity", lbl, "\n", sep = "")
   cat("  ", .sens_header(x), "\n", sep = "")
-  cat(sprintf("  P_med = %.3f  (indirect=%.3f / total=%.3f)\n",
+  cat(sprintf("  Ratio = %.3f  (indirect=%.3f / total=%.3f)\n",
               x@p_med, x@indirect, x@total))
   cat(sprintf("  Tipping bias (indirect -> 0): b = %.3f\n", x@tipping_indirect))
   if (!is.na(x@tipping_threshold)) {
-    cat(sprintf("  Tipping bias (P_med -> %.3f): b = %.3f\n",
+    cat(sprintf("  Tipping bias (ratio -> %.3f): b = %.3f\n",
                 x@threshold, x@tipping_threshold))
   }
   rng <- range(x@p_med_bias)
-  cat(sprintf("  P_med over bias grid [%.3f, %.3f]: [%.3f, %.3f]\n",
+  cat(sprintf("  Ratio over bias grid (b in numerator units) [%.3f, %.3f]: [%.3f, %.3f]\n",
               min(x@bias_grid), max(x@bias_grid), rng[1], rng[2]))
   if (length(x@evalue)) {
     cat(sprintf("  E-value (point) = %.3f\n", x@evalue[["point"]]))

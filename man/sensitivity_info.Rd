@@ -18,11 +18,15 @@ of \code{\link[=incr_sensitivity]{incr_sensitivity()}} loses it through \code{me
 \code{as.data.frame()}).
 }
 \description{
-One-row description of a sensitivity result: the catalog row of the analysis
-that produced it, with display text for the mechanisms (\code{relaxes_display},
-\code{held_display}) that names the paper-scoped assumption alias where one exists.
-The row is looked up from the class of \code{x} (and the \verb{@method} slot of
-\link{PmedProbabilitySensitivity}); nothing is stored on the result.
+Returns one catalog row for the result. The display columns list each
+distinct source and label once per mechanism, in catalog order. The
+labels are bundled with the package. Mechanisms without labels display
+their key alone. Use the original keys for filtering.
+
+For \code{residual_correlation}, A1(ii) concerns mediator-outcome exchangeability
+within treatment arms and A2 concerns cross-world independence. These are
+related assumptions. The analysis varies one parameter, \code{rho}, to explore
+unmeasured mediator-outcome confounding.
 }
 \examples{
 sensitivity_info(pmed_sensitivity(indirect = 0.3, total = 0.5))

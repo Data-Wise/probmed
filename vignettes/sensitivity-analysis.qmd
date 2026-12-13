@@ -40,11 +40,14 @@ If you have an indirect and a total effect from any source:
 
 ```{r}
 library(probmed)
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)
+pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50, evalue = TRUE)
 ```
 
-The printed result gives the tipping bias that drives the indirect effect to zero and the bias
-that drives the share to `threshold`. With `evalue = TRUE` it adds a coarse E-value, which needs the
+The initial share is 0.30 / 0.50 = 0.60. A bias of -0.30 makes the indirect
+effect zero. A bias of -0.05 reduces it to 0.25, so the share reaches the
+target of 0.50. Both biases have the same units as the indirect effect.
+
+With `evalue = TRUE` the function adds a coarse E-value, which needs the
 suggested package EValue; `se` (the standard error of `indirect`) is used only for the E-value's
 interval bound.
 
@@ -56,8 +59,7 @@ pmed_sensitivity(fit, threshold = 0)
 ```
 
 The default grid spans plus and minus the absolute indirect effect in 11 points; pass `bias_grid`
-to change it. The share can leave [0, 1] on the grid. That signals an implausibly large bias, not
-a valid share.
+to change it. A ratio outside [0, 1] on the grid cannot be interpreted as a fraction of the total.
 
 ## Incremental version
 
@@ -73,7 +75,7 @@ and no treatment-by-mediator interaction. It has two methods:
 
 | `method` | What it varies | What it holds |
 |---|---|---|
-| `"residual_correlation"` | The correlation `rho` between the mediator and outcome equations (unmeasured mediator-outcome confounding; manuscript A2) | Independent draws across the two worlds (A5) |
+| `"residual_correlation"` | The residual correlation `rho` between equation errors, used to explore unmeasured mediator-outcome confounding | Independent draws across the two worlds (A5) |
 | `"gaussian_cross_world"` | The two cross-world couplings `rho_m` (potential mediators) and `rho_y` (outcome errors), each in [-1, 1] (A5 relaxed within a Gaussian family) | The fitted marginals and the residual correlation |
 
 ```{r}
@@ -150,6 +152,11 @@ instead of numbering it.
 sensitivity_catalog()   # one row per analysis, including those not built yet
 sensitivity_info(s1)    # the row for the analysis that produced a result
 ```
+
+To find the confounding analysis, use
+`sensitivity_catalog(relaxes = "residual_correlation")`.
+The display in `sensitivity_info()` lists related assumptions by source.
+Several labels can describe one analysis with a single parameter.
 
 `sensitivity_catalog()` also lists the estimands with no sensitivity analysis yet (Sobol,
 Wasserstein, rg-flow), so a missing row is a real gap and not an omission.

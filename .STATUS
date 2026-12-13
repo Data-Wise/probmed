@@ -1,3 +1,5 @@
+2026-12-13 #84 on codex/catalog-labels updates sensitivity labels and threshold guidance. Computations and catalog keys are unchanged.
+
 2026-12-13 Catalog maintenance notes now focus on package interfaces and tests. No runtime changes.
 
 2026-12-13 PRs #93, #95 and #94 merged into dev. Updated the development sensitivity guide and its links. The sensitivity front door and release remain on hold.
