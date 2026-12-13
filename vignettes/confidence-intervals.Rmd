@@ -1,10 +1,10 @@
 ---
 title: "Choosing a confidence interval for P_med"
 description: "Choose a method for your model and check the interval diagnostics."
-format: html
+output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Choosing a confidence interval}
-  %\VignetteEngine{quarto::html}
+  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 

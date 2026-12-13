@@ -30,8 +30,7 @@ Suggests:
     mediation,
     nloptr,
     rmarkdown,
-    testthat (>= 3.0.0),
-    quarto
+    testthat (>= 3.2.2)
 Config/testthat/edition: 3
 Imports:
     medfit (>= 0.21.3),
@@ -39,5 +38,5 @@ Imports:
     S7 (>= 0.2.1),
     stats,
     utils
-VignetteBuilder: knitr, quarto
+VignetteBuilder: knitr
 RoxygenNote: 7.3.3

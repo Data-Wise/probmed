@@ -1,10 +1,10 @@
 ---
 title: "Cookbook: common tasks"
 description: "Short recipes for common probmed tasks."
-format: html
+output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Cookbook}
-  %\VignetteEngine{quarto::html}
+  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 

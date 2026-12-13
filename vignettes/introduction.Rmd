@@ -1,10 +1,10 @@
 ---
 title: "Introduction to probmed"
 description: "A first worked example of pmed(): simulate data, estimate P_med and read the result."
-format: html
+output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Introduction to probmed}
-  %\VignetteEngine{quarto::html}
+  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 

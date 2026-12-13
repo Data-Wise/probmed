@@ -157,7 +157,9 @@ for (stem in c("confidence-intervals", "cookbook", "introduction", "technical-no
   stopifnot(file.remove(src))
 }
 
+# The spelling checker reads DOI tags and LaTeX commands as words.
 words <- readLines("inst/WORDLIST")
 docs <- c("DESCRIPTION", "NEWS.md", "README.md", list.files(c("R", "vignettes"), full.names = TRUE))
 tokens <- unlist(strsplit(unlist(lapply(docs, readLines)), "[^[:alnum:]']+"))
-writeLines(words[words %in% tokens], "inst/WORDLIST")
+# A compact fraction such as \tfrac12 is one alphanumeric token.
+writeLines(union(words[words %in% tokens], c("doi", "tfrac")), "inst/WORDLIST")
