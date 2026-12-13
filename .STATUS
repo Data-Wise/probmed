@@ -1,3 +1,5 @@
+2026-12-13 Catalog maintenance notes now focus on package interfaces and tests. No runtime changes.
+
 2026-12-13 PRs #93, #95 and #94 merged into dev. Updated the development sensitivity guide and its links. The sensitivity front door and release remain on hold.
 
 2026-12-12 development site live at https://data-wise.github.io/probmed/dev/ (pkgdown builds on every push to dev and replaces only gh-pages/dev; PR #90). The Version switcher (Release/Development) reaches the release site only after the next main deploy. Sensitivity vignette, cookbook, start page and README now cover pmed_probability_sensitivity() and the catalog (PR #89); NEWS moved those entries under a development-version heading because the v0.4.2 tag does not contain them.
@@ -6,7 +8,7 @@
 
 2026-12-12 sensitivity front door (`sensitivity_run()`) is ON HOLD for the author's study; nothing built. Catalog built (PR #82); proposal, specs, ADR-001/002 and open items are in dev (PRs #85, #86). Entry point: docs/specs/PROPOSAL-sensitivity-front-door-2026-12-12.md. Blocked on a statistical review of docs/specs/SPEC-pmed-coupling-methods-2026-12-12.md. Catalog code still uses the old key names and the `relaxes` argument until the build renames them.
 
-2026-12-12 production gap (pre-regeneration blocker): scripts/make-cran-core.sh and tests/testthat/test-core-only.R on `production` do not list R/sensitivity-probability.R or pmed_probability_sensitivity, so regenerating production would ship the new function into the CRAN core. Not fixed (different branch, needs the author's go-ahead). See docs/specs/SPEC-sensitivity-catalog-2026-12-12.md (production gap) and docs/reports/panel-sensitivity-taxonomy-2026-12-12/facts.md F4.
+2026-12-12 production gap (pre-regeneration blocker): scripts/make-cran-core.sh and tests/testthat/test-core-only.R on `production` do not list R/sensitivity-probability.R or pmed_probability_sensitivity, so regenerating production would ship the new function into the CRAN core. Not fixed (different branch, needs the author's go-ahead). See docs/specs/SPEC-sensitivity-catalog-2026-12-12.md (production gap).
 
 2026-11-30 medfit PR Data-Wise/medfit#595 (test-only locale-collation fix for #594) squash-merged into medfit dev as bb8aa5f0 at the author's
 instruction; only lint and risk-tier ran and passed. Supersedes the "open, not merged" wording in the 2693357 entry below. It clears CRAN's macOS ERRORs
