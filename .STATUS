@@ -1,3 +1,5 @@
+2026-12-13 Added a Release / Dev switch to the site header. Deployment pending.
+
 2026-12-13 Removed an unverified citation, corrected the testthat minimum
 and reused MBCO fits across assertions. No estimator changes.
 
