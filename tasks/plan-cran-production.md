@@ -116,6 +116,32 @@ on Linux ARM64 with medfit 0.21.3 and R 4.4.3, 4.5.3, 4.6.2 and
 devel r90732. Each reported OK, 371 passes and one source-only skip.
 These local runs leave the hosted matrix and author approval pending.
 
+### Focused review and revised candidate on 2026-12-13
+
+Opus 5.5 approved `3d37290` and snapshot `7f4587c` with no open findings.
+It confirmed all six corrections. Commit `b4b1829` implements its follow-up
+suggestions. The harness rejects dev inputs marked as generated, tests a
+changed bootstrap draw, logs dependency versions and uses `git checkout`
+for its detached fixture. The only package change was a comment clarifying
+that MBCO intervals can be conservative. Parsed R code is identical.
+Opus did not review the follow-up commit.
+
+Use the phase 6 commands above at `b4b1829` with the same dev input.
+All 42 probes passed. On each of the three build environments, fresh
+generation passed 44 checks and the snapshot passed 42. Each rejected
+all 13 planted defects. The macOS archives matched apart from the
+packaging timestamp. The revised snapshot archive SHA-256 is
+`436cbbda94bbfbad04b6cdfc4b0f626d1c62903d356f07800a30f4d530f98a90`.
+
+All 409 source expectations passed across 112 tests in 211 seconds.
+The site scan verified 71 pages and 67 article links. Coverage was
+98.08% overall and 100% in `R/compute-core.R`. All four Linux checks
+passed on the revised archive. Both additional `--as-cran` checks
+reported zero errors, zero warnings and one note each. macOS reported
+a new submission. Offline Linux R 4.5.3 could not verify the time and
+had remote incoming checks disabled. Hosted checks, win-builder and
+author approval remain pending.
+
 ### Local remediation in order
 
 - [x] **1. Reproduce all five findings.** Start with disposable copies and
@@ -144,7 +170,7 @@ These local runs leave the hosted matrix and author approval pending.
   `bash scripts/test-cran-core.sh 11dbaac` and the same command with
   `--baseline` to pass on the committed candidate. Retire stale claims in
   both CRAN comments files. Record the exact checked archive hash.
-- [ ] **6. Recheck and review.** Run the full core suite, offline tests,
+- [x] **6. Recheck and review.** Run the full core suite, offline tests,
   isolated installation, export and bootstrap comparisons, pkgdown and
   R CMD check. Record R and medfit versions. Request independent Opus review
   of the final commit and artifact evidence. Fix blockers and repeat checks.

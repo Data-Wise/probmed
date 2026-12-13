@@ -1,3 +1,9 @@
+2026-12-13 Phase 6 complete locally. Opus approved 7f4587c at 3d37290.
+Follow-up b4b1829 passed all local checks, including 13 planted defects
+and four Linux versions. The only package edit was a comment. See
+tasks/plan-cran-production.md for archive hashes and limits. Core
+integration, hosted checks and submission remain pending approval.
+
 2026-12-13 Phase 6 local checks passed on snapshot 7f4587c from dev 74036d0
 (PR #101). All six Opus findings addressed. Both paths caught 12 defects.
 409 source expectations passed. Coverage 98.08% overall, 100% compute-core.
