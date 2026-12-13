@@ -9,14 +9,27 @@ Opus reviewed `577338b..fd90c41` against dev input `b8af169`. The disposable
 build passed 21 checks, but they missed research content in a retained article.
 The committed snapshot still uses older exclusions. Neither path is cleared.
 
+### Phase 1 and 2 verification on 2026-12-13
+
+The initial probes at `9e80092` reproduced the five review findings.
+Packaging commit `1fdb3d0` used dev input `b8af169` for both build paths.
+
+- `bash scripts/cran-core/regression.sh safety` passed all 11 cases.
+- `bash scripts/cran-core/regression.sh content` passed the clean control
+  and missed three planted defects. Keep these failures open for phases 3–4.
+- `bash scripts/test-cran-core.sh b8af169` passed independent regeneration,
+  second-pass idempotence and 21 existing checks. Content coverage is partial.
+- Adding `--baseline` failed six archive checks and one installation check.
+  Phase 5 must reconcile the snapshot before integration.
+
 ### Local remediation in order
 
-- [ ] **1. Reproduce all five findings.** Start with disposable copies and
+- [x] **1. Reproduce all five findings.** Start with disposable copies and
   synthetic markers. Demonstrate the retained article, a missed marker in
   permitted prose, snapshot drift, unsafe invocation and incorrect attribution
   of dirty scripts. Include an unexpected file under `inst/results/`. Verify
   that each new test fails for the intended reason before changing code.
-- [ ] **2. Protect inputs.** Run destructive generation only in fresh,
+- [x] **2. Protect inputs.** Run destructive generation only in fresh,
   explicitly marked temporary fixtures. Reject detached, unexpected or dirty
   inputs before writes. Verify sentinel files survive refused invocations.
   Pin the source and packaging commits, extract scripts from those commits

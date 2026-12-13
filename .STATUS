@@ -1,3 +1,8 @@
+2026-12-13 CRAN-core phases 1–2 complete on codex/cran-core-tests.
+All 11 safety probes passed at 1fdb3d0. Three content probes and seven
+baseline checks remain red. Next, phases 3–4 in tasks/plan-cran-production.md.
+Integration, release and submission remain on hold.
+
 2026-12-13 Integration hold after Opus review of fd90c41. Archive checks
 missed research content and the committed snapshot differs. Reproduce all
 five findings in disposable fixtures first. See tasks/plan-cran-production.md.
