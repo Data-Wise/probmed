@@ -10,6 +10,6 @@
 \code{mu > 0}: \verb{[Phi(mu / (2 sqrt(b^2 sM^2 + s^2))), 1]}; \code{mu < 0} the mirror
 image; \code{mu = 0} flat at 0.5. Both ends are attained (the upper end at the
 degenerate corner under the tie rule), so both flags are \code{TRUE}.
-\code{lower = TRUE} maps through \code{1 - P}.
+For \code{lower = TRUE}, evaluate the opposite normal tail directly.
 }
 \keyword{internal}

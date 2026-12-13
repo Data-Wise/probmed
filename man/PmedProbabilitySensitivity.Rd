@@ -40,7 +40,10 @@ values only.}
 \item{range_attainable, range_evaluated}{Lists with \code{lower}, \code{upper} and
 endpoint-inclusion flags.}
 
-\item{diagnostics}{List: method-specific notes and flags.}
+\item{diagnostics}{Method-specific notes and flags. For Gaussian scenarios,
+\code{shift_underflow} flags a nonzero shift stored as zero and
+\code{gaussian_log_width} gives the log width of the Gaussian range
+(\code{-Inf} for a single point).}
 
 \item{method}{Character: \code{"residual_correlation"} or \code{"gaussian_cross_world"}.}
 
@@ -51,7 +54,8 @@ endpoint-inclusion flags.}
 \item{call}{Call object: original call.}
 
 \item{range_class_a}{For \code{gaussian_cross_world}, a list with \code{lower}, \code{upper},
-\code{lower_closed}, \code{upper_closed} and \code{class = "A"}. Empty for
+\code{lower_closed}, \code{upper_closed}, \code{class = "A"} and \code{log_width} (natural
+logarithm of the interval width). Empty for
 \code{residual_correlation}. An open endpoint cannot be attained.}
 }
 \description{

@@ -1256,7 +1256,7 @@ test_that("class A is method specific and validates both endpoints", {
   expect_output(print(g), "Gaussian dependence family")
   expect_output(print(g), "class A")
   expect_output(print(g), "reversal")
-  g@range_class_a <- utils::modifyList(a, list(lower = 0.5))
+  g@range_class_a <- utils::modifyList(a, list(lower = 0.5, log_width = log(0.5)))
   expect_false(any(grepl("reversal", utils::capture.output(print(g)))))
   ex@b_path <- 0
   ex@data <- NULL
@@ -1266,4 +1266,94 @@ test_that("class A is method specific and validates both endpoints", {
   expect_equal(sp$markers$class_a, list(lower = 1L, upper = 1L))
   expect_equal(sp$ranges$attainable$lower, 0.5)
   expect_equal(sp$xlim, c(0, 1))
+})
+
+pps_fixed <- function(a, b = 1, lower = FALSE) {
+  ex <- pps_extract()
+  ex@data <- NULL
+  ex@a_path <- a
+  ex@b_path <- b
+  ex@sigma_m <- 1
+  ex@sigma_y <- sqrt(3)
+  pmed_probability_sensitivity(ex, method = "gaussian_cross_world",
+                               outcome_order = if (lower) "lower" else "higher")
+}
+
+test_that("narrow ranges retain their widths even when both endpoints round together", {
+  for (x in c(4.1, 8.3, 10, 40)) {
+    for (lower in c(TRUE, FALSE)) {
+      g <- pps_fixed(4 * x, lower = lower)
+      a <- g@range_class_a
+      expect_equal(a$log_width, log(2) + stats::pnorm(-x, log.p = TRUE))
+      expect_gt(a$log_width, g@diagnostics$gaussian_log_width)
+      expect_equal(g@diagnostics$gaussian_log_width, stats::pnorm(-x, log.p = TRUE))
+      out <- grep("Attainable range", utils::capture.output(print(g)), value = TRUE)
+      expect_length(out, 2)
+      expect_false(any(grepl("1.0000, 1.0000|0.0000, 0.0000", out)))
+      if (x == 40) expect_true(all(grepl("exp(", out, fixed = TRUE)))
+      if (x >= 10) expect_match(.pps_plot_spec(g, "range")$notes, "precision")
+    }
+  }
+  g <- pps_fixed(40)
+  a <- g@range_class_a
+  a$log_width <- -100
+  expect_error(g@range_class_a <- a, "range_class_a")
+  expect_match(.pps_fmt_range(.pps_class_a_range(1e-17, 1, 1, 1, 1)), "e-18")
+})
+
+test_that("class A rejects empty or incompatible intervals and spurious saturation", {
+  g <- pps_fixed(1)
+  for (bad in list(list(lower = 0.3, upper = 0.3), list(lower = 0.9, upper = 0.95),
+                   list(lower = g@range_attainable$lower), list(lower = 1),
+                   list(upper_closed = FALSE), list(log_width = NA_real_), list(log_width = -1))) {
+    expect_error(g@range_class_a <- utils::modifyList(g@range_class_a, bad), "range_class_a")
+  }
+  h <- pps_fixed(1, lower = TRUE)
+  a <- h@range_class_a
+  a$upper <- h@range_attainable$upper
+  a$log_width <- log(a$upper)
+  expect_error(h@range_class_a <- a, "range_class_a")
+})
+
+test_that("class A prints the right endpoints and marks each end independently", {
+  for (lower in c(FALSE, TRUE)) {
+    g <- pps_fixed(1, lower = lower)
+    out <- utils::capture.output(print(g))
+    expected <- if (lower) "[0.0000, 0.8026)" else "(0.1974, 1.0000]"
+    label <- "  Attainable range (class A, joint A2 retained and both A5 restrictions relaxed): "
+    expect_identical(grep("Attainable range .*class A", out, value = TRUE), paste0(label, expected))
+    marks <- .pps_plot_spec(g, "range")$markers$class_a
+    expect_identical(marks, if (lower) list(lower = 16L, upper = 1L) else list(lower = 1L, upper = 16L))
+    a <- g@range_class_a
+    if (lower) a$upper <- 0.5 else a$lower <- 0.5
+    a$log_width <- log(0.5)
+    g@range_class_a <- a
+    expect_false(any(grepl("reversal", utils::capture.output(print(g)))))
+  }
+})
+
+test_that("tiny nonzero shifts are distinguished from a zero shift in print", {
+  g <- pps_fixed(1e-200, 1e-200)
+  expect_true(g@diagnostics$shift_underflow)
+  out <- utils::capture.output(print(g))
+  expect_true("  The shift is nonzero but rounds to zero. Scenario probabilities can round to 0.5." %in% out)
+  expect_false(any(grepl("0.5 throughout", out, fixed = TRUE)))
+  expect_output(print(g), "reversal")
+  expect_false(pps_fixed(0)@diagnostics$shift_underflow)
+})
+
+test_that("legacy Gaussian objects still print and draw their original ranges", {
+  g <- pps_fixed(1)
+  attr(g, "range_class_a") <- NULL
+  expect_output(print(g), "Gaussian dependence family")
+  expect_false(any(grepl("class A", utils::capture.output(print(g)))))
+  expect_named(.pps_plot_spec(g, "range")$ranges, c("attainable", "evaluated"))
+})
+
+test_that("equivalent tail calculations can differ by several rounding units", {
+  for (lower in c(FALSE, TRUE)) {
+    g <- pps_fixed(5.77736466070637, lower = lower)
+    a <- g@range_class_a
+    expect_equal(exp(a$log_width), a$upper - a$lower)
+  }
 })

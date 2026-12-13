@@ -3,7 +3,10 @@
 * `pmed_probability_sensitivity()` now reports `range_class_a` alongside the
   Gaussian range for `gaussian_cross_world`. The range plot shows which endpoints
   are attainable. Tiny nonzero coefficients now retain their direction at
-  perfectly correlated scenarios.
+  perfectly correlated scenarios. Log widths preserve very narrow ranges when
+  endpoints round together. Previously saved objects can still be printed and
+  plotted. Rerun the sensitivity analysis before modifying or validating older
+  objects or accessing the new range.
 
 * New `pmed_probability_sensitivity()` for scenario analyses of the tie-adjusted probability of mediated
   shift in additive Gaussian single-mediator fits (#75). `method = "residual_correlation"` varies the

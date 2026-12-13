@@ -49,7 +49,7 @@ crossings and plots, on the reported scale. Default 0.5.}
 \value{
 A \link{PmedProbabilitySensitivity} object with the scenario table,
 reference value, threshold, contrast, closed-form crossings, attainable and
-evaluated ranges, and diagnostics.
+evaluated ranges, the class A range for \code{gaussian_cross_world}, and diagnostics.
 }
 \description{
 Scenario analysis for the tie-adjusted probability of mediated shift
@@ -83,11 +83,19 @@ shift is the constant \code{mu} and the tie rule gives 1, 0 or 0.5. Because
 \code{P - 0.5} keeps the sign of \code{mu}, the 0.5 level set is empty unless \code{mu = 0};
 use \code{threshold} for other levels.
 
-For \code{gaussian_cross_world}, \code{range_class_a} retains joint A2 and relaxes
-both A5 restrictions. Compare it with \code{range_attainable}, which covers the
+For \code{gaussian_cross_world}, class A relaxes both A5 restrictions. It fixes
+the fitted mediator and outcome margins. Given covariates, each controlled
+outcome at a fixed mediator value is independent of the two potential
+mediators jointly (joint A2). Given both mediators and covariates, each
+nested outcome follows the fitted conditional outcome distribution at its
+own mediator value and the held treatment.
+
+Compare \code{range_class_a} with \code{range_attainable}, which covers the
 Gaussian dependence family, and \code{range_evaluated}, which covers the grid.
 Parentheses mark unattained endpoints. Crossings refer to the Gaussian
-family only.
+family only. For very narrow ranges the numeric endpoints can round to
+the same value. Use \code{range_class_a$log_width} or
+\code{diagnostics$gaussian_log_width} to compare widths in that case.
 
 Both are \strong{scenario analyses, not identified estimates}. The ranges they
 report are sensitivity ranges, not sampling uncertainty (no confidence

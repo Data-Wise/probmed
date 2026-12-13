@@ -92,8 +92,12 @@ plot(s1)
 For the simulated example in `?pmed_probability_sensitivity` (400 rows, seed 1), the reference
 value at independence is 0.581. The confounding trace reaches 0.5 at `rho` of about 0.51, so a
 residual correlation that large would bring $P_{med}$ to the 0.5 null. Over `rho` in [-0.6, 0.6] the
-evaluated range is 0.479 to 0.616. The class A range allows values on both sides of 0.5
-while retaining joint A2 and relaxing both A5 restrictions. Within the Gaussian dependence
+evaluated range is 0.479 to 0.616. The class A range allows values on both sides of 0.5.
+Class A relaxes both A5 restrictions and keeps the fitted mediator and outcome margins.
+Given covariates, each controlled outcome at a fixed mediator value is independent of the
+pair of potential mediators (joint A2). Given that pair and the covariates, each nested
+outcome follows the fitted conditional distribution at its own mediator value and the
+held treatment. Within the Gaussian dependence
 family, the attainable range is 0.558 to 1.000. The Gaussian scenarios therefore stay above 0.5. Use `threshold` to ask about another level.
 
 Three things to keep straight:
