@@ -463,3 +463,47 @@ testthat::test_that("the crawler checks absolute links to the site's own base UR
   )
   unlink(dir, recursive = TRUE)
 })
+
+testthat::test_that("both documentation sites are reachable outside the collapsed menu", {
+  testthat::skip_if_not_installed("yaml")
+  testthat::skip_if_not_installed("xml2")
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  nav <- xml2::read_html(cfg$template$includes$before_navbar)
+  links <- xml2::xml_find_all(nav, "//div[@class='pm-switch']/a")
+  testthat::expect_equal(xml2::xml_text(links), c("Release", "Dev"))
+  testthat::expect_equal(xml2::xml_attr(links, "href"),
+                         paste0("https://data-wise.github.io/probmed/", c("", "dev/")))
+  testthat::expect_false("versions" %in% cfg$navbar$structure$right)
+})
+
+testthat::test_that("release uploads exclude the tracked development site", {
+  testthat::skip_if_not_installed("yaml")
+  steps <- yaml::read_yaml(.site_path(".github", "workflows", "pkgdown.yaml"))$jobs$pkgdown$steps
+  release <- which(vapply(steps, function(x) identical(x$with$folder, "docs"), logical(1)))
+  testthat::expect_length(release, 1L)
+  guard <- steps[[release - 1L]]
+  testthat::expect_identical(guard[["if"]], "github.ref_name != 'dev'")
+  testthat::expect_match(guard$run, "test ! -e docs/dev", fixed = TRUE)
+  testthat::expect_false(steps[[release]]$with$clean)
+})
+
+testthat::test_that("only the separately deployed dev homepage can be absent", {
+  crawler <- .load_crawler()
+  dir <- .new_fixture_dir()
+  on.exit(unlink(dir, recursive = TRUE))
+  home <- "https://data-wise.github.io/probmed/dev/"
+  missing <- paste0(home, "missing.html")
+  .write_fixture_site(dir, sprintf('<a href="%s">test</a>', c(home, missing)))
+  testthat::expect_equal(crawler$.crawl_site(dir)$href, missing)
+  dir.create(file.path(dir, "dev"))
+  testthat::expect_setequal(crawler$.crawl_site(dir)$href, c(home, missing))
+  dev <- file.path(dir, "dev")
+  page <- file.path(dev, "page.html")
+  writeLines(sprintf('<a href="%s">Dev</a>', home), page)
+  testthat::expect_equal(crawler$.crawl_site(dev)$href, home)
+  unlink(page)
+  writeLines(sprintf('<a href="%s">Dev</a>', c(home, missing)), file.path(dev, "index.html"))
+  testthat::expect_equal(crawler$.crawl_site(dev)$href, missing)
+  writeLines("<html><body>Dev</body></html>", file.path(dev, "index.html"))
+  testthat::expect_equal(crawler$.crawl_site(dir)$href, missing)
+})
