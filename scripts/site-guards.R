@@ -184,15 +184,22 @@
   problems
 }
 
-# Workflow: the meta step must run after the build and before the deploy.
-.workflow_meta_problems <- function(lines) {
-  at <- function(pattern) grep(pattern, lines)[1]
-  build <- at("Build site")
-  meta <- at("add-article-meta[.]R")
-  deploy <- at("Deploy to GitHub pages")
-  if (is.na(meta)) return("the workflow never runs scripts/add-article-meta.R")
-  if (is.na(build) || is.na(deploy) || !(build < meta && meta < deploy)) {
-    return("add-article-meta.R must run after 'Build site' and before the deploy step")
+# Match the commands and actions so renaming a workflow step is harmless.
+.pages_deploy_steps <- function(steps) {
+  which(vapply(steps, function(step) {
+    isTRUE(grepl("^JamesIves/github-pages-deploy-action@", step$uses, ignore.case = TRUE))
+  }, logical(1)))
+}
+
+.workflow_meta_problems <- function(steps) {
+  runs <- vapply(steps, function(step) if (is.null(step$run)) "" else step$run, character(1))
+  build <- grep("^[[:space:]]*pkgdown::build_site_github_pages[(]", runs)
+  meta <- grep("^[[:space:]]*Rscript[[:space:]]+scripts/add-article-meta[.]R([[:space:]]|$)", runs)
+  deploy <- .pages_deploy_steps(steps)
+  if (!length(meta)) return("the workflow never runs scripts/add-article-meta.R")
+  if (length(build) != 1L || length(meta) != 1L || !length(deploy) ||
+        build >= meta || any(deploy <= meta)) {
+    return("add-article-meta.R must run after the build and before every Pages deployment")
   }
   character()
 }

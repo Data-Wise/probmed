@@ -39,13 +39,9 @@ logo:
 
 navbar:
   structure:
-    left:  [home, start, methods, integrate, reference, news]
+    left:  [start, methods, integrate, reference, news]
     right: [search, versions, github]
   components:
-    home:
-      icon: fas fa-home fa-lg
-      href: index.html
-      aria-label: Home
     start:
       text: Start
       menu:

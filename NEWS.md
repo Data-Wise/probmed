@@ -28,6 +28,8 @@
   `sensitivity_catalog()` and `sensitivity_info()`, with a table of which analysis answers which
   question. No code changes.
 
+* The site navbar keeps the Version menu and uses the probmed name as the home link.
+
 # probmed 0.4.2
 
 GitHub-only bug-fix release. Not on CRAN.
