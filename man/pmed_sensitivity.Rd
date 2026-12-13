@@ -2,7 +2,7 @@
 % Please edit documentation in R/sensitivity.R
 \name{pmed_sensitivity}
 \alias{pmed_sensitivity}
-\title{M--Y Confounding Sensitivity for a Proportion-Mediated Estimand}
+\title{Additive Bias Sensitivity for an Indirect-to-Total Ratio}
 \usage{
 pmed_sensitivity(
   object = NULL,
@@ -52,15 +52,19 @@ indirect effect zero or bring the ratio to a user-specified threshold.
 }
 \details{
 The additive bias model applies to the mean-based gauge and incremental
-shares from \code{\link[=ward_residual]{ward_residual()}} and \code{\link[=incr_pmed]{incr_pmed()}}. The offset is not tied to a
-named assumption of the probability manuscript: it is a parametric shift in the
-cross-world mean, with no explicit confounding model. (The gauge and incremental
-papers motivate it by their own assumption A4, no exposure-induced
-mediator--outcome confounding; in the probability manuscript A4 is positivity.
-See \link{probmed-sensitivity}.)
+shares from \code{\link[=ward_residual]{ward_residual()}} and \code{\link[=incr_pmed]{incr_pmed()}}. Bias \code{b} is an additive
+shift in numerator units. It does not specify a confounding model.
+\code{tipping_indirect} is the bias that brings the indirect effect to zero.
+\code{tipping_threshold} is the bias that brings the ratio to \code{threshold}.
+For an indirect effect of 0.30 and a total effect of 0.50, the biases
+are -0.30 for a zero indirect effect and -0.05 for a ratio of 0.50.
 
-The tie-adjusted stochastic-superiority probability from \code{\link[=pmed]{pmed()}} and the
-manuscript's A2/A5 sensitivity analyses are outside the scope of this helper.
+To explore unmeasured mediator-outcome confounding for the tie-adjusted
+probability from \code{\link[=pmed]{pmed()}}, use \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}} with
+\code{method = "residual_correlation"}. A crossing there gives the unitless
+residual correlation \code{rho} at which the probability reaches its target.
+See \link{probmed-sensitivity}.
+
 For a Sobol variance share, callers would need to supply a separately
 justified perturbation of the variance component.
 
@@ -70,7 +74,7 @@ guarded behind the \pkg{EValue} package (Suggests).
 }
 \examples{
 ## From mean-based effect components:
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0)
+pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50)
 
 \donttest{
 ## From a Paper 1 fit:

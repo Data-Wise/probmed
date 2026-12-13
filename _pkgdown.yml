@@ -140,9 +140,9 @@ reference:
 
   - title: "Sensitivity analysis"
     desc: >
-      Unmeasured mediator-outcome confounding: tipping-point analysis shared
-      across the estimands, and scenario analyses for the probability of
-      mediated shift under residual correlation or cross-world coupling.
+      Additive bias thresholds for mean-based shares and scenario analyses
+      for the probability of mediated shift under residual correlation
+      or cross-world coupling.
     contents:
       - probmed-sensitivity
       - sensitivity_catalog

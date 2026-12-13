@@ -90,7 +90,7 @@ families, interactions and transformed treatment or mediator terms are rejected.
 
 For parallel mediators use the joint P_med; see [Parallel mediation](parallel-mediation.html).
 
-## Tipping point for unmeasured M-Y confounding (mean-based shares)
+## Tipping bias for a mean-based share {#tipping-point-for-unmeasured-m-y-confounding-mean-based-shares}
 
 ```{r}
 pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)

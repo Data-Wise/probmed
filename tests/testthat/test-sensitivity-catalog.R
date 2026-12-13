@@ -130,19 +130,99 @@ test_that("computation fields of an existing id are frozen", {
   }
 })
 
-test_that("the crosswalk matches the manuscript anchors", {
-  ms <- path.expand("~/projects/research/pmed/pmed.qmd")
-  skip_if_not(file.exists(ms))
-  txt <- readLines(ms, warn = FALSE)
-  cw <- probmed:::.sens_crosswalk()
-  cw <- cw[!is.na(cw$anchor), ]
-  expect_gt(nrow(cw), 0L)
-  for (i in seq_len(nrow(cw))) {
-    hit <- grep(paste0("{#", cw$anchor[i], "}"), txt, fixed = TRUE, value = TRUE)
-    expect_length(hit, 1L)
-    lab <- sub("\\(.*", "", cw$label[i])        # "A5(i)" -> "A5"
-    expect_true(grepl(paste0("(", lab, ")"), hit, fixed = TRUE), info = cw$mechanism[i])
+test_that("display labels follow key and source order without duplicate pairs", {
+  refs <- data.frame(
+    mechanism = c("m", "m", "n", "m", "m", "m", "m", "m"),
+    source = c("Z", "Z", "Y", "A", "Z", NA, "", "X"),
+    label = c("B", "A", "C", "B", "B", "X", "Y", NA)
+  )
+  expect_identical(probmed:::.sens_display("n;m;other", refs),
+                   "n (Y C), m (Z B, Z A, A B), other")
+  expect_identical(probmed:::.sens_display("m", refs[0, ]), "m")
+  expect_identical(probmed:::.sens_display("m", refs[6:8, ]), "m")
+  expect_identical(probmed:::.sens_display(NA_character_, refs), NA_character_)
+})
+
+test_that("blank references are ignored and distinct source-label pairs survive", {
+  refs <- data.frame(
+    mechanism = "m",
+    source = c(" ", "Paper", " Paper ", "Paper A", "Paper"),
+    label = c("A", "\t", "A 1", "1", "A 1")
+  )
+  expect_identical(probmed:::.sens_display("m", refs[1:2, ]), "m")
+  expect_identical(probmed:::.sens_display("m", refs), "m (Paper: A 1, Paper A: 1)")
+})
+
+# Use the bundled labels without requiring a manuscript checkout. Maintainers
+# can also verify them against a local source by setting PROBMED_REFERENCE_DIR.
+.check_sens_labels <- function(refs, directory) {
+  checked <- 0L
+  for (source in unique(refs$source)) {
+    path <- file.path(directory, source)
+    if (!file.exists(path)) next
+    lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+    for (i in which(refs$source == source)) {
+      anchor <- paste0("{#", refs$anchor[i], "}")
+      hit <- grep(anchor, lines, fixed = TRUE, value = TRUE)
+      label <- refs$label[i]
+      parent <- sub("[(].*", "", label)
+      if (length(hit) != 1L || !grepl(paste0("(", parent, ")"), hit, fixed = TRUE) ||
+            (parent != label && !grepl(label, hit, fixed = TRUE))) {
+        stop("Check ", source, " ", anchor, " against ", label)
+      }
+      checked <- checked + 1L
+    }
   }
+  checked
+}
+
+test_that("optional sources verify anchors and sublabels when present", {
+  refs <- probmed:::.sens_crosswalk()
+  expect_true(all(!is.na(as.Date(refs$revised))))
+  directory <- tempfile()
+  dir.create(directory)
+  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+  expect_identical(.check_sens_labels(refs, directory), 0L)
+  fixture <- refs[refs$label == "A1(ii)", ]
+  expect_equal(nrow(fixture), 1L)
+  path <- file.path(directory, fixture$source)
+  writeLines("(A1) {#asm-a1} A1(i)", path)
+  expect_error(.check_sens_labels(fixture, directory), "asm-a1")
+  writeLines("(A1) {#asm-a1} A1(i) A1(ii)", path)
+  expect_identical(.check_sens_labels(fixture, directory), 1L)
+  local_dir <- Sys.getenv("PROBMED_REFERENCE_DIR")
+  if (nzchar(local_dir)) {
+    expect_equal(.check_sens_labels(refs, local_dir), nrow(refs))
+  }
+})
+
+test_that("source labels are bundled and never expand the catalog", {
+  refs <- probmed:::.sens_crosswalk()
+  expect_false(anyDuplicated(refs[c("mechanism", "source", "label")]) > 0L)
+  fit <- .cat_fit()
+  trace <- pmed_probability_sensitivity(fit)
+  coupled <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+  label <- "residual_correlation (pmed.qmd A1(ii), pmed.qmd A2)"
+  info <- sensitivity_info(trace)
+  expect_identical(info$relaxes_display, label)
+  expect_identical(sensitivity_info(coupled)$held_display, label)
+  expect_identical(info$held_display, paste0("cross_world_mediator (pmed.qmd A5(i)), ",
+                                             "cross_world_outcome (pmed.qmd A5(ii))"))
+  expect_identical(info[names(sensitivity_catalog())],
+                   sensitivity_catalog(relaxes = "residual_correlation", estimand = "pmed_def1"))
+  expect_equal(nrow(sensitivity_catalog(relaxes = "A2")), 0L)
+  expect_output(print(trace), label, fixed = TRUE)
+  expect_output(print(trace), "unmeasured mediator-outcome confounding")
+  expect_output(print(coupled), "Evaluated range over")
+  expect_output(print(coupled), "Attainable range (Gaussian dependence family)", fixed = TRUE)
+  expect_output(print(coupled), "Attainable range (class A", fixed = TRUE)
+})
+
+test_that("ratio tipping points name the target and numerator scale", {
+  x <- pmed_sensitivity(indirect = 0.3, total = 0.5, threshold = 0.5)
+  expect_output(print(x), "numerator units")
+  expect_output(print(x), "Tipping bias (ratio -> 0.500): b = -0.050", fixed = TRUE)
+  expect_output(print(x), "Tipping bias (indirect -> 0): b = -0.300", fixed = TRUE)
 })
 
 test_that("every mechanism used by a row is in the vocabulary", {
@@ -152,4 +232,31 @@ test_that("every mechanism used by a row is in the vocabulary", {
   expect_true(all(used %in% probmed:::.sens_vocab()$mechanism))
   expect_true(all(probmed:::.sens_crosswalk()$mechanism %in%
                     probmed:::.sens_vocab()$mechanism))
+})
+
+.sens_help <- function(topic) {
+  file <- paste0(topic, ".Rd")
+  path <- testthat::test_path("..", "..", "man", file)
+  rd <- if (file.exists(path)) tools::parse_Rd(path) else tools::Rd_db("probmed")[[file]]
+  text <- paste(utils::capture.output(tools::Rd2txt(rd)), collapse = " ")
+  gsub("[[:space:]]+", " ", text)
+}
+
+test_that("help separates derivative offsets from structural error correlations", {
+  incr <- .sens_help("incr_sensitivity")
+  expect_match(incr, "ratio target")
+  expect_match(incr, "derivative units")
+  expect_match(incr, "no explicit confounding model")
+  prob <- .sens_help("pmed_probability_sensitivity")
+  expect_match(prob, "structural errors")
+  expect_match(prob, "fitted residuals")
+})
+
+test_that("the help distinguishes the probability ranges and crossing scales", {
+  text <- .sens_help("probmed-sensitivity")
+  expect_match(text, "range_evaluated.{1,25}evaluated grid")
+  expect_match(text, "range_attainable.{1,25}Gaussian dependence family")
+  expect_match(text, "range_class_a.{1,25}class A")
+  expect_match(text, "numerator units")
+  expect_match(text, "unitless correlation")
 })

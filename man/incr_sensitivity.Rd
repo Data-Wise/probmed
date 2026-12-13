@@ -2,29 +2,30 @@
 % Please edit documentation in R/incremental-sensitivity.R
 \name{incr_sensitivity}
 \alias{incr_sensitivity}
-\title{M--Y Confounding Sensitivity for the Incremental Mediated Elasticity}
+\title{Additive Bias Sensitivity for the Incremental Mediated Elasticity}
 \usage{
 incr_sensitivity(object, threshold = 0, ...)
 }
 \arguments{
 \item{object}{An \link{IncrPmedResult} from \code{\link[=incr_pmed]{incr_pmed()}}.}
 
-\item{threshold}{Numeric or \code{NA}: a \code{P_med} value whose tipping bias to
-report per \code{delta} (default \code{0} = "bias that makes the share vanish").}
+\item{threshold}{Numeric ratio target for the incremental share at each
+\code{delta}. The default is zero. Use \code{NA} to omit the target.}
 
 \item{...}{Unused.}
 }
 \value{
 A data frame (class \code{c("probmed_incr_sensitivity", "data.frame")}): one
 row per \code{delta} with columns \code{delta}, \code{med}, \code{tot}, \code{Pmed}, \code{tipping},
-\code{tipping_threshold}. Describe it with \code{\link[=sensitivity_info]{sensitivity_info()}}.
+\code{tipping_threshold}. The offset \code{tipping = -med} makes the share zero.
+The offset \code{tipping_threshold = threshold * tot - med} brings the share
+to the requested ratio target. Describe the result with \code{\link[=sensitivity_info]{sensitivity_info()}}.
 }
 \description{
-Per-\code{delta} M--Y unmeasured-confounding sensitivity for an \link{IncrPmedResult}.
-For each tilt factor \code{delta}, reports the additive numerator bias that zeroes
-the incremental mediated share (\code{tipping}) and, optionally, the bias that
-drives \code{P_med^delta} to a user \code{threshold}. Reuses \code{\link[=pmed_sensitivity]{pmed_sensitivity()}};
-the additive-offset model is exact for the Paper 2 (mean-based) share.
+At each tilt factor \code{delta}, \code{\link[=pmed_sensitivity]{pmed_sensitivity()}} adds a bias to the
+mediated derivative \code{med} while holding the total derivative \code{tot} fixed.
+Both tipping values are signed offsets in mediated derivative units.
+The analysis uses no explicit confounding model.
 }
 \examples{
 set.seed(1)

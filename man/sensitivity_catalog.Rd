@@ -30,6 +30,11 @@ find the analysis for a mechanism or an estimand. Analyses that do not exist yet
 appear with \code{status = "none_yet"}; analyses in other packages appear with
 \code{status = "external"}.
 
+Use \code{relaxes = "residual_correlation"} to find the analysis of unmeasured
+mediator-outcome confounding. Its parameter \code{rho} is the correlation between
+the unobserved structural errors in the mediator and outcome equations.
+The analyst supplies scenarios for \code{rho}. See \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}}.
+
 Mechanism keys are names such as \code{residual_correlation} and
 \code{cross_world_outcome}, not assumption numbers: the numbers belong to a paper and
 collide across papers (see \code{\link[=sensitivity_info]{sensitivity_info()}} for the display aliases).

@@ -21,7 +21,7 @@
                   "cross_world_outcome", "unmodeled_offset", "positivity",
                   "measurement", "parametric"),
     definition = c(
-      "Correlation between the mediator and outcome equation errors (the model-level content of cross-world assumption A2)",
+      "Unmeasured mediator-outcome confounding indexed by residual correlation",
       "Dependence between the two potential mediators M(1) and M(0) given covariates",
       "Dependence between the two cross-world outcome errors given the mediators",
       "An additive offset on the numerator of a ratio; no explicit confounding model",
@@ -33,21 +33,17 @@
   )
 }
 
-#' Paper-scoped display aliases for mechanisms
-#'
-#' `anchor` is the heading anchor in the manuscript (`pmed.qmd`); `revised` is the
-#' date the mapping was last checked against it.
+#' Related assumption labels in display order, bundled without source files
 #' @keywords internal
 #' @noRd
 .sens_crosswalk <- function() {
   data.frame(
-    mechanism = c("residual_correlation", "cross_world_mediator",
-                  "cross_world_outcome", "positivity", "unmodeled_offset",
-                  "measurement", "parametric"),
-    paper = "pmed.qmd",
-    label = c("A2", "A5(i)", "A5(ii)", "A4", NA, NA, NA),
-    anchor = c("asm-a2", "asm-a5", "asm-a5", "asm-a4", NA, NA, NA),
-    revised = "2026-12-12",
+    mechanism = c("residual_correlation", "residual_correlation",
+                  "cross_world_mediator", "cross_world_outcome", "positivity"),
+    source = "pmed.qmd",
+    label = c("A1(ii)", "A2", "A5(i)", "A5(ii)", "A4"),
+    anchor = c("asm-a1", "asm-a2", "asm-a5", "asm-a5", "asm-a4"),
+    revised = "2026-12-13",
     stringsAsFactors = FALSE
   )
 }
@@ -131,6 +127,11 @@
 #' appear with `status = "none_yet"`; analyses in other packages appear with
 #' `status = "external"`.
 #'
+#' Use `relaxes = "residual_correlation"` to find the analysis of unmeasured
+#' mediator-outcome confounding. Its parameter `rho` is the correlation between
+#' the unobserved structural errors in the mediator and outcome equations.
+#' The analyst supplies scenarios for `rho`. See [pmed_probability_sensitivity()].
+#'
 #' Mechanism keys are names such as `residual_correlation` and
 #' `cross_world_outcome`, not assumption numbers: the numbers belong to a paper and
 #' collide across papers (see [sensitivity_info()] for the display aliases).
@@ -194,24 +195,34 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
 #' Display text of a `;`-separated mechanism list with paper-scoped aliases
 #' @keywords internal
 #' @noRd
-.sens_display <- function(keys) {
+.sens_display <- function(keys, refs = .sens_crosswalk()) {
   if (is.na(keys)) return(NA_character_)
-  cw <- .sens_crosswalk()
   parts <- strsplit(keys, ";", fixed = TRUE)[[1L]]
+  refs$source <- trimws(refs$source)
+  refs$label <- trimws(refs$label)
+  valid <- nzchar(refs$source, keepNA = TRUE) & nzchar(refs$label, keepNA = TRUE)
   paste(vapply(parts, function(k) {
-    i <- match(k, cw$mechanism)
-    if (is.na(i) || is.na(cw$label[i])) k else paste0(k, " (", cw$paper[i], " ", cw$label[i], ")")
+    i <- which(valid & refs$mechanism == k)
+    if (!length(i)) return(k)
+    pairs <- unique(refs[i, c("source", "label"), drop = FALSE])
+    labels <- paste(pairs$source, pairs$label)
+    if (anyDuplicated(labels)) labels <- paste(pairs$source, pairs$label, sep = ": ")
+    paste0(k, " (", paste(labels, collapse = ", "), ")")
   }, character(1)), collapse = ", ")
 }
 
 #' Describe a Sensitivity Result
 #'
 #' @description
-#' One-row description of a sensitivity result: the catalog row of the analysis
-#' that produced it, with display text for the mechanisms (`relaxes_display`,
-#' `held_display`) that names the paper-scoped assumption alias where one exists.
-#' The row is looked up from the class of `x` (and the `@method` slot of
-#' [PmedProbabilitySensitivity]); nothing is stored on the result.
+#' Returns one catalog row for the result. The display columns list each
+#' distinct source and label once per mechanism, in catalog order. The
+#' labels are bundled with the package. Mechanisms without labels display
+#' their key alone. Use the original keys for filtering.
+#'
+#' For `residual_correlation`, A1(ii) concerns mediator-outcome exchangeability
+#' within treatment arms and A2 concerns cross-world independence. These are
+#' related assumptions. The analysis varies one parameter, `rho`, to explore
+#' unmeasured mediator-outcome confounding.
 #'
 #' @param x A [PmedSensitivity], a [PmedProbabilitySensitivity], or the data frame
 #'   returned by [incr_sensitivity()].
@@ -264,7 +275,7 @@ sensitivity_info <- function(x) {
 #' | Function | Estimand | Varies | Parameter |
 #' |---|---|---|---|
 #' | [pmed_sensitivity()] | indirect/total ratio | additive numerator offset | `b` |
-#' | [pmed_probability_sensitivity()] `"residual_correlation"` | P_med | residual correlation | `rho` |
+#' | [pmed_probability_sensitivity()] `"residual_correlation"` | P_med |unmeasured mediator-outcome confounding| `rho` |
 #' | [pmed_probability_sensitivity()] `"gaussian_cross_world"` | P_med | cross-world couplings | `rho_m`, `rho_y` |
 #' | [incr_sensitivity()] | incremental ratio share | additive numerator offset per `delta` | `b` |
 #'
@@ -273,12 +284,30 @@ sensitivity_info <- function(x) {
 #' differential misclassification (a different mechanism and a different kind of
 #' evidence: bounds, not scenarios).
 #'
-#' @section Assumption numbers:
-#' Assumption numbers belong to a paper and collide across papers: in the
-#' gauge and incremental papers A4 is "no exposure-induced mediator-outcome
-#' confounding", while in the probability manuscript (`pmed.qmd`) A4 is positivity
-#' and mediator-outcome unconfoundedness sits inside A1. The catalog therefore
-#' keys on mechanism names and shows numbers only as aliases scoped to a paper.
+#' @section Reading thresholds:
+#' [pmed_sensitivity()] reports additive bias `b` in numerator units.
+#' `tipping_indirect` brings the indirect effect to zero. `tipping_threshold`
+#' brings the indirect-to-total ratio to the requested ratio target.
+#' At each tilt factor, [incr_sensitivity()] reports the bias in the mediated
+#' derivative that makes the incremental share zero or reaches a ratio target.
+#'
+#' For [pmed_probability_sensitivity()], `threshold` targets the tie-adjusted
+#' probability for the chosen outcome order (default target 0.5). The
+#' residual correlation `rho` indexes unmeasured mediator-outcome confounding.
+#' A crossing gives the unitless correlation at which the probability reaches
+#' the target. The Gaussian cross-world method instead reports pairs of
+#' correlations that reach the target for the supplied `rho_m` values, if any.
+#'
+#' @section Probability ranges:
+#' For `gaussian_cross_world`, `range_evaluated` covers the evaluated grid,
+#' `range_attainable` covers the Gaussian dependence family and
+#' `range_class_a` covers class A. Crossings refer to the Gaussian family only.
+#' These ranges describe sensitivity to assumptions, without sampling uncertainty.
+#'
+#' @section Assumption labels:
+#' [sensitivity_info()] displays related assumption labels with their sources.
+#' A label can mean different things in different sources. Filter the catalog
+#' by mechanism key even when several labels apply.
 #'
 #' @name probmed-sensitivity
 #' @aliases probmed-sensitivity

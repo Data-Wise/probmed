@@ -1,20 +1,21 @@
-#' M--Y Confounding Sensitivity for the Incremental Mediated Elasticity
+#' Additive Bias Sensitivity for the Incremental Mediated Elasticity
 #'
 #' @description
-#' Per-`delta` M--Y unmeasured-confounding sensitivity for an [IncrPmedResult].
-#' For each tilt factor `delta`, reports the additive numerator bias that zeroes
-#' the incremental mediated share (`tipping`) and, optionally, the bias that
-#' drives `P_med^delta` to a user `threshold`. Reuses [pmed_sensitivity()];
-#' the additive-offset model is exact for the Paper 2 (mean-based) share.
+#' At each tilt factor `delta`, [pmed_sensitivity()] adds a bias to the
+#' mediated derivative `med` while holding the total derivative `tot` fixed.
+#' Both tipping values are signed offsets in mediated derivative units.
+#' The analysis uses no explicit confounding model.
 #'
 #' @param object An [IncrPmedResult] from [incr_pmed()].
-#' @param threshold Numeric or `NA`: a `P_med` value whose tipping bias to
-#'   report per `delta` (default `0` = "bias that makes the share vanish").
+#' @param threshold Numeric ratio target for the incremental share at each
+#'   `delta`. The default is zero. Use `NA` to omit the target.
 #' @param ... Unused.
 #'
 #' @return A data frame (class `c("probmed_incr_sensitivity", "data.frame")`): one
 #'   row per `delta` with columns `delta`, `med`, `tot`, `Pmed`, `tipping`,
-#'   `tipping_threshold`. Describe it with [sensitivity_info()].
+#'   `tipping_threshold`. The offset `tipping = -med` makes the share zero.
+#'   The offset `tipping_threshold = threshold * tot - med` brings the share
+#'   to the requested ratio target. Describe the result with [sensitivity_info()].
 #' @family sensitivity analyses
 #'
 #' @examples

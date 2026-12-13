@@ -1,5 +1,13 @@
 # probmed (development version)
 
+* `sensitivity_info()` now lists each source and label once in
+  `relaxes_display` and `held_display`. Multiple labels appear together
+  in parentheses. The residual correlation heading now names unmeasured
+  mediator-outcome confounding. For `pmed_sensitivity()`, the estimate,
+  tipping target and bias grid now say “ratio” instead of “P_med”. The grid
+  identifies the bias units. Scripts that parse printed output should read
+  the unchanged `p_med` and `p_med_bias` slots. Catalog keys are unchanged (#84).
+
 * The sensitivity guide now compares the three ranges on one
   reproducible example and explains how to interpret each threshold.
 
@@ -24,7 +32,7 @@
   they are plain unweighted least squares; level roots are never reported at a correlation of exactly +/-1
   and tangent roots are told apart from two close real roots; lower-tail probabilities stay positive at
   extreme contrasts; and results reject missing range flags and matrix-valued scenario columns.
-  `pmed_sensitivity()` is unchanged. `grDevices` and `graphics`
+  The calculations in `pmed_sensitivity()` are unchanged. `grDevices` and `graphics`
   are now declared in `Imports`.
 
 * New `sensitivity_catalog()` and `sensitivity_info()` tell the sensitivity analyses apart by what each

@@ -10,7 +10,7 @@ they target and what kind of \strong{evidence} they give. \code{\link[=sensitivi
 lists them; \code{\link[=sensitivity_info]{sensitivity_info()}} describes the one that produced a result.\tabular{llll}{
    Function \tab Estimand \tab Varies \tab Parameter \cr
    \code{\link[=pmed_sensitivity]{pmed_sensitivity()}} \tab indirect/total ratio \tab additive numerator offset \tab \code{b} \cr
-   \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}} \code{"residual_correlation"} \tab P_med \tab residual correlation \tab \code{rho} \cr
+   \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}} \code{"residual_correlation"} \tab P_med \tab unmeasured mediator-outcome confounding \tab \code{rho} \cr
    \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}} \code{"gaussian_cross_world"} \tab P_med \tab cross-world couplings \tab \code{rho_m}, \code{rho_y} \cr
    \code{\link[=incr_sensitivity]{incr_sensitivity()}} \tab incremental ratio share \tab additive numerator offset per \code{delta} \tab \code{b} \cr
 }
@@ -21,13 +21,35 @@ and \code{\link[=rg_flow_contrast]{rg_flow_contrast()}}. The package medrobust b
 differential misclassification (a different mechanism and a different kind of
 evidence: bounds, not scenarios).
 }
-\section{Assumption numbers}{
+\section{Reading thresholds}{
 
-Assumption numbers belong to a paper and collide across papers: in the
-gauge and incremental papers A4 is "no exposure-induced mediator-outcome
-confounding", while in the probability manuscript (\code{pmed.qmd}) A4 is positivity
-and mediator-outcome unconfoundedness sits inside A1. The catalog therefore
-keys on mechanism names and shows numbers only as aliases scoped to a paper.
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}} reports additive bias \code{b} in numerator units.
+\code{tipping_indirect} brings the indirect effect to zero. \code{tipping_threshold}
+brings the indirect-to-total ratio to the requested ratio target.
+At each tilt factor, \code{\link[=incr_sensitivity]{incr_sensitivity()}} reports the bias in the mediated
+derivative that makes the incremental share zero or reaches a ratio target.
+
+For \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}}, \code{threshold} targets the tie-adjusted
+probability for the chosen outcome order (default target 0.5). The
+residual correlation \code{rho} indexes unmeasured mediator-outcome confounding.
+A crossing gives the unitless correlation at which the probability reaches
+the target. The Gaussian cross-world method instead reports pairs of
+correlations that reach the target for the supplied \code{rho_m} values, if any.
+}
+
+\section{Probability ranges}{
+
+For \code{gaussian_cross_world}, \code{range_evaluated} covers the evaluated grid,
+\code{range_attainable} covers the Gaussian dependence family and
+\code{range_class_a} covers class A. Crossings refer to the Gaussian family only.
+These ranges describe sensitivity to assumptions, without sampling uncertainty.
+}
+
+\section{Assumption labels}{
+
+\code{\link[=sensitivity_info]{sensitivity_info()}} displays related assumption labels with their sources.
+A label can mean different things in different sources. Filter the catalog
+by mechanism key even when several labels apply.
 }
 
 \seealso{
