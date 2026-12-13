@@ -63,7 +63,7 @@
 #' chi-square(1) cutoff, neither path is individually significant: the data sit
 #' near the double null a = b = 0, where the profile LR at p* = 0.5 is the
 #' minimum of these two statistics and the chi-square(1) interval is
-#' conservative (coverage about 1 - alpha^2, 0.9975 at the 95% level).
+#' conservative.
 #'
 #' @return Named numeric vector `c(a0 = , b0 = )`.
 #' @keywords internal

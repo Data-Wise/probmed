@@ -22,7 +22,6 @@ Depends:
 Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
-LazyData: true
 Suggests:
     knitr,
     lavaan,
