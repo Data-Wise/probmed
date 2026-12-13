@@ -1,3 +1,5 @@
+2026-12-13 Print and summary now count ties explicitly. Numerical estimates are unchanged.
+
 2026-12-13 Draft PR #100 follow-up clarifies structural correlation and incremental tipping units. Catalog tests also check optional source labels.
 
 2026-12-13 #84 on codex/catalog-labels updates sensitivity labels and threshold guidance. Computations and catalog keys are unchanged.

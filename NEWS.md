@@ -1,5 +1,7 @@
 # probmed (development version)
 
+* `print()` and `summary()` now describe how `P_med` counts ties. Estimates are unchanged.
+
 * `sensitivity_info()` now lists each source and label once in
   `relaxes_display` and `held_display`. Multiple labels appear together
   in parentheses. The residual correlation heading now names unmeasured
