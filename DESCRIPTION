@@ -23,7 +23,7 @@ Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
 Suggests:
-    knitr,
+    knitr (>= 1.35),
     lavaan,
     lpSolve,
     MASS,
