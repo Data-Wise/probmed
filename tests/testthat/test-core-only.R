@@ -16,7 +16,7 @@
   "pmed_parallel", "mbco_parallel",
   # dropped articles (dangling links)
   "parallel-mediation", "gauge-residual", "incremental-pmed", "modern-estimands",
-  "sensitivity-analysis", "start-here", "package-comparison"
+  "technical-note-validation", "sensitivity-analysis", "start-here", "package-comparison"
 )
 
 .dropped_files <- c(
@@ -27,7 +27,7 @@
   "tests/testthat/test-sensitivity-probability.R",
   "tests/testthat/test-sensitivity-probability-oracle.R",
   "R/sensitivity.R", "R/compute-parallel.R", "R/compute-parallel-mbco.R",
-  "data/multilevel_designs.rda"
+  "vignettes/technical-note-validation.qmd", "data/multilevel_designs.rda"
 )
 
 # Problems found in a package tree: dropped files present, or dropped names mentioned in
@@ -44,7 +44,7 @@
   files <- files[file.exists(files)]
   for (f in files) {
     txt <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-    hit <- .dropped_names[vapply(.dropped_names, grepl, logical(1), x = txt, fixed = TRUE)]
+    hit <- .dropped_names[vapply(tolower(.dropped_names), grepl, logical(1), x = tolower(txt), fixed = TRUE)]
     if (length(hit)) {
       problems <- c(problems, sprintf("%s mentions: %s", sub(paste0(root, "/"), "", f, fixed = TRUE),
                                       paste(hit, collapse = ", ")))
@@ -64,8 +64,8 @@
   out <- character()
   for (f in shipped) {
     txt <- paste(readLines(file.path(root, "vignettes", f), warn = FALSE), collapse = "\n")
-    m <- regmatches(txt, gregexpr("\\]\\(([A-Za-z0-9_-]+)[.]html[^)]*\\)", txt))[[1]]
-    ids <- sub("^\\]\\(([A-Za-z0-9_-]+)[.]html.*", "\\1", m)
+    m <- regmatches(txt, gregexpr("\\]\\(([A-Za-z0-9_-]+)[.]html[^)]*\\)", txt, ignore.case = TRUE))[[1]]
+    ids <- sub("^\\]\\(([A-Za-z0-9_-]+)[.]html.*", "\\1", m, ignore.case = TRUE)
     out <- c(out, sprintf("%s links to %s.html", f, ids[!ids %in% stems]))
   }
   out
@@ -87,6 +87,17 @@ test_that("guard catches a planted dropped file and a planted name (positive con
   writeLines("x <- 1", file.path(tmp, "R", "ok.R"))
   writeLines("x <- 1", file.path(tmp, "R", "corner.R"))
   expect_match(.core_tree_problems(tmp), "dropped file present: R/corner.R", all = FALSE)
+})
+
+test_that("relative links must resolve to a shipped article", {
+  tmp <- tempfile("core-links-")
+  dir.create(file.path(tmp, "vignettes"), recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+  writeLines("^vignettes/hidden[.]qmd$", file.path(tmp, ".Rbuildignore"))
+  writeLines("", file.path(tmp, "vignettes/hidden.qmd"))
+  writeLines(c("[ok](intro.html)", "[excluded](hidden.HTML)", "[missing](absent.html)"),
+             file.path(tmp, "vignettes/intro.qmd"))
+  expect_equal(.dead_vignette_links(tmp), paste("intro.qmd links to", c("hidden.html", "absent.html")))
 })
 
 test_that("the core namespace exports only the single-mediator API", {

@@ -19,9 +19,9 @@ snapshot <- function() {
   c(fit@estimate, fit@ci_lower, fit@ci_upper, fit@boot_estimates)
 }
 if (mode == "fixtures") {
-  # These tests validate offline scorers, never installed package functions.
-  for (suffix in c("score", "t5-baseline")) {
-    path <- paste0("core/tests/testthat/test-mbco-null-", suffix, ".R")
+  pkgload::load_all("core", helpers = FALSE, export_all = FALSE)
+  for (suffix in c("core-only", "mbco-null-score", "mbco-null-t5-baseline")) {
+    path <- paste0("core/tests/testthat/test-", suffix, ".R")
     result <- as.data.frame(testthat::test_file(path, reporter = "summary", stop_on_failure = TRUE))
     stopifnot(nrow(result) > 0L, !any(result$skipped), !any(result$warning))
     cat(suffix, nrow(result), "tests,", sum(result$passed), "expectations passed\n")
@@ -60,17 +60,6 @@ blocked <- function(paths) {
     value = TRUE, ignore.case = TRUE
   )
 }
-mentions <- function(paths) {
-  terms <- paste(c(
-    "pmed_sensitivity", "pmed_probability_sensitivity",
-    "sensitivity_(catalog|info)", "PmedProbabilitySensitivity",
-    "sensitivity-analysis[.]html", "0[.]5 means no mediation",
-    "0[.]5 meaning no mediation"
-  ), collapse = "|")
-  paths[vapply(paths, function(f) {
-    any(grepl(terms, readLines(f, warn = FALSE), ignore.case = TRUE))
-  }, logical(1))]
-}
 # Accumulate independent failures so an export leak cannot mask a fixture leak.
 failures <- character()
 check <- function(label, violations) {
@@ -81,7 +70,24 @@ check <- function(label, violations) {
     cat("PASS", label, "\n")
   }
 }
-if (mode == "installed") {
+if (mode %in% c("archive", "delivery")) {
+  script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE))
+  source(file.path(dirname(script), "delivery.R"))
+  root <- if (mode == "delivery") "lib/probmed" else "probmed"
+  asset_dir <- if (mode == "delivery") root else "probmed/inst"
+  index <- if (mode == "delivery") "Meta/vignette.rds" else "build/vignette.rds"
+  check("vignette index", if (bad_index(readRDS(file.path(root, index)))) index)
+  check("documentation", scan_files(c(
+    file.path(root, c("DESCRIPTION", "README.md", "NEWS.md", "NAMESPACE")),
+    file.path(asset_dir, "WORDLIST"), list.files(file.path(asset_dir, "doc"), full.names = TRUE)
+  )))
+}
+if (mode == "delivery") {
+  check("installed inventory", inventory(root, installed))
+  rd <- tools::Rd_db("probmed", lib.loc = "lib")
+  check("installed help", names(rd)[vapply(rd, function(x) leaks(unlist(x)), logical(1))])
+  check("installed metadata", scan_files(file.path(root, c("html/00Index.html", "INDEX", "help/AnIndex"))))
+} else if (mode == "installed") {
   lib <- normalizePath("lib")
   stopifnot(all(.libPaths() %in% c(lib, normalizePath(.Library))))
   library(probmed, lib.loc = lib)
@@ -99,18 +105,21 @@ if (mode == "installed") {
   exports <- sub("^export[(](.*)[)]$", "\\1", grep("^export[(]", ns, value = TRUE))
   check("archive exports", c(setdiff(exports, api), setdiff(api, exports)))
   if (dir.exists("first")) check("generator repeatability", if (!identical(contents("first"), contents("core"))) "tree drift")
-  check("source modules", blocked(files("core/R")))
-  check("archive modules", blocked(files("probmed/R")))
+  check("modules", c(inventory("core/R", modules), inventory("probmed/R", modules)))
+  check("article inventory", c(
+    inventory("core/vignettes", c(".gitignore", paste0(c(articles, site_only), ".qmd"))),
+    inventory("probmed/vignettes", paste0(articles, ".qmd"))
+  ))
+  check("archive assets", inventory("probmed/inst", assets))
   check("archive data", grep("^data/", files("probmed"), value = TRUE))
   check("test inventory", blocked(files("probmed/tests")))
-  check("tarball simulations", blocked(grep("^inst/", files("probmed"), value = TRUE)))
-  check("help", mentions(list.files("probmed/man", full.names = TRUE, pattern = "[.]Rd$")))
-  check("vignettes", mentions(list.files("probmed/vignettes", full.names = TRUE, pattern = "[.]qmd$")))
+  check("help", scan_files(list.files("probmed/man", full.names = TRUE, pattern = "[.]Rd$")))
+  check("vignettes", scan_files(list.files("probmed/vignettes", full.names = TRUE, pattern = "[.]qmd$")))
   check("cookbook sections", setdiff(
     c("## Missing values", "## Reproducibility"),
     readLines("probmed/vignettes/cookbook.qmd")
   ))
-  check("metadata", mentions(c("probmed/DESCRIPTION", "core/README.md")))
+  check("metadata", scan_files(c("core/_pkgdown.yml", "core/README.md")))
   tests <- files("probmed/tests/testthat")
   check("offline scorer tests", intersect(tests, c("test-mbco-null-score.R", "test-mbco-null-t5-baseline.R")))
   check("retained core tests", setdiff(c("test-mbco-null.R", "test-pmed-mbco.R", "test-core-only.R"), tests))

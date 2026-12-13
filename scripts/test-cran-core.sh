@@ -82,4 +82,5 @@ R_LIBS_SITE="$scratch/lib" R_LIBS_USER="$scratch/lib" R_LIBS="$scratch/lib" R CM
 Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" dev
 R_LIBS_SITE="$scratch/lib" R_LIBS_USER="$scratch/lib" R_LIBS="$scratch/lib" \
   Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" installed
+Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" delivery
 exit "$status"

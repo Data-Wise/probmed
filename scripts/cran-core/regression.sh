@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from the packaging root. Content cases stay red through phase 2.
+# Run from the packaging root.
 set -euo pipefail
 if [[ -n ${GIT_DIR:-}${GIT_WORK_TREE:-}${GIT_INDEX_FILE:-}${GIT_COMMON_DIR:-} ]]; then
   echo "refusing inherited Git workspace overrides" >&2
@@ -76,34 +76,6 @@ fi
 
 if [[ ${1:-all} != safety ]]; then
   cd "$scratch"
-  mkdir -p core/R probmed/{R,inst,man,vignettes,tests/testthat}
-  echo 'Core package' > core/README.md
-  printf 'Imports: S7\nSuggests: knitr\n' > probmed/DESCRIPTION
-  printf 'export(%s)\n' pmed PmedResult extract_mediation > probmed/NAMESPACE
-  touch probmed/tests/testthat/{test-mbco-null,test-pmed-mbco,test-core-only}.R
-  printf '## Missing values\n## Reproducibility\n' > probmed/vignettes/cookbook.qmd
-  contract() { Rscript --vanilla "$root/scripts/cran-core/contract.R" archive > log 2>&1; }
-  contract || { cat log; exit 1; }
-  echo 'PASS clean control'
-  for name in retained prose relocated; do
-    case "$name" in
-      retained)
-        path=probmed/vignettes/technical-note-validation.qmd
-        echo "Synthetic excluded validation article" > "$path" ;;
-      prose)
-        path=probmed/vignettes/introduction.qmd
-        echo 'Synthetic WaSsErStEiN marker' > "$path" ;;
-      relocated)
-        mkdir -p probmed/inst/results
-        path=probmed/inst/results/synthetic.csv
-        echo placeholder > "$path" ;;
-    esac
-    if contract || ! grep -Fq "$(basename "$path")" log; then
-      fail "$name"
-    else
-      echo "PASS $name"
-    fi
-    rm "$path"
-  done
+  Rscript --vanilla "$root/scripts/cran-core/probes.R"
 fi
 exit "$failures"

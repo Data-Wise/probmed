@@ -1,0 +1,62 @@
+# Run with the developer library. The minimal installation test stays isolated.
+modules <- paste0(c(
+  "aaa-imports", "classes", "compute-bootstrap", "compute-core", "compute-mbco",
+  "compute-mbco-verified", "compute-model-bootstrap", "generics", "methods-pmed",
+  "methods-print", "probmed-package", "separation", "standardize", "support-guard",
+  "utils", "zzz"
+), ".R")
+articles <- c("confidence-intervals", "cookbook", "introduction", "technical-note-estimand")
+site_only <- c("lavaan-integration", "mediation-integration")
+docs <- as.vector(outer(articles, c(".qmd", ".html", ".R"), paste0))
+assets <- c("WORDLIST", file.path("doc", docs))
+installed <- c(
+  assets, "DESCRIPTION", "INDEX", "LICENSE", "NAMESPACE", "NEWS.md", "README.md",
+  "doc/index.html", "html/00Index.html", "html/R.css", "help/AnIndex", "help/aliases.rds",
+  "help/figures/logo.png", "help/paths.rds", "help/probmed.rdb", "help/probmed.rdx",
+  "R/probmed", "R/probmed.rdb", "R/probmed.rdx",
+  paste0("Meta/", c("Rd", "features", "hsearch", "links", "nsInfo", "package", "vignette"), ".rds")
+)
+
+inventory <- function(dir, expected) {
+  actual <- list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+  diff <- c(setdiff(actual, expected), setdiff(expected, actual))
+  if (length(diff)) file.path(dir, diff)
+}
+
+excluded <- paste(c(
+  "sobol", "wasserstein", "sinkhorn", "sensitiv(ity|ities)", "parallel[-_ ]?mediat",
+  "gauge[-_ ]?(pmed|residual)", "ward_residual", "rg[-_ ]?flow", "incremental[-_ ]?pmed",
+  "incr_pmed", "pmedW_(dr|md)", "g_hat_eif", "rg_coarse_grain", "pmed_parallel", "mbco_parallel", "modern[-_ ]estimands", "technical-note-validation", "validation record",
+  "package-comparison", "start-here", "multilevel_designs", "inst/sim", "docs/reports",
+  "calibration (study|coverage|run|design|harness)", "observed coverage", "tested lattice",
+  "0[.]5 mean(s|ing) no mediation"
+), collapse = "|")
+leaks <- function(text) {
+  any(grepl(excluded, paste(text, collapse = " "), ignore.case = TRUE))
+}
+bad_page <- function(f) {
+  page <- xml2::read_html(f)
+  xml2::xml_remove(xml2::xml_find_all(page, "//script|//style"))
+  attrs <- xml2::xml_find_all(page, "//@alt|//@title|//meta/@content")
+  links <- xml2::xml_text(xml2::xml_find_all(page, "//@href|//@src"))
+  links <- utils::URLdecode(links[!grepl("^data:", links, ignore.case = TRUE)])
+  local <- sub("[?#].*", "", links)
+  local <- local[grepl("^[^:/][^:]*[.]html$", local, ignore.case = TRUE)]
+  # R generates this link to its global help server outside the package.
+  if (basename(f) == "index.html") local <- setdiff(local, "../../../doc/html/index.html")
+  leaks(c(xml2::xml_text(page), xml2::xml_text(attrs), links)) ||
+    (basename(dirname(f)) == "doc" && any(!file.exists(file.path(dirname(f), local))))
+}
+scan_files <- function(paths) {
+  paths[vapply(paths, function(f) {
+    if (grepl("[.]html$", f, ignore.case = TRUE)) bad_page(f) else leaks(readLines(f, warn = FALSE))
+  }, logical(1))]
+}
+bad_index <- function(index) {
+  stems <- sub("[.]qmd$", "", index$File)
+  !identical(sort(stems), sort(articles)) ||
+    !identical(index$File, paste0(stems, ".qmd")) ||
+    !identical(index$PDF, paste0(stems, ".html")) ||
+    !identical(index$R, paste0(stems, ".R")) ||
+    length(index$Title) != length(articles) || anyNA(index$Title) || any(!nzchar(index$Title)) || leaks(unlist(index))
+}

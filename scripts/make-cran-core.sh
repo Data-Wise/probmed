@@ -39,7 +39,7 @@ rmdir data 2>/dev/null || true
       test-wasserstein-pmed.R test-docs-site.R test-sensitivity-catalog.R _sens_ids.txt \
       test-sensitivity-probability.R test-sensitivity-probability-oracle.R)
 (cd vignettes && rm -f gauge-residual.qmd incremental-pmed.qmd modern-estimands.qmd \
-      parallel-mediation.qmd sensitivity-analysis.qmd start-here.qmd package-comparison.qmd)
+      parallel-mediation.qmd sensitivity-analysis.qmd start-here.qmd package-comparison.qmd technical-note-validation.qmd)
 rm -f scripts/site-guards.R scripts/check-site-links.R scripts/add-article-meta.R
 
 # 2. Remove the ParallelMediationData method (roxygen block through the closing brace).
@@ -72,37 +72,9 @@ cp "$HERE/cran-core/README.md" README.md
 cp "$HERE/cran-core/_pkgdown.yml" _pkgdown.yml
 cp "$HERE/cran-core/NEWS.md" NEWS.md
 cp "$HERE/cran-core/cran-comments.md" cran-comments.md
-Rscript --vanilla -e '
-x <- readLines("vignettes/cookbook.qmd")
-# Identify dropped sections by their contents, independent of heading text.
-h2 <- grep("^## ", x)
-ends <- c(h2[-1L], length(x) + 1L)
-keep <- rep(TRUE, length(x))
-for (i in seq_along(h2)) {
-  section <- h2[i]:(ends[i] - 1L)
-  if (any(grepl("parallel-mediation[.]html|ward_residual[(]|pmed_(probability_)?sensitivity[(]|sensitivity_catalog[(]", x[section]))) {
-    keep[section] <- FALSE
-  }
-}
-stopifnot(all(c("## Missing values", "## Reproducibility") %in% x[keep]))
-writeLines(x[keep], "vignettes/cookbook.qmd")'
-
-sed -i.bak 's/0\.5 meaning no mediation effect/0.5 as the neutral score/' vignettes/introduction.qmd
-sed -i.bak 's|calibration harness (.inst/sim/calibration/calib_mbco_null[.]R.)|calibration harness|' R/compute-mbco.R
-rm -f R/compute-mbco.R.bak
-
-# 3d. Vignette text that points at dropped articles.
+cp "$HERE/cran-core/confidence-intervals.qmd" vignettes/
 sed -i.bak 's#read \[Comparing probmed Workflows\](package-comparison.html)#read [Choosing a confidence interval](confidence-intervals.html)#' \
   vignettes/lavaan-integration.qmd vignettes/mediation-integration.qmd
-Rscript --vanilla -e '
-f <- "vignettes/technical-note-estimand.qmd"
-x <- readLines(f)
-x <- sub("not testable; use$", "not testable.", x)
-i <- grep("[sensitivity analysis](sensitivity-analysis.html)", x, fixed = TRUE)
-if (length(i)) x <- x[-i]
-j <- grep("^## Relation to other estimands", x)
-if (length(j)) x <- x[-(j:(j + 4L))]
-writeLines(x, f)'
 sed -i.bak -e 's#(lavaan-integration.html)#(https://data-wise.github.io/probmed/articles/lavaan-integration.html)#' \
   -e 's#(mediation-integration.html)#(https://data-wise.github.io/probmed/articles/mediation-integration.html)#' vignettes/cookbook.qmd
 rm -f vignettes/*.bak
@@ -140,6 +112,8 @@ rm -f DESCRIPTION.bak
 for rule in '^inst/sim$' '^tests/testthat/test-mbco-null-(score|t5-baseline)\.R$'; do
   grep -qxF "$rule" .Rbuildignore || printf '%s\n' "$rule" >> .Rbuildignore
 done
+
+Rscript --vanilla "$HERE/cran-core/docs.R"
 
 # 5. Regenerate NAMESPACE and man/ with the pinned roxygen2.
 rm -rf man/*.Rd NAMESPACE
