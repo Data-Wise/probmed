@@ -25,8 +25,7 @@ effect ratio is unchanged."><meta property="og:image" content="https://data-wise
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../index.html" aria-label="Home"><span class="fa fas fa-home fa-lg"></span></a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start"><li><a class="dropdown-item" href="../articles/start-here.html">Where to start</a></li>
     <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to probmed</a></li>
@@ -155,7 +154,7 @@ crossings and plots, on the reported scale. Default 0.5.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <a href="PmedProbabilitySensitivity.html">PmedProbabilitySensitivity</a> object with the scenario table,
 reference value, threshold, contrast, closed-form crossings, attainable and
-evaluated ranges, and diagnostics.</p>
+evaluated ranges, the class A range for <code>gaussian_cross_world</code>, and diagnostics.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -179,6 +178,18 @@ correlations range over the closed square <code>[-1, 1]^2</code>; at <code>v = 0
 shift is the constant <code>mu</code> and the tie rule gives 1, 0 or 0.5. Because
 <code>P - 0.5</code> keeps the sign of <code>mu</code>, the 0.5 level set is empty unless <code>mu = 0</code>;
 use <code>threshold</code> for other levels.</p>
+<p>For <code>gaussian_cross_world</code>, class A relaxes both A5 restrictions. It fixes
+the fitted mediator and outcome margins. Given covariates, each controlled
+outcome at a fixed mediator value is independent of the two potential
+mediators jointly (joint A2). Given both mediators and covariates, each
+nested outcome follows the fitted conditional outcome distribution at its
+own mediator value and the held treatment.</p>
+<p>Compare <code>range_class_a</code> with <code>range_attainable</code>, which covers the
+Gaussian dependence family, and <code>range_evaluated</code>, which covers the grid.
+Parentheses mark unattained endpoints. Crossings refer to the Gaussian
+family only. For very narrow ranges the numeric endpoints can round to
+the same value. Use <code>range_class_a$log_width</code> or
+<code>diagnostics$gaussian_log_width</code> to compare widths in that case.</p>
 <p>Both are <strong>scenario analyses, not identified estimates</strong>. The ranges they
 report are sensitivity ranges, not sampling uncertainty (no confidence
 interval is computed).</p>
@@ -212,6 +223,25 @@ interval is computed).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.5055235    TRUE    TRUE</span>
 <span class="r-in"><span><span class="co"># A5 coupling: P_med under cross-world dependence</span></span></span>
 <span class="r-in"><span><span class="va">s2</span> <span class="op">&lt;-</span> <span class="fu">pmed_probability_sensitivity</span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"gaussian_cross_world"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">s2</span><span class="op">@</span><span class="va">range_class_a</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.1151378</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $lower_closed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $upper_closed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "A"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $log_width</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.1223233</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="va">s2</span><span class="op">@</span><span class="va">range_attainable</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $lower</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5575689</span>

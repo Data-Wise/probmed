@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Sensitivity analysis for unmeasured M-Y confounding • probmed</title>
+<title>Sensitivity to confounding and cross-world dependence • probmed</title>
 <meta name="description" content="Tipping bias for the mean-based share mediated, scenario analyses for the probability of mediated shift, and how to tell the analyses apart.">
 <meta property="og:description" content="Tipping bias for the mean-based share mediated, scenario analyses for the probability of mediated shift, and how to tell the analyses apart.">
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
@@ -21,7 +21,7 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="sensitivity-analysis_files/libs/quarto-html/popper.min.js"></script><script src="sensitivity-analysis_files/libs/quarto-html/tippy.umd.min.js"></script><link href="sensitivity-analysis_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="sensitivity-analysis_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sensitivity analysis for unmeasured M-Y confounding">
+<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sensitivity to confounding and cross-world dependence">
 <meta property="og:image" content="https://data-wise.github.io/probmed/logo.png">
 <meta name="robots" content="noindex">
 </head>
@@ -42,7 +42,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../index.html" aria-label="Home"><span class="fa fas fa-home fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start">
@@ -102,7 +101,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Sensitivity analysis for unmeasured M-Y confounding</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Sensitivity to confounding and cross-world dependence</h1>
 
 
 
@@ -116,8 +115,8 @@
 
 
 
-    <p><a href="https://data-wise.github.io/probmed/">Home</a> › Sensitivity analysis for unmeasured M-Y confounding</p>
-<p><strong>Use this when:</strong> you want to know how much mediator-outcome confounding a result could tolerate.</p>
+    <p><a href="https://data-wise.github.io/probmed/">Home</a> › Sensitivity to confounding and cross-world dependence</p>
+<p><strong>Use this when:</strong> you want to check how mediator-outcome confounding could change a mediated share or how assumptions about dependence could change the probability of mediated shift.</p>
 <p><strong>Status:</strong> experimental. <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> and <code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code> are in the 0.4.2 GitHub release. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>, <code><a href="../reference/sensitivity_catalog.html">sensitivity_catalog()</a></code> and <code><a href="../reference/sensitivity_info.html">sensitivity_info()</a></code> are in the development version on <code>dev</code> and are not in 0.4.2. See the <a href="modern-estimands.html#verification-status">verification status</a> table.</p>
 <p>Randomizing the treatment does not remove mediator-outcome confounding. <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> reports how a specified additive bias <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math> in the mean-based indirect effect changes the share <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">indirect</mtext><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mtext mathvariant="normal">total</mtext></mrow><annotation encoding="application/x-tex">(\text{indirect} + b) / \text{total}</annotation></semantics></math>, holding the total effect fixed. In the gauge and incremental frameworks, this perturbation represents bias in the cross-world mean when their assumption A4 (no exposure-induced mediator-outcome confounding) fails.</p>
 <p><strong>Scope.</strong> The bias grid is a sensitivity analysis for the gauge and incremental shares. It does not cover the tie-adjusted probability from <code><a href="../reference/pmed.html">pmed()</a></code>; for that, see <a href="#the-probability-of-mediated-shift">the probability of mediated shift</a> below. A Sobol variance share would require a separately specified perturbation of its variance component.</p>
@@ -170,7 +169,13 @@
 </table>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># d: your data frame with treatment X, mediator M and outcome Y</span></span>
+<code class="sourceCode R"><span><span class="co"># Reproduce the example below, or use your own data with columns X, M and Y.</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="fl">400</span>, <span class="fl">1</span>, <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">M</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">400</span><span class="op">)</span></span>
+<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">M</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">400</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">M</span>, <span class="va">Y</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">M</span> <span class="op">~</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
 <span>  model_y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span></span>
@@ -178,14 +183,48 @@
 <span><span class="va">s1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>                              <span class="co"># confounding trace</span></span>
 <span><span class="va">s2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity</a></span><span class="op">(</span><span class="va">fit</span>, method <span class="op">=</span> <span class="st">"gaussian_cross_world"</span><span class="op">)</span>  <span class="co"># A5 coupling</span></span>
 <span><span class="va">s1</span><span class="op">@</span><span class="va">crossings</span></span>
+<span><span class="va">s2</span><span class="op">@</span><span class="va">range_class_a</span></span>
 <span><span class="va">s2</span><span class="op">@</span><span class="va">range_attainable</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">s2</span>, type <span class="op">=</span> <span class="st">"range"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">s1</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>For the simulated example in <code><a href="../reference/pmed_probability_sensitivity.html">?pmed_probability_sensitivity</a></code> (400 rows, seed 1), the reference value at independence is 0.581. The confounding trace reaches 0.5 at <code>rho</code> of about 0.51, so a residual correlation that large would bring <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> to the 0.5 null. Over <code>rho</code> in [-0.6, 0.6] the evaluated range is 0.479 to 0.616. Under cross-world coupling the attainable range is 0.558 to 1.000, and no scenario reaches 0.5: with a positive indirect effect, coupling cannot push <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> below 0.5. Use <code>threshold</code> to ask about another level.</p>
+<p>For this simulated example, the reference value at independence is 0.581. The confounding trace reaches 0.5 at <code>rho</code> of about 0.51, so a residual correlation that large would bring <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> to the 0.5 null. Over <code>rho</code> in [-0.6, 0.6] the evaluated range is 0.479 to 0.616.</p>
+<p>For the same fit, the answer to “Can the direction reverse?” depends on which cross-world scenarios you allow.</p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead><tr class="header">
+<th>Result</th>
+<th>Range in this example</th>
+<th>Can it fall below 0.5?</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Class A (<code>s2@range_class_a</code>)</td>
+<td>(0.1151, 1.0000]</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>Gaussian dependence family (<code>s2@range_attainable</code>)</td>
+<td>[0.5576, 1.0000]</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>Evaluated grid (<code>s2@range_evaluated</code>)</td>
+<td>[0.5576, 1.0000]</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>The grid includes the Gaussian extremes here. A narrower grid can miss them. The open parenthesis means the class A lower endpoint cannot be attained. The displayed endpoints are rounded.</p>
+<p>Class A relaxes both A5 restrictions and keeps the fitted mediator and outcome margins. Given covariates, each controlled outcome at a fixed mediator value is independent of the pair of potential mediators (joint A2). Given that pair and the covariates, each nested outcome follows the fitted conditional distribution at its own mediator value and the held treatment. Use <code>threshold</code> to ask about another level.</p>
 <p>Three things to keep straight:</p>
 <ol type="1">
 <li>These are <strong>scenario analyses, not identified estimates</strong>. The ranges are sensitivity ranges, not sampling uncertainty, and no confidence interval is computed.</li>
-<li>The <em>evaluated</em> range covers the scenarios on your grid. The <em>attainable</em> range covers the whole domain of the parameter, in closed form. Report the attainable range when you want a statement that does not depend on the grid.</li>
+<li>For cross-world dependence, compare <code>range_class_a</code> with <code>range_attainable</code> (the Gaussian family) and <code>range_evaluated</code> (your grid). Parentheses and open circles mark unattained endpoints. The crossings describe only the Gaussian family.</li>
 <li>
 <code>"residual_correlation"</code> evaluates the two-draw probability under A5, so it is not a complete joint specification when confounding and cross-world dependence vary together.</li>
 </ol></section><section class="level2"><h2 id="which-analysis-fits-my-question">Which analysis fits my question?<a class="anchor" aria-label="anchor" href="#which-analysis-fits-my-question"></a>
@@ -232,12 +271,9 @@
 <p><code><a href="../reference/sensitivity_catalog.html">sensitivity_catalog()</a></code> also lists the estimands with no sensitivity analysis yet (Sobol, Wasserstein, rg-flow), so a missing row is a real gap and not an omission.</p>
 </section><section class="level2"><h2 id="reading-the-result">Reading the result<a class="anchor" aria-label="anchor" href="#reading-the-result"></a>
 </h2>
-<ol type="1">
-<li>Pick a threshold that matters substantively (zero is the usual one).</li>
-<li>Compare the tipping bias to the size of covariate effects you can name. A tipping bias larger than any measured confounder is evidence of robustness; a smaller one is not.</li>
-<li>Report the E-value, if used, as a coarse summary, not as a test.</li>
-</ol>
-<p>This analysis addresses M-Y confounding only. It does not address treatment-mediator confounding, measurement error, or the boundary behavior described in <a href="modern-estimands.html#boundary-behavior">Modern estimands</a>.</p>
+<p><strong>Mean-based shares.</strong> Report the chosen threshold and the bias in the indirect effect needed to reach it. Compare that bias with a plausible change on the same scale. If you report an E-value, treat it as a summary rather than a test.</p>
+<p><strong>Probability of mediated shift.</strong> A tie-adjusted score of 0.5 means neither outcome is more likely to be higher. For the confounding trace, report the residual correlation at which the score reaches your threshold, if any. For cross-world dependence, name the range you used and say whether it includes values on both sides of the threshold.</p>
+<p>Neither approach corrects for treatment-mediator confounding or measurement error. For boundary behavior, see <a href="modern-estimands.html#boundary-behavior">Modern estimands</a>.</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="modern-estimands.html">Modern estimands</a>.</p>
 </div>

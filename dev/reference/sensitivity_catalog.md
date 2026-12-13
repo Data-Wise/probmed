@@ -37,7 +37,8 @@ A data frame, one row per analysis, with columns `id`, `fun`, `method`,
 `package`, `status` (`"available"`, `"delegated"`, `"none_yet"` or
 `"external"`), `estimand`, `applies_to` (the estimand generics it
 covers), `relaxes`, `held` (`;`-separated mechanism keys), `parameter`,
-`domain`, `null_value`, `null_returns`, `outputs`, `evidence_kind`
+`domain`, `null_value`, `null_returns`, `outputs` (including
+`class_a_range` for `gaussian_cross_world`), `evidence_kind`
 (`"scenario"` or `"bounds"`) and `offset_model` (`TRUE` when the
 analysis is an additive offset with no explicit confounding model).
 
@@ -102,15 +103,15 @@ sensitivity_catalog()
 #> 6                              <NA>       <NA>         <NA>
 #> 7                              <NA>       <NA>         <NA>
 #> 8   [0, 1];[0, 1];(0, Inf);(0, Inf)       <NA>         <NA>
-#>                outputs evidence_kind offset_model
-#> 1 tipping;trace;evalue      scenario         TRUE
-#> 2  tipping;trace;range      scenario        FALSE
-#> 3  tipping;trace;range      scenario        FALSE
-#> 4              tipping      scenario         TRUE
-#> 5                 <NA>      scenario        FALSE
-#> 6                 <NA>      scenario        FALSE
-#> 7                 <NA>      scenario        FALSE
-#> 8 bounds;falsification        bounds        FALSE
+#>                             outputs evidence_kind offset_model
+#> 1              tipping;trace;evalue      scenario         TRUE
+#> 2               tipping;trace;range      scenario        FALSE
+#> 3 tipping;trace;range;class_a_range      scenario        FALSE
+#> 4                           tipping      scenario         TRUE
+#> 5                              <NA>      scenario        FALSE
+#> 6                              <NA>      scenario        FALSE
+#> 7                              <NA>      scenario        FALSE
+#> 8              bounds;falsification        bounds        FALSE
 # Which analysis varies the cross-world outcome coupling?
 sensitivity_catalog(relaxes = "cross_world_outcome")
 #>                                                  id
@@ -119,8 +120,8 @@ sensitivity_catalog(relaxes = "cross_world_outcome")
 #> 1 pmed_probability_sensitivity gaussian_cross_world probmed available pmed_def1
 #>   applies_to                                  relaxes                 held
 #> 1       pmed cross_world_mediator;cross_world_outcome residual_correlation
-#>     parameter    domain null_value null_returns             outputs
-#> 1 rho_m;rho_y [-1, 1]^2        0;0 plug_in_pmed tipping;trace;range
-#>   evidence_kind offset_model
-#> 1      scenario        FALSE
+#>     parameter    domain null_value null_returns
+#> 1 rho_m;rho_y [-1, 1]^2        0;0 plug_in_pmed
+#>                             outputs evidence_kind offset_model
+#> 1 tipping;trace;range;class_a_range      scenario        FALSE
 ```

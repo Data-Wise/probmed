@@ -22,7 +22,8 @@ PmedProbabilitySensitivity(
   method = character(0),
   held_arm = integer(0),
   outcome_order = character(0),
-  call = NULL
+  call = NULL,
+  range_class_a = list()
 )
 ```
 
@@ -60,7 +61,10 @@ PmedProbabilitySensitivity(
 
 - diagnostics:
 
-  List: method-specific notes and flags.
+  Method-specific notes and flags. For Gaussian scenarios,
+  `shift_underflow` flags a nonzero shift stored as zero and
+  `gaussian_log_width` gives the log width of the Gaussian range (`-Inf`
+  for a single point).
 
 - method:
 
@@ -77,3 +81,10 @@ PmedProbabilitySensitivity(
 - call:
 
   Call object: original call.
+
+- range_class_a:
+
+  For `gaussian_cross_world`, a list with `lower`, `upper`,
+  `lower_closed`, `upper_closed`, `class = "A"` and `log_width` (natural
+  logarithm of the interval width). Empty for `residual_correlation`. An
+  open endpoint cannot be attained.

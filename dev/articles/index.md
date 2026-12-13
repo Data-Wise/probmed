@@ -44,8 +44,8 @@
   What each pmed() method supports, and what the calibration study does
   and does not show.
 
-- [Sensitivity analysis for unmeasured M-Y
-  confounding](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md):
+- [Sensitivity to confounding and cross-world
+  dependence](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md):
 
   Tipping bias for the mean-based share mediated, scenario analyses for
   the probability of mediated shift, and how to tell the analyses apart.

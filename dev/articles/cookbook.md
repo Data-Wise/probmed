@@ -110,7 +110,9 @@ analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.
 # fit: an extract_mediation() result from lm fits with a Gaussian mediator and outcome
 s <- pmed_probability_sensitivity(fit)   # residual mediator-outcome correlation
 s@crossings                              # rho at which P_med reaches 0.5
-pmed_probability_sensitivity(fit, method = "gaussian_cross_world")@range_attainable
+coupling <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+coupling@range_class_a
+coupling@range_attainable  # Gaussian dependence family
 sensitivity_catalog()                    # which analysis answers which question
 ```
 

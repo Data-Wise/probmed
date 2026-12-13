@@ -21,8 +21,7 @@ scenario analyses, not identified estimates."><meta property="og:image" content=
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../index.html" aria-label="Home"><span class="fa fas fa-home fa-lg"></span></a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start"><li><a class="dropdown-item" href="../articles/start-here.html">Where to start</a></li>
     <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to probmed</a></li>
@@ -95,7 +94,8 @@ scenario analyses, not identified estimates.</p>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  held_arm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  outcome_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
-<span>  call <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  call <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  range_class_a <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -135,7 +135,10 @@ endpoint-inclusion flags.</p></dd>
 
 
 <dt id="arg-diagnostics">diagnostics<a class="anchor" aria-label="anchor" href="#arg-diagnostics"></a></dt>
-<dd><p>List: method-specific notes and flags.</p></dd>
+<dd><p>Method-specific notes and flags. For Gaussian scenarios,
+<code>shift_underflow</code> flags a nonzero shift stored as zero and
+<code>gaussian_log_width</code> gives the log width of the Gaussian range
+(<code>-Inf</code> for a single point).</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -152,6 +155,13 @@ endpoint-inclusion flags.</p></dd>
 
 <dt id="arg-call">call<a class="anchor" aria-label="anchor" href="#arg-call"></a></dt>
 <dd><p>Call object: original call.</p></dd>
+
+
+<dt id="arg-range-class-a">range_class_a<a class="anchor" aria-label="anchor" href="#arg-range-class-a"></a></dt>
+<dd><p>For <code>gaussian_cross_world</code>, a list with <code>lower</code>, <code>upper</code>,
+<code>lower_closed</code>, <code>upper_closed</code>, <code>class = "A"</code> and <code>log_width</code> (natural
+logarithm of the interval width). Empty for
+<code>residual_correlation</code>. An open endpoint cannot be attained.</p></dd>
 
 </dl></div>
 

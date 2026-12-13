@@ -2,6 +2,18 @@
 
 ## probmed (development version)
 
+- The sensitivity guide now compares the three ranges on one
+  reproducible example and explains how to interpret each threshold.
+
+- [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  now reports `range_class_a` alongside the Gaussian range for
+  `gaussian_cross_world`. The range plot shows which endpoints are
+  attainable. Tiny nonzero coefficients now retain their direction at
+  perfectly correlated scenarios. Log widths preserve very narrow ranges
+  when endpoints round together. Previously saved objects can still be
+  printed and plotted. Rerun the sensitivity analysis before modifying
+  or validating older objects or accessing the new range.
+
 - New
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   for scenario analyses of the tie-adjusted probability of mediated
@@ -54,6 +66,9 @@
   [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md),
   with a table of which analysis answers which question. No code
   changes.
+
+- The site navbar keeps the Version menu and uses the probmed name as
+  the home link.
 
 ## probmed 0.4.2
 

@@ -1,10 +1,11 @@
-# Sensitivity analysis for unmeasured M-Y confounding
+# Sensitivity to confounding and cross-world dependence
 
-[Home](https://data-wise.github.io/probmed/) › Sensitivity analysis for
-unmeasured M-Y confounding
+[Home](https://data-wise.github.io/probmed/) › Sensitivity to
+confounding and cross-world dependence
 
-**Use this when:** you want to know how much mediator-outcome
-confounding a result could tolerate.
+**Use this when:** you want to check how mediator-outcome confounding
+could change a mediated share or how assumptions about dependence could
+change the probability of mediated shift.
 
 **Status:** experimental.
 [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
@@ -89,7 +90,13 @@ weights and no treatment-by-mediator interaction. It has two methods:
 
 ``` r
 
-# d: your data frame with treatment X, mediator M and outcome Y
+# Reproduce the example below, or use your own data with columns X, M and Y.
+library(probmed)
+set.seed(1)
+X <- rbinom(400, 1, 0.5)
+M <- 0.5 * X + rnorm(400)
+Y <- 0.3 * X + 0.6 * M + rnorm(400)
+d <- data.frame(X, M, Y)
 fit <- extract_mediation(
   lm(M ~ X, data = d), treatment = "X", mediator = "M",
   model_y = lm(Y ~ X + M, data = d), data = d
@@ -97,29 +104,46 @@ fit <- extract_mediation(
 s1 <- pmed_probability_sensitivity(fit)                              # confounding trace
 s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")  # A5 coupling
 s1@crossings
+s2@range_class_a
 s2@range_attainable
+plot(s2, type = "range")
 plot(s1)
 ```
 
-For the simulated example in
-[`?pmed_probability_sensitivity`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
-(400 rows, seed 1), the reference value at independence is 0.581. The
-confounding trace reaches 0.5 at `rho` of about 0.51, so a residual
-correlation that large would bring $`P_{med}`$ to the 0.5 null. Over
-`rho` in \[-0.6, 0.6\] the evaluated range is 0.479 to 0.616. Under
-cross-world coupling the attainable range is 0.558 to 1.000, and no
-scenario reaches 0.5: with a positive indirect effect, coupling cannot
-push $`P_{med}`$ below 0.5. Use `threshold` to ask about another level.
+For this simulated example, the reference value at independence is
+0.581. The confounding trace reaches 0.5 at `rho` of about 0.51, so a
+residual correlation that large would bring $`P_{med}`$ to the 0.5 null.
+Over `rho` in \[-0.6, 0.6\] the evaluated range is 0.479 to 0.616.
+
+For the same fit, the answer to “Can the direction reverse?” depends on
+which cross-world scenarios you allow.
+
+| Result | Range in this example | Can it fall below 0.5? |
+|----|----|----|
+| Class A (`s2@range_class_a`) | (0.1151, 1.0000\] | Yes |
+| Gaussian dependence family (`s2@range_attainable`) | \[0.5576, 1.0000\] | No |
+| Evaluated grid (`s2@range_evaluated`) | \[0.5576, 1.0000\] | No |
+
+The grid includes the Gaussian extremes here. A narrower grid can miss
+them. The open parenthesis means the class A lower endpoint cannot be
+attained. The displayed endpoints are rounded.
+
+Class A relaxes both A5 restrictions and keeps the fitted mediator and
+outcome margins. Given covariates, each controlled outcome at a fixed
+mediator value is independent of the pair of potential mediators (joint
+A2). Given that pair and the covariates, each nested outcome follows the
+fitted conditional distribution at its own mediator value and the held
+treatment. Use `threshold` to ask about another level.
 
 Three things to keep straight:
 
 1.  These are **scenario analyses, not identified estimates**. The
     ranges are sensitivity ranges, not sampling uncertainty, and no
     confidence interval is computed.
-2.  The *evaluated* range covers the scenarios on your grid. The
-    *attainable* range covers the whole domain of the parameter, in
-    closed form. Report the attainable range when you want a statement
-    that does not depend on the grid.
+2.  For cross-world dependence, compare `range_class_a` with
+    `range_attainable` (the Gaussian family) and `range_evaluated` (your
+    grid). Parentheses and open circles mark unattained endpoints. The
+    crossings describe only the Gaussian family.
 3.  `"residual_correlation"` evaluates the two-draw probability under
     A5, so it is not a complete joint specification when confounding and
     cross-world dependence vary together.
@@ -153,15 +177,19 @@ omission.
 
 ## Reading the result
 
-1.  Pick a threshold that matters substantively (zero is the usual one).
-2.  Compare the tipping bias to the size of covariate effects you can
-    name. A tipping bias larger than any measured confounder is evidence
-    of robustness; a smaller one is not.
-3.  Report the E-value, if used, as a coarse summary, not as a test.
+**Mean-based shares.** Report the chosen threshold and the bias in the
+indirect effect needed to reach it. Compare that bias with a plausible
+change on the same scale. If you report an E-value, treat it as a
+summary rather than a test.
 
-This analysis addresses M-Y confounding only. It does not address
-treatment-mediator confounding, measurement error, or the boundary
-behavior described in [Modern
+**Probability of mediated shift.** A tie-adjusted score of 0.5 means
+neither outcome is more likely to be higher. For the confounding trace,
+report the residual correlation at which the score reaches your
+threshold, if any. For cross-world dependence, name the range you used
+and say whether it includes values on both sides of the threshold.
+
+Neither approach corrects for treatment-mediator confounding or
+measurement error. For boundary behavior, see [Modern
 estimands](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#boundary-behavior).
 
 **Next:** read [Modern

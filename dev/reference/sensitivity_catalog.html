@@ -33,8 +33,7 @@ collide across papers (see sensitivity_info() for the display aliases)."><meta p
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../index.html" aria-label="Home"><span class="fa fas fa-home fa-lg"></span></a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start"><li><a class="dropdown-item" href="../articles/start-here.html">Where to start</a></li>
     <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to probmed</a></li>
@@ -122,7 +121,8 @@ collide across papers (see <code><a href="sensitivity_info.html">sensitivity_inf
 <code>method</code>, <code>package</code>, <code>status</code> (<code>"available"</code>, <code>"delegated"</code>, <code>"none_yet"</code> or
 <code>"external"</code>), <code>estimand</code>, <code>applies_to</code> (the estimand generics it covers),
 <code>relaxes</code>, <code>held</code> (<code>;</code>-separated mechanism keys), <code>parameter</code>, <code>domain</code>,
-<code>null_value</code>, <code>null_returns</code>, <code>outputs</code>, <code>evidence_kind</code> (<code>"scenario"</code> or
+<code>null_value</code>, <code>null_returns</code>, <code>outputs</code> (including <code>class_a_range</code> for
+<code>gaussian_cross_world</code>), <code>evidence_kind</code> (<code>"scenario"</code> or
 <code>"bounds"</code>) and <code>offset_model</code> (<code>TRUE</code> when the analysis is an additive offset
 with no explicit confounding model).</p>
     </div>
@@ -185,15 +185,15 @@ with no explicit confounding model).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6                              &lt;NA&gt;       &lt;NA&gt;         &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7                              &lt;NA&gt;       &lt;NA&gt;         &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8   [0, 1];[0, 1];(0, Inf);(0, Inf)       &lt;NA&gt;         &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                outputs evidence_kind offset_model</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 tipping;trace;evalue      scenario         TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  tipping;trace;range      scenario        FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  tipping;trace;range      scenario        FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4              tipping      scenario         TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5                 &lt;NA&gt;      scenario        FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6                 &lt;NA&gt;      scenario        FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7                 &lt;NA&gt;      scenario        FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8 bounds;falsification        bounds        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             outputs evidence_kind offset_model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1              tipping;trace;evalue      scenario         TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2               tipping;trace;range      scenario        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 tipping;trace;range;class_a_range      scenario        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                           tipping      scenario         TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                              &lt;NA&gt;      scenario        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                              &lt;NA&gt;      scenario        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                              &lt;NA&gt;      scenario        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8              bounds;falsification        bounds        FALSE</span>
 <span class="r-in"><span><span class="co"># Which analysis varies the cross-world outcome coupling?</span></span></span>
 <span class="r-in"><span><span class="fu">sensitivity_catalog</span><span class="op">(</span>relaxes <span class="op">=</span> <span class="st">"cross_world_outcome"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                  id</span>
@@ -202,10 +202,10 @@ with no explicit confounding model).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 pmed_probability_sensitivity gaussian_cross_world probmed available pmed_def1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   applies_to                                  relaxes                 held</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       pmed cross_world_mediator;cross_world_outcome residual_correlation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     parameter    domain null_value null_returns             outputs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 rho_m;rho_y [-1, 1]^2        0;0 plug_in_pmed tipping;trace;range</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   evidence_kind offset_model</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      scenario        FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     parameter    domain null_value null_returns</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 rho_m;rho_y [-1, 1]^2        0;0 plug_in_pmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             outputs evidence_kind offset_model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 tipping;trace;range;class_a_range      scenario        FALSE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -80,7 +80,8 @@ pmed_probability_sensitivity(
 A
 [PmedProbabilitySensitivity](https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.md)
 object with the scenario table, reference value, threshold, contrast,
-closed-form crossings, attainable and evaluated ranges, and diagnostics.
+closed-form crossings, attainable and evaluated ranges, the class A
+range for `gaussian_cross_world`, and diagnostics.
 
 ## Details
 
@@ -109,6 +110,20 @@ range over the closed square `[-1, 1]^2`; at `v = 0` the shift is the
 constant `mu` and the tie rule gives 1, 0 or 0.5. Because `P - 0.5`
 keeps the sign of `mu`, the 0.5 level set is empty unless `mu = 0`; use
 `threshold` for other levels.
+
+For `gaussian_cross_world`, class A relaxes both A5 restrictions. It
+fixes the fitted mediator and outcome margins. Given covariates, each
+controlled outcome at a fixed mediator value is independent of the two
+potential mediators jointly (joint A2). Given both mediators and
+covariates, each nested outcome follows the fitted conditional outcome
+distribution at its own mediator value and the held treatment.
+
+Compare `range_class_a` with `range_attainable`, which covers the
+Gaussian dependence family, and `range_evaluated`, which covers the
+grid. Parentheses mark unattained endpoints. Crossings refer to the
+Gaussian family only. For very narrow ranges the numeric endpoints can
+round to the same value. Use `range_class_a$log_width` or
+`diagnostics$gaussian_log_width` to compare widths in that case.
 
 Both are **scenario analyses, not identified estimates**. The ranges
 they report are sensitivity ranges, not sampling uncertainty (no
@@ -143,6 +158,25 @@ s1@crossings
 #> 1 0.5055235    TRUE    TRUE
 # A5 coupling: P_med under cross-world dependence
 s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+s2@range_class_a
+#> $lower
+#> [1] 0.1151378
+#> 
+#> $upper
+#> [1] 1
+#> 
+#> $lower_closed
+#> [1] FALSE
+#> 
+#> $upper_closed
+#> [1] TRUE
+#> 
+#> $class
+#> [1] "A"
+#> 
+#> $log_width
+#> [1] -0.1223233
+#> 
 s2@range_attainable
 #> $lower
 #> [1] 0.5575689

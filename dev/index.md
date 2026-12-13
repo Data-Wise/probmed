@@ -167,8 +167,9 @@ average change in outcome due to the mediated path.
   interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html):
   what each `method` supports, from the calibration study
 - [Sensitivity
-  analysis](https://data-wise.github.io/probmed/articles/sensitivity-analysis.html):
-  tipping-point analysis for M-Y confounding
+  analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.html):
+  tipping bias for mean-based shares and probability scenarios under
+  confounding or cross-world dependence (development guide)
 - Technical notes: [the P_med
   estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.html)
   and the [validation
@@ -247,5 +248,5 @@ table for what each has and has not been checked against.
 | [`wasserstein_pmed()`](https://data-wise.github.io/probmed/dev/reference/wasserstein_pmed.md) | `WassersteinPmedResult` | Wasserstein proportion mediated |
 | [`rg_flow_contrast()`](https://data-wise.github.io/probmed/dev/reference/rg_flow_contrast.md) | `RgFlowResult` | Scale-indexed NIE/TE with cluster-robust inference |
 | [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) | `PmedSensitivity` | Tipping bias for a mean-based indirect-to-total effect ratio |
-| [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md) | `PmedProbabilitySensitivity` | Scenario analysis for P_med under residual correlation or cross-world coupling (development version) |
+| [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md) | `PmedProbabilitySensitivity` | Sensitivity to residual correlation or cross-world dependence, including Gaussian and class A ranges (development version) |
 | [`sensitivity_catalog()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.md), [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md) | data frame | Which sensitivity analysis answers which question (development version) |
