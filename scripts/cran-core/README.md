@@ -41,4 +41,5 @@ summary(result)
 ```
 
 See the [interval guide](https://data-wise.github.io/probmed/articles/confidence-intervals.html)
-for method choices. For fitted models, pass the result of `extract_mediation()` to `pmed()`.
+for method choices. For fitted models, pass the result of
+`extract_mediation()` to `pmed()`.
