@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Run from the packaging root. Content cases stay red through phase 2.
 set -euo pipefail
+if [[ -n ${GIT_DIR:-}${GIT_WORK_TREE:-}${GIT_INDEX_FILE:-}${GIT_COMMON_DIR:-} ]]; then
+  echo "refusing inherited Git workspace overrides" >&2
+  exit 1
+fi
+case "${1:-all}" in safety|content|all) ;; *) exit 2 ;; esac
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/probmed-contract.XXXXXXXX")"
@@ -22,11 +27,13 @@ guard_case() (
   echo '# placeholder' > tests/testthat/test-core-only.R
   echo '# placeholder' > scripts/cran-core/contract.R
   echo '*.ignored' > .gitignore
+  if [[ "$1" == symlink ]]; then ln -s ../sentinel link; fi
   git add .
   git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
   git rev-parse HEAD > .git/probmed-core-fixture
   export PROBMED_CORE_FIXTURE="$PWD"
   case "$1" in
+    stale) echo outdated > .git/probmed-core-fixture ;;
     detached) git switch -q --detach ;;
     feature) git branch -m feature ;;
     unmarked) rm .git/probmed-core-fixture ;;
@@ -44,11 +51,19 @@ guard_case() (
   cp R/sensitivity.R ../sentinel
   if bash scripts/make-cran-core.sh > ../log 2>&1; then exit 1; fi
   cmp -s R/sensitivity.R ../sentinel || { echo 'sentinel lost'; exit 1; }
-  grep -q 'refusing' ../log
+  case "$1" in
+    symlink) reason='symbolic link in fixture' ;;
+    detached|feature) reason='unexpected branch' ;;
+    stale) reason='stale fixture marker' ;;
+    unmarked) reason='missing fixture marker' ;;
+    mismatch) reason='fixture path mismatch' ;;
+    *) reason='dirty fixture' ;;
+  esac
+  grep -Fq "refusing core generation: $reason" ../log || { tail -3 ../log; exit 1; }
 )
 
 if [[ ${1:-all} != content ]]; then
-  for name in detached feature unmarked mismatch modified staged untracked ignored dirty-tools; do
+  for name in symlink stale detached feature unmarked mismatch modified staged untracked ignored dirty-tools; do
     # Keep errexit active inside the fixture even when a failure is expected.
     set +e
     (set -e; guard_case "$name")
@@ -74,7 +89,7 @@ if [[ ${1:-all} != safety ]]; then
     case "$name" in
       retained)
         path=probmed/vignettes/technical-note-validation.qmd
-        git -C "$root" show HEAD:vignettes/technical-note-validation.qmd > "$path" ;;
+        echo "Synthetic excluded validation article" > "$path" ;;
       prose)
         path=probmed/vignettes/introduction.qmd
         echo 'Synthetic WaSsErStEiN marker' > "$path" ;;

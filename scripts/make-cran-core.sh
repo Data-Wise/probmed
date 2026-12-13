@@ -1,20 +1,31 @@
 #!/usr/bin/env bash
-# Reduce the current tree to the CRAN core: pmed() only, no modern estimands, no parallel
-# mediation. Idempotent: running it twice leaves no diff. Plan: tasks/plan-cran-production.md.
-#
-# Usage (from the repo root, on the `production` branch): scripts/make-cran-core.sh [version]
-# Needs roxygen2 7.3.3 in $ROXY_LIB (default ~/.r-lib-roxy733); 8.x rewrites unrelated Rd.
+# Internal destructive transformation. Use scripts/test-cran-core.sh from
+# a clean packaging checkout. Only a one-use disposable fixture may run it.
 set -euo pipefail
 
 VERSION="${1:-0.5.0}"
 ROXY_LIB="${ROXY_LIB:-$HOME/.r-lib-roxy733}"
+refuse() { echo "refusing core generation: $1" >&2; exit 1; }
 
-if [ ! -f DESCRIPTION ] || ! grep -qx 'Package: probmed' DESCRIPTION; then
-  echo "run from the probmed root" >&2
-  exit 1
-fi
-branch="$(git branch --show-current)"
-case "$branch" in main|dev) echo "refusing to run on $branch" >&2; exit 1 ;; esac
+here="$(pwd -P)"
+temp="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+[[ "$here" == "$temp"/probmed-contract.????????/core ]] || refuse "outside scratch core"
+[[ ${PROBMED_CORE_FIXTURE:-} == "$here" ]] || refuse "fixture path mismatch"
+[[ -d .git && ! -L .git ]] || refuse "requires a standalone fixture"
+[[ "$(git rev-parse --show-toplevel)" == "$here" &&
+   "$(git rev-parse --absolute-git-dir)" == "$here/.git" ]] || refuse "wrong git root"
+[[ "$(git branch --show-current)" == fixture ]] || refuse "unexpected branch"
+marker=.git/probmed-core-fixture
+[[ -f "$marker" && ! -L "$marker" ]] || refuse "missing fixture marker"
+head="$(git rev-parse --verify HEAD)"
+[[ "$(< "$marker")" == "$head" ]] || refuse "stale fixture marker"
+state="$(git status --porcelain --untracked-files=all --ignored)"
+[[ -z "$state" ]] || refuse "dirty fixture"
+links="$(find . -name .git -prune -o -type l -print)"
+[[ -z "$links" ]] || refuse "symbolic link in fixture"
+grep -qx 'Package: probmed' DESCRIPTION || refuse "wrong package"
+[[ "$VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || refuse "invalid version"
+rm "$marker"
 
 # 1. Files that are dropped outright.
 rm -f R/sobol-pmed.R R/gauge-pmed.R R/wasserstein-pmed.R R/wasserstein-observed.R R/rg-flow.R \
