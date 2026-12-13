@@ -30,9 +30,9 @@ knitr::opts_chunk$set(
 <!-- badges: end -->
 
 
-**probmed** computes **$P_{med}$**, a probabilistic effect size for mediation: the chance that
-shifting the mediator from its control to its treated level leaves a person better off. It is
-scale-free, lies between 0 and 1, and is 0.5 when there is no mediation.
+**probmed** compares outcomes under the treated and control mediator values
+while holding treatment fixed. **$P_{med}$** counts a higher outcome as 1,
+a tie as 0.5 and a lower outcome as 0. The neutral score is 0.5.
 
 | I want to... | Go to |
 |--------------|-------|
@@ -144,8 +144,8 @@ print(result)
 #> Treatment contrast: X = 1 vs. X* = 0
 #>
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.55
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 
 summary(result)
 ```
