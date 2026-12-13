@@ -46,6 +46,8 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+          # Site-only .qmd files trigger auto-install even though the archive excludes them.
+          install-quarto: 'false'
 
       - name: Verify the Linux build has Pandoc and no Quarto
         if: runner.os == 'Linux'
