@@ -35,11 +35,11 @@ Key advantages:
 
 ## Installation
 
-You can install the development version of `probmed` from GitHub:
+For the functions documented here, install the development branch from GitHub.
 
 ```r
 # install.packages("devtools")
-devtools::install_github("data-wise/probmed")
+devtools::install_github("Data-Wise/probmed", ref = "dev")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.

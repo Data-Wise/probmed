@@ -1,3 +1,5 @@
+2026-12-13 Refreshed the dev homepage, installation and validation guidance.
+
 2026-12-13 Added a Release / Dev switch to the site header. Deployment pending.
 Sonnet reviewed the switch. Standalone dev previews now check their homepage.
 

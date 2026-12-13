@@ -518,3 +518,14 @@ testthat::test_that("only the separately deployed dev homepage can be absent", {
   writeLines("<html><body>Dev</body></html>", file.path(dev, "index.html"))
   testthat::expect_equal(crawler$.crawl_site(dir)$href, missing)
 })
+
+testthat::test_that("home and installation guidance match the documented version", {
+  for (file in c("README.qmd", "README.md", "vignettes/introduction.qmd")) {
+    lines <- readLines(.site_path(file), warn = FALSE)
+    install <- grep("install_github", lines, value = TRUE)
+    testthat::expect_length(install, 1L)
+    testthat::expect_match(install, 'ref = "dev"', fixed = TRUE)
+    testthat::expect_false(any(grepl("medfit 0[.]3[.]2|0[.]5 meaning no mediation effect", lines)))
+    testthat::expect_false(any(grepl("github[.]io/probmed/(articles|reference)/", lines)))
+  }
+})
