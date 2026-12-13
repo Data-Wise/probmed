@@ -67,33 +67,39 @@ upstream commit and compare generated files again before freezing.
       R 4.6.2 build and check passed with Pandoc and no Quarto executable.
       All four delivered HTML files had titles and content. Both excluded
       site-only integrations still use Quarto.
-- [x] **C1–C4. Regeneration.** Generator and snapshot at `973208d`, input
-      `61af617`. All 42 probes passed. Independent generation, a second
-      pass and the committed snapshot agreed. The generated and snapshot
-      runs each caught 15 planted defects. The hard-dependency installation
-      and seeded bootstrap comparison passed.
-- [ ] **C2. Coverage.** Repeat coverage above 90% overall and 100% in
-      `R/compute-core.R`. The prior 98.08% and 100% predate these changes.
-- [ ] **C4b. Website.** Release `637a150` and development `94c0a3e` add a
-      keyboard-accessible switch and isolate the release upload from the
-      tracked dev folder. Both need review and deployment approval.
-      Internal links passed on 120 release pages, 152 development pages and
-      71 core pages. Recheck GitHub-only labels and both destinations live.
+- [x] **C1–C4. Regeneration.** Opus reviewed `3b1fa6d` with no blocking
+      findings. Generator `62674c9` now rebuilds Suggests by package name
+      and requires knitr 1.35 for YAML chunk options. An isolated test with
+      knitr 1.35 and xfun 0.26 verified eval and include controls.
+      All 46 probes passed. Independent generation and a second pass agreed
+      with snapshot `d54032f` from input `61af617`. Both archive runs caught
+      all 17 planted defects. Minimal installation and bootstrap parity passed.
+- [x] **C2. Coverage.** Measured 98.08% overall and 100% in
+      `R/compute-core.R` at `3b1fa6d`. The only subsequent package change
+      was the knitr minimum in DESCRIPTION.
+- [ ] **C4b. Website.** Sonnet approved release `637a150` and dev `94c0a3e`.
+      Follow-ups `554cf63` and `d13d77a` catch a missing standalone dev
+      homepage. Keyboard checks passed at seven widths with JavaScript on
+      and off. The combined preview passed on 272 pages (120 release and
+      152 dev). Deployment approval and live label and link checks remain.
+      Build core docs from a clean snapshot to avoid stale tracked HTML.
+      All 71 pages passed the clean crawl.
 
 ### Archive evidence
 
-Local verification archive from `973208d`, SHA-256
-`ec973ac4bd822983ba00007a0115e095398e25b2108e7bf4c5b1b54314dc85d4`.
+Local verification archive from `d54032f`, SHA-256
+`782ce4fdbddb708da10512f316c7a28fa1aec5aa5ecf183726226d628e767f04`.
 
 - macOS R 4.6.2 with released medfit 0.21.3 ran online
   `--as-cran --no-manual` on this archive. Zero errors and warnings, one
-  “New submission” NOTE. Tests used 103 CPU seconds and 106 seconds elapsed.
+  “New submission” NOTE. Tests used 150 CPU seconds and 165 seconds elapsed.
   Both installed checks skipped the source-tree and off-CRAN cases.
   Both cases passed in the full source suite.
 - Linux ARM64 R 4.4.3 independently built the same source without Quarto
-  using the minimum versions above and Pandoc 3.12.1. The offline
-  `--no-manual` check passed. Each platform recorded 367 expectations
-  and two skips in its installed run.
+  using S7 0.2.1, testthat 3.2.2, medfit 0.21.3 and Pandoc 3.12.1.
+  The offline `--no-manual` check passed. Each platform recorded 367
+  expectations and two skips in its installed run. Recheck runtime on an
+  idle host before freezing. The prior macOS run took 103 CPU seconds.
 
 Confirm maintainer mailbox access and copyright details with the author
 before submission.

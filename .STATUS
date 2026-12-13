@@ -1,7 +1,7 @@
-2026-12-13 Local CRAN core 973208d uses dev input 61af617. Portable
-articles, citation, dependency and runtime fixes passed local verification.
-See tasks/plan-cran-production.md for evidence, coverage and release gates.
-No upload, submission, release or deployment authorized.
+2026-12-13 Local CRAN core d54032f from dev input 61af617 passed the
+generator, source, macOS, offline Linux and clean site checks. The readiness
+plan records the review revisions and archive hash. Integration, deployment,
+win-builder, release and CRAN submission remain on hold.
 
 2026-12-13 CRAN core 0.5.0 merged into production via #102 at 681780e.
 Hosted checks passed 5/5 on the identical tree at fd1525e. Verify the
