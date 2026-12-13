@@ -36,10 +36,6 @@ home:
     structure: [links, license, citation, authors, dev]
 
   links:
-  - text: "Source Code"
-    href: https://github.com/data-wise/probmed
-  - text: "Report Issues"
-    href: https://github.com/data-wise/probmed/issues
   - text: "Request Feature"
     href: https://github.com/data-wise/probmed/issues/new
 
@@ -235,10 +231,9 @@ authors:
 
 footer:
   structure:
-    left: [developed_by, built_with]
-    right: [package_version]
+    left: [developed_by]
+    right: [built_with]
   components:
-    package_version: "Version {version}"
     developed_by: |
       Developed by [Davood Tofighi](https://orcid.org/0000-0001-8523-7776)
     built_with: |
