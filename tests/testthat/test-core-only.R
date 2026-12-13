@@ -1,7 +1,7 @@
 # Guard for the CRAN core build (`production` branch). The tree must contain no
 # modern-estimand or parallel-mediation code: those results are not yet published.
-# Active only when the root file .cran-core (written by scripts/make-cran-core.sh, excluded from the tarball) exists,
-# so the same file is inert on `dev`/`main`.
+# This file belongs only to core builds. The namespace check runs without
+# the source marker, which is omitted from the tarball.
 
 .dropped_names <- c(
   "sobol_pmed", "sobol_from_theta", "SobolPmedResult",
@@ -10,6 +10,8 @@
   "wasserstein_pmed", "WassersteinPmedResult", "pmedW_dr", "pmedW_md", "sinkhorn_div",
   "rg_flow_contrast", "rg_coarse_grain", "RgFlowResult",
   "pmed_sensitivity", "PmedSensitivity",
+  "pmed_probability_sensitivity", "PmedProbabilitySensitivity",
+  "sensitivity_catalog", "sensitivity_info", "probmed-sensitivity",
   "multilevel_designs", "ParallelMediationData",
   "pmed_parallel", "mbco_parallel",
   # dropped articles (dangling links)
@@ -20,6 +22,10 @@
 .dropped_files <- c(
   "R/sobol-pmed.R", "R/gauge-pmed.R", "R/wasserstein-pmed.R", "R/wasserstein-observed.R",
   "R/rg-flow.R", "R/incremental-pmed.R", "R/incremental-sensitivity.R", "R/corner.R",
+  "R/sensitivity-catalog.R", "R/sensitivity-probability.R",
+  "tests/testthat/test-sensitivity-catalog.R", "tests/testthat/_sens_ids.txt",
+  "tests/testthat/test-sensitivity-probability.R",
+  "tests/testthat/test-sensitivity-probability-oracle.R",
   "R/sensitivity.R", "R/compute-parallel.R", "R/compute-parallel-mbco.R",
   "data/multilevel_designs.rda"
 )
@@ -72,6 +78,9 @@ test_that("guard catches a planted dropped file and a planted name (positive con
   writeLines("x <- 1", file.path(tmp, "R", "ok.R"))
   expect_length(.core_tree_problems(tmp), 0L)
 
+  writeLines("sensitivity_catalog <- function() 1", file.path(tmp, "R", "ok.R"))
+  expect_match(.core_tree_problems(tmp), "mentions: sensitivity_catalog", all = FALSE)
+
   writeLines("sobol_pmed <- function() 1", file.path(tmp, "R", "ok.R"))
   expect_match(.core_tree_problems(tmp), "mentions: sobol_pmed", all = FALSE)
 
@@ -80,7 +89,11 @@ test_that("guard catches a planted dropped file and a planted name (positive con
   expect_match(.core_tree_problems(tmp), "dropped file present: R/corner.R", all = FALSE)
 })
 
-test_that("the installed core tree contains no modern-estimand or parallel code", {
+test_that("the core namespace exports only the single-mediator API", {
+  expect_setequal(getNamespaceExports("probmed"), c("PmedResult", "extract_mediation", "pmed"))
+})
+
+test_that("the core source tree contains no excluded code or links", {
   root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
   desc <- file.path(root, "DESCRIPTION")
   skip_if_not(file.exists(desc), "source tree not available (installed-package test run)")
@@ -88,6 +101,4 @@ test_that("the installed core tree contains no modern-estimand or parallel code"
   skip_if_not(is_core, "not a cran-core build")
   expect_identical(.core_tree_problems(root), character())
   expect_identical(.dead_vignette_links(root), character())
-  ns <- getNamespaceExports("probmed")
-  expect_identical(intersect(ns, .dropped_names), character())
 })

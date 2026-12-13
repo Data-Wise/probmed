@@ -11,7 +11,22 @@ snapshot <- function() {
     n_boot = 100, seed = 789
   )
   stopifnot(is.finite(fit@estimate), fit@ci_lower < fit@ci_upper)
+  if (mode == "installed") {
+    grDevices::pdf("bootstrap.pdf")
+    tryCatch(graphics::plot(fit), finally = grDevices::dev.off())
+    stopifnot(file.size("bootstrap.pdf") > 0)
+  }
   c(fit@estimate, fit@ci_lower, fit@ci_upper, fit@boot_estimates)
+}
+if (mode == "fixtures") {
+  # These tests validate offline scorers, never installed package functions.
+  for (suffix in c("score", "t5-baseline")) {
+    path <- paste0("core/tests/testthat/test-mbco-null-", suffix, ".R")
+    result <- as.data.frame(testthat::test_file(path, reporter = "summary", stop_on_failure = TRUE))
+    stopifnot(nrow(result) > 0L, !any(result$skipped), !any(result$warning))
+    cat(suffix, nrow(result), "tests,", sum(result$passed), "expectations passed\n")
+  }
+  quit()
 }
 if (mode == "dev") {
   pkgload::load_all("dev", helpers = FALSE, export_all = FALSE)
@@ -91,13 +106,23 @@ if (mode == "installed") {
   check("tarball simulations", blocked(grep("^inst/", files("probmed"), value = TRUE)))
   check("help", mentions(list.files("probmed/man", full.names = TRUE, pattern = "[.]Rd$")))
   check("vignettes", mentions(list.files("probmed/vignettes", full.names = TRUE, pattern = "[.]qmd$")))
+  check("cookbook sections", setdiff(
+    c("## Missing values", "## Reproducibility"),
+    readLines("probmed/vignettes/cookbook.qmd")
+  ))
   check("metadata", mentions(c("probmed/DESCRIPTION", "core/README.md")))
-  fixture <- "probmed/tests/testthat/test-mbco-null-t5-baseline.R"
-  check("fixture independence", if (!file.exists(fixture)) {
-    "missing T5 tests"
-  } else {
-    grep("system.file[(].sim.|t5_baseline_dir.*inst", readLines(fixture), value = TRUE)
-  })
+  tests <- files("probmed/tests/testthat")
+  check("offline scorer tests", intersect(tests, c("test-mbco-null-score.R", "test-mbco-null-t5-baseline.R")))
+  check("retained core tests", setdiff(c("test-mbco-null.R", "test-pmed-mbco.R", "test-core-only.R"), tests))
+  check("fixture independence", grep("inst.*[\"']sim[\"']|system.file[(][\"']sim[\"']",
+    unlist(lapply(file.path("probmed/tests/testthat", grep("[.]R$", tests, value = TRUE)),
+      readLines,
+      warn = FALSE
+    )),
+    value = TRUE
+  ))
+  imports <- strsplit(read.dcf("probmed/DESCRIPTION")[1, "Imports"], ",")[[1]]
+  check("core imports", intersect(c("graphics", "grDevices"), trimws(imports)))
   check("excluded suggestions", intersect(
     c("alabama", "EValue", "xml2", "yaml"),
     trimws(sub(" *\\(.*", "", strsplit(read.dcf("probmed/DESCRIPTION")[1, "Suggests"], ",")[[1]]))

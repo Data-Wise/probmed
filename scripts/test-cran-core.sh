@@ -27,12 +27,13 @@ else
   cp -R core first
   (cd core && bash scripts/make-cran-core.sh > ../repeat.log 2>&1) || { tail repeat.log; exit 1; }
 fi
-R CMD build --no-manual --no-build-vignettes core
+export NOT_CRAN=true
+Rscript --vanilla "$root/scripts/cran-core/contract.R" fixtures
+R CMD build --no-manual core
 set -- probmed_*.tar.gz
 test "$#" = 1
 
 tar -xzf "$1"
-export NOT_CRAN=true
 status=0
 Rscript --vanilla "$root/scripts/cran-core/contract.R" archive || status=1
 Rscript --vanilla "$root/scripts/cran-core/contract.R" dependencies

@@ -1,8 +1,7 @@
 # probmed
 
-**probmed** computes **$P_{med}$**, a probabilistic effect size for mediation: the chance that
-shifting the mediator from its control to its treated level leaves a person better off. It is
-scale-free, lies between 0 and 1, and is 0.5 when there is no mediation.
+**probmed** computes **$P_{med}$**, a tie-adjusted probability that compares outcomes
+under two mediator values while holding treatment fixed.
 
 ## What is $P_{med}$?
 
@@ -13,7 +12,7 @@ $P(Y(x, M(x)) > Y(x, M(x^*))) + \tfrac12 P(Y(x, M(x)) = Y(x, M(x^*)))$.
 The direct effect cancels, so $P_{med}$ is mediation-only.
 
 - **Scale-free**: interpretable regardless of the units of $X$, $M$ or $Y$.
-- **Bounded**: between 0 and 1, with 0.5 meaning no mediation effect.
+- **Bounded**: between 0 and 1, with 0.5 as the neutral score.
 - **Beyond linear models**: Gaussian (identity link) and binary (logit or probit link) mediators and
   outcomes, with covariates. Other families, interactions and transformed treatment or mediator terms
   are rejected with an informative error rather than simulated incorrectly.
