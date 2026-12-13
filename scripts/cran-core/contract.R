@@ -111,6 +111,7 @@ if (mode == "delivery") {
     inventory("probmed/vignettes", paste0(articles, ".qmd"))
   ))
   check("archive assets", inventory("probmed/inst", assets))
+  check("unused LazyData", if ("LazyData" %in% colnames(read.dcf("core/DESCRIPTION"))) "core/DESCRIPTION")
   check("archive data", grep("^data/", files("probmed"), value = TRUE))
   check("test inventory", blocked(files("probmed/tests")))
   check("help", scan_files(list.files("probmed/man", full.names = TRUE, pattern = "[.]Rd$")))

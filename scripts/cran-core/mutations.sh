@@ -22,6 +22,18 @@ reject() {
   echo "PASS mutation $path"
 }
 
+(
+  mkdir -p anchors/vignettes
+  cd anchors
+  sed 's/^A rare outcome/Changed anchor/' ../../dev/vignettes/cookbook.qmd > vignettes/cookbook.qmd
+  if Rscript --vanilla ../../pack/scripts/cran-core/docs.R > anchor.log 2>&1 ||
+     ! grep -Fq "Missing documentation anchor: ^A rare outcome" anchor.log; then
+    cat anchor.log >&2
+    exit 1
+  fi
+  echo "PASS mutation missing cookbook anchor"
+)
+
 mkdir probmed/inst/results
 touch probmed/inst/results/synthetic.csv
 reject archive "archive assets" probmed/inst/results/synthetic.csv
@@ -42,6 +54,23 @@ plant_link archive documentation probmed/inst/doc/cookbook.html
 plant_link archive help probmed/man/pmed.Rd
 plant_link archive documentation probmed/inst/WORDLIST
 plant_link delivery documentation lib/probmed/doc/introduction.html
+plant_link delivery "installed metadata" lib/probmed/INDEX
+touch lib/probmed/unexpected.csv
+reject delivery "installed inventory" lib/probmed/unexpected.csv
+mv lib/probmed/unexpected.csv .
+
+# Build a real help database with a contaminated topic, leaving the clean
+# installation and the archive contract untouched.
+mkdir -p altered/lib
+cp -R probmed altered/
+printf '\\section{Example}{WaSsErStEiN}\n' >> altered/probmed/man/pmed.Rd
+R CMD INSTALL --library="$PWD/altered/lib" --no-test-load --no-byte-compile altered/probmed > install.log 2>&1 ||
+  { tail install.log; exit 1; }
+mv lib/probmed/help clean-help
+mv altered/lib/probmed/help lib/probmed/
+reject delivery "installed help" pmed.Rd
+mv lib/probmed/help altered/lib/probmed/
+mv clean-help lib/probmed/help
 
 Rscript --vanilla -e '
 path <- "lib/probmed/Meta/vignette.rds"

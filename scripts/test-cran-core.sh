@@ -48,7 +48,8 @@ generate() (
     cp pack/tests/testthat/test-core-only.R core/tests/testthat/
   fi
   cd core
-  git init -q -b fixture
+  git init -q
+  git symbolic-ref HEAD refs/heads/fixture
   git add -f .
   git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
   git rev-parse HEAD > .git/probmed-core-fixture
@@ -98,7 +99,11 @@ R_LIBS_SITE="$scratch/lib" R_LIBS_USER="$scratch/lib" R_LIBS="$scratch/lib" \
 Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" delivery
 if [[ $status == 0 ]]; then
   bash "$scratch/pack/scripts/cran-core/mutations.sh"
-  shasum -a 256 "$1"
+  if command -v sha256sum >/dev/null; then
+    sha256sum "$1"
+  else
+    shasum -a 256 "$1"
+  fi
   if [[ ${PROBMED_KEEP_ARTIFACTS:-0} == 1 ]]; then
     output="$(mktemp -d "${TMPDIR:-/tmp}/probmed-verified.XXXXXXXX")"
     mv snapshot "$1" "$output/"

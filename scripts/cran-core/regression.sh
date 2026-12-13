@@ -19,7 +19,8 @@ guard_case() (
   cd "$scratch"
   mkdir core
   cd core
-  git init -q -b fixture
+  git init -q
+  git symbolic-ref HEAD refs/heads/fixture
   mkdir -p R scripts/cran-core tests/testthat
   echo 'Package: probmed' > DESCRIPTION
   echo original > R/sensitivity.R

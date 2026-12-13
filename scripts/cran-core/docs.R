@@ -14,7 +14,10 @@ stopifnot(all(c("## Missing values", "## Reproducibility") %in% x[keep]))
 # Replace complete spans, retaining the next heading or code chunk.
 replace_span <- function(x, start, end, lines = character()) {
   a <- grep(start, x)
-  if (!length(a)) return(x)
+  if (!length(a)) {
+    if (file.exists(".cran-core")) return(x)
+    stop("Missing documentation anchor: ", start)
+  }
   stopifnot(length(a) == 1L)
   b <- grep(end, x)
   b <- b[b > a][1L]
@@ -65,10 +68,7 @@ x <- replace_span(x, "^At the exact null", chunk, c(
 ))
 x <- replace_span(x, "^MBCO returns", "^## Advanced")
 x <- replace_span(x, "^`probmed` is particularly", "^### 1")
-x <- replace_span(x, "^The interpretation remains", "^::: ", c(
-  "For binary outcomes, a tie means both outcomes are 0 or both are 1.",
-  "The score counts each tie as one half.", ""
-))
+stopifnot(any(startsWith(x, "For binary outcomes, a tie means")))
 writeLines(x, f)
 
 f <- "vignettes/technical-note-estimand.qmd"
@@ -94,19 +94,30 @@ writeLines(x, f)
 
 for (f in c("R/methods-pmed.R", "R/compute-mbco.R")) {
   x <- readLines(f)
-  y <- replace_span(x, "^#' Calibration is limited", "^#'$")
-  y <- replace_span(y, "^#' \\*\\*Composite null", "^#' @examples", c(
-    "#' At the double null (`a = b = 0`), the likelihood-ratio interval can be",
-    "#' conservative. `@diagnostics$pmed$branch_lr` reports the statistics for",
-    "#' `a = 0` and `b = 0`. `near_double_null` flags cases where both fall",
-    "#' below the cutoff. A weak path can also yield a conservative interval",
-    "#' when the flag is false.", "#'"
-  ))
-  y <- replace_span(y, "^#' `NA` when the constrained profile fails[.] Used", "^#' @keywords",
+  if (f == "R/methods-pmed.R") {
+    y <- replace_span(x, "^#' Calibration is limited", "^#'$")
+    y <- replace_span(y, "^#' \\*\\*Composite null", "^#' @examples", c(
+      "#' At the double null (`a = b = 0`), the likelihood-ratio interval can be",
+      "#' conservative. `@diagnostics$pmed$branch_lr` reports the statistics for",
+      "#' `a = 0` and `b = 0`. `near_double_null` flags cases where both fall",
+      "#' below the cutoff. A weak path can also yield a conservative interval",
+      "#' when the flag is false.", "#'"
+    ))
+  } else {
+    y <- replace_span(x, "^#' conservative [(]coverage about", "^#'$", "#' conservative.")
+    y <- replace_span(y, "^#' `NA` when the constrained profile fails[.] Used", "^#' @keywords",
                     "#' `NA` when the constrained profile fails.")
+  }
   stopifnot(identical(parse(text = x, keep.source = FALSE), parse(text = y, keep.source = FALSE)))
   writeLines(y, f)
 }
+
+f <- "R/methods-print.R"
+x <- readLines(f)
+x <- sub("the MBCO interval is conservative here (coverage near 1 - alpha^2).",
+         "the MBCO interval can be conservative here.", x, fixed = TRUE)
+stopifnot(any(grepl("the MBCO interval can be conservative here.", x, fixed = TRUE)))
+writeLines(x, f)
 
 words <- readLines("inst/WORDLIST")
 docs <- c("DESCRIPTION", "NEWS.md", "README.md", list.files(c("R", "vignettes"), full.names = TRUE))
