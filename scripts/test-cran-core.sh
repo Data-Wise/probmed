@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: bash scripts/test-cran-core.sh <trusted local dev revision> [--baseline]
-# --baseline checks the committed core without regenerating it.
+# --baseline compares the committed package to fresh output, then builds the commit.
+# PROBMED_KEEP_ARTIFACTS=1 retains the checked archive and package inputs privately.
 set -euo pipefail
 if [[ -n ${GIT_DIR:-}${GIT_WORK_TREE:-}${GIT_INDEX_FILE:-}${GIT_COMMON_DIR:-} ]]; then
   echo "refusing inherited Git workspace overrides" >&2
@@ -55,7 +56,15 @@ generate() (
     { tail "../$log"; exit 1; }
   test ! -e .git/probmed-core-fixture
 )
+package_files=(.Rbuildignore .cran-core DESCRIPTION LICENSE NAMESPACE NEWS.md README.md
+               _pkgdown.yml cran-comments.md R inst man tests vignettes)
 if [[ ${2:-} == --baseline ]]; then
+  generate dev comparison.log
+  for path in "${package_files[@]}"; do
+    diff -qr "core/$path" "pack/$path"
+  done
+  echo "PASS committed package matches fresh output"
+  mv core comparison
   cp -R pack core
 else
   generate dev first.log
@@ -67,6 +76,10 @@ else
   generate first second.log
   diff -qr -x .git first core
   echo "PASS second-pass idempotence"
+fi
+if [[ ${PROBMED_KEEP_ARTIFACTS:-0} == 1 ]]; then
+  mkdir snapshot
+  (cd core && tar -cf - "${package_files[@]}") | tar -xf - -C snapshot
 fi
 export NOT_CRAN=true
 Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" fixtures
@@ -83,4 +96,13 @@ Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" dev
 R_LIBS_SITE="$scratch/lib" R_LIBS_USER="$scratch/lib" R_LIBS="$scratch/lib" \
   Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" installed
 Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" delivery
+if [[ $status == 0 ]]; then
+  bash "$scratch/pack/scripts/cran-core/mutations.sh"
+  shasum -a 256 "$1"
+  if [[ ${PROBMED_KEEP_ARTIFACTS:-0} == 1 ]]; then
+    output="$(mktemp -d "${TMPDIR:-/tmp}/probmed-verified.XXXXXXXX")"
+    mv snapshot "$1" "$output/"
+    echo "Verified files: $output"
+  fi
+fi
 exit "$status"
