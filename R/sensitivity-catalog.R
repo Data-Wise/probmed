@@ -105,7 +105,7 @@
         relaxes = "cross_world_mediator;cross_world_outcome",
         held = "residual_correlation", parameter = "rho_m;rho_y",
         domain = "[-1, 1]^2", null_value = "0;0",
-        null_returns = "plug_in_pmed", outputs = "tipping;trace;range"),
+        null_returns = "plug_in_pmed", outputs = "tipping;trace;range;class_a_range"),
     row("incr_sensitivity", "incr_sensitivity", status = "delegated",
         estimand = "incr_ratio_share", applies_to = "incr_pmed",
         relaxes = "unmodeled_offset", parameter = "b",
@@ -142,7 +142,8 @@
 #'   `method`, `package`, `status` (`"available"`, `"delegated"`, `"none_yet"` or
 #'   `"external"`), `estimand`, `applies_to` (the estimand generics it covers),
 #'   `relaxes`, `held` (`;`-separated mechanism keys), `parameter`, `domain`,
-#'   `null_value`, `null_returns`, `outputs`, `evidence_kind` (`"scenario"` or
+#'   `null_value`, `null_returns`, `outputs` (including `class_a_range` for
+#'   `gaussian_cross_world`), `evidence_kind` (`"scenario"` or
 #'   `"bounds"`) and `offset_model` (`TRUE` when the analysis is an additive offset
 #'   with no explicit confounding model).
 #'

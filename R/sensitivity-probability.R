@@ -24,7 +24,14 @@
 #'   values only.
 #' @param range_attainable,range_evaluated Lists with `lower`, `upper` and
 #'   endpoint-inclusion flags.
-#' @param diagnostics List: method-specific notes and flags.
+#' @param range_class_a For `gaussian_cross_world`, a list with `lower`, `upper`,
+#'   `lower_closed`, `upper_closed`, `class = "A"` and `log_width` (natural
+#'   logarithm of the interval width). Empty for
+#'   `residual_correlation`. An open endpoint cannot be attained.
+#' @param diagnostics Method-specific notes and flags. For Gaussian scenarios,
+#'   `shift_underflow` flags a nonzero shift stored as zero and
+#'   `gaussian_log_width` gives the log width of the Gaussian range
+#'   (`-Inf` for a single point).
 #' @param method Character: `"residual_correlation"` or `"gaussian_cross_world"`.
 #' @param held_arm Integer: `1L` holds treatment at `x_value`, `0L` at `x_ref`.
 #' @param outcome_order Character: `"higher"` or `"lower"` is favorable.
@@ -46,7 +53,8 @@ PmedProbabilitySensitivity <- S7::new_class(
     method = S7::class_character,
     held_arm = S7::class_integer,
     outcome_order = S7::class_character,
-    call = S7::new_property(S7::class_any, default = NULL)
+    call = S7::new_property(S7::class_any, default = NULL),
+    range_class_a = S7::new_property(S7::class_list, default = list())
   ),
   validator = function(self) {
     errors <- character(0)
@@ -100,7 +108,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   }
   flag_ok <- function(r) {
     all(vapply(c("lower_closed", "upper_closed"), function(k) {
-      is.logical(r[[k]]) && length(r[[k]]) == 1L && !is.na(r[[k]])
+      is.logical(r[[k]]) && is.null(dim(r[[k]])) && length(r[[k]]) == 1L && !is.na(r[[k]])
     }, logical(1)))
   }
   if (all(rng %in% names(self@range_attainable)) &&
@@ -108,6 +116,19 @@ PmedProbabilitySensitivity <- S7::new_class(
         !(flag_ok(self@range_attainable) && flag_ok(self@range_evaluated))) {
     errors <- c(errors, paste0("lower_closed and upper_closed in range_attainable ",
                                "and range_evaluated must be TRUE or FALSE"))
+  }
+  a <- self@range_class_a
+  g <- self@range_attainable
+  probability <- function(x) {
+    is.numeric(x) && length(x) == 1L && is.null(dim(x)) && is.finite(x) && x >= 0 && x <= 1
+  }
+  if (m1 && length(a)) {
+    errors <- c(errors, "range_class_a must be empty for residual_correlation")
+  } else if (!m1 && (!identical(a[["class"]], "A") || !flag_ok(a) ||
+                       !probability(a[["lower"]]) || !probability(a[["upper"]]) ||
+                       !probability(g[["lower"]]) || !probability(g[["upper"]]) ||
+                       g$lower > g$upper || !.pps_contains_gaussian(a, g, self))) {
+    errors <- c(errors, "range_class_a must be a valid class A interval containing the Gaussian range")
   }
   if (!all(c("a", "b", "sM", "s") %in% names(self@diagnostics$params))) {
     errors <- c(errors, "diagnostics$params must contain a, b, sM and s")
@@ -551,7 +572,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' @keywords internal
 .pps_m2_degenerate <- function(rho_m, rho_y, b, sM, s) {
   r <- .pps_m2_check_rho(rho_m, rho_y)
-  .pps_m2_v(r$rho_m, r$rho_y, b, sM, s) == 0
+  r$rho_y == 1 & (r$rho_m == 1 | b == 0)
 }
 
 #' Method 2 probability over paired `(rho_m, rho_y)` (`lower = TRUE`: `1 - P`)
@@ -559,18 +580,18 @@ PmedProbabilitySensitivity <- S7::new_class(
 .pps_m2_p <- function(rho_m, rho_y, a, b, sM, s, Delta, lower = FALSE) {
   .pps_check_params(a, b, sM, s, Delta)
   r <- .pps_m2_check_rho(rho_m, rho_y)
-  mu <- a * b * Delta
-  v <- .pps_m2_v(r$rho_m, r$rho_y, b, sM, s)
-  z <- numeric(length(v))
-  pos <- v > 0
-  z[pos] <- mu / sqrt(v[pos])
-  p <- if (lower) stats::pnorm(-z) else stats::pnorm(z)
-  deg <- !pos
-  if (any(deg)) {
-    hi <- if (mu > 0) 1 else if (mu < 0) 0 else 0.5
-    p[deg] <- if (lower) 1 - hi else hi
-  }
-  p
+  direction <- .pps_direction(a, b, Delta, FALSE)
+  if (direction == 0) return(rep(0.5, length(r$rho_m)))
+  z <- numeric(length(r$rho_m))
+  # At perfect outcome correlation, cancel b before squaring it.
+  perfect <- r$rho_y == 1
+  corner <- perfect & r$rho_m == 1
+  z[corner] <- direction * Inf
+  edge <- perfect & !corner
+  z[edge] <- a * sign(b) * Delta / (sM * sqrt(2 * (1 - r$rho_m[edge])))
+  v <- .pps_m2_v(r$rho_m[!perfect], r$rho_y[!perfect], b, sM, s)
+  z[!perfect] <- a * b * Delta / sqrt(v)
+  if (lower) stats::pnorm(-z) else stats::pnorm(z)
 }
 
 #' Attainable range of Method 2 on the probability scale
@@ -578,21 +599,63 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' `mu > 0`: `[Phi(mu / (2 sqrt(b^2 sM^2 + s^2))), 1]`; `mu < 0` the mirror
 #' image; `mu = 0` flat at 0.5. Both ends are attained (the upper end at the
 #' degenerate corner under the tie rule), so both flags are `TRUE`.
-#' `lower = TRUE` maps through `1 - P`.
+#' For `lower = TRUE`, evaluate the opposite normal tail directly.
 #' @keywords internal
 .pps_m2_range <- function(a, b, sM, s, Delta, lower = FALSE) {
   .pps_check_params(a, b, sM, s, Delta)
-  mu <- a * b * Delta
-  zE <- mu / (2 * sqrt((b * sM)^2 + s^2))
-  ## the lower-order tail is computed directly, never as 1 - P (cancellation)
-  lo_hi <- if (!lower) {
-    edge <- stats::pnorm(zE)
-    if (mu > 0) c(edge, 1) else if (mu < 0) c(0, edge) else c(0.5, 0.5)
-  } else {
-    edge <- stats::pnorm(-zE)
-    if (mu > 0) c(0, edge) else if (mu < 0) c(edge, 1) else c(0.5, 0.5)
+  direction <- .pps_direction(a, b, Delta, lower)
+  edge <- stats::pnorm(direction * .pps_edge(a, b, sM, s, Delta))
+  list(lower = if (direction < 0) 0 else edge, upper = if (direction > 0) 1 else edge,
+       lower_closed = TRUE, upper_closed = TRUE)
+}
+
+.pps_contains_gaussian <- function(a, g, self) {
+  lw <- a[["log_width"]]
+  if (!is.numeric(lw) || length(lw) != 1L || !is.finite(lw) || lw > 0) return(FALSE)
+  if (a$lower > g$lower || a$upper < g$upper) return(FALSE)
+  width_ok <- abs((a$upper - a$lower) - exp(lw)) <= 8 * .Machine$double.eps
+  if (width_ok && (a$lower_closed || a$lower < g$lower) &&
+        (a$upper_closed || a$upper > g$upper) && lw >= log(5e-5)) return(TRUE)
+
+  # Recompute for narrow ranges, apparent ties or discrepant tail rounding.
+  # Endpoint subtraction alone loses precision near saturation.
+  p <- self@diagnostics$params
+  delta <- self@contrast$Delta
+  lower <- identical(self@outcome_order, "lower")
+  tryCatch({
+    expected <- .pps_class_a_range(p$a, p$b, p$sM, p$s, delta, lower)
+    gaussian <- .pps_m2_range(p$a, p$b, p$sM, p$s, delta, lower)
+    identical(a, expected) && identical(g, gaussian) &&
+      (a$lower_closed || a$upper_closed)
+  }, error = function(e) FALSE)
+}
+
+.pps_direction <- function(a, b, Delta, lower) {
+  if (a == 0 || b == 0) return(0)
+  sign(a) * sign(b) * sign(Delta) * if (lower) -1 else 1
+}
+
+.pps_edge <- function(a, b, sigma_m, s, Delta) {
+  tau <- sqrt((b * sigma_m)^2 + s^2)
+  scaled <- abs(a) / (2 * tau)
+  product <- scaled * abs(b)
+  x <- product * abs(Delta)
+  if (min(scaled, product) < .Machine$double.xmin && a != 0 && b != 0) {
+    x <- exp(log(abs(a)) + log(abs(b)) + log(abs(Delta)) - log(2 * tau))
   }
-  list(lower = lo_hi[1], upper = lo_hi[2], lower_closed = TRUE, upper_closed = TRUE)
+  x
+}
+
+.pps_class_a_range <- function(a, b, sigma_m, s, Delta, lower = FALSE) {
+  .pps_check_params(a, b, sigma_m, s, Delta)
+  direction <- .pps_direction(a, b, Delta, lower)
+  x <- .pps_edge(a, b, sigma_m, s, Delta)
+  # Avoid losing the small endpoint when squaring x underflows.
+  left <- if (x < 1e-150) sqrt(2 / pi) * x else stats::pchisq(x^2, df = 1)
+  list(lower = if (direction > 0) left else 0,
+       upper = if (direction < 0) stats::pchisq(x^2, df = 1, lower.tail = FALSE) else 1,
+       lower_closed = direction < 0, upper_closed = direction > 0, class = "A",
+       log_width = log(2) + stats::pnorm(-x, log.p = TRUE))
 }
 
 #' Level-`t` curve of Method 2: `rho_y` as a function of `rho_m`
@@ -614,10 +677,11 @@ PmedProbabilitySensitivity <- S7::new_class(
   zt <- if (lower) -stats::qnorm(t) else stats::qnorm(t)
   mu <- a * b * Delta
   curve <- data.frame(rho_m = r$rho_m, rho_y = rep(NA_real_, length(r$rho_m)))
-  if (mu == 0) {
+  direction <- .pps_direction(a, b, Delta, FALSE)
+  if (direction == 0) {
     return(list(status = if (zt == 0) "whole_domain" else "empty", curve = curve))
   }
-  if (sign(mu) != sign(zt)) return(list(status = "empty", curve = curve))
+  if (direction != sign(zt)) return(list(status = "empty", curve = curve))
   v_star <- (mu / zt)^2
   ry <- 1 - (v_star - 2 * (b * sM)^2 * (1 - r$rho_m)) / (2 * s^2)
   ## a root within rounding of +/-1 is the boundary root: clamp it, then verify
@@ -669,6 +733,20 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' `P - 0.5` keeps the sign of `mu`, the 0.5 level set is empty unless `mu = 0`;
 #' use `threshold` for other levels.
 #'
+#' For `gaussian_cross_world`, class A relaxes both A5 restrictions. It fixes
+#' the fitted mediator and outcome margins. Given covariates, each controlled
+#' outcome at a fixed mediator value is independent of the two potential
+#' mediators jointly (joint A2). Given both mediators and covariates, each
+#' nested outcome follows the fitted conditional outcome distribution at its
+#' own mediator value and the held treatment.
+#'
+#' Compare `range_class_a` with `range_attainable`, which covers the
+#' Gaussian dependence family, and `range_evaluated`, which covers the grid.
+#' Parentheses mark unattained endpoints. Crossings refer to the Gaussian
+#' family only. For very narrow ranges the numeric endpoints can round to
+#' the same value. Use `range_class_a$log_width` or
+#' `diagnostics$gaussian_log_width` to compare widths in that case.
+#'
 #' Both are **scenario analyses, not identified estimates**. The ranges they
 #' report are sensitivity ranges, not sampling uncertainty (no confidence
 #' interval is computed).
@@ -698,7 +776,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 #'
 #' @return A [PmedProbabilitySensitivity] object with the scenario table,
 #'   reference value, threshold, contrast, closed-form crossings, attainable and
-#'   evaluated ranges, and diagnostics.
+#'   evaluated ranges, the class A range for `gaussian_cross_world`, and diagnostics.
 #'
 #' @examples
 #' set.seed(1)
@@ -716,6 +794,7 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' s1@crossings
 #' # A5 coupling: P_med under cross-world dependence
 #' s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+#' s2@range_class_a
 #' s2@range_attainable
 #' @family sensitivity analyses
 #' @export
@@ -773,6 +852,7 @@ pmed_probability_sensitivity <- function(fit,
                     held_value = .pps_held_value(p, args$held_arm)),
     crossings = res$crossings,
     range_attainable = res$range_attainable,
+    range_class_a = if (args$method == "gaussian_cross_world") res$range_class_a else list(),
     range_evaluated = res$range_evaluated,
     diagnostics = res$diagnostics,
     method = args$method, held_arm = args$held_arm,
@@ -813,6 +893,8 @@ pmed_probability_sensitivity <- function(fit,
   cv <- .pps_m2_curve(args$threshold, sort(unique(sc$rho_m)), p$a, p$b, p$sM,
                       p$s, p$Delta, lower = lower)
   keep <- !is.na(cv$curve$rho_y)
+  a_range <- .pps_class_a_range(p$a, p$b, p$sM, p$s, p$Delta, lower)
+  nonzero <- p$a != 0 && p$b != 0
   cr <- cv$curve[keep, , drop = FALSE]
   list(
     scenarios = data.frame(rho_m = sc$rho_m, rho_y = sc$rho_y, p_med = p_med,
@@ -822,12 +904,15 @@ pmed_probability_sensitivity <- function(fit,
       in_grid = cr$rho_y >= min(sc$rho_y) & cr$rho_y <= max(sc$rho_y),
       crosses = rep(TRUE, nrow(cr))
     ),
+    range_class_a = a_range,
     range_attainable = .pps_m2_range(p$a, p$b, p$sM, p$s, p$Delta, lower = lower),
     range_evaluated = list(lower = min(p_med), upper = max(p_med),
                            lower_closed = TRUE, upper_closed = TRUE),
     diagnostics = list(
       identically_at_threshold = identical(cv$status, "whole_domain"),
       level_set_status = cv$status,
+      shift_underflow = nonzero && p$mu == 0,
+      gaussian_log_width = if (nonzero) a_range$log_width - log(2) else -Inf,
       assumption = "A5 relaxed within a Gaussian dependence family; fitted marginals fixed"
     )
   )
@@ -836,8 +921,19 @@ pmed_probability_sensitivity <- function(fit,
 #' Format an interval with endpoint-inclusion brackets
 #' @keywords internal
 .pps_fmt_range <- function(r) {
-  sprintf("%s%.4f, %.4f%s", if (r$lower_closed) "[" else "(", r$lower, r$upper,
-          if (r$upper_closed) "]" else ")")
+  fmt <- function(x) {
+    if (x > 0 && x < 5e-5) return(sprintf("%.5g", x))
+    if (x < 1 && x > 1 - 5e-5) return(sprintf("1 - %.5g", 1 - x))
+    sprintf("%.4f", x)
+  }
+  lo <- fmt(r$lower)
+  hi <- fmt(r$upper)
+  lw <- r$log_width
+  if (length(lw) && is.finite(lw) && lw < log(5e-5)) {
+    width <- if (lw < log(.Machine$double.xmin)) sprintf("exp(%.8g)", lw) else sprintf("%.5g", exp(lw))
+    if (r$upper == 1) lo <- paste("1 -", width) else hi <- width
+  }
+  paste0(if (r$lower_closed) "[" else "(", lo, ", ", hi, if (r$upper_closed) "]" else ")")
 }
 
 #' @export
@@ -866,7 +962,28 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
   cat(sprintf("  Reference at independence: %.4f\n", x@reference$closed_form))
   cat(sprintf("  Evaluated range over %d scenarios: %s\n", nrow(x@scenarios),
               .pps_fmt_range(x@range_evaluated)))
-  cat(sprintf("  Attainable range: %s\n", .pps_fmt_range(x@range_attainable)))
+  if (m1) {
+    cat(sprintf("  Attainable range: %s\n", .pps_fmt_range(x@range_attainable)))
+  } else {
+    a <- x@range_class_a
+    if (length(a)) {
+      cat("  Attainable range (class A, joint A2 retained and both A5 restrictions relaxed): ",
+          .pps_fmt_range(a), "\n", sep = "")
+      cat("  Open endpoints are unattained. Crossings refer to the Gaussian family.\n")
+    }
+    gaussian <- x@range_attainable
+    gaussian$log_width <- x@diagnostics$gaussian_log_width
+    cat("  Attainable range (Gaussian dependence family): ",
+        .pps_fmt_range(gaussian), "\n", sep = "")
+    if (isTRUE(x@diagnostics$shift_underflow)) {
+      cat("  The shift is nonzero but rounds to zero. Scenario probabilities can round to 0.5.\n")
+    }
+    if (length(a) && !a$lower_closed && !a$upper_closed) {
+      cat("  The Gaussian family gives 0.5 throughout. Class A permits values on either side of 0.5.\n")
+    } else if (length(a) && a$lower < 0.5 && a$upper > 0.5) {
+      cat("  Class A permits a reversal across 0.5.\n")
+    }
+  }
   cr <- x@crossings
   if (isTRUE(x@diagnostics$identically_at_threshold)) {
     cat(sprintf("  P equals %.3f over the whole domain (no crossing to report).\n",
@@ -876,7 +993,8 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
     cat(sprintf("  Level %.3f is not reached on the supplied rho_m values.\n",
                 x@threshold))
   } else if (!nrow(cr)) {
-    cat(sprintf("  No scenario in the domain reaches %.3f.\n", x@threshold))
+    domain <- if (m1) "domain" else "Gaussian family"
+    cat(sprintf("  No scenario in the %s reaches %.3f.\n", domain, x@threshold))
   } else if (m1) {
     cat(sprintf("  Crossing of %.3f at rho = %s\n", x@threshold,
                 paste0(sprintf("%.4f", cr$rho),
@@ -1007,15 +1125,26 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
     spec$xlab <- "P_med"
     spec$ranges <- list(attainable = x@range_attainable, evaluated = x@range_evaluated)
     mk <- function(closed) if (isTRUE(closed)) 16L else 1L
-    spec$markers <- list(
-      attainable = list(lower = mk(x@range_attainable$lower_closed),
-                        upper = mk(x@range_attainable$upper_closed)),
-      evaluated = list(lower = mk(x@range_evaluated$lower_closed),
-                       upper = mk(x@range_evaluated$upper_closed))
-    )
-    spec$xlim <- .pps_limits(c(x@range_attainable$lower, x@range_attainable$upper,
-                               x@range_evaluated$lower, x@range_evaluated$upper,
-                               levels$threshold, 0.5, levels$reference))
+    if (!m1 && length(x@range_class_a)) {
+      spec$ranges$class_a <- x@range_class_a
+      spec$title <- "P_med under cross-world dependence"
+      spec$subtitle <- "Class A retains joint A2 and relaxes both A5 restrictions."
+      spec$notes <- if (x@range_class_a$log_width < log(5e-5)) {
+        "Endpoints overlap at plot precision. Print the result for the interval widths."
+      } else {
+        "Open endpoints are unattained. The evaluated grid uses Gaussian dependence."
+      }
+    }
+    spec$markers <- lapply(spec$ranges, function(r) {
+      list(lower = mk(r$lower_closed), upper = mk(r$upper_closed))
+    })
+    spec$xlim <- if (m1) {
+      .pps_limits(c(x@range_attainable$lower, x@range_attainable$upper,
+                    x@range_evaluated$lower, x@range_evaluated$upper,
+                    levels$threshold, 0.5, levels$reference))
+    } else {
+      c(0, 1)
+    }
   } else {
     g <- .pps_regular_grid(sc)
     spec$x <- g$x
@@ -1074,18 +1203,21 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
     )
     frame()
   } else if (spec$type == "range") {
-    graphics::plot(NA, xlim = spec$xlim, ylim = c(0.4, 3.1), yaxt = "n", xlab = spec$xlab,
+    labels <- if (is.null(spec$ranges$class_a)) c("attainable", "evaluated") else
+      c("Gaussian", "evaluated", "class A")
+    rows <- stats::setNames(seq_along(labels), names(spec$ranges))
+    graphics::plot(NA, xlim = spec$xlim, ylim = c(0.4, length(rows) + 1.2), yaxt = "n", xlab = spec$xlab,
                    ylab = "", main = spec$title)
-    graphics::axis(2, at = c(1, 2), labels = c("attainable", "evaluated"), las = 1)
+    graphics::axis(2, at = rows, labels = labels, las = 1)
     graphics::abline(v = lv$threshold, col = thr_col, lty = 2, lwd = 2)
     if (lv$threshold != lv$neutral) graphics::abline(v = lv$neutral, col = "gray50", lty = 3)
     graphics::abline(v = lv$reference, col = "steelblue", lty = 3)
-    rows <- c(attainable = 1, evaluated = 2)
     for (nm in names(rows)) {
       r <- spec$ranges[[nm]]
       graphics::segments(r$lower, rows[[nm]], r$upper, rows[[nm]], lwd = 3)
-      graphics::points(c(r$lower, r$upper), rep(rows[[nm]], 2), pch = unlist(spec$markers[[nm]]),
-                       cex = 1.3)
+      marks <- unlist(spec$markers[[nm]])
+      graphics::points(c(r$lower, r$upper), rep(rows[[nm]], 2),
+                       pch = ifelse(marks == 1L, 21L, marks), bg = "white", cex = 1.3)
     }
     neutral <- lv$threshold != lv$neutral
     graphics::legend(
@@ -1135,7 +1267,8 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
 #' `P_med` against `rho` (Method 1) or against each cross-world correlation with
 #' the other held at 0 (Method 2); `"contour"` shows the `rho_m` by `rho_y`
 #' surface (Method 2, complete rectangular grid); `"range"` compares the
-#' attainable and evaluated ranges. Every plot marks the stored threshold, the
+#' attainable and evaluated ranges, including class A for Method 2. Open
+#' markers denote unattained endpoints. Every plot marks the stored threshold, the
 #' neutral probability 0.5 and the independence reference, and states that the
 #' ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
 #' draws the two axis slices (one correlation varied, the other 0) whatever

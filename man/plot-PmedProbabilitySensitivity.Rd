@@ -22,7 +22,8 @@ Base-graphics plots of a \link{PmedProbabilitySensitivity} object. \code{"trace"
 \code{P_med} against \code{rho} (Method 1) or against each cross-world correlation with
 the other held at 0 (Method 2); \code{"contour"} shows the \code{rho_m} by \code{rho_y}
 surface (Method 2, complete rectangular grid); \code{"range"} compares the
-attainable and evaluated ranges. Every plot marks the stored threshold, the
+attainable and evaluated ranges, including class A for Method 2. Open
+markers denote unattained endpoints. Every plot marks the stored threshold, the
 neutral probability 0.5 and the independence reference, and states that the
 ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
 draws the two axis slices (one correlation varied, the other 0) whatever
