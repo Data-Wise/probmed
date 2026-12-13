@@ -91,15 +91,19 @@ outcome residual SDs, `Delta = x_value - x_ref` and
 `mu = a * b * Delta`.
 
 **`"residual_correlation"`** indexes unmeasured mediator-outcome
-confounding by the correlation `rho` between the mediator and outcome
-equations (Imai, Keele and Yamamoto). The structural parameters are
-recovered from the ordinary least squares fit as
-`tau = s / sqrt(1 - rho^2)` and `b_s = b - rho * tau / sM`. The two-draw
-probability is **evaluated under A5** (independent draws in the two
-worlds and between the mediator and outcome errors): `rho` changes the
-structural marginals only. It is not a complete joint specification when
-confounding and cross-world dependence vary together. `rho` must lie
-strictly inside `(-1, 1)`.
+confounding by the correlation `rho` between the unobserved structural
+errors of the mediator and outcome equations (Imai, Keele and Yamamoto).
+The observed data alone do not identify `rho`. Correlating fitted
+residuals cannot estimate it. With the same observations and covariates,
+ordinary least squares makes the outcome residuals orthogonal to the
+mediator and its predictors, hence also to the mediator residuals. The
+structural parameters are recovered from the ordinary least squares fit
+as `tau = s / sqrt(1 - rho^2)` and `b_s = b - rho * tau / sM`. The
+two-draw probability is **evaluated under A5** (independent draws in the
+two worlds and between the mediator and outcome errors): `rho` changes
+the structural marginals only. It is not a complete joint specification
+when confounding and cross-world dependence vary together. `rho` must
+lie strictly inside `(-1, 1)`.
 
 **`"gaussian_cross_world"`** keeps the fitted marginals and relaxes A5
 within a Gaussian dependence family: `rho_m` couples the pair of

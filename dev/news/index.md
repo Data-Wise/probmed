@@ -2,6 +2,18 @@
 
 ## probmed (development version)
 
+- [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md)
+  now lists each source and label once in `relaxes_display` and
+  `held_display`. Multiple labels appear together in parentheses. The
+  residual correlation heading now names unmeasured mediator-outcome
+  confounding. For
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md),
+  the estimate, tipping target and bias grid now say “ratio” instead of
+  “P_med”. The grid identifies the bias units. Scripts that parse
+  printed output should read the unchanged `p_med` and `p_med_bias`
+  slots. Catalog keys are unchanged
+  ([\#84](https://github.com/data-wise/probmed/issues/84)).
+
 - The sensitivity guide now compares the three ranges on one
   reproducible example and explains how to interpret each threshold.
 
@@ -37,9 +49,9 @@
   correlation of exactly +/-1 and tangent roots are told apart from two
   close real roots; lower-tail probabilities stay positive at extreme
   contrasts; and results reject missing range flags and matrix-valued
-  scenario columns.
+  scenario columns. The calculations in
   [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
-  is unchanged. `grDevices` and `graphics` are now declared in
+  are unchanged. `grDevices` and `graphics` are now declared in
   `Imports`.
 
 - New

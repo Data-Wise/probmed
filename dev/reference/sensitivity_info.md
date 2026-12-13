@@ -1,12 +1,14 @@
 # Describe a Sensitivity Result
 
-One-row description of a sensitivity result: the catalog row of the
-analysis that produced it, with display text for the mechanisms
-(`relaxes_display`, `held_display`) that names the paper-scoped
-assumption alias where one exists. The row is looked up from the class
-of `x` (and the `@method` slot of
-[PmedProbabilitySensitivity](https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.md));
-nothing is stored on the result.
+Returns one catalog row for the result. The display columns list each
+distinct source and label once per mechanism, in catalog order. The
+labels are bundled with the package. Mechanisms without labels display
+their key alone. Use the original keys for filtering.
+
+For `residual_correlation`, A1(ii) concerns mediator-outcome
+exchangeability within treatment arms and A2 concerns cross-world
+independence. These are related assumptions. The analysis varies one
+parameter, `rho`, to explore unmeasured mediator-outcome confounding.
 
 ## Usage
 

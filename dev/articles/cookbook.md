@@ -93,7 +93,7 @@ integration](https://data-wise.github.io/probmed/dev/articles/mediation-integrat
 For parallel mediators use the joint P_med; see [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
 
-## Tipping point for unmeasured M-Y confounding (mean-based shares)
+## Tipping bias for a mean-based share
 
 ``` r
 

@@ -6,6 +6,10 @@ null value, and what kind of evidence it gives (evidence_kind). Use it to
 find the analysis for a mechanism or an estimand. Analyses that do not exist yet
 appear with status = &quot;none_yet&quot;; analyses in other packages appear with
 status = &quot;external&quot;.
+Use relaxes = &quot;residual_correlation&quot; to find the analysis of unmeasured
+mediator-outcome confounding. Its parameter rho is the correlation between
+the unobserved structural errors in the mediator and outcome equations.
+The analyst supplies scenarios for rho. See pmed_probability_sensitivity().
 Mechanism keys are names such as residual_correlation and
 cross_world_outcome, not assumption numbers: the numbers belong to a paper and
 collide across papers (see sensitivity_info() for the display aliases)."><meta property="og:description" content="A table of the sensitivity analyses of the mediationverse, one row each, that
@@ -15,6 +19,10 @@ null value, and what kind of evidence it gives (evidence_kind). Use it to
 find the analysis for a mechanism or an estimand. Analyses that do not exist yet
 appear with status = &quot;none_yet&quot;; analyses in other packages appear with
 status = &quot;external&quot;.
+Use relaxes = &quot;residual_correlation&quot; to find the analysis of unmeasured
+mediator-outcome confounding. Its parameter rho is the correlation between
+the unobserved structural errors in the mediator and outcome equations.
+The analyst supplies scenarios for rho. See pmed_probability_sensitivity().
 Mechanism keys are names such as residual_correlation and
 cross_world_outcome, not assumption numbers: the numbers belong to a paper and
 collide across papers (see sensitivity_info() for the display aliases)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
@@ -93,6 +101,10 @@ null value, and what kind of evidence it gives (<code>evidence_kind</code>). Use
 find the analysis for a mechanism or an estimand. Analyses that do not exist yet
 appear with <code>status = "none_yet"</code>; analyses in other packages appear with
 <code>status = "external"</code>.</p>
+<p>Use <code>relaxes = "residual_correlation"</code> to find the analysis of unmeasured
+mediator-outcome confounding. Its parameter <code>rho</code> is the correlation between
+the unobserved structural errors in the mediator and outcome equations.
+The analyst supplies scenarios for <code>rho</code>. See <code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>.</p>
 <p>Mechanism keys are names such as <code>residual_correlation</code> and
 <code>cross_world_outcome</code>, not assumption numbers: the numbers belong to a paper and
 collide across papers (see <code><a href="sensitivity_info.html">sensitivity_info()</a></code> for the display aliases).</p>

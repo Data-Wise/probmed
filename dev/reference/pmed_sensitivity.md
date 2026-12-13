@@ -1,4 +1,4 @@
-# M–Y Confounding Sensitivity for a Proportion-Mediated Estimand
+# Additive Bias Sensitivity for an Indirect-to-Total Ratio
 
 For a mean-based proportion mediated, this function adds a specified
 bias `b` to the indirect effect while holding the total effect fixed. It
@@ -77,18 +77,25 @@ shares from
 [`ward_residual()`](https://data-wise.github.io/probmed/dev/reference/ward_residual.md)
 and
 [`incr_pmed()`](https://data-wise.github.io/probmed/dev/reference/incr_pmed.md).
-The offset is not tied to a named assumption of the probability
-manuscript: it is a parametric shift in the cross-world mean, with no
-explicit confounding model. (The gauge and incremental papers motivate
-it by their own assumption A4, no exposure-induced mediator–outcome
-confounding; in the probability manuscript A4 is positivity. See
-[probmed-sensitivity](https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.md).)
+Bias `b` is an additive shift in numerator units. It does not specify a
+confounding model. `tipping_indirect` is the bias that brings the
+indirect effect to zero. `tipping_threshold` is the bias that brings the
+ratio to `threshold`. For an indirect effect of 0.30 and a total effect
+of 0.50, the biases are -0.30 for a zero indirect effect and -0.05 for a
+ratio of 0.50.
 
-The tie-adjusted stochastic-superiority probability from
-[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-and the manuscript's A2/A5 sensitivity analyses are outside the scope of
-this helper. For a Sobol variance share, callers would need to supply a
-separately justified perturbation of the variance component.
+To explore unmeasured mediator-outcome confounding for the tie-adjusted
+probability from
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md),
+use
+[`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+with `method = "residual_correlation"`. A crossing there gives the
+unitless residual correlation `rho` at which the probability reaches its
+target. See
+[probmed-sensitivity](https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.md).
+
+For a Sobol variance share, callers would need to supply a separately
+justified perturbation of the variance component.
 
 The optional E-value summary (`evalue = TRUE`) is a coarse RR-oriented
 robustness number; it is reported only as a familiar single figure and
@@ -107,13 +114,13 @@ Other sensitivity analyses:
 
 ``` r
 ## From mean-based effect components:
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0)
+pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50)
 #> Indirect-to-total ratio: additive numerator-offset sensitivity
 #>   Estimand: indirect/total ratio | Relaxes: unmodeled_offset; no explicit confounding model
-#>   P_med = 0.600  (indirect=0.300 / total=0.500)
+#>   Ratio = 0.600  (indirect=0.300 / total=0.500)
 #>   Tipping bias (indirect -> 0): b = -0.300
-#>   Tipping bias (P_med -> 0.000): b = -0.300
-#>   P_med over bias grid [-0.300, 0.300]: [0.000, 1.200]
+#>   Tipping bias (ratio -> 0.500): b = -0.050
+#>   Ratio over bias grid (b in numerator units) [-0.300, 0.300]: [0.000, 1.200]
 
 # \donttest{
 ## From a Paper 1 fit:
@@ -126,9 +133,9 @@ fit <- ward_residual(data.frame(A, M, Y, C))
 pmed_sensitivity(fit, threshold = 0)
 #> Indirect-to-total ratio: additive numerator-offset sensitivity
 #>   Estimand: indirect/total ratio | Relaxes: unmodeled_offset; no explicit confounding model
-#>   P_med = 0.514  (indirect=0.338 / total=0.658)
+#>   Ratio = 0.514  (indirect=0.338 / total=0.658)
 #>   Tipping bias (indirect -> 0): b = -0.338
-#>   Tipping bias (P_med -> 0.000): b = -0.338
-#>   P_med over bias grid [-0.338, 0.338]: [0.000, 1.028]
+#>   Tipping bias (ratio -> 0.000): b = -0.338
+#>   Ratio over bias grid (b in numerator units) [-0.338, 0.338]: [0.000, 1.028]
 # }
 ```

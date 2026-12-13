@@ -282,7 +282,7 @@ inference.
   : Incremental Mediated Elasticity Curve
 
 - [`incr_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/incr_sensitivity.md)
-  : M–Y Confounding Sensitivity for the Incremental Mediated Elasticity
+  : Additive Bias Sensitivity for the Incremental Mediated Elasticity
 
 - [`sobol_pmed()`](https://data-wise.github.io/probmed/dev/reference/sobol_pmed.md)
   : Sobol / Variance-Scale Proportion Mediated
@@ -316,9 +316,9 @@ inference.
 
 ## Sensitivity analysis
 
-Unmeasured mediator-outcome confounding: tipping-point analysis shared
-across the estimands, and scenario analyses for the probability of
-mediated shift under residual correlation or cross-world coupling.
+Additive bias thresholds for mean-based shares and scenario analyses for
+the probability of mediated shift under residual correlation or
+cross-world coupling.
 
 - [`probmed-sensitivity`](https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.md)
   : Sensitivity Analyses in probmed
@@ -327,7 +327,7 @@ mediated shift under residual correlation or cross-world coupling.
 - [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md)
   : Describe a Sensitivity Result
 - [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
-  : M–Y Confounding Sensitivity for a Proportion-Mediated Estimand
+  : Additive Bias Sensitivity for an Indirect-to-Total Ratio
 - [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   : Sensitivity of the Probability of Mediated Shift
 
@@ -349,7 +349,7 @@ define the object-oriented architecture of the package.
 - [`RgFlowResult()`](https://data-wise.github.io/probmed/dev/reference/RgFlowResult.md)
   : Renormalization-Group Flow of the Proportion Mediated
 - [`PmedSensitivity()`](https://data-wise.github.io/probmed/dev/reference/PmedSensitivity.md)
-  : P_med Sensitivity Result (M–Y Confounding)
+  : Sensitivity Result for an Indirect-to-Total Ratio
 - [`PmedProbabilitySensitivity()`](https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.md)
   : Result class for probability-of-mediated-shift sensitivity
 
@@ -392,7 +392,7 @@ transparency but are not intended for direct use by end users.
   : P_med Result Class
 
 - [`PmedSensitivity()`](https://data-wise.github.io/probmed/dev/reference/PmedSensitivity.md)
-  : P_med Sensitivity Result (M–Y Confounding)
+  : Sensitivity Result for an Indirect-to-Total Ratio
 
 - [`RgFlowResult()`](https://data-wise.github.io/probmed/dev/reference/RgFlowResult.md)
   : Renormalization-Group Flow of the Proportion Mediated
@@ -414,7 +414,7 @@ transparency but are not intended for direct use by end users.
   : Incremental Mediated Elasticity Curve
 
 - [`incr_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/incr_sensitivity.md)
-  : M–Y Confounding Sensitivity for the Incremental Mediated Elasticity
+  : Additive Bias Sensitivity for the Incremental Mediated Elasticity
 
 - [`multilevel_designs`](https://data-wise.github.io/probmed/dev/reference/multilevel_designs.md)
   : Design metadata for candidate multilevel studies
@@ -447,7 +447,7 @@ transparency but are not intended for direct use by end users.
   : Sensitivity of the Probability of Mediated Shift
 
 - [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
-  : M–Y Confounding Sensitivity for a Proportion-Mediated Estimand
+  : Additive Bias Sensitivity for an Indirect-to-Total Ratio
 
 - [`print-PmedResult`](https://data-wise.github.io/probmed/dev/reference/print-PmedResult.md)
   : Print PmedResult

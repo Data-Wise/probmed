@@ -1,4 +1,4 @@
-# P_med Sensitivity Result (M–Y Confounding)
+# Sensitivity Result for an Indirect-to-Total Ratio
 
 S7 result for the sensitivity of an indirect-to-total effect ratio to an
 additive bias in its numerator. It stores the original ratio, the ratio
@@ -43,16 +43,16 @@ PmedSensitivity(
 
 - p_med_bias:
 
-  Numeric: `P_med` at each `b`, i.e. `(indirect + b)/total`.
+  Numeric: ratio at each `b`, i.e. `(indirect + b)/total`.
 
 - tipping_indirect:
 
   Numeric: bias `b` at which `indirect + b = 0` (the indirect effect
-  vanishes). `NA` if `total == 0`.
+  vanishes).
 
 - tipping_threshold:
 
-  Numeric: bias `b` at which `P_med` hits `threshold`; `NA` if not
+  Numeric: bias `b` at which the ratio hits `threshold`; `NA` if not
   requested.
 
 - threshold:

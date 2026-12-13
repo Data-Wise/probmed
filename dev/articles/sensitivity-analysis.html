@@ -116,9 +116,9 @@
 
 
     <p><a href="https://data-wise.github.io/probmed/">Home</a> › Sensitivity to confounding and cross-world dependence</p>
-<p><strong>Use this when:</strong> you want to check how mediator-outcome confounding could change a mediated share or how assumptions about dependence could change the probability of mediated shift.</p>
+<p><strong>Use this when:</strong> you want to see how additive bias changes a mediated share or how confounding and cross-world dependence affect the probability of mediated shift in separate scenarios.</p>
 <p><strong>Status:</strong> experimental. <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> and <code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code> are in the 0.4.2 GitHub release. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>, <code><a href="../reference/sensitivity_catalog.html">sensitivity_catalog()</a></code> and <code><a href="../reference/sensitivity_info.html">sensitivity_info()</a></code> are in the development version on <code>dev</code> and are not in 0.4.2. See the <a href="modern-estimands.html#verification-status">verification status</a> table.</p>
-<p>Randomizing the treatment does not remove mediator-outcome confounding. <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> reports how a specified additive bias <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math> in the mean-based indirect effect changes the share <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">indirect</mtext><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mtext mathvariant="normal">total</mtext></mrow><annotation encoding="application/x-tex">(\text{indirect} + b) / \text{total}</annotation></semantics></math>, holding the total effect fixed. In the gauge and incremental frameworks, this perturbation represents bias in the cross-world mean when their assumption A4 (no exposure-induced mediator-outcome confounding) fails.</p>
+<p><code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> adds a specified bias <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math> to the mean-based indirect effect while holding the total effect fixed. The adjusted share is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">indirect</mtext><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mtext mathvariant="normal">total</mtext></mrow><annotation encoding="application/x-tex">(\text{indirect} + b) / \text{total}</annotation></semantics></math>. This offset can represent bias from several sources. It specifies no particular confounding model.</p>
 <p><strong>Scope.</strong> The bias grid is a sensitivity analysis for the gauge and incremental shares. It does not cover the tie-adjusted probability from <code><a href="../reference/pmed.html">pmed()</a></code>; for that, see <a href="#the-probability-of-mediated-shift">the probability of mediated shift</a> below. A Sobol variance share would require a separately specified perturbation of its variance component.</p>
 <section class="level2"><h2 id="from-components">From components<a class="anchor" aria-label="anchor" href="#from-components"></a>
 </h2>
@@ -126,9 +126,10 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fl">0.30</span>, total <span class="op">=</span> <span class="fl">0.50</span>, threshold <span class="op">=</span> <span class="fl">0</span>, evalue <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fl">0.30</span>, total <span class="op">=</span> <span class="fl">0.50</span>, threshold <span class="op">=</span> <span class="fl">0.50</span>, evalue <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The printed result gives the tipping bias that drives the indirect effect to zero and the bias that drives the share to <code>threshold</code>. With <code>evalue = TRUE</code> it adds a coarse E-value, which needs the suggested package EValue; <code>se</code> (the standard error of <code>indirect</code>) is used only for the E-value’s interval bound.</p>
+<p>The initial share is 0.30 / 0.50 = 0.60. A bias of -0.30 makes the indirect effect zero. A bias of -0.05 reduces it to 0.25, so the share reaches the target of 0.50. Both biases have the same units as the indirect effect.</p>
+<p>With <code>evalue = TRUE</code> the function adds a coarse E-value, which needs the suggested package EValue; <code>se</code> (the standard error of <code>indirect</code>) is used only for the E-value’s interval bound.</p>
 </section><section class="level2"><h2 id="from-a-fitted-object">From a fitted object<a class="anchor" aria-label="anchor" href="#from-a-fitted-object"></a>
 </h2>
 <div class="cell">
@@ -136,7 +137,7 @@
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ward_residual.html">ward_residual</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">A</span>, <span class="va">M</span>, <span class="va">Y</span>, <span class="va">C</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span><span class="va">fit</span>, threshold <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The default grid spans plus and minus the absolute indirect effect in 11 points; pass <code>bias_grid</code> to change it. The share can leave [0, 1] on the grid. That signals an implausibly large bias, not a valid share.</p>
+<p>The default grid spans plus and minus the absolute indirect effect in 11 points; pass <code>bias_grid</code> to change it. A ratio outside [0, 1] on the grid cannot be interpreted as a fraction of the total.</p>
 </section><section class="level2"><h2 id="incremental-version">Incremental version<a class="anchor" aria-label="anchor" href="#incremental-version"></a>
 </h2>
 <p><code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code> gives the same tipping analysis per shift value delta for <code><a href="../reference/incr_pmed.html">incr_pmed()</a></code>. See <a href="incremental-pmed.html">Incremental P_med</a>.</p>
@@ -157,7 +158,7 @@
 <tbody>
 <tr class="odd">
 <td><code>"residual_correlation"</code></td>
-<td>The correlation <code>rho</code> between the mediator and outcome equations (unmeasured mediator-outcome confounding; manuscript A2)</td>
+<td>The correlation <code>rho</code> between unobserved structural errors, used to explore unmeasured mediator-outcome confounding</td>
 <td>Independent draws across the two worlds (A5)</td>
 </tr>
 <tr class="even">
@@ -188,6 +189,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">s2</span>, type <span class="op">=</span> <span class="st">"range"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">s1</span><span class="op">)</span></span></code></pre></div>
 </div>
+<p>You choose <code>rho</code> to explore possible confounding. The fitted residuals cannot estimate it. In this example the outcome model includes the mediator and its predictors, so least squares makes the two sets of fitted residuals orthogonal.</p>
 <p>For this simulated example, the reference value at independence is 0.581. The confounding trace reaches 0.5 at <code>rho</code> of about 0.51, so a residual correlation that large would bring <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> to the 0.5 null. Over <code>rho</code> in [-0.6, 0.6] the evaluated range is 0.479 to 0.616.</p>
 <p>For the same fit, the answer to “Can the direction reverse?” depends on which cross-world scenarios you allow.</p>
 <table class="table caption-top">
@@ -229,7 +231,7 @@
 <code>"residual_correlation"</code> evaluates the two-draw probability under A5, so it is not a complete joint specification when confounding and cross-world dependence vary together.</li>
 </ol></section><section class="level2"><h2 id="which-analysis-fits-my-question">Which analysis fits my question?<a class="anchor" aria-label="anchor" href="#which-analysis-fits-my-question"></a>
 </h2>
-<p>The package has several sensitivity analyses that answer different questions. Assumption numbers differ between papers (A4 is positivity in the probability manuscript and no exposure-induced mediator-outcome confounding in the gauge papers), so the catalog names what each analysis varies instead of numbering it.</p>
+<p>The catalog uses mechanism names because assumption numbers can differ between sources. Choose the analysis by the quantity you want to vary.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -268,6 +270,7 @@
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sensitivity_catalog.html">sensitivity_catalog</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># one row per analysis, including those not built yet</span></span>
 <span><span class="fu"><a href="../reference/sensitivity_info.html">sensitivity_info</a></span><span class="op">(</span><span class="va">s1</span><span class="op">)</span>    <span class="co"># the row for the analysis that produced a result</span></span></code></pre></div>
 </div>
+<p>To find the confounding analysis, use <code>sensitivity_catalog(relaxes = "residual_correlation")</code>. The display in <code><a href="../reference/sensitivity_info.html">sensitivity_info()</a></code> lists related assumptions by source. Several labels can describe one analysis with a single parameter.</p>
 <p><code><a href="../reference/sensitivity_catalog.html">sensitivity_catalog()</a></code> also lists the estimands with no sensitivity analysis yet (Sobol, Wasserstein, rg-flow), so a missing row is a real gap and not an omission.</p>
 </section><section class="level2"><h2 id="reading-the-result">Reading the result<a class="anchor" aria-label="anchor" href="#reading-the-result"></a>
 </h2>

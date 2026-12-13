@@ -9,6 +9,12 @@ estimand. Analyses that do not exist yet appear with
 `status = "none_yet"`; analyses in other packages appear with
 `status = "external"`.
 
+Use `relaxes = "residual_correlation"` to find the analysis of
+unmeasured mediator-outcome confounding. Its parameter `rho` is the
+correlation between the unobserved structural errors in the mediator and
+outcome equations. The analyst supplies scenarios for `rho`. See
+[`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md).
+
 Mechanism keys are names such as `residual_correlation` and
 `cross_world_outcome`, not assumption numbers: the numbers belong to a
 paper and collide across papers (see

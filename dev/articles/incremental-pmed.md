@@ -111,15 +111,13 @@ ratio-identity influence function for $`\text{med} / \text{tot}`$.
 Intervals are printed as `[lo, hi]` at the `ci_level` stored in the
 result object (default 95 %).
 
-## Sensitivity to M–Y confounding
+## Sensitivity to additive bias
 
-Unmeasured confounding between the mediator and outcome is the canonical
-threat to mediation conclusions.
+At each tilt factor $`\delta`$,
 [`incr_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/incr_sensitivity.md)
-applies the additive-offset sensitivity model of
-[`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
-to every row of the curve: it reports, for each $`\delta`$, the M–Y bias
-magnitude that would drive $`P_{med}^\delta`$ to zero.
+adds a signed offset to the mediated derivative while keeping the total
+derivative fixed. The offset has the same units as the mediated
+derivative.
 
 ``` r
 
@@ -135,12 +133,10 @@ incr_sensitivity(fit, threshold = 0)
 The column `tipping` is $`-\theta'_{med}(\delta)`$ — the additive
 numerator bias that would make the mediated share vanish at this
 $`\delta`$. `tipping_threshold` gives the corresponding quantity for the
-user-supplied `threshold` (here 0, so both columns coincide). Larger
-`|tipping|` at a given $`\delta`$ signals that the mediated share at
-that tilt is more durable to unmeasured M–Y confounding. When the curve
-rises (as here, due to the interaction), the rows at large $`\delta`$
-typically have the largest absolute tipping values, meaning the
-interaction-driven amplification is also the hardest to explain away.
+user-supplied `threshold` (here 0, so both columns coincide). A larger
+absolute tipping value means that a larger offset is needed to make the
+share zero. It does not measure the strength of an unobserved
+confounder.
 
 ## Summary
 
@@ -152,8 +148,7 @@ interaction-driven amplification is also the hardest to explain away.
 - Inference is Neyman-orthogonal in the propensity but not doubly-robust
   in the point estimate (the estimand is itself a functional of $`g`$).
 - [`incr_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/incr_sensitivity.md)
-  extends the curve object with per-$`\delta`$ tipping-point analyses
-  for M–Y unmeasured confounding.
+  reports the bias needed to reach a chosen ratio at each $`\delta`$.
 
 **Next:** read [Sensitivity
 analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).

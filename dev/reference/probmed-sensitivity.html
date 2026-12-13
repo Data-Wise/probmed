@@ -5,7 +5,7 @@ they target and what kind of evidence they give. sensitivity_catalog()
 lists them; sensitivity_info() describes the one that produced a result.
 FunctionEstimandVariesParameter
 pmed_sensitivity()indirect/total ratioadditive numerator offsetb
-pmed_probability_sensitivity() &quot;residual_correlation&quot;P_medresidual correlationrho
+pmed_probability_sensitivity() &quot;residual_correlation&quot;P_medunmeasured mediator-outcome confoundingrho
 pmed_probability_sensitivity() &quot;gaussian_cross_world&quot;P_medcross-world couplingsrho_m, rho_y
 incr_sensitivity()incremental ratio shareadditive numerator offset per deltab
 
@@ -21,7 +21,7 @@ they target and what kind of evidence they give. sensitivity_catalog()
 lists them; sensitivity_info() describes the one that produced a result.
 FunctionEstimandVariesParameter
 pmed_sensitivity()indirect/total ratioadditive numerator offsetb
-pmed_probability_sensitivity() &quot;residual_correlation&quot;P_medresidual correlationrho
+pmed_probability_sensitivity() &quot;residual_correlation&quot;P_medunmeasured mediator-outcome confoundingrho
 pmed_probability_sensitivity() &quot;gaussian_cross_world&quot;P_medcross-world couplingsrho_m, rho_y
 incr_sensitivity()incremental ratio shareadditive numerator offset per deltab
 
@@ -103,7 +103,7 @@ evidence: bounds, not scenarios)."><meta property="og:image" content="https://da
     <p>probmed has several sensitivity analyses. They answer different questions, so
 tell them apart by what they <strong>vary</strong>, what they <strong>hold</strong>, which <strong>estimand</strong>
 they target and what kind of <strong>evidence</strong> they give. <code><a href="sensitivity_catalog.html">sensitivity_catalog()</a></code>
-lists them; <code><a href="sensitivity_info.html">sensitivity_info()</a></code> describes the one that produced a result.</p><table class="table table"><tr><td>Function</td><td>Estimand</td><td>Varies</td><td>Parameter</td></tr><tr><td><code><a href="pmed_sensitivity.html">pmed_sensitivity()</a></code></td><td>indirect/total ratio</td><td>additive numerator offset</td><td><code>b</code></td></tr><tr><td><code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> <code>"residual_correlation"</code></td><td>P_med</td><td>residual correlation</td><td><code>rho</code></td></tr><tr><td><code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> <code>"gaussian_cross_world"</code></td><td>P_med</td><td>cross-world couplings</td><td><code>rho_m</code>, <code>rho_y</code></td></tr><tr><td><code><a href="incr_sensitivity.html">incr_sensitivity()</a></code></td><td>incremental ratio share</td><td>additive numerator offset per <code>delta</code></td><td><code>b</code></td></tr></table><p>Not yet available: sensitivity analyses for <code><a href="sobol_pmed.html">sobol_pmed()</a></code>, <code><a href="wasserstein_pmed.html">wasserstein_pmed()</a></code>
+lists them; <code><a href="sensitivity_info.html">sensitivity_info()</a></code> describes the one that produced a result.</p><table class="table table"><tr><td>Function</td><td>Estimand</td><td>Varies</td><td>Parameter</td></tr><tr><td><code><a href="pmed_sensitivity.html">pmed_sensitivity()</a></code></td><td>indirect/total ratio</td><td>additive numerator offset</td><td><code>b</code></td></tr><tr><td><code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> <code>"residual_correlation"</code></td><td>P_med</td><td>unmeasured mediator-outcome confounding</td><td><code>rho</code></td></tr><tr><td><code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> <code>"gaussian_cross_world"</code></td><td>P_med</td><td>cross-world couplings</td><td><code>rho_m</code>, <code>rho_y</code></td></tr><tr><td><code><a href="incr_sensitivity.html">incr_sensitivity()</a></code></td><td>incremental ratio share</td><td>additive numerator offset per <code>delta</code></td><td><code>b</code></td></tr></table><p>Not yet available: sensitivity analyses for <code><a href="sobol_pmed.html">sobol_pmed()</a></code>, <code><a href="wasserstein_pmed.html">wasserstein_pmed()</a></code>
 and <code><a href="rg_flow_contrast.html">rg_flow_contrast()</a></code>. The package medrobust bounds effects under
 differential misclassification (a different mechanism and a different kind of
 evidence: bounds, not scenarios).</p>
@@ -111,14 +111,37 @@ evidence: bounds, not scenarios).</p>
 
 
     <div class="section level2">
-    <h2 id="assumption-numbers">Assumption numbers<a class="anchor" aria-label="anchor" href="#assumption-numbers"></a></h2>
+    <h2 id="reading-thresholds">Reading thresholds<a class="anchor" aria-label="anchor" href="#reading-thresholds"></a></h2>
 
 
-<p>Assumption numbers belong to a paper and collide across papers: in the
-gauge and incremental papers A4 is "no exposure-induced mediator-outcome
-confounding", while in the probability manuscript (<code>pmed.qmd</code>) A4 is positivity
-and mediator-outcome unconfoundedness sits inside A1. The catalog therefore
-keys on mechanism names and shows numbers only as aliases scoped to a paper.</p>
+<p><code><a href="pmed_sensitivity.html">pmed_sensitivity()</a></code> reports additive bias <code>b</code> in numerator units.
+<code>tipping_indirect</code> brings the indirect effect to zero. <code>tipping_threshold</code>
+brings the indirect-to-total ratio to the requested ratio target.
+At each tilt factor, <code><a href="incr_sensitivity.html">incr_sensitivity()</a></code> reports the bias in the mediated
+derivative that makes the incremental share zero or reaches a ratio target.</p>
+<p>For <code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>, <code>threshold</code> targets the tie-adjusted
+probability for the chosen outcome order (default target 0.5). The
+residual correlation <code>rho</code> indexes unmeasured mediator-outcome confounding.
+A crossing gives the unitless correlation at which the probability reaches
+the target. The Gaussian cross-world method instead reports pairs of
+correlations that reach the target for the supplied <code>rho_m</code> values, if any.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="probability-ranges">Probability ranges<a class="anchor" aria-label="anchor" href="#probability-ranges"></a></h2>
+
+
+<p>For <code>gaussian_cross_world</code>, <code>range_evaluated</code> covers the evaluated grid,
+<code>range_attainable</code> covers the Gaussian dependence family and
+<code>range_class_a</code> covers class A. Crossings refer to the Gaussian family only.
+These ranges describe sensitivity to assumptions, without sampling uncertainty.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="assumption-labels">Assumption labels<a class="anchor" aria-label="anchor" href="#assumption-labels"></a></h2>
+
+
+<p><code><a href="sensitivity_info.html">sensitivity_info()</a></code> displays related assumption labels with their sources.
+A label can mean different things in different sources. Filter the catalog
+by mechanism key even when several labels apply.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

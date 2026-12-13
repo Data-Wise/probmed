@@ -162,8 +162,13 @@ evaluated ranges, the class A range for <code>gaussian_cross_world</code>, and d
 coefficients, <code>sM</code> and <code>s</code> for the mediator and outcome residual SDs,
 <code>Delta = x_value - x_ref</code> and <code>mu = a * b * Delta</code>.</p>
 <p><strong><code>"residual_correlation"</code></strong> indexes unmeasured mediator-outcome confounding
-by the correlation <code>rho</code> between the mediator and outcome equations
-(Imai, Keele and Yamamoto). The structural parameters are recovered from the
+by the correlation <code>rho</code> between the unobserved structural errors of the
+mediator and outcome equations (Imai, Keele and Yamamoto). The observed
+data alone do not identify <code>rho</code>. Correlating fitted residuals cannot
+estimate it. With the same observations and covariates, ordinary least
+squares makes the outcome residuals orthogonal to the mediator and its
+predictors, hence also to the mediator residuals.
+The structural parameters are recovered from the
 ordinary least squares fit as <code>tau = s / sqrt(1 - rho^2)</code> and
 <code>b_s = b - rho * tau / sM</code>. The two-draw probability is <strong>evaluated under
 A5</strong> (independent draws in the two worlds and between the mediator and
