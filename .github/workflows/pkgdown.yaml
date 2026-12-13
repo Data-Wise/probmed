@@ -57,6 +57,8 @@ jobs:
         run: |
           sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
           grep -n '^  mode: devel$' _pkgdown.yml
+          # Keep article breadcrumbs and the status link within the dev preview.
+          sed -i -E 's@https://data-wise[.]github[.]io/probmed/([)]|#status-)@https://data-wise.github.io/probmed/dev/\1@g' vignettes/*.qmd
         shell: bash
 
       - name: Build site
