@@ -29,13 +29,14 @@ guard_case() (
   echo '# placeholder' > scripts/cran-core/contract.R
   echo '*.ignored' > .gitignore
   if [[ "$1" == symlink ]]; then ln -s ../sentinel link; fi
+  if [[ "$1" == marked-input ]]; then echo cran-core > .cran-core; fi
   git add .
   git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
   git rev-parse HEAD > .git/probmed-core-fixture
   export PROBMED_CORE_FIXTURE="$PWD"
   case "$1" in
     stale) echo outdated > .git/probmed-core-fixture ;;
-    detached) git switch -q --detach ;;
+    detached) git checkout -q --detach HEAD ;;
     feature) git branch -m feature ;;
     unmarked) rm .git/probmed-core-fixture ;;
     mismatch) export PROBMED_CORE_FIXTURE="$scratch/other" ;;
@@ -43,6 +44,10 @@ guard_case() (
     staged) echo changed >> R/sensitivity.R; git add R/sensitivity.R ;;
     untracked) echo new > README.md ;;
     ignored) echo new > backup.ignored ;;
+    marked-input)
+      if bash scripts/test-cran-core.sh HEAD > ../log 2>&1; then exit 1; fi
+      grep -Fq "dev input contains .cran-core" ../log || { tail -4 ../log; exit 1; }
+      exit 0 ;;
     dirty-tools)
       echo 'echo DIRTY-GENERATOR; exit 73' > scripts/make-cran-core.sh
       if bash scripts/test-cran-core.sh HEAD > ../log 2>&1; then exit 1; fi
@@ -64,7 +69,7 @@ guard_case() (
 )
 
 if [[ ${1:-all} != content ]]; then
-  for name in symlink stale detached feature unmarked mismatch modified staged untracked ignored dirty-tools; do
+  for name in symlink stale detached feature unmarked mismatch modified staged untracked ignored dirty-tools marked-input; do
     # Keep errexit active inside the fixture even when a failure is expected.
     set +e
     (set -e; guard_case "$name")

@@ -34,6 +34,20 @@ reject() {
   echo "PASS mutation missing cookbook anchor"
 )
 
+# Perturb one bootstrap draw without changing the estimate or interval.
+(
+  mkdir parity
+  cd parity
+  ln -s ../../lib lib
+  Rscript --vanilla -e '
+    expected <- readRDS("../../expected.rds")
+    stopifnot(length(expected) > 3L, is.finite(expected[4L]))
+    expected[4L] <- expected[4L] + 1
+    saveRDS(expected, "expected.rds")'
+  export R_LIBS_SITE="$PWD/lib" R_LIBS_USER="$PWD/lib" R_LIBS="$PWD/lib"
+  reject installed "seeded bootstrap parity" "estimates differ"
+)
+
 mkdir probmed/inst/results
 touch probmed/inst/results/synthetic.csv
 reject archive "archive assets" probmed/inst/results/synthetic.csv

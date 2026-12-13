@@ -155,7 +155,7 @@
   pmed_scan <- .mbco_invert_verified(est, excess_pmed,
     domain = c(1e-4, 1 - 1e-4), step = 0.01, anchors = 0.5)
   ci <- pmed_scan$bounds
-  # Composite-null diagnostic (Phase 8): the interval is conservative when
+  # Composite-null diagnostic (Phase 8): the interval can be conservative when
   # neither path is individually significant.
   pmed_scan$branch_lr <- .mbco_branch_lr(prep)
   pmed_scan$near_double_null <- all(is.finite(pmed_scan$branch_lr)) &&

@@ -34,6 +34,11 @@ extract_commit() {
 extract_commit "$pack" "$scratch/pack"
 cmp "$scratch/pack/scripts/test-cran-core.sh" "$launcher"
 extract_commit "$rev" "$scratch/dev"
+if [[ -e "$scratch/dev/.cran-core" ]]; then
+  echo "dev input contains .cran-core" >&2
+  exit 1
+fi
+Rscript --vanilla -e 'cat(R.version.string, "medfit", as.character(packageVersion("medfit")), "\n")'
 cd "$scratch"
 
 # Create a new, clean fixture for each invocation, even for a second pass.

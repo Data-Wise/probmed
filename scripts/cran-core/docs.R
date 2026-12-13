@@ -104,7 +104,9 @@ for (f in c("R/methods-pmed.R", "R/compute-mbco.R")) {
       "#' when the flag is false.", "#'"
     ))
   } else {
-    y <- replace_span(x, "^#' conservative [(]coverage about", "^#'$", "#' conservative.")
+    y <- sub("the interval is conservative when", "the interval can be conservative when",
+             x, fixed = TRUE)
+    y <- replace_span(y, "^#' conservative [(]coverage about", "^#'$", "#' conservative.")
     y <- replace_span(y, "^#' `NA` when the constrained profile fails[.] Used", "^#' @keywords",
                     "#' `NA` when the constrained profile fails.")
   }
