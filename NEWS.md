@@ -1,5 +1,7 @@
 # probmed (development version)
 
+* The Dev homepage now pairs a copyable example with its score and interval.
+
 * `print()` and `summary()` now describe how `P_med` counts ties. Estimates are unchanged.
 
 * `sensitivity_info()` now lists each source and label once in

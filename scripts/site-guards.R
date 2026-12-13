@@ -213,3 +213,43 @@
   if (!experimental) problems <- c(problems, "no 'experimental' badge for the unverified estimators")
   problems
 }
+
+# The website and repository README have different entry points.
+.home_problems <- function(lines) {
+  problems <- character()
+  require_text <- function(section, tokens) {
+    text <- paste(section, collapse = "\n")
+    for (token in tokens) {
+      if (!grepl(token, text, fixed = TRUE)) {
+        problems <<- c(problems, paste("Missing homepage text", token))
+      }
+    }
+  }
+  require_text(lines, c(
+    "#status-and-known-limitations", "a tie ½", "0.5 neutral",
+    "pmed() core · stable", "Modern estimands · experimental",
+    "articles/technical-note-validation.html", "articles/start-here.html",
+    "articles/modern-estimands.html#verification-status", "#boundary-behavior",
+    "articles/cookbook.html", "articles/confidence-intervals.html",
+    "articles/sensitivity-analysis.html", "tipping bias", "probability scenarios",
+    sprintf('id="%s"', c("features", "modern-estimands", "learn-more", "what-is-p_med"))
+  ))
+  require_text(grep("install_github", lines, value = TRUE), 'ref = "dev"')
+  fences <- which(startsWith(lines, "```"))
+  if (length(fences) != 4L) {
+    problems <- c(problems, "Expected separate install and example blocks")
+  } else {
+    require_text(lines[fences[3]:fences[4]], c("library(probmed)", "set.seed(123)", "pmed(", "print(result)"))
+  }
+  values <- c("0.550", "0.530 to 0.572")
+  require_text(lines[startsWith(lines, "<p><strong>")], values)
+  require_text(grep('class="pm-scale"', lines, value = TRUE), c(values, "--point:55%;--low:53%;--high:57.2%"))
+  blanket <- paste0(
+    "lifecycle-stable|probmed is stable|(always|guaranteed|fully) (stable|validated)|",
+    "all (methods|estimands) (are )?stable"
+  )
+  if (any(grepl(blanket, lines, ignore.case = TRUE))) {
+    problems <- c(problems, "blanket stability claim")
+  }
+  problems
+}

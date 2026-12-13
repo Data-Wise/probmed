@@ -51,3 +51,86 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
   .pm-switch { margin: 0 .25rem; }
   .pm-switch a { padding: .4rem .5rem; }
 }
+
+// Dev homepage: example beside score on desktop, stacked on phones.
+.pm-example {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+
+  > div { min-width: 0; }
+  .btn-copy-ex {
+    visibility: visible;
+    right: .35rem;
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+.pm-score {
+  align-self: start;
+  padding: 1rem;
+  border-top: 3px solid #0f766e;
+  border-radius: .5rem;
+
+  strong { color: #0c655e; font-size: 1.75rem; }
+
+  p { margin: 0 0 .75rem; }
+}
+
+.pm-scale {
+  position: relative;
+  height: .75rem;
+  border-radius: .375rem;
+  background: #e9ecef;
+
+  &::before { // interval
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--low);
+    width: calc(var(--high) - var(--low));
+    min-width: 4px;
+    background: #0054ad;
+  }
+  span {
+    position: absolute;
+    top: 50%;
+    left: var(--point);
+    transform: translate(-50%, -50%);
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #172f48;
+  }
+  &::after { // neutral tick at 0.5
+    content: "";
+    position: absolute;
+    top: -.25rem;
+    bottom: -.25rem;
+    left: 50%;
+    width: 2px;
+    background: #212529;
+  }
+}
+
+.pm-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: .5rem 0 0;
+  font-size: .875rem;
+  color: #495057;
+}
+
+@media (min-width: 1200px) {
+  .pm-example { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+// Keep terms and package names intact beside the logo on narrow screens.
+main:has(.pm-example) :is(p, li) {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}

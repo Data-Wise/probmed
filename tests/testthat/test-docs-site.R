@@ -485,6 +485,9 @@ testthat::test_that("both documentation sites are reachable outside the collapse
   testthat::expect_equal(xml2::xml_attr(links, "href"),
                          paste0("https://data-wise.github.io/probmed/", c("", "dev/")))
   testthat::expect_false("versions" %in% cfg$navbar$structure$right)
+  # pkgdown assigns an invalid absolute src to inline scripts in 404.html.
+  testthat::expect_length(xml2::xml_find_all(nav, "//script[not(@src)]"), 0L)
+  testthat::expect_true(file.exists(.site_path("pkgdown", "extra.js")))
 })
 
 testthat::test_that("release uploads exclude the tracked development site", {
@@ -528,4 +531,22 @@ testthat::test_that("home and installation guidance match the documented version
     testthat::expect_false(any(grepl("medfit 0[.]3[.]2|0[.]5 meaning no mediation effect", lines)))
     testthat::expect_false(any(grepl("github[.]io/probmed/(articles|reference)/", lines)))
   }
+})
+
+testthat::test_that("Dev homepage guards reject individual regressions", {
+  check <- .load_guards()$.home_problems
+  page <- readLines(.site_path("pkgdown", "index.md"), warn = FALSE)
+  testthat::expect_equal(check(page), character())
+  testthat::expect_length(.cran_claim_problems(page), 0L)
+  defects <- c(
+    "set.seed(123)", 'ref = "dev"', "#status-and-known-limitations",
+    "0.550", "0.530", "0.572", "--high:57.2%", "a tie ½",
+    "0.5 neutral", "id=\"features\"", "articles/sensitivity-analysis.html",
+    "verification-status", "pmed() core · stable"
+  )
+  for (defect in defects) {
+    broken <- sub(defect, "changed", page, fixed = TRUE)
+    testthat::expect_true(length(check(broken)) > 0L, info = defect)
+  }
+  testthat::expect_match(check(c(page, "All estimands are stable.")), "stability")
 })
