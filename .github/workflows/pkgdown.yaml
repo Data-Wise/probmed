@@ -67,6 +67,14 @@ jobs:
         # pkgdown 2.2.1 passes no description to the page head for Quarto articles.
         run: Rscript scripts/add-article-meta.R ${{ github.ref_name == 'dev' && 'docs/dev' || 'docs' }} vignettes
 
+      - name: Keep the development site out of the release upload
+        # pkgdown preserves tracked docs/dev when cleaning a release build.
+        if: github.ref_name != 'dev'
+        shell: bash
+        run: |
+          if [ -d docs/dev ]; then mv docs/dev "$RUNNER_TEMP/docs-dev-stale"; fi
+          test ! -e docs/dev
+
       - name: Deploy the release site to GitHub pages 🚀
         if: github.ref_name != 'dev'
         uses: JamesIves/github-pages-deploy-action@v4.8.0

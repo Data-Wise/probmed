@@ -1,3 +1,9 @@
+2026-12-13 Added a Release / Dev switch to the site header. Deployment pending.
+Sonnet reviewed the switch. Standalone dev previews now check their homepage.
+
+2026-12-13 Removed an unverified citation, corrected the testthat minimum
+and reused MBCO fits across assertions. No estimator changes.
+
 2026-12-13 Print and summary now count ties explicitly. Numerical estimates are unchanged.
 
 2026-12-13 Draft PR #100 follow-up clarifies structural correlation and incremental tipping units. Catalog tests also check optional source labels.

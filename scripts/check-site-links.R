@@ -22,6 +22,12 @@
 
 .crawl_site <- function(site_dir, base_url = "https://data-wise.github.io/probmed/") {
   site_dir <- normalizePath(site_dir)
+  # pkgdown writes the standalone development build to docs/dev.
+  if (missing(base_url) && basename(site_dir) == "dev") {
+    base_url <- paste0(base_url, "dev/")
+  }
+  release <- "https://data-wise.github.io/probmed/"
+  standalone_release <- identical(base_url, release) && !dir.exists(file.path(site_dir, "dev"))
   files <- list.files(site_dir, pattern = "[.]html$", recursive = TRUE, full.names = TRUE)
   docs <- new.env()
   load_doc <- function(f) {
@@ -34,6 +40,9 @@
   for (f in files) {
     nodes <- xml2::xml_find_all(load_doc(f), "//a[@href]")
     for (href in unique(xml2::xml_attr(nodes, "href"))) {
+      # A standalone release build has no dev tree. Its absolute switch
+      # destination is checked live. Combined builds must resolve it locally.
+      if (standalone_release && identical(href, paste0(release, "dev/"))) next
       if (nzchar(base_url) && startsWith(href, base_url)) {
         # an absolute link to this site's own URL: check it against the built files
         href_local <- paste0("/", substring(href, nchar(base_url) + 1L))
