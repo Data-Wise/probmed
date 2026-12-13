@@ -1,9 +1,19 @@
 # CRAN release plan: core-only probmed from a `production` branch
 
-## Integration hold after Opus review on 2026-12-13
+## Production review for PR #102
 
-**Do not integrate or distribute the current candidate.** This section
-supersedes the November sequence through C4. Later release steps are deferred.
+Production integration requires a clean review and passing checks on the
+revised head. CRAN submission and release remain on hold. The evidence
+below supersedes the November sequence through C4.
+
+The five hosted jobs passed at `4775b30`. The subsequent PR review found
+four documentation issues. Commit `7c87695` restores bootstrap caveats
+and the upgrade notice, selects the production branch for installation
+and links to the online guides. Five new archive checks failed on the
+previous archive and passed on the revised Linux build. Earlier hashes
+identify historical builds only.
+
+### Initial review on 2026-12-13
 
 Opus reviewed `577338b..fd90c41` against dev input `b8af169`. The disposable
 build passed 21 checks, but they missed research content in a retained article.
@@ -175,9 +185,8 @@ author approval remain pending.
   R CMD check. Record R and medfit versions. Request independent Opus review
   of the final commit and artifact evidence. Fix blockers and repeat checks.
 
-Stop on any unresolved finding, unexpected file or mismatch. Seek integration
-approval only after all checks pass. Keep production unchanged.
-Push, deployment, release and submission remain on hold.
+Stop on any unresolved finding, unexpected file or mismatch. A production
+merge does not authorize deployment, release or submission.
 
 ## Historical scope and decisions from 2026-11-30
 

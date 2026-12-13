@@ -1,3 +1,8 @@
+2026-12-13 PR #102 review corrections in 7c87695. Both Linux R 4.6.2
+build paths passed the five new archive checks and all 13 mutations.
+Require the revised head to pass the hosted matrix before integration.
+Release and CRAN submission remain on hold.
+
 2026-12-13 Phase 6 complete locally. Opus approved 7f4587c at 3d37290.
 Follow-up b4b1829 passed all local checks, including 13 planted defects
 and four Linux versions. The only package edit was a comment. See
