@@ -1,5 +1,8 @@
 # CRAN preparation checklist (2026-11-30)
 
+**Historical 0.4.2 checklist.** Use the [0.5.0 production plan](plan-cran-production.md)
+for current gates. It supersedes P7–P9 and the old PR route to `main`.
+
 **Status: preparation only. No CRAN submission is authorized.** The Phase 8, I7 and #47
 holds stay in force; a clean check does not lift them (see `.STATUS`, `CLAUDE.md`).
 CRAN is not required for the pmed manuscript, which cites the GitHub release.
