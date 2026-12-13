@@ -23,18 +23,18 @@ Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
 Suggests:
-    knitr (>= 1.35),
+    knitr (>= 1.42),
     lavaan,
     lpSolve,
     MASS,
     mediation,
-    nloptr,
-    rmarkdown,
+    rmarkdown (>= 2.25),
     testthat (>= 3.2.2)
 Config/testthat/edition: 3
 Imports:
     medfit (>= 0.21.3),
     methods,
+    nloptr,
     S7 (>= 0.2.1),
     stats,
     utils

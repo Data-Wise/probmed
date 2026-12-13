@@ -1,8 +1,8 @@
 # probmed 0.5.0 CRAN readiness
 
 **13 December 2026 · Submission on hold.** [PR #102] merged into
-`production` at `681780e`. No archive has final author approval. The local
-follow-up below still requires integration and final release checks.
+`production` at `681780e`. No archive has final author approval.
+Draft [PR #108] targets `production`. Merge, upload and submission remain on hold.
 
 ## Scope and verified baseline
 
@@ -35,13 +35,41 @@ and status files changed between that commit and the merge. Its SHA-256 was
 - Offline Linux ARM64 checks with released medfit 0.21.3 passed on R 4.4.3,
   4.5.3, 4.6.2 and devel r90732. They omitted the manual and incoming checks.
 
-## Local follow-up on 13 December 2026
+## Draft PR #108
 
-The current generator input is merged `dev` commit
-`9f2054e895a367308b101c3c63f118a880e9ab5d`. All 46 probes passed again.
-Independent regeneration and a second pass reproduced every package file
-in `d54032f`. The generated archive rejected all 17 planted defects.
-The historical hosted run above predates this candidate.
+Regenerate from merged `dev` at `9f2054e895a367308b101c3c63f118a880e9ab5d`.
+The [first matrix] passed at `8bd0a9b` before the review corrections.
+Check the latest head separately. All 49 probes passed and the harness
+caught all 23 planted defects. The core workflow omits Quarto setup and
+fails on Linux if Quarto is visible or Pandoc is missing.
+
+The full source suite passed 409 expectations in 110 tests. Both macOS
+R 4.6.2 and Linux R 4.4.3 passed `R CMD check --no-manual` with 371
+expectations and one source-only skip each. Neither check reported an
+error, warning or NOTE.
+
+### Review corrections and local verification
+
+- The generator moves nloptr into Imports. Test both the direct declaration
+  and availability in a hard-dependency installation.
+- Check the archive root against an exact inventory, including hidden names.
+  Run the four installed articles in separate R sessions. The interval guide
+  now creates its own fit. The estimand guide has no analysis code.
+- Repeat the minimum-version check on the frozen file. On Linux ARM64,
+  R 4.4.3 used medfit 0.21.3, S7 0.2.1, testthat 3.2.2, knitr 1.42,
+  rmarkdown 2.25 and xfun 0.41 without Quarto. Older knitr through 1.41
+  imported the deprecated xfun helper. With knitr 1.35, rechecking the
+  vignettes failed under xfun 0.41. With rmarkdown 2.11, the renderer
+  compared an R version to a number and failed on R 4.4.
+- Linux verification archive SHA-256
+  `8b30222b51a3144205b0eb4d8c2c44f25f7bad43b7df2629cd6e37ab05df4f69`.
+  R 4.1.3 installed this archive with medfit 0.21.3, S7 0.2.1 and
+  nloptr 2.1.1. All 16 displayed R chunks passed. Repeat with
+  `Rscript --vanilla scripts/cran-core/examples.R LIBRARY ARTICLE`,
+  using each file stem in turn. This checks runtime compatibility only.
+  Retain R 4.1 as the declared floor.
+
+### Earlier checks before review corrections
 
 - [x] **C11. Citation.** Removed the unverified “In Press” claim from the
       package source, regenerated help and both website introductions.
@@ -54,8 +82,8 @@ The historical hosted run above predates this candidate.
       The Windows R 4.6 index lists medfit 0.21.3. The tests require
       testthat 3.2.2 for `expect_s7_class()`. Linux R 4.4.3 passed with
       that version, S7 0.2.1 and medfit 0.21.3. The archived S7 version
-      failed to compile on macOS R 4.6.2. Use current S7 there. Keep the
-      [November decision] and restored README caveat for R 4.1.3.
+      failed to compile on macOS R 4.6.2. Use current S7 there. The R 4.1.3
+      check above updates the evidence behind the [November decision].
 - [x] **C2. Runtime.** Profiling identified repeated full interval fits.
       Reused three fits for print and contrast assertions. Retained the
       independent repeatability fit and both null branches. The full
@@ -77,15 +105,15 @@ The historical hosted run above predates this candidate.
       with snapshot `d54032f` from input `61af617`. Both archive runs caught
       all 17 planted defects. Minimal installation and bootstrap parity passed.
 - [x] **C2. Coverage.** Measured 98.08% overall and 100% in
-      `R/compute-core.R` at `3b1fa6d`. The only subsequent package change
-      was the knitr minimum in DESCRIPTION.
-- [ ] **C4b. Website.** Sonnet approved release `637a150` and dev `94c0a3e`.
+      `R/compute-core.R` at `3b1fa6d`. The review corrections leave
+      the statistical implementation unchanged.
+- [x] **C4b. Website.** Sonnet approved release `637a150` and dev `94c0a3e`.
       Follow-ups `554cf63` and `d13d77a` catch a missing standalone dev
       homepage. Keyboard checks passed at seven widths with JavaScript on
       and off. The combined preview passed on 272 pages (120 release and
       152 dev). The live switch worked in both directions after #103
       and #104. Dev navigation, installation and footer updates shipped
-      in #105 and #107. Recheck the release homepage after #106.
+      in #105 and #107. The homepage was verified after #106.
       Build core docs from a clean snapshot to avoid stale tracked HTML.
       All 71 pages passed the clean crawl.
 
@@ -149,6 +177,8 @@ PROBMED_KEEP_ARTIFACTS=1 bash scripts/test-cran-core.sh 9f2054e --baseline
 targeting `production`. Until then, dispatch the matrix explicitly and check
 the reviewed head. This automation is separate from CRAN submission.
 
+[PR #108]: https://github.com/Data-Wise/probmed/pull/108
+[first matrix]: https://github.com/Data-Wise/probmed/actions/runs/49165488734
 [PR #102]: https://github.com/Data-Wise/probmed/pull/102
 [hosted matrix]: https://github.com/Data-Wise/probmed/actions/runs/49151358982
 [earlier plan]: https://github.com/Data-Wise/probmed/blob/681780e1eb6008ebfbbf9396cce45df2a441fb8c/tasks/plan-cran-production.md

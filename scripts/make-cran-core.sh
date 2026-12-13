@@ -92,7 +92,7 @@ rm -f DESCRIPTION.bak
 # 3f. Normalize optional dependencies and replace the Description field.
 Rscript --vanilla -e '
 source(commandArgs(TRUE)[1])
-x <- core_suggests(readLines("DESCRIPTION"))
+x <- core_imports(core_suggests(readLines("DESCRIPTION")))
 x[grep("^VignetteBuilder:", x)] <- "VignetteBuilder: knitr"
 a <- grep("^Description:", x); b <- grep("^License:", x)
 new <- c("Description: Computes P_med, a scale-free probabilistic effect size for causal mediation.",

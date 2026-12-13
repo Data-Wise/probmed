@@ -68,8 +68,8 @@ echo 'In Press' >> probmed/man/probmed-package.Rd
 reject archive "citation status" probmed/man/probmed-package.Rd
 mv original probmed/man/probmed-package.Rd
 mv probmed/README.md original
-sed '/medfit 0.21.3 on R 4.1.3/d' original > probmed/README.md
-reject archive "compatibility caveat" probmed/README.md
+sed '/medfit 0.21.3 and S7 0.2.1 on R 4.1.3/d' original > probmed/README.md
+reject archive "compatibility evidence" probmed/README.md
 mv original probmed/README.md
 plant_link archive vignettes probmed/vignettes/introduction.Rmd
 plant_link archive documentation probmed/inst/doc/cookbook.html
@@ -103,6 +103,25 @@ reject delivery "vignette index" Meta/vignette.rds
 
 sed 's/^VignetteBuilder: knitr$/VignetteBuilder: quarto/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
 reject archive "vignette builder" probmed/DESCRIPTION
-sed 's/knitr (>= [0-9.-]*)/knitr (>= 1.34)/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
+sed 's/knitr (>= [0-9.-]*)/knitr (>= 1.41)/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
 reject archive "knitr minimum" probmed/DESCRIPTION
+cp ../probmed/DESCRIPTION probmed/DESCRIPTION
+
+touch probmed/.unexpected
+reject archive "archive top level" probmed/.unexpected
+mv probmed/.unexpected .
+mkdir probmed/results
+reject archive "archive top level" probmed/results
+mv probmed/results .
+mv probmed/LICENSE .
+reject archive "archive top level" probmed/LICENSE
+mv LICENSE probmed/
+sed -e 's/ nloptr,//' -e 's/^Suggests: /Suggests: nloptr, /' ../probmed/DESCRIPTION > probmed/DESCRIPTION
+reject archive "optimizer import" probmed/DESCRIPTION
+cp ../probmed/DESCRIPTION probmed/DESCRIPTION
+
+sed 's/(>= 2[.]25)/(>= 2.11)/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
+reject archive "rmarkdown minimum" probmed/DESCRIPTION
+sed 's/(>= 3[.]2[.]2)/(>= 3.0.0)/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
+reject archive "testthat minimum" probmed/DESCRIPTION
 cp ../probmed/DESCRIPTION probmed/DESCRIPTION

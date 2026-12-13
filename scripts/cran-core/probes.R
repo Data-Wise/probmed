@@ -48,10 +48,19 @@ probe("clean index", !bad_index(index))
 probe("index target", bad_index(transform(index, PDF = rev(PDF))))
 probe("index title", bad_index(transform(index, Title = "SoBoL")))
 
-input <- c("Suggests: quarto, testthat (>= 3.2.2),", "    knitr, yaml, another", "License: MIT")
-expected <- c("Suggests:", "    testthat (>= 3.2.2),", "    knitr (>= 1.35),", "    another", "License: MIT")
+input <- c("Suggests: quarto, testthat (>= 3.2.2),", "    knitr, yaml, another, rmarkdown", "License: MIT")
+expected <- c("Suggests:", "    testthat (>= 3.2.2),", "    knitr (>= 1.42),", "    another,",
+              "    rmarkdown (>= 2.25)", "License: MIT")
 probe("retain dependencies after testthat", identical(core_suggests(input), expected))
 probe("stable core Suggests", identical(core_suggests(expected), expected))
-strong <- sub("1.35", "1.50", expected, fixed = TRUE)
+strong <- sub("1.42", "1.50", expected, fixed = TRUE)
 probe("preserve stronger knitr", identical(core_suggests(strong), strong))
-probe("raise old knitr", identical(core_suggests(sub("1.35", "1.3", expected, fixed = TRUE)), expected))
+probe("raise old knitr", identical(core_suggests(sub("1.42", "1.3", expected, fixed = TRUE)), expected))
+
+deps <- c("Imports: stats, methods", "Suggests: knitr, nloptr, rmarkdown")
+want <- c("Imports:", "    methods,", "    nloptr,", "    stats", "Suggests:",
+          "    knitr (>= 1.42),", "    rmarkdown (>= 2.25)")
+probe("direct optimizer", identical(core_imports(core_suggests(deps)), want))
+probe("stable optimizer", identical(core_imports(core_suggests(want)), want))
+probe("review constrained optimizer", inherits(try(core_suggests(
+  sub("nloptr", "nloptr (>= 2)", deps)), silent = TRUE), "try-error"))

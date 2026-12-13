@@ -110,6 +110,8 @@ if (mode == "delivery") {
     inventory("core/vignettes", c(".gitignore", paste0(articles, ".Rmd"), paste0(site_only, ".qmd"))),
     inventory("probmed/vignettes", paste0(articles, ".Rmd"))
   ))
+  top <- c(metadata_files(FALSE), "LICENSE", "R", "build", "inst", "man", "tests", "vignettes")
+  check("archive top level", inventory("probmed", top, recursive = FALSE))
   check("archive assets", inventory("probmed/inst", assets))
   check("unused LazyData", if ("LazyData" %in% colnames(read.dcf("core/DESCRIPTION"))) "core/DESCRIPTION")
   check("archive data", grep("^data/", files("probmed"), value = TRUE))
@@ -121,12 +123,18 @@ if (mode == "delivery") {
   targets <- sub("['\"]$", "", sub("^.*?['\"]", "", calls))
   check("vignette targets", setdiff(targets, articles))
   check("citation status", if (grepl("In Press", rd, ignore.case = TRUE)) "probmed/man/probmed-package.Rd")
-  check("compatibility caveat", if (!any(grepl("medfit 0.21.3 on R 4.1.3", readLines("probmed/README.md"),
+  check("compatibility evidence", if (!any(grepl("medfit 0.21.3 and S7 0.2.1 on R 4.1.3", readLines("probmed/README.md"),
     fixed = TRUE))) "probmed/README.md")
-  suggests <- trimws(strsplit(read.dcf("probmed/DESCRIPTION")[1, "Suggests"], ",")[[1]])
-  knitr <- grep("^knitr *[(]>= *[0-9.-]+[)]$", suggests, value = TRUE)
-  check("knitr minimum", if (length(knitr) != 1L ||
-    numeric_version(sub("[)]$", "", sub("^.*>= *", "", knitr))) < "1.35") "probmed/DESCRIPTION")
+  # R CMD build can wrap a constraint onto a continuation line.
+  desc <- read.dcf("probmed/DESCRIPTION")
+  suggests <- trimws(strsplit(gsub("[[:space:]]+", " ", desc[1, "Suggests"]), ",")[[1]])
+  floors <- c(knitr = "1.42", rmarkdown = "2.25", testthat = "3.2.2")
+  for (pkg in names(floors)) {
+    pattern <- paste0("^", pkg, " *[(]>= *([0-9.-]+)[)]$")
+    entry <- grep(pattern, suggests, value = TRUE)
+    check(paste(pkg, "minimum"), if (length(entry) != 1L ||
+      numeric_version(sub(pattern, "\\1", entry)) < floors[[pkg]]) "probmed/DESCRIPTION")
+  }
   check("vignette builder", if (read.dcf("probmed/DESCRIPTION")[1, "VignetteBuilder"] != "knitr") "probmed/DESCRIPTION")
   check("package links", if (sum(grepl("Useful links", readLines("probmed/man/probmed-package.Rd"))) != 1L)
     "probmed-package.Rd")
@@ -158,11 +166,13 @@ if (mode == "delivery") {
     )),
     value = TRUE
   ))
-  imports <- strsplit(read.dcf("probmed/DESCRIPTION")[1, "Imports"], ",")[[1]]
+  imports <- strsplit(desc[1, "Imports"], ",")[[1]]
+  check("optimizer import", if (sum(dep_names(imports) == "nloptr") != 1L ||
+    "nloptr" %in% dep_names(suggests)) "probmed/DESCRIPTION")
   check("core imports", intersect(c("graphics", "grDevices"), trimws(imports)))
   check("excluded suggestions", intersect(
     c("alabama", "EValue", "quarto", "xml2", "yaml"),
-    trimws(sub(" *\\(.*", "", strsplit(read.dcf("probmed/DESCRIPTION")[1, "Suggests"], ",")[[1]]))
+    dep_names(suggests)
   ))
   # Verify the test predicates with harmless synthetic inventory entries.
   stopifnot(

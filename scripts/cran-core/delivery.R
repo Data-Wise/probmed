@@ -22,8 +22,8 @@ installed <- c(
   paste0("Meta/", c("Rd", "features", "hsearch", "links", "nsInfo", "package", "vignette"), ".rds")
 )
 
-inventory <- function(dir, expected) {
-  actual <- list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+inventory <- function(dir, expected, recursive = TRUE) {
+  actual <- list.files(dir, recursive = recursive, all.files = TRUE, no.. = TRUE)
   diff <- c(setdiff(actual, expected), setdiff(expected, actual))
   if (length(diff)) file.path(dir, diff)
 }
@@ -67,24 +67,40 @@ bad_index <- function(index) {
 }
 
 # Rebuild separators after filtering, regardless of dependency order.
-core_suggests <- function(lines) {
-  start <- grep("^Suggests:", lines)
-  if (length(start) != 1L) stop("Expected one Suggests field")
+rewrite_deps <- function(lines, field, transform) {
+  start <- which(startsWith(lines, paste0(field, ":")))
+  if (length(start) != 1L) stop("Expected one ", field, " field")
   end <- start
   while (end < length(lines) && grepl("^[[:space:]]", lines[end + 1L])) end <- end + 1L
-  raw <- paste(sub("^Suggests:", "", lines[start:end]), collapse = " ")
+  raw <- paste(sub("^[^ ]+:", "", lines[start:end]), collapse = " ")
   entries <- trimws(strsplit(raw, ",", fixed = TRUE)[[1]])
-  packages <- trimws(sub("[(].*", "", entries))
-  k <- which(packages == "knitr")
-  if (length(k) != 1L) stop("Expected knitr in Suggests")
-  # YAML chunk options in the generated articles require knitr 1.35.
-  if (entries[k] != "knitr") {
-    match <- regmatches(entries[k], regexec("^knitr *[(]>= *([0-9.-]+)[)]$", entries[k]))[[1]]
-    if (!length(match)) stop("Review unsupported knitr constraint")
-    if (numeric_version(match[2]) < "1.35") entries[k] <- "knitr"
-  }
-  if (entries[k] == "knitr") entries[k] <- "knitr (>= 1.35)"
-  entries <- entries[!packages %in% c("alabama", "EValue", "quarto", "xml2", "yaml")]
-  field <- paste0("    ", entries, ifelse(seq_along(entries) < length(entries), ",", ""))
-  c(lines[seq_len(start - 1L)], "Suggests:", field, lines[-seq_len(end)])
+  entries <- transform(entries)
+  formatted <- paste0("    ", entries, ifelse(seq_along(entries) < length(entries), ",", ""))
+  c(lines[seq_len(start - 1L)], paste0(field, ":"), formatted, lines[-seq_len(end)])
 }
+
+dep_names <- function(entries) trimws(sub("[(].*", "", entries))
+
+core_suggests <- function(lines) rewrite_deps(lines, "Suggests", function(entries) {
+  packages <- dep_names(entries)
+  # knitr 1.42 drops xfun::isFALSE. Older renderers can fail on R 4.4.
+  for (pkg in c("knitr", "rmarkdown")) {
+    k <- which(packages == pkg)
+    if (length(k) != 1L) stop("Expected one ", pkg, " entry")
+    minimum <- if (pkg == "knitr") "1.42" else "2.25"
+    if (entries[k] != pkg) {
+      pattern <- paste0("^", pkg, " *[(]>= *([0-9.-]+)[)]$")
+      match <- regmatches(entries[k], regexec(pattern, entries[k]))[[1]]
+      if (!length(match)) stop("Review unsupported ", pkg, " constraint")
+      if (numeric_version(match[2]) >= minimum) next
+    }
+    entries[k] <- paste0(pkg, " (>= ", minimum, ")")
+  }
+  if (any(packages == "nloptr" & entries != "nloptr")) stop("Review nloptr constraint")
+  entries[!packages %in% c("alabama", "EValue", "nloptr", "quarto", "xml2", "yaml")]
+})
+
+core_imports <- function(lines) rewrite_deps(lines, "Imports", function(entries) {
+  if (!"nloptr" %in% dep_names(entries)) entries <- c(entries, "nloptr")
+  entries[order(tolower(dep_names(entries)), method = "radix")]
+})

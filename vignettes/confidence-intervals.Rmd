@@ -30,10 +30,17 @@ For model-based constrained optimization (MBCO), inspect `result@diagnostics$pme
 The interval can be conservative when both paths are weak. A false
 `near_double_null` flag does not guarantee nominal coverage.
 
-After fitting `result`, inspect the bounds and diagnostics together.
+Fit a Gaussian model and inspect the bounds and diagnostics together.
 
 ```{r}
 #| eval: false
+library(probmed)
+set.seed(123)
+d <- data.frame(X = rnorm(300))
+d$M <- 0.5 * d$X + rnorm(300)
+d$Y <- 0.4 * d$M + 0.2 * d$X + rnorm(300)
+result <- pmed(Y ~ X + M, formula_m = M ~ X, data = d,
+               treatment = "X", mediator = "M", method = "mbco")
 c(result@ci_lower, result@ci_upper)
 result@diagnostics
 ```
