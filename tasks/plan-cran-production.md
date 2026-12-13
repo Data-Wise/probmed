@@ -37,9 +37,11 @@ and status files changed between that commit and the merge. Its SHA-256 was
 
 ## Local follow-up on 13 December 2026
 
-The following results apply to local commits. The hosted run above predates
-these changes. Integrate the input through `dev`, repin to the reviewed
-upstream commit and compare generated files again before freezing.
+The current generator input is merged `dev` commit
+`9f2054e895a367308b101c3c63f118a880e9ab5d`. All 46 probes passed again.
+Independent regeneration and a second pass reproduced every package file
+in `d54032f`. The generated archive rejected all 17 planted defects.
+The historical hosted run above predates this candidate.
 
 - [x] **C11. Citation.** Removed the unverified “In Press” claim from the
       package source, regenerated help and both website introductions.
@@ -81,7 +83,9 @@ upstream commit and compare generated files again before freezing.
       Follow-ups `554cf63` and `d13d77a` catch a missing standalone dev
       homepage. Keyboard checks passed at seven widths with JavaScript on
       and off. The combined preview passed on 272 pages (120 release and
-      152 dev). Deployment approval and live label and link checks remain.
+      152 dev). The live switch worked in both directions after #103
+      and #104. Dev navigation, installation and footer updates shipped
+      in #105 and #107. Recheck the release homepage after #106.
       Build core docs from a clean snapshot to avoid stale tracked HTML.
       All 71 pages passed the clean crawl.
 
@@ -110,8 +114,8 @@ worktree, use the approved input revision in both harness calls.
 
 ```sh
 bash scripts/cran-core/regression.sh all
-bash scripts/test-cran-core.sh 61af617
-PROBMED_KEEP_ARTIFACTS=1 bash scripts/test-cran-core.sh 61af617 --baseline
+bash scripts/test-cran-core.sh 9f2054e
+PROBMED_KEEP_ARTIFACTS=1 bash scripts/test-cran-core.sh 9f2054e --baseline
 ```
 
 ## Final verification and decisions
