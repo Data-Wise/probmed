@@ -24,6 +24,5 @@ articles:
       - cookbook
       - confidence-intervals
       - technical-note-estimand
-      - technical-note-validation
       - lavaan-integration
       - mediation-integration

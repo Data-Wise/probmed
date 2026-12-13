@@ -19,9 +19,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-Short recipes for common tasks. Every recipe uses the simulated data below (continuous
-treatment `X`, mediator `M`, outcome `Y`, covariate `C`). Chunks are not evaluated when the
-site is built; the code was run against version 0.4.1.
+The examples use treatment `X`, mediator `M`, outcome `Y` and covariate `C`.
 
 ```{r}
 library(probmed)
@@ -54,8 +52,6 @@ npb  <- do.call(pmed, c(args, method = "nonparametric_bootstrap", n_boot = 1000)
 mbco <- do.call(pmed, c(args, method = "mbco"))
 ```
 
-See [Choosing a confidence interval](confidence-intervals.html) for when to use which.
-
 ## Read the result
 
 ```{r}
@@ -72,14 +68,14 @@ a verified likelihood-ratio endpoint was not found; the method reports that inst
 Use the model-based bootstrap, which refits both equations on simulated data.
 
 ```{r}
+set.seed(2)
+d_bin <- transform(d, Y_bin = rbinom(n, 1, plogis(0.4 * M + 0.2 * X + 0.2 * C)))
 pmed(Y_bin ~ X + M + C, formula_m = M ~ X + C, data = d_bin,
      treatment = "X", mediator = "M",
      method = "model_bootstrap", n_boot = 500, seed = 1)
 ```
 
-A rare outcome (about 5%) at small N often returns `bootstrap_incomplete` instead of an
-interval. That is the method declining to report, not an error. Poisson, ordinal and other
-families, interactions and transformed treatment or mediator terms are rejected.
+Check `bootstrap_incomplete` if the interval is missing.
 
 ## From a fitted lavaan or mediation object
 
@@ -95,13 +91,11 @@ anything. Drop incomplete rows first so both models use the same sample.
 d_complete <- d[stats::complete.cases(d[, c("X", "M", "Y", "C")]), ]
 ```
 
-Columns that neither formula uses may contain missing values. Since 0.4.1 this check runs on
-the data you pass, so it also holds with medfit 0.10 and later.
+Unused columns may contain missing values.
 
 ## Reproducibility
 
-Pass `seed` to every call. Plug-in calls honor it, MBCO is deterministic, and bootstrap
-methods draw from `seed`.
+Set `seed` for simulation and bootstrap calls. MBCO is deterministic.
 
 ::: {.next-action}
 **Next:** read [Choosing a confidence interval](confidence-intervals.html).

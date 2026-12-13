@@ -32,3 +32,5 @@
 ^\.token-optimizer$
 ^inst/sim/results/calibration$
 ^\.cran-core$
+^inst/sim$
+^tests/testthat/test-mbco-null-(score|t5-baseline)\.R$

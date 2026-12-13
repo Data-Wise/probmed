@@ -8,7 +8,6 @@
 }
 \description{
 \code{-2 * (ll_constrained - ll_free)}; the quantity the interval inverts.
-\code{NA} when the constrained profile fails. Used by the composite-null
-calibration harness (\code{inst/sim/calibration/calib_mbco_null.R}).
+\code{NA} when the constrained profile fails.
 }
 \keyword{internal}
