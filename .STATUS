@@ -1,3 +1,9 @@
+2026-12-13 Phase 5 verified locally. Snapshot 571ce52 matches fresh core
+output from input 11dbaac. Both paths caught all eight planted defects.
+R CMD check passed with zero errors, warnings or notes. Archive hashes and
+scope are in tasks/plan-cran-production.md. Phase 6 review remains pending.
+Integration, release and submission remain on hold.
+
 2026-12-13 CRAN-core phases 3–4 complete locally on codex/cran-core-tests.
 Packaging 1a76eba with dev b8af169 passed 38 probes and 30 harness checks.
 All eight mutations were rejected. The local site scan covered 71 pages.
