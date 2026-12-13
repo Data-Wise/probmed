@@ -1,7 +1,6 @@
-# Spec Delta: one front door for sensitivity analyses — V1 (revision 4, grilled, reviewed by an architect agent and by Codex; awaiting approval)
+# Proposed sensitivity entry point
 
-Status: proposed. Delta on `docs/specs/SPEC-sensitivity-catalog-2026-12-12.md` (built, PR #82). Grilled 2026-12-12 (eight decisions: [GRILL-sensitivity-front-door-2026-12-12.md](GRILL-sensitivity-front-door-2026-12-12.md)); reviewed ([REVIEW-sensitivity-front-door-2026-12-12.md](REVIEW-sensitivity-front-door-2026-12-12.md), ADR-002). Revision 3 dropped `which` and folded in the architect review. **Revision 4 (2026-12-12)** records the author's later decisions and the Codex review ([REVIEW-codex-front-door-2026-12-12.md](../reports/REVIEW-codex-front-door-2026-12-12.md)): two cross-world keys backed by two one-coupling analyses (specified separately in [SPEC-pmed-coupling-methods-2026-12-12.md](SPEC-pmed-coupling-methods-2026-12-12.md), **to be reviewed before this spec is approved**), the joint analysis reached by a vector of both keys, no `front_door` column, catalog argument renamed `mechanism`. **Key names revised 2026-12-12 (grill decision 10): the key is the assumption in plain words; the method string keeps the parametrization.** **No code written.**
-Inputs: author's choices (thin front function, no renames, argument set B), Codex adversarial review (cross-world key), manuscript name checks (`docs/reports/REPORT-manuscript-name-check-2026-12-12.md`).
+On hold pending review of the [coupling methods](SPEC-pmed-coupling-methods-2026-12-12.md) and author approval.
 
 ## Objective
 One entry point to run any available sensitivity analysis by naming the mechanism to vary. It adds no computation: it picks the existing function from the catalog and returns that function's own result.
@@ -60,14 +59,15 @@ Always: required mechanism, existing functions do the work, errors over guesses.
 3. Adding a catalog row without a route, or two rows on one key without a method route, fails a test.
 4. NAMESPACE gains exactly one name; suite and `rcmdcheck` pass with no new NOTE.
 
-## Companion fixes found by the manuscript check (not part of this delta unless approved)
-1. Crosswalk: `mediator_outcome_confounding` maps to "A2" only. It should map to **A1(ii)** (the mediator-outcome part of A1; the treatment part A1(i) is never varied) and **A2, joint form**, in both papers. `jrssb.qmd` labels A1(i)/(ii) and A5(i)/(ii) explicitly; `pmed.qmd` writes A1 as two unlabeled conditions (treatment, then within-arm mediator-outcome) and A2 as pairwise vs joint forms (not parts). Needs a row per paper per label, with sub-part labels where the paper has them and a plain description ("A1, second condition") where it does not.
-2. Reword the `mediator_outcome_confounding` vocabulary entry to "unmeasured mediator-outcome confounding, indexed by the residual correlation".
-3. Say in the help which "tipping" is meant.
-4. Docs and print line for `range_attainable`: say "within the Gaussian dependence family" (JRSS-B's "attainable range" is over all couplings, class A).
+## Related work
+
+See issue #84 for catalog labels and help text.
 
 ## Out of scope (deferred)
-A unified `grid =` argument; several mechanisms in one call; a plain-numbers path; renaming or deprecating the three existing functions; falsification/power kinds; the JRSS-B bounds analysis (finite supports, total-variation radii; would add a `method`); analyses for the `none_yet` estimands; a medrobust adapter.
+Deferred work includes a unified grid argument, additional combinations of
+mechanisms, direct numeric inputs, changes to existing function names,
+new evidence types, analyses for unsupported estimands and a medrobust
+adapter.
 
 ## Open questions
 0. **Blocked on** [SPEC-pmed-coupling-methods-2026-12-12.md](SPEC-pmed-coupling-methods-2026-12-12.md) (statistical-methods delta for the two slices): it must be reviewed and approved before this dispatcher is approved. Method names `mediator_coupling` / `outcome_coupling` are proposed there.

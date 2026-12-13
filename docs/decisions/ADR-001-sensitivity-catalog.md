@@ -7,7 +7,7 @@ Accepted (built in PR #82, 2026-12-12). No ADR convention existed in this repo; 
 2026-12-12
 
 ## Context
-probmed has three sensitivity analyses (`pmed_sensitivity()`, `pmed_probability_sensitivity()`, `incr_sensitivity()`) that vary different things on different estimands. Nothing said which assumption a result varied, and the code labeled the offset "A4", which is positivity in `pmed.qmd` (assumption numbers are paper-scoped and collide). An adversarial panel (3 Claude Opus seats, 1 Codex seat, 3 rounds, 14 checked facts) designed the fix; records in `docs/reports/panel-sensitivity-taxonomy-2026-12-12/`.
+The three sensitivity functions vary different inputs and target different quantities. Users need stable mechanism names and result-specific descriptions.
 
 ## Decision
 - One central table `.sens_catalog()` in `R/sensitivity-catalog.R`: id, fun, method, package, status, estimand, applies_to, relaxes, held, parameter, domain, null value and what it returns, outputs, evidence kind, offset-model flag.
@@ -26,9 +26,9 @@ probmed has three sensitivity analyses (`pmed_sensitivity()`, `pmed_probability_
 ## Consequences
 - A user can ask which analysis varies a mechanism, and every result states what it relaxes and holds.
 - Adding an analysis is one row, one function, one fixture; no signature changes.
-- The mislabel found in `pmed_sensitivity()` is fixed; two more manuscript mismatches are tracked in issue #84.
+- The mislabel found in `pmed_sensitivity()` is fixed; remaining display and documentation tasks are tracked in issue #84.
 - The production branch strip list does not yet include the catalog file (it would fail there: it references classes absent from core); recorded in `.STATUS`.
 - A class lost by `merge()`, `transform()` or `as.data.frame()` makes `sensitivity_info()` error rather than guess.
 
 ## Amendment 2026-12-12 (key names)
-The catalog is unreleased, so its mechanism keys are renamed once, without an alias: `residual_correlation` -> `mediator_outcome_confounding`, `cross_world_mediator` -> `mediator_cross_world_independence`, `cross_world_outcome` -> `outcome_cross_world_independence`, `unmodeled_offset` -> `additive_indirect_bias`, `parametric` -> `model_form`, `measurement` -> `misclassification`. Method strings are unchanged. Reason: a key that names a parameter does not say which assumption is tested (grill decision 10, ADR-002 amendment). The frozen-ids file and tests change in the build.
+The catalog is unreleased, so its mechanism keys are renamed once, without an alias: `residual_correlation` -> `mediator_outcome_confounding`, `cross_world_mediator` -> `mediator_cross_world_independence`, `cross_world_outcome` -> `outcome_cross_world_independence`, `unmodeled_offset` -> `additive_indirect_bias`, `parametric` -> `model_form`, `measurement` -> `misclassification`. Method strings are unchanged. Reason: a key that names a parameter does not say which assumption is tested (ADR-002 amendment). The frozen-ids file and tests change in the build.
