@@ -2,6 +2,19 @@ url: https://data-wise.github.io/probmed
 
 template:
   bootstrap: 5
+  includes:
+    before_navbar: |
+      <div class="pm-switch" role="group" aria-label="Documentation version">
+        <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+        <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+      </div>
+      <script>
+        (function () {
+          const links = document.currentScript.previousElementSibling.children;
+          const dev = /\/dev(?:\/|$)/.test(location.pathname);
+          links[dev ? 1 : 0].setAttribute("aria-current", "true");
+        })();
+      </script>
   bslib:
     # Consistent academic blue across ecosystem
     primary: "#0054AD"

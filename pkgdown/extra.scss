@@ -21,3 +21,33 @@
   --bs-font-monospace: "Fira Code", "Fira Code Fallback", monospace;
 }
 h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, "Montserrat Fallback", sans-serif; }
+
+// Keep both documentation versions reachable when the menu collapses.
+.pm-switch {
+  display: flex;
+  flex-shrink: 0;
+  margin: 0 .5rem;
+  border: 1px solid #0054ad;
+  border-radius: 2rem;
+  background: white;
+
+  a {
+    padding: .375rem .65rem;
+    border-radius: inherit;
+    color: #0054ad;
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+
+    &:hover { background: #e6eef8; }
+    &[aria-current] { background: #0054ad; color: white; font-weight: 700; }
+    &:focus-visible { outline: 3px solid #212529; outline-offset: 2px; }
+  }
+}
+
+@media (max-width: 420px) {
+  .navbar small.nav-text { display: none; }
+  .pm-switch { margin: 0 .25rem; }
+  .pm-switch a { padding: .4rem .5rem; }
+}
