@@ -151,6 +151,11 @@ for (stem in c("confidence-intervals", "cookbook", "introduction", "technical-no
   header <- sub("quarto::html", "knitr::rmarkdown", header, fixed = TRUE)
   stopifnot(sum(header == "output: rmarkdown::html_vignette") == 1L,
             sum(grepl("VignetteEngine{knitr::rmarkdown}", header, fixed = TRUE)) == 1L)
+  # Keep the installed index and rendered title identical.
+  title <- grep('^title: "[^"]+"$', header, value = TRUE)
+  entry <- grep("VignetteIndexEntry{", header, fixed = TRUE)
+  stopifnot(length(title) == 1L, length(entry) == 1L)
+  header[entry] <- paste0("  %\\VignetteIndexEntry{", substr(title, 9L, nchar(title) - 1L), "}")
   opts <- grep("^#[|]", x, value = TRUE)
   stopifnot(all(grepl("^#[|] (label|include|eval):", opts)))
   writeLines(c(header, x[-seq_len(end)]), file.path("vignettes", paste0(stem, ".Rmd")))

@@ -3,7 +3,7 @@ title: "Technical note: the P_med estimand"
 description: "The definition of P_med and what it does and does not identify."
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Technical note: estimand}
+  %\VignetteIndexEntry{Technical note: the P_med estimand}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

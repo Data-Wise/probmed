@@ -3,7 +3,7 @@ title: "Choosing a confidence interval for P_med"
 description: "Choose a method for your model and check the interval diagnostics."
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Choosing a confidence interval}
+  %\VignetteIndexEntry{Choosing a confidence interval for P_med}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

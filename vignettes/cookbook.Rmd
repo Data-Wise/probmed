@@ -3,7 +3,7 @@ title: "Cookbook: common tasks"
 description: "Short recipes for common probmed tasks."
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Cookbook}
+  %\VignetteIndexEntry{Cookbook: common tasks}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
