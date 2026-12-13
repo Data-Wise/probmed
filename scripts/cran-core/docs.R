@@ -140,6 +140,23 @@ x <- replace_span(x, 'vignette[(]"lavaan-integration"', "^#' [}]", c(
 ))
 writeLines(x, f)
 
+# Only the four installed articles must build without the Quarto executable.
+for (stem in c("confidence-intervals", "cookbook", "introduction", "technical-note-estimand")) {
+  src <- file.path("vignettes", paste0(stem, ".qmd"))
+  x <- readLines(src)
+  end <- which(x == "---")[2L]
+  stopifnot(x[1L] == "---", !is.na(end))
+  header <- x[seq_len(end)]
+  header <- sub("^format: html$", "output: rmarkdown::html_vignette", header)
+  header <- sub("quarto::html", "knitr::rmarkdown", header, fixed = TRUE)
+  stopifnot(sum(header == "output: rmarkdown::html_vignette") == 1L,
+            sum(grepl("VignetteEngine{knitr::rmarkdown}", header, fixed = TRUE)) == 1L)
+  opts <- grep("^#[|]", x, value = TRUE)
+  stopifnot(all(grepl("^#[|] (label|include|eval):", opts)))
+  writeLines(c(header, x[-seq_len(end)]), file.path("vignettes", paste0(stem, ".Rmd")))
+  stopifnot(file.remove(src))
+}
+
 words <- readLines("inst/WORDLIST")
 docs <- c("DESCRIPTION", "NEWS.md", "README.md", list.files(c("R", "vignettes"), full.names = TRUE))
 tokens <- unlist(strsplit(unlist(lapply(docs, readLines)), "[^[:alnum:]']+"))

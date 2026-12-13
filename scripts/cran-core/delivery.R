@@ -7,7 +7,7 @@ modules <- paste0(c(
 ), ".R")
 articles <- c("confidence-intervals", "cookbook", "introduction", "technical-note-estimand")
 site_only <- c("lavaan-integration", "mediation-integration")
-docs <- as.vector(outer(articles, c(".qmd", ".html", ".R"), paste0))
+docs <- as.vector(outer(articles, c(".Rmd", ".html", ".R"), paste0))
 assets <- c("WORDLIST", file.path("doc", docs))
 # R CMD INSTALL started copying README.md in R 4.6.
 metadata_files <- function(is_installed, version = getRversion()) {
@@ -58,9 +58,9 @@ scan_files <- function(paths) {
   }, logical(1))]
 }
 bad_index <- function(index) {
-  stems <- sub("[.]qmd$", "", index$File)
+  stems <- sub("[.]Rmd$", "", index$File)
   !identical(sort(stems), sort(articles)) ||
-    !identical(index$File, paste0(stems, ".qmd")) ||
+    !identical(index$File, paste0(stems, ".Rmd")) ||
     !identical(index$PDF, paste0(stems, ".html")) ||
     !identical(index$R, paste0(stems, ".R")) ||
     length(index$Title) != length(articles) || anyNA(index$Title) || any(!nzchar(index$Title)) || leaks(unlist(index))

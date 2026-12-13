@@ -72,6 +72,12 @@ cp "$HERE/cran-core/README.md" README.md
 cp "$HERE/cran-core/_pkgdown.yml" _pkgdown.yml
 cp "$HERE/cran-core/NEWS.md" NEWS.md
 cp "$HERE/cran-core/cran-comments.md" cran-comments.md
+# Restore source paths for the idempotence pass before applying article edits.
+if [[ -f .cran-core ]]; then
+  for article in cookbook introduction technical-note-estimand; do
+    mv "vignettes/$article.Rmd" "vignettes/$article.qmd"
+  done
+fi
 cp "$HERE/cran-core/confidence-intervals.qmd" vignettes/
 sed -i.bak 's#read \[Comparing probmed Workflows\](package-comparison.html)#read [Choosing a confidence interval](confidence-intervals.html)#' \
   vignettes/lavaan-integration.qmd vignettes/mediation-integration.qmd
@@ -82,7 +88,8 @@ rm -f vignettes/*.bak
 # 3e. Core plots use qualified base graphics calls. Restore core metadata.
 sed -i.bak -e '/^LazyData:/d' -e '/^    graphics,$/d' -e '/^    grDevices,$/d' DESCRIPTION
 sed -i.bak -e '/^    alabama,$/d' -e '/^    EValue (>= 4.1.0),$/d' -e '/^    xml2,$/d' -e '/^    yaml$/d' DESCRIPTION
-sed -i.bak -e 's/^    quarto,$/    quarto/' DESCRIPTION
+sed -i.bak -e '/^    quarto,\{0,1\}$/d' -e '/^    testthat /s/,$//' \
+  -e 's/^VignetteBuilder: knitr, quarto$/VignetteBuilder: knitr/' DESCRIPTION
 rm -f DESCRIPTION.bak
 
 # 3f. CRAN-style Description field (replaces everything up to the License field).

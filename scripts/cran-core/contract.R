@@ -107,8 +107,8 @@ if (mode == "delivery") {
   if (dir.exists("first")) check("generator repeatability", if (!identical(contents("first"), contents("core"))) "tree drift")
   check("modules", c(inventory("core/R", modules), inventory("probmed/R", modules)))
   check("article inventory", c(
-    inventory("core/vignettes", c(".gitignore", paste0(c(articles, site_only), ".qmd"))),
-    inventory("probmed/vignettes", paste0(articles, ".qmd"))
+    inventory("core/vignettes", c(".gitignore", paste0(articles, ".Rmd"), paste0(site_only, ".qmd"))),
+    inventory("probmed/vignettes", paste0(articles, ".Rmd"))
   ))
   check("archive assets", inventory("probmed/inst", assets))
   check("unused LazyData", if ("LazyData" %in% colnames(read.dcf("core/DESCRIPTION"))) "core/DESCRIPTION")
@@ -120,10 +120,14 @@ if (mode == "delivery") {
   calls <- regmatches(rd, gregexpr("vignette\\s*\\(\\s*['\"][^'\"]+['\"]", rd))[[1L]]
   targets <- sub("['\"]$", "", sub("^.*?['\"]", "", calls))
   check("vignette targets", setdiff(targets, articles))
+  check("citation status", if (grepl("In Press", rd, ignore.case = TRUE)) "probmed/man/probmed-package.Rd")
+  check("compatibility caveat", if (!any(grepl("medfit 0.21.3 on R 4.1.3", readLines("probmed/README.md"),
+    fixed = TRUE))) "probmed/README.md")
+  check("vignette builder", if (read.dcf("probmed/DESCRIPTION")[1, "VignetteBuilder"] != "knitr") "probmed/DESCRIPTION")
   check("package links", if (sum(grepl("Useful links", readLines("probmed/man/probmed-package.Rd"))) != 1L)
     "probmed-package.Rd")
-  guides <- c("probmed/man/pmed-formula.Rd", "probmed/vignettes/confidence-intervals.qmd",
-              "probmed/vignettes/introduction.qmd")
+  guides <- c("probmed/man/pmed-formula.Rd", "probmed/vignettes/confidence-intervals.Rmd",
+              "probmed/vignettes/introduction.Rmd")
   check("bootstrap caveats", guides[!vapply(guides, function(f) {
     text <- paste(readLines(f), collapse = " ")
     grepl("model bootstrap", text, ignore.case = TRUE) &&
@@ -134,10 +138,10 @@ if (mode == "delivery") {
   news <- paste(readLines("probmed/NEWS.md"), collapse = " ")
   check("upgrade notice", if (!grepl("excludes experimental estimators", news, fixed = TRUE) ||
     !grepl("multiple mediators", news, fixed = TRUE)) "NEWS.md")
-  check("vignettes", scan_files(list.files("probmed/vignettes", full.names = TRUE, pattern = "[.]qmd$")))
+  check("vignettes", scan_files(list.files("probmed/vignettes", full.names = TRUE, pattern = "[.]Rmd$")))
   check("cookbook sections", setdiff(
     c("## Missing values", "## Reproducibility"),
-    readLines("probmed/vignettes/cookbook.qmd")
+    readLines("probmed/vignettes/cookbook.Rmd")
   ))
   check("metadata", scan_files(c("core/_pkgdown.yml", "core/README.md")))
   tests <- files("probmed/tests/testthat")
@@ -153,7 +157,7 @@ if (mode == "delivery") {
   imports <- strsplit(read.dcf("probmed/DESCRIPTION")[1, "Imports"], ",")[[1]]
   check("core imports", intersect(c("graphics", "grDevices"), trimws(imports)))
   check("excluded suggestions", intersect(
-    c("alabama", "EValue", "xml2", "yaml"),
+    c("alabama", "EValue", "quarto", "xml2", "yaml"),
     trimws(sub(" *\\(.*", "", strsplit(read.dcf("probmed/DESCRIPTION")[1, "Suggests"], ",")[[1]]))
   ))
   # Verify the test predicates with harmless synthetic inventory entries.

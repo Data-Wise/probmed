@@ -63,7 +63,15 @@ plant_link() {
   reject "$@"
   mv original "$path"
 }
-plant_link archive vignettes probmed/vignettes/introduction.qmd
+cp probmed/man/probmed-package.Rd original
+echo 'In Press' >> probmed/man/probmed-package.Rd
+reject archive "citation status" probmed/man/probmed-package.Rd
+mv original probmed/man/probmed-package.Rd
+mv probmed/README.md original
+sed '/medfit 0.21.3 on R 4.1.3/d' original > probmed/README.md
+reject archive "compatibility caveat" probmed/README.md
+mv original probmed/README.md
+plant_link archive vignettes probmed/vignettes/introduction.Rmd
 plant_link archive documentation probmed/inst/doc/cookbook.html
 plant_link archive help probmed/man/pmed.Rd
 plant_link archive documentation probmed/inst/WORDLIST

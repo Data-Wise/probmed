@@ -57,10 +57,10 @@
 # Vignettes excluded by .Rbuildignore do not count as shipped.
 .dead_vignette_links <- function(root) {
   ignore <- readLines(file.path(root, ".Rbuildignore"), warn = FALSE)
-  shipped <- list.files(file.path(root, "vignettes"), pattern = "[.]qmd$")
-  shipped <- shipped[!vapply(shipped, function(f) any(grepl(paste0("^\\^vignettes/", sub("[.]qmd$", "", f)),
+  shipped <- list.files(file.path(root, "vignettes"), pattern = "[.](qmd|Rmd)$")
+  shipped <- shipped[!vapply(shipped, function(f) any(grepl(paste0("^\\^vignettes/", sub("[.](qmd|Rmd)$", "", f)),
                                                            ignore)), logical(1))]
-  stems <- sub("[.]qmd$", "", shipped)
+  stems <- sub("[.](qmd|Rmd)$", "", shipped)
   out <- character()
   for (f in shipped) {
     txt <- paste(readLines(file.path(root, "vignettes", f), warn = FALSE), collapse = "\n")
@@ -93,11 +93,11 @@ test_that("relative links must resolve to a shipped article", {
   tmp <- tempfile("core-links-")
   dir.create(file.path(tmp, "vignettes"), recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
-  writeLines("^vignettes/hidden[.]qmd$", file.path(tmp, ".Rbuildignore"))
+  writeLines("^vignettes/hidden[.](qmd|Rmd)$", file.path(tmp, ".Rbuildignore"))
   writeLines("", file.path(tmp, "vignettes/hidden.qmd"))
   writeLines(c("[ok](intro.html)", "[excluded](hidden.HTML)", "[missing](absent.html)"),
-             file.path(tmp, "vignettes/intro.qmd"))
-  expect_equal(.dead_vignette_links(tmp), paste("intro.qmd links to", c("hidden.html", "absent.html")))
+             file.path(tmp, "vignettes/intro.Rmd"))
+  expect_equal(.dead_vignette_links(tmp), paste("intro.Rmd links to", c("hidden.html", "absent.html")))
 })
 
 test_that("the core namespace exports only the single-mediator API", {
