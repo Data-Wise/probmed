@@ -1,5 +1,7 @@
 # probmed 0.5.0
 
+* The four guides now build without Quarto.
+* The core now declares its MBCO optimizer, nloptr, as a direct dependency.
 * The core supports single-mediator models with Gaussian or binary responses.
   Use `pmed()` with formulas or a `MediationData` object from `extract_mediation()`.
 * `PmedResult` reports the estimated score and optional bootstrap or

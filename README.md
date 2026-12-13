@@ -13,7 +13,9 @@ Use Gaussian or binary mediators and outcomes, with optional covariates.
 pak::pak("data-wise/probmed@production")
 ```
 
-probmed requires `medfit` 0.21.3 or later from CRAN.
+probmed requires R 4.1 or later and `medfit` 0.21.3 or later from CRAN.
+The core installed on Linux with medfit 0.21.3 and S7 0.2.1 on R 4.1.3.
+If you use R 4.1, choose an S7 version compatible with that release.
 
 ## Quick example
 

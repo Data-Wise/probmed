@@ -140,7 +140,31 @@ x <- replace_span(x, 'vignette[(]"lavaan-integration"', "^#' [}]", c(
 ))
 writeLines(x, f)
 
+# Only the four installed articles must build without the Quarto executable.
+for (stem in c("confidence-intervals", "cookbook", "introduction", "technical-note-estimand")) {
+  src <- file.path("vignettes", paste0(stem, ".qmd"))
+  x <- readLines(src)
+  end <- which(x == "---")[2L]
+  stopifnot(x[1L] == "---", !is.na(end))
+  header <- x[seq_len(end)]
+  header <- sub("^format: html$", "output: rmarkdown::html_vignette", header)
+  header <- sub("quarto::html", "knitr::rmarkdown", header, fixed = TRUE)
+  stopifnot(sum(header == "output: rmarkdown::html_vignette") == 1L,
+            sum(grepl("VignetteEngine{knitr::rmarkdown}", header, fixed = TRUE)) == 1L)
+  # Keep the installed index and rendered title identical.
+  title <- grep('^title: "[^"]+"$', header, value = TRUE)
+  entry <- grep("VignetteIndexEntry{", header, fixed = TRUE)
+  stopifnot(length(title) == 1L, length(entry) == 1L)
+  header[entry] <- paste0("  %\\VignetteIndexEntry{", substr(title, 9L, nchar(title) - 1L), "}")
+  opts <- grep("^#[|]", x, value = TRUE)
+  stopifnot(all(grepl("^#[|] (label|include|eval):", opts)))
+  writeLines(c(header, x[-seq_len(end)]), file.path("vignettes", paste0(stem, ".Rmd")))
+  stopifnot(file.remove(src))
+}
+
+# The spelling checker reads DOI tags and LaTeX commands as words.
 words <- readLines("inst/WORDLIST")
 docs <- c("DESCRIPTION", "NEWS.md", "README.md", list.files(c("R", "vignettes"), full.names = TRUE))
 tokens <- unlist(strsplit(unlist(lapply(docs, readLines)), "[^[:alnum:]']+"))
-writeLines(words[words %in% tokens], "inst/WORDLIST")
+# A compact fraction such as \tfrac12 is one alphanumeric token.
+writeLines(union(words[words %in% tokens], c("doi", "tfrac")), "inst/WORDLIST")

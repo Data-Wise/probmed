@@ -103,6 +103,9 @@ R_LIBS_SITE="$scratch/lib" R_LIBS_USER="$scratch/lib" R_LIBS="$scratch/lib" \
   Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" installed
 Rscript --vanilla "$scratch/pack/scripts/cran-core/contract.R" delivery
 if [[ $status == 0 ]]; then
+  for article in confidence-intervals cookbook introduction technical-note-estimand; do
+    Rscript --vanilla "$scratch/pack/scripts/cran-core/examples.R" lib "$article"
+  done
   bash "$scratch/pack/scripts/cran-core/mutations.sh"
   if command -v sha256sum >/dev/null; then
     sha256sum "$1"

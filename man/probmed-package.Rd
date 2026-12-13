@@ -89,8 +89,6 @@ print(result)
 }
 
 \references{
-Tofighi, D., et al. (In Press). Probabilistic Effect Sizes for Mediation Analysis.
-
 Imai, K., Keele, L., & Tingley, D. (2010). A general approach to causal
 mediation analysis. \emph{Psychological Methods}, 15(4), 309-334.
 

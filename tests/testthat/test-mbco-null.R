@@ -40,6 +40,12 @@ test_that("near_double_null is TRUE at a = b = 0 and FALSE when either path is s
   expect_false(r_b@diagnostics$pmed$near_double_null)
   r_ab <- fit_mbco(mbco_null_data(0.8, 0.6, seed = 3))
   expect_false(r_ab@diagnostics$pmed$near_double_null)
+
+  # Reuse the same fitted intervals to verify the printed warning.
+  expect_match(paste(utils::capture.output(print(r0)), collapse = "\n"),
+               "conservative", fixed = TRUE)
+  expect_no_match(paste(utils::capture.output(print(r_ab)), collapse = "\n"),
+                  "conservative", fixed = TRUE)
 })
 
 test_that("the flag uses the requested level's cutoff", {
@@ -48,15 +54,6 @@ test_that("the flag uses the requested level's cutoff", {
   lr <- r@diagnostics$pmed$branch_lr
   expect_identical(r@diagnostics$pmed$near_double_null,
                    all(lr < stats::qchisq(0.95, 1)))
-})
-
-test_that("print notes conservativeness only when near the double null", {
-  r0 <- fit_mbco(mbco_null_data(0, 0, seed = 3))
-  r1 <- fit_mbco(mbco_null_data(0.8, 0.6, seed = 3))
-  expect_match(paste(utils::capture.output(print(r0)), collapse = "\n"),
-               "conservative", fixed = TRUE)
-  expect_no_match(paste(utils::capture.output(print(r1)), collapse = "\n"),
-                  "conservative", fixed = TRUE)
 })
 
 test_that(".mbco_lr_at is ~0 at the estimate, matches the interval cutoff at its endpoints, and is 0.5-composite", {

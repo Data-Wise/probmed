@@ -1,3 +1,19 @@
+2026-12-13 Draft PR #108 addresses the six packaging review findings.
+The core imports nloptr and builds without Quarto. The generator rejected
+23 planted defects. R 4.1.3 ran all 16 displayed example chunks. See
+tasks/plan-cran-production.md for versions and archive provenance.
+Merge, uploads and CRAN submission remain on hold.
+
+2026-12-13 Regenerated from merged dev 9f2054e. All package files match
+d54032f. See tasks/plan-cran-production.md for verification and remaining
+checks. No production merge, upload to win-builder or CRAN submission.
+
+2026-12-13 CRAN core 0.5.0 merged into production via #102 at 681780e.
+Hosted checks passed 5/5 on the identical tree at fd1525e. Verify the
+reference, released dependencies, test runtime and vignette portability
+before freezing an archive. See tasks/plan-cran-production.md.
+Win-builder uploads, release and CRAN submission remain on hold.
+
 2026-12-13 PR #102 review corrections in 7c87695. Both Linux R 4.6.2
 build paths passed the five new archive checks and all 13 mutations.
 Require the revised head to pass the hosted matrix before integration.
