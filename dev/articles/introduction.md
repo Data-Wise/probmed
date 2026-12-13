@@ -34,8 +34,7 @@ in both potential outcomes, so $`P_{med}`$ is mediation-only.
 Key advantages:
 
 1.  **Scale-Free**: It does not depend on the units of $`Y`$ or $`M`$.
-2.  **Bounded**: It ranges from 0 to 1, with 0.5 meaning no mediation
-    effect.
+2.  **Bounded**: It ranges from 0 to 1, with 0.5 as the neutral score.
 3.  **Robust**: It works well for both linear and generalized linear
     models (GLMs).
 
@@ -279,16 +278,8 @@ result_bin <- pmed(
 print(result_bin)
 ```
 
-The interpretation remains the same: $`P_{med}`$ is the probability of
-the outcome being “better” (higher latent utility or probability class)
-due to mediation.
-
-## Conclusion
-
-The `probmed` package makes it easy to compute interpretable, scale-free
-effect sizes for mediation analysis. Whether you are working with simple
-linear models or complex GLMs, $`P_{med}`$ provides a unified metric for
-understanding the magnitude of indirect effects.
+For binary outcomes, a tie means both outcomes are 0 or both are 1. The
+score counts each tie as one half.
 
 **Next:** read [Choosing a confidence
 interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).

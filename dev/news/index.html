@@ -9,8 +9,17 @@
 
     <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.4.2</small>
 
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+    <div class="pm-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+</div>
+<script>
+  (function () {
+    const links = document.currentScript.previousElementSibling.children;
+    const dev = /\/dev(?:\/|$)/.test(location.pathname);
+    links[dev ? 1 : 0].setAttribute("aria-current", "true");
+  })();
+</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -49,11 +58,6 @@
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-version" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Version</button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-version"><li><a class="dropdown-item" href="https://data-wise.github.io/probmed/">Release (stable)</a></li>
-    <li><a class="dropdown-item" href="https://data-wise.github.io/probmed/dev/">Development (dev branch)</a></li>
-  </ul></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/probmed" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
@@ -68,7 +72,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<ul><li><p><code><a href="../reference/sensitivity_info.html">sensitivity_info()</a></code> now lists each source and label once in <code>relaxes_display</code> and <code>held_display</code>. Multiple labels appear together in parentheses. The residual correlation heading now names unmeasured mediator-outcome confounding. For <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code>, the estimate, tipping target and bias grid now say “ratio” instead of “P_med”. The grid identifies the bias units. Scripts that parse printed output should read the unchanged <code>p_med</code> and <code>p_med_bias</code> slots. Catalog keys are unchanged (<a href="https://github.com/data-wise/probmed/issues/84" class="external-link">#84</a>).</p></li>
+<ul><li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> now describe how <code>P_med</code> counts ties. Estimates are unchanged.</p></li>
+<li><p><code><a href="../reference/sensitivity_info.html">sensitivity_info()</a></code> now lists each source and label once in <code>relaxes_display</code> and <code>held_display</code>. Multiple labels appear together in parentheses. The residual correlation heading now names unmeasured mediator-outcome confounding. For <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code>, the estimate, tipping target and bias grid now say “ratio” instead of “P_med”. The grid identifies the bias units. Scripts that parse printed output should read the unchanged <code>p_med</code> and <code>p_med_bias</code> slots. Catalog keys are unchanged (<a href="https://github.com/data-wise/probmed/issues/84" class="external-link">#84</a>).</p></li>
 <li><p>The sensitivity guide now compares the three ranges on one reproducible example and explains how to interpret each threshold.</p></li>
 <li><p><code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> now reports <code>range_class_a</code> alongside the Gaussian range for <code>gaussian_cross_world</code>. The range plot shows which endpoints are attainable. Tiny nonzero coefficients now retain their direction at perfectly correlated scenarios. Log widths preserve very narrow ranges when endpoints round together. Previously saved objects can still be printed and plotted. Rerun the sensitivity analysis before modifying or validating older objects or accessing the new range.</p></li>
 <li><p>New <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> for scenario analyses of the tie-adjusted probability of mediated shift in additive Gaussian single-mediator fits (<a href="https://github.com/data-wise/probmed/issues/75" class="external-link">#75</a>). <code>method = "residual_correlation"</code> varies the residual correlation between the mediator and outcome equations and evaluates the two-draw probability under A5; <code>method = "gaussian_cross_world"</code> relaxes A5 with Gaussian cross-world couplings. Both reproduce the manuscript’s formulas and return a <code>PmedProbabilitySensitivity</code> object with the scenario grid, reference value, closed-form crossings, and attainable and evaluated ranges. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws traces, contours and ranges in base graphics. The results are scenario analyses, not identified estimates, and the ranges are sensitivity ranges, not sampling uncertainty. Weighted fits, interactions and binary models are not supported yet. An independent review hardened it before release: fits with case weights, offsets or transformed terms such as <code>I(C^2)</code> are checked by refitting and rejected unless they are plain unweighted least squares; level roots are never reported at a correlation of exactly +/-1 and tangent roots are told apart from two close real roots; lower-tail probabilities stay positive at extreme contrasts; and results reject missing range flags and matrix-valued scenario columns. The calculations in <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> are unchanged. <code>grDevices</code> and <code>graphics</code> are now declared in <code>Imports</code>.</p></li>

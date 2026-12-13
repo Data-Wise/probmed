@@ -103,7 +103,7 @@ print(result)
 #> 
 #> Indirect Effect (Product of Coefficients):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.317 ]
+#> 95% CI: [ 0.116 ,  0.316 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -111,8 +111,8 @@ print(result)
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.551
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 #> 
 
 # View bootstrap distribution
@@ -126,7 +126,7 @@ summary(result)
 #> 
 #> Indirect Effect (Product of Coefficients):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.317 ]
+#> 95% CI: [ 0.116 ,  0.316 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -134,14 +134,14 @@ summary(result)
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.551
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5211  0.5423  0.5504  0.5511  0.5590  0.5921 
+#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
 #> 
-#> Standard Error: 0.01276197 
+#> Standard Error: 0.01274476 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

@@ -170,8 +170,8 @@ print(result_plugin)
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.574
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 #> 
 
 # \donttest{
@@ -192,11 +192,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.533 ,  0.618 ]
+#> 95% CI: [ 0.532 ,  0.618 ]
 #> 
 #> Indirect Effect (Product of Coefficients):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.065 ,  0.248 ]
+#> 95% CI: [ 0.0629 ,  0.249 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 200 
@@ -204,8 +204,8 @@ print(result_boot)
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.574
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 #> 
 # }
 ```

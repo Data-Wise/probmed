@@ -120,8 +120,8 @@ pmed(ex, method = "plugin")
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.608
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 ```
 
 The point estimate is the closed form above; the indirect effect is
@@ -153,8 +153,8 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.608
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 ```
 
 ### Nonparametric bootstrap
@@ -182,8 +182,8 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.608
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 ```
 
 ### MBCO (deterministic)
@@ -211,8 +211,8 @@ pmed(ex, method = "mbco")
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
 #> Interpretation:
-#>   P(Y(1, M(1)) > Y(1, M(0))) = 0.608
-#>   P that the mediator shift (M(0) -> M(1)) leaves a random individual better off, holding X = 1.
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 ```
 
 ## Scope and limitations

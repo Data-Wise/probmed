@@ -18,9 +18,9 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="probmed: Probabilistic Effect Sizes for Mediation">
-<meta name="description" content="Compute P_med, a scale-free probabilistic effect size for causal mediation: the chance that shifting the mediator from its control to its treated level leaves a person better off. Start with pmed() on fitted lm, glm or lavaan models.
+<meta name="description" content="Compute P_med for mediation with lm, glm or lavaan models. Compare outcomes at fixed treatment and count ties as one half.
 ">
-<meta property="og:description" content="Compute P_med, a scale-free probabilistic effect size for causal mediation: the chance that shifting the mediator from its control to its treated level leaves a person better off. Start with pmed() on fitted lm, glm or lavaan models.
+<meta property="og:description" content="Compute P_med for mediation with lm, glm or lavaan models. Compare outcomes at fixed treatment and count ties as one half.
 ">
 <meta property="og:image" content="https://data-wise.github.io/probmed/logo.png">
 <meta name="robots" content="noindex">
@@ -35,8 +35,17 @@
 
     <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.4.2</small>
 
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+    <div class="pm-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
+</div>
+<script>
+  (function () {
+    const links = document.currentScript.previousElementSibling.children;
+    const dev = /\/dev(?:\/|$)/.test(location.pathname);
+    links[dev ? 1 : 0].setAttribute("aria-current", "true");
+  })();
+</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -85,13 +94,6 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-version" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Version</button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-version">
-<li><a class="dropdown-item" href="https://data-wise.github.io/probmed/">Release (stable)</a></li>
-    <li><a class="dropdown-item" href="https://data-wise.github.io/probmed/dev/">Development (dev branch)</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/probmed" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
@@ -107,7 +109,7 @@
 </div>
 <!-- badges: start -->
 
-<p><strong>probmed</strong> computes <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math></strong>, a probabilistic effect size for mediation: the chance that shifting the mediator from its control to its treated level leaves a person better off. It is scale-free, lies between 0 and 1, and is 0.5 when there is no mediation.</p>
+<p><strong>probmed</strong> compares outcomes under the treated and control mediator values while holding treatment fixed. <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math></strong> counts a higher outcome as 1, a tie as 0.5 and a lower outcome as 0. The neutral score is 0.5.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -269,8 +271,8 @@ Simulate the example data
 <span><span class="co">#&gt; Treatment contrast: X = 1 vs. X* = 0</span></span>
 <span><span class="co">#&gt;</span></span>
 <span><span class="co">#&gt; Interpretation:</span></span>
-<span><span class="co">#&gt;   P(Y(1, M(1)) &gt; Y(1, M(0))) = 0.55</span></span>
-<span><span class="co">#&gt;   P that the mediator shift (M(0) -&gt; M(1)) leaves a random individual better off, holding X = 1.</span></span>
+<span><span class="co">#&gt;   Compare Y(1, M(1)) with Y(1, M(0)).</span></span>
+<span><span class="co">#&gt;   P_med = P(first outcome is higher) + 0.5 * P(tie).</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Interpretation</strong>: - <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> = 0.55</strong>: Holding treatment at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">X = 1</annotation></semantics></math>, there is a 55% probability that the outcome under the treated mediator level exceeds the outcome under the control mediator level. Since 0.50 represents “no mediation effect”, this indicates a modest positive mediation effect. - <strong>Indirect Effect = 0.2</strong>: The traditional product-of-coefficients indirect effect (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>×</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">a \times b</annotation></semantics></math>) quantifies the average change in outcome due to the mediated path.</p>
