@@ -1,5 +1,8 @@
 # probmed (development version)
 
+* The sensitivity guide now compares the three ranges on one
+  reproducible example and explains how to interpret each threshold.
+
 * `pmed_probability_sensitivity()` now reports `range_class_a` alongside the
   Gaussian range for `gaussian_cross_world`. The range plot shows which endpoints
   are attainable. Tiny nonzero coefficients now retain their direction at

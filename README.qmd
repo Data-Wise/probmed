@@ -158,7 +158,7 @@ summary(result)
 
 - [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.html): short recipes for common tasks
 - [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html): what each `method` supports, from the calibration study
-- [Sensitivity analysis](https://data-wise.github.io/probmed/articles/sensitivity-analysis.html): tipping-point analysis for M-Y confounding
+- [Sensitivity analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.html): tipping bias for mean-based shares and probability scenarios under confounding or cross-world dependence (development guide)
 - Technical notes: [the P_med estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.html) and the [validation record](https://data-wise.github.io/probmed/articles/technical-note-validation.html)
 - [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.html) and [the mediation package](https://data-wise.github.io/probmed/articles/mediation-integration.html): the other ways to supply fitted models
 - [Contributing](.github/CONTRIBUTING.md), including how the site and checks run
