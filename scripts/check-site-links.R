@@ -22,6 +22,10 @@
 
 .crawl_site <- function(site_dir, base_url = "https://data-wise.github.io/probmed/") {
   site_dir <- normalizePath(site_dir)
+  # pkgdown writes the standalone development build to docs/dev.
+  if (missing(base_url) && basename(site_dir) == "dev") {
+    base_url <- paste0(base_url, "dev/")
+  }
   files <- list.files(site_dir, pattern = "[.]html$", recursive = TRUE, full.names = TRUE)
   docs <- new.env()
   load_doc <- function(f) {
