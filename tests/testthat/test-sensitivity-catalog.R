@@ -143,6 +143,59 @@ test_that("display labels follow key and source order without duplicate pairs", 
   expect_identical(probmed:::.sens_display(NA_character_, refs), NA_character_)
 })
 
+test_that("blank references are ignored and distinct source-label pairs survive", {
+  refs <- data.frame(
+    mechanism = "m",
+    source = c(" ", "Paper", " Paper ", "Paper A", "Paper"),
+    label = c("A", "\t", "A 1", "1", "A 1")
+  )
+  expect_identical(probmed:::.sens_display("m", refs[1:2, ]), "m")
+  expect_identical(probmed:::.sens_display("m", refs), "m (Paper: A 1, Paper A: 1)")
+})
+
+# Use the bundled labels without requiring a manuscript checkout. Maintainers
+# can also verify them against a local source by setting PROBMED_REFERENCE_DIR.
+.check_sens_labels <- function(refs, directory) {
+  checked <- 0L
+  for (source in unique(refs$source)) {
+    path <- file.path(directory, source)
+    if (!file.exists(path)) next
+    lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+    for (i in which(refs$source == source)) {
+      anchor <- paste0("{#", refs$anchor[i], "}")
+      hit <- grep(anchor, lines, fixed = TRUE, value = TRUE)
+      label <- refs$label[i]
+      parent <- sub("[(].*", "", label)
+      if (length(hit) != 1L || !grepl(paste0("(", parent, ")"), hit, fixed = TRUE) ||
+            (parent != label && !grepl(label, hit, fixed = TRUE))) {
+        stop("Check ", source, " ", anchor, " against ", label)
+      }
+      checked <- checked + 1L
+    }
+  }
+  checked
+}
+
+test_that("optional sources verify anchors and sublabels when present", {
+  refs <- probmed:::.sens_crosswalk()
+  expect_true(all(!is.na(as.Date(refs$revised))))
+  directory <- tempfile()
+  dir.create(directory)
+  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+  expect_identical(.check_sens_labels(refs, directory), 0L)
+  fixture <- refs[refs$label == "A1(ii)", ]
+  expect_equal(nrow(fixture), 1L)
+  path <- file.path(directory, fixture$source)
+  writeLines("(A1) {#asm-a1} A1(i)", path)
+  expect_error(.check_sens_labels(fixture, directory), "asm-a1")
+  writeLines("(A1) {#asm-a1} A1(i) A1(ii)", path)
+  expect_identical(.check_sens_labels(fixture, directory), 1L)
+  local_dir <- Sys.getenv("PROBMED_REFERENCE_DIR")
+  if (nzchar(local_dir)) {
+    expect_equal(.check_sens_labels(refs, local_dir), nrow(refs))
+  }
+})
+
 test_that("source labels are bundled and never expand the catalog", {
   refs <- probmed:::.sens_crosswalk()
   expect_false(anyDuplicated(refs[c("mechanism", "source", "label")]) > 0L)
@@ -181,11 +234,26 @@ test_that("every mechanism used by a row is in the vocabulary", {
                     probmed:::.sens_vocab()$mechanism))
 })
 
+.sens_help <- function(topic) {
+  file <- paste0(topic, ".Rd")
+  path <- testthat::test_path("..", "..", "man", file)
+  rd <- if (file.exists(path)) tools::parse_Rd(path) else tools::Rd_db("probmed")[[file]]
+  text <- paste(utils::capture.output(tools::Rd2txt(rd)), collapse = " ")
+  gsub("[[:space:]]+", " ", text)
+}
+
+test_that("help separates derivative offsets from structural error correlations", {
+  incr <- .sens_help("incr_sensitivity")
+  expect_match(incr, "ratio target")
+  expect_match(incr, "derivative units")
+  expect_match(incr, "no explicit confounding model")
+  prob <- .sens_help("pmed_probability_sensitivity")
+  expect_match(prob, "structural errors")
+  expect_match(prob, "fitted residuals")
+})
+
 test_that("the help distinguishes the probability ranges and crossing scales", {
-  topic <- "probmed-sensitivity.Rd"
-  path <- testthat::test_path("..", "..", "man", topic)
-  rd <- if (file.exists(path)) tools::parse_Rd(path) else tools::Rd_db("probmed")[[topic]]
-  text <- paste(utils::capture.output(tools::Rd2txt(rd, options = list(width = 200))), collapse = " ")
+  text <- .sens_help("probmed-sensitivity")
   expect_match(text, "range_evaluated.{1,25}evaluated grid")
   expect_match(text, "range_attainable.{1,25}Gaussian dependence family")
   expect_match(text, "range_class_a.{1,25}class A")

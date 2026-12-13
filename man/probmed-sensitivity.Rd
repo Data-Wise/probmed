@@ -26,7 +26,8 @@ evidence: bounds, not scenarios).
 \code{\link[=pmed_sensitivity]{pmed_sensitivity()}} reports additive bias \code{b} in numerator units.
 \code{tipping_indirect} brings the indirect effect to zero. \code{tipping_threshold}
 brings the indirect-to-total ratio to the requested ratio target.
-\code{\link[=incr_sensitivity]{incr_sensitivity()}} reports bias in derivative-numerator units per shift.
+At each tilt factor, \code{\link[=incr_sensitivity]{incr_sensitivity()}} reports the bias in the mediated
+derivative that makes the incremental share zero or reaches a ratio target.
 
 For \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}}, \code{threshold} targets the tie-adjusted
 probability for the chosen outcome order (default target 0.5). The
@@ -40,8 +41,7 @@ correlations that reach the target for the supplied \code{rho_m} values, if any.
 
 For \code{gaussian_cross_world}, \code{range_evaluated} covers the evaluated grid,
 \code{range_attainable} covers the Gaussian dependence family and
-\code{range_class_a}
-covers class A. Crossings refer to the Gaussian family only.
+\code{range_class_a} covers class A. Crossings refer to the Gaussian family only.
 These ranges describe sensitivity to assumptions, without sampling uncertainty.
 }
 

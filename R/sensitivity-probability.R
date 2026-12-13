@@ -715,8 +715,13 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' `Delta = x_value - x_ref` and `mu = a * b * Delta`.
 #'
 #' **`"residual_correlation"`** indexes unmeasured mediator-outcome confounding
-#' by the residual correlation `rho` between the errors in the two equations
-#' (Imai, Keele and Yamamoto). The structural parameters are recovered from the
+#' by the correlation `rho` between the unobserved structural errors of the
+#' mediator and outcome equations (Imai, Keele and Yamamoto). The observed
+#' data alone do not identify `rho`. Correlating fitted residuals cannot
+#' estimate it. With the same observations and covariates, ordinary least
+#' squares makes the outcome residuals orthogonal to the mediator and its
+#' predictors, hence also to the mediator residuals.
+#' The structural parameters are recovered from the
 #' ordinary least squares fit as `tau = s / sqrt(1 - rho^2)` and
 #' `b_s = b - rho * tau / sM`. The two-draw probability is **evaluated under
 #' A5** (independent draws in the two worlds and between the mediator and

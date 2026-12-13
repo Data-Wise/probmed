@@ -129,7 +129,8 @@
 #'
 #' Use `relaxes = "residual_correlation"` to find the analysis of unmeasured
 #' mediator-outcome confounding. Its parameter `rho` is the correlation between
-#' the errors in the mediator and outcome equations.
+#' the unobserved structural errors in the mediator and outcome equations.
+#' The analyst supplies scenarios for `rho`. See [pmed_probability_sensitivity()].
 #'
 #' Mechanism keys are names such as `residual_correlation` and
 #' `cross_world_outcome`, not assumption numbers: the numbers belong to a paper and
@@ -197,11 +198,15 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
 .sens_display <- function(keys, refs = .sens_crosswalk()) {
   if (is.na(keys)) return(NA_character_)
   parts <- strsplit(keys, ";", fixed = TRUE)[[1L]]
+  refs$source <- trimws(refs$source)
+  refs$label <- trimws(refs$label)
   valid <- nzchar(refs$source, keepNA = TRUE) & nzchar(refs$label, keepNA = TRUE)
   paste(vapply(parts, function(k) {
     i <- which(valid & refs$mechanism == k)
     if (!length(i)) return(k)
-    labels <- unique(paste(refs$source[i], refs$label[i]))
+    pairs <- unique(refs[i, c("source", "label"), drop = FALSE])
+    labels <- paste(pairs$source, pairs$label)
+    if (anyDuplicated(labels)) labels <- paste(pairs$source, pairs$label, sep = ": ")
     paste0(k, " (", paste(labels, collapse = ", "), ")")
   }, character(1)), collapse = ", ")
 }
@@ -283,7 +288,8 @@ sensitivity_info <- function(x) {
 #' [pmed_sensitivity()] reports additive bias `b` in numerator units.
 #' `tipping_indirect` brings the indirect effect to zero. `tipping_threshold`
 #' brings the indirect-to-total ratio to the requested ratio target.
-#' [incr_sensitivity()] reports bias in derivative-numerator units per shift.
+#' At each tilt factor, [incr_sensitivity()] reports the bias in the mediated
+#' derivative that makes the incremental share zero or reaches a ratio target.
 #'
 #' For [pmed_probability_sensitivity()], `threshold` targets the tie-adjusted
 #' probability for the chosen outcome order (default target 0.5). The
@@ -295,8 +301,7 @@ sensitivity_info <- function(x) {
 #' @section Probability ranges:
 #' For `gaussian_cross_world`, `range_evaluated` covers the evaluated grid,
 #' `range_attainable` covers the Gaussian dependence family and
-#' `range_class_a`
-#' covers class A. Crossings refer to the Gaussian family only.
+#' `range_class_a` covers class A. Crossings refer to the Gaussian family only.
 #' These ranges describe sensitivity to assumptions, without sampling uncertainty.
 #'
 #' @section Assumption labels:
