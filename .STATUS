@@ -1,3 +1,10 @@
+2026-12-13 Phase 6 local checks passed on snapshot 7f4587c from dev 74036d0
+(PR #101). All six Opus findings addressed. Both paths caught 12 defects.
+409 source expectations passed. Coverage 98.08% overall, 100% compute-core.
+Linux checks OK on four R versions. macOS --as-cran had one new-submission
+note. See tasks/plan-cran-production.md for hashes and scope. Revised
+snapshot awaits independent sign-off. Core integration and release held.
+
 2026-12-13 Phase 5 verified locally. Snapshot 571ce52 matches fresh core
 output from input 11dbaac. Both paths caught all eight planted defects.
 R CMD check passed with zero errors, warnings or notes. Archive hashes and

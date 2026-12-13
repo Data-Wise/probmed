@@ -71,7 +71,50 @@ The dev suite passed 5,399 expectations across 415 tests. It started
 before the homepage metadata edit. All 83 site assertions passed again
 after that edit. Both rendered development pages show the corrected score.
 
-Linux library isolation and generated file inventories remain unverified.
+### Phase 6 verification on 2026-12-13
+
+Opus reviewed `577338b..b2eac5c` and the pending installer fix. It found
+one high, two medium and three low issues. The following checks cover
+the corrections. Opus has not reviewed the revised snapshot.
+
+- PR #101 merged the tie-aware print fix into dev. The new input
+  `74036d0294826a50b801210288ca2bf46af2cb98` has the same tree as `11dbaac`.
+- The harness checks README installation by R version, supports both
+  SHA-256 tools and creates fixtures without `git init -b`.
+- The generator drops unused LazyData, trims MBCO coverage claims and
+  rejects missing first-pass documentation anchors. New tests also
+  corrupt installed help, metadata and the file inventory.
+
+Run from snapshot `7f4587c8726651abc704c8c5425f93b56e8038ea`.
+
+```sh
+bash scripts/cran-core/regression.sh all
+bash scripts/test-cran-core.sh 74036d0
+PROBMED_KEEP_ARTIFACTS=1 bash scripts/test-cran-core.sh 74036d0 --baseline
+```
+
+All 41 probes passed. On macOS R 4.6.2 and Linux ARM64 R 4.5.3 and
+4.6.2, regeneration passed 43 checks and the snapshot passed 41.
+Each run rejected 12 defects and verified isolated installation,
+exports and seeded bootstrap parity. Both offline scorers passed.
+The macOS builds differed only in the packaging timestamp.
+
+- Snapshot `probmed_0.5.0.tar.gz` SHA-256
+  `2d2dc8868c7fd619c10ccb051694114cd726d3870f28cb39f893cb7a511187f6`
+- Regenerated archive SHA-256
+  `6a0a9a9047f1383844c6c44d486839e2694810f00f708d967d434dffd77bd4cb`
+
+On macOS with medfit 0.21.3.9000, all 409 source expectations passed
+across 112 tests without warnings or skips. The local site scan covered
+71 pages and verified 67 article links. Coverage reached 98.08% overall
+and 100% in `R/compute-core.R`. Local `--as-cran --no-manual` reported
+zero errors, zero warnings and one expected new-submission note.
+It passed 367 expectations and skipped two tests covered from source.
+
+The same snapshot archive passed offline `R CMD check --no-manual`
+on Linux ARM64 with medfit 0.21.3 and R 4.4.3, 4.5.3, 4.6.2 and
+devel r90732. Each reported OK, 371 passes and one source-only skip.
+These local runs leave the hosted matrix and author approval pending.
 
 ### Local remediation in order
 
