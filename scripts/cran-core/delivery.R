@@ -65,3 +65,26 @@ bad_index <- function(index) {
     !identical(index$R, paste0(stems, ".R")) ||
     length(index$Title) != length(articles) || anyNA(index$Title) || any(!nzchar(index$Title)) || leaks(unlist(index))
 }
+
+# Rebuild separators after filtering, regardless of dependency order.
+core_suggests <- function(lines) {
+  start <- grep("^Suggests:", lines)
+  if (length(start) != 1L) stop("Expected one Suggests field")
+  end <- start
+  while (end < length(lines) && grepl("^[[:space:]]", lines[end + 1L])) end <- end + 1L
+  raw <- paste(sub("^Suggests:", "", lines[start:end]), collapse = " ")
+  entries <- trimws(strsplit(raw, ",", fixed = TRUE)[[1]])
+  packages <- trimws(sub("[(].*", "", entries))
+  k <- which(packages == "knitr")
+  if (length(k) != 1L) stop("Expected knitr in Suggests")
+  # YAML chunk options in the generated articles require knitr 1.35.
+  if (entries[k] != "knitr") {
+    match <- regmatches(entries[k], regexec("^knitr *[(]>= *([0-9.-]+)[)]$", entries[k]))[[1]]
+    if (!length(match)) stop("Review unsupported knitr constraint")
+    if (numeric_version(match[2]) < "1.35") entries[k] <- "knitr"
+  }
+  if (entries[k] == "knitr") entries[k] <- "knitr (>= 1.35)"
+  entries <- entries[!packages %in% c("alabama", "EValue", "quarto", "xml2", "yaml")]
+  field <- paste0("    ", entries, ifelse(seq_along(entries) < length(entries), ",", ""))
+  c(lines[seq_len(start - 1L)], "Suggests:", field, lines[-seq_len(end)])
+}

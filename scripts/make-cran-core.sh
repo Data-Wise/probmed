@@ -87,14 +87,13 @@ rm -f vignettes/*.bak
 
 # 3e. Core plots use qualified base graphics calls. Restore core metadata.
 sed -i.bak -e '/^LazyData:/d' -e '/^    graphics,$/d' -e '/^    grDevices,$/d' DESCRIPTION
-sed -i.bak -e '/^    alabama,$/d' -e '/^    EValue (>= 4.1.0),$/d' -e '/^    xml2,$/d' -e '/^    yaml$/d' DESCRIPTION
-sed -i.bak -e '/^    quarto,\{0,1\}$/d' -e '/^    testthat /s/,$//' \
-  -e 's/^VignetteBuilder: knitr, quarto$/VignetteBuilder: knitr/' DESCRIPTION
 rm -f DESCRIPTION.bak
 
-# 3f. CRAN-style Description field (replaces everything up to the License field).
+# 3f. Normalize optional dependencies and replace the Description field.
 Rscript --vanilla -e '
-x <- readLines("DESCRIPTION")
+source(commandArgs(TRUE)[1])
+x <- core_suggests(readLines("DESCRIPTION"))
+x[grep("^VignetteBuilder:", x)] <- "VignetteBuilder: knitr"
 a <- grep("^Description:", x); b <- grep("^License:", x)
 new <- c("Description: Computes P_med, a scale-free probabilistic effect size for causal mediation.",
   "    With treatment held at its treated level for both potential outcomes, P_med is the",
@@ -105,7 +104,7 @@ new <- c("Description: Computes P_med, a scale-free probabilistic effect size fo
   "    \x27medfit\x27. Intervals come from parametric and nonparametric bootstrap, a model-based",
   "    bootstrap, and a deterministic likelihood-ratio interval (model-based constrained",
   "    optimization; Tofighi and Kelley (2020) <doi:10.1037/met0000259>).")
-writeLines(c(x[seq_len(a - 1L)], new, x[b:length(x)]), "DESCRIPTION")'
+writeLines(c(x[seq_len(a - 1L)], new, x[b:length(x)]), "DESCRIPTION")' "$HERE/cran-core/delivery.R"
 
 # 4. DESCRIPTION: version and build marker (line edits keep the file's formatting).
 sed -i.bak -e "s/^Version: .*/Version: $VERSION/" DESCRIPTION

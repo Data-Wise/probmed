@@ -47,3 +47,11 @@ index <- data.frame(File = paste0(articles, ".Rmd"), Title = articles,
 probe("clean index", !bad_index(index))
 probe("index target", bad_index(transform(index, PDF = rev(PDF))))
 probe("index title", bad_index(transform(index, Title = "SoBoL")))
+
+input <- c("Suggests: quarto, testthat (>= 3.2.2),", "    knitr, yaml, another", "License: MIT")
+expected <- c("Suggests:", "    testthat (>= 3.2.2),", "    knitr (>= 1.35),", "    another", "License: MIT")
+probe("retain dependencies after testthat", identical(core_suggests(input), expected))
+probe("stable core Suggests", identical(core_suggests(expected), expected))
+strong <- sub("1.35", "1.50", expected, fixed = TRUE)
+probe("preserve stronger knitr", identical(core_suggests(strong), strong))
+probe("raise old knitr", identical(core_suggests(sub("1.35", "1.3", expected, fixed = TRUE)), expected))

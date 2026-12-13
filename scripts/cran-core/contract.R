@@ -123,6 +123,10 @@ if (mode == "delivery") {
   check("citation status", if (grepl("In Press", rd, ignore.case = TRUE)) "probmed/man/probmed-package.Rd")
   check("compatibility caveat", if (!any(grepl("medfit 0.21.3 on R 4.1.3", readLines("probmed/README.md"),
     fixed = TRUE))) "probmed/README.md")
+  suggests <- trimws(strsplit(read.dcf("probmed/DESCRIPTION")[1, "Suggests"], ",")[[1]])
+  knitr <- grep("^knitr *[(]>= *[0-9.-]+[)]$", suggests, value = TRUE)
+  check("knitr minimum", if (length(knitr) != 1L ||
+    numeric_version(sub("[)]$", "", sub("^.*>= *", "", knitr))) < "1.35") "probmed/DESCRIPTION")
   check("vignette builder", if (read.dcf("probmed/DESCRIPTION")[1, "VignetteBuilder"] != "knitr") "probmed/DESCRIPTION")
   check("package links", if (sum(grepl("Useful links", readLines("probmed/man/probmed-package.Rd"))) != 1L)
     "probmed-package.Rd")

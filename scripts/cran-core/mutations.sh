@@ -100,3 +100,9 @@ index <- readRDS(path)
 index[["Title"]][1] <- "SoBoL"
 saveRDS(index, path)'
 reject delivery "vignette index" Meta/vignette.rds
+
+sed 's/^VignetteBuilder: knitr$/VignetteBuilder: quarto/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
+reject archive "vignette builder" probmed/DESCRIPTION
+sed 's/knitr (>= [0-9.-]*)/knitr (>= 1.34)/' ../probmed/DESCRIPTION > probmed/DESCRIPTION
+reject archive "knitr minimum" probmed/DESCRIPTION
+cp ../probmed/DESCRIPTION probmed/DESCRIPTION
