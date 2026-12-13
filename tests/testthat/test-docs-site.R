@@ -407,17 +407,28 @@ testthat::test_that("the real stylesheet declares and uses the fallback faces", 
 
 testthat::test_that("the workflow guard flags a missing or misplaced meta step", {
   g <- .load_guards()
-  good <- c("- name: Build site", "- name: Add meta", "  run: Rscript scripts/add-article-meta.R", "- name: Deploy to GitHub pages")
+  deploy <- "JamesIves/github-pages-deploy-action@v4"
+  good <- list(
+    list(run = "pkgdown::build_site_github_pages()"),
+    list(run = "Rscript scripts/add-article-meta.R docs vignettes"),
+    list(name = "Publish release", uses = deploy),
+    list(name = "Publish development", uses = deploy)
+  )
   testthat::expect_length(g$.workflow_meta_problems(good), 0L)
-  testthat::expect_match(g$.workflow_meta_problems(good[-c(2, 3)]), "never runs", all = FALSE)
-  testthat::expect_match(g$.workflow_meta_problems(good[c(1, 4, 2, 3)]), "after 'Build site'", all = FALSE)
-  testthat::expect_match(g$.workflow_meta_problems(good[c(2, 3, 1, 4)]), "after 'Build site'", all = FALSE)
+  testthat::expect_match(g$.workflow_meta_problems(good[-2]), "never runs")
+  for (order in list(c(1, 3, 2, 4), c(1, 4, 2, 3), c(2, 1, 3, 4), c(1, 2), c(2, 3, 4))) {
+    testthat::expect_match(g$.workflow_meta_problems(good[order]), "after the build")
+  }
+  good[[2]]$run <- "# Rscript scripts/add-article-meta.R"
+  testthat::expect_match(g$.workflow_meta_problems(good), "never runs")
 })
 
-testthat::test_that("the real pkgdown workflow runs the meta step between build and deploy", {
+testthat::test_that("the real workflow adds metadata before both Pages deployments", {
   g <- .load_guards()
-  wf <- .site_path(".github", "workflows", "pkgdown.yaml")
-  testthat::expect_equal(g$.workflow_meta_problems(readLines(wf, warn = FALSE)), character())
+  wf <- yaml::read_yaml(.site_path(".github", "workflows", "pkgdown.yaml"))
+  steps <- wf$jobs$pkgdown$steps
+  testthat::expect_equal(g$.workflow_meta_problems(steps), character())
+  testthat::expect_length(g$.pages_deploy_steps(steps), 2L)
 })
 
 testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative paths in vignette HTML)", {
