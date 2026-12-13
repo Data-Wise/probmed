@@ -1,6 +1,6 @@
 # Choosing a confidence interval for P_med
 
-[Home](https://data-wise.github.io/probmed/) › Choosing a confidence
+[Home](https://data-wise.github.io/probmed/dev/) › Choosing a confidence
 interval for P_med
 
 **Use this when:** you are choosing among the plugin, bootstrap, MBCO

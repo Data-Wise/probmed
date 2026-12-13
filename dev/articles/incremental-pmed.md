@@ -1,6 +1,6 @@
 # Incremental mediated elasticity: the P_med^delta curve
 
-[Home](https://data-wise.github.io/probmed/) › Incremental mediated
+[Home](https://data-wise.github.io/probmed/dev/) › Incremental mediated
 elasticity: the P_med^delta curve
 
 **Use this when:** one fixed treatment contrast is arbitrary for your

@@ -1,6 +1,6 @@
 # Comparing probmed Workflows
 
-[Home](https://data-wise.github.io/probmed/) › Comparing probmed
+[Home](https://data-wise.github.io/probmed/dev/) › Comparing probmed
 Workflows
 
 **Use this when:** you are choosing how to supply fitted models.

@@ -1,6 +1,6 @@
 # Working with lavaan Models
 
-[Home](https://data-wise.github.io/probmed/) › Working with lavaan
+[Home](https://data-wise.github.io/probmed/dev/) › Working with lavaan
 Models
 
 **Use this when:** you have a fitted lavaan model.

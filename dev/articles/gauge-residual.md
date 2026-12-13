@@ -1,6 +1,6 @@
 # Gauge-calibrated proportion mediated: the residual W
 
-[Home](https://data-wise.github.io/probmed/) › Gauge-calibrated
+[Home](https://data-wise.github.io/probmed/dev/) › Gauge-calibrated
 proportion mediated: the residual W
 
 **Use this when:** you need to know whether the effect decomposes

@@ -1,6 +1,6 @@
 # Where to start
 
-[Home](https://data-wise.github.io/probmed/) › Where to start
+[Home](https://data-wise.github.io/probmed/dev/) › Where to start
 
 **Use this when:** you are new to probmed, or you are not sure which
 article or function you need.
@@ -25,7 +25,7 @@ estimands](https://data-wise.github.io/probmed/dev/articles/modern-estimands.md)
 
 For what the package does not support, and what its confidence intervals
 do and do not guarantee, read [Status and known
-limitations](https://data-wise.github.io/probmed/#status-and-known-limitations)
+limitations](https://data-wise.github.io/probmed/dev/#status-and-known-limitations)
 on the home page.
 
 ## Related packages

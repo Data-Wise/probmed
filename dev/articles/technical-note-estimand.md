@@ -1,7 +1,7 @@
 # Technical note: the P_med estimand
 
-[Home](https://data-wise.github.io/probmed/) › Technical note: the P_med
-estimand
+[Home](https://data-wise.github.io/probmed/dev/) › Technical note: the
+P_med estimand
 
 **Use this when:** you need the formal definition.
 

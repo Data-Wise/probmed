@@ -1,7 +1,7 @@
 # Parallel mediation: joint P_med
 
-[Home](https://data-wise.github.io/probmed/) › Parallel mediation: joint
-P_med
+[Home](https://data-wise.github.io/probmed/dev/) › Parallel mediation:
+joint P_med
 
 **Use this when:** treatment acts through more than one mediator at
 once.

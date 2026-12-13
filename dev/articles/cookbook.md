@@ -1,6 +1,7 @@
 # Cookbook: common tasks
 
-[Home](https://data-wise.github.io/probmed/) › Cookbook: common tasks
+[Home](https://data-wise.github.io/probmed/dev/) › Cookbook: common
+tasks
 
 **Use this when:** you know the task and want the call.
 

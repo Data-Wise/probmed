@@ -1,6 +1,6 @@
 # Integration with the mediation Package
 
-[Home](https://data-wise.github.io/probmed/) › Integration with the
+[Home](https://data-wise.github.io/probmed/dev/) › Integration with the
 mediation Package
 
 **Use this when:** you have results from the mediation package.

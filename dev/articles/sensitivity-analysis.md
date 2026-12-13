@@ -1,6 +1,6 @@
 # Sensitivity to confounding and cross-world dependence
 
-[Home](https://data-wise.github.io/probmed/) › Sensitivity to
+[Home](https://data-wise.github.io/probmed/dev/) › Sensitivity to
 confounding and cross-world dependence
 
 **Use this when:** you want to see how additive bias changes a mediated

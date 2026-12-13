@@ -1,6 +1,7 @@
 # Introduction to probmed
 
-[Home](https://data-wise.github.io/probmed/) › Introduction to probmed
+[Home](https://data-wise.github.io/probmed/dev/) › Introduction to
+probmed
 
 **Use this when:** you want to compute P_med for the first time from lm
 or glm models.
@@ -40,12 +41,13 @@ Key advantages:
 
 ## Installation
 
-You can install the development version of `probmed` from GitHub:
+For the functions documented here, install the development branch from
+GitHub.
 
 ``` r
 
 # install.packages("devtools")
-devtools::install_github("data-wise/probmed")
+devtools::install_github("Data-Wise/probmed", ref = "dev")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7

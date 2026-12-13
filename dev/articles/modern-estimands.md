@@ -1,7 +1,7 @@
 # Modern estimands: gauge, incremental, Sobol, Wasserstein and rg-flow
 
-[Home](https://data-wise.github.io/probmed/) › Modern estimands: gauge,
-incremental, Sobol, Wasserstein and rg-flow
+[Home](https://data-wise.github.io/probmed/dev/) › Modern estimands:
+gauge, incremental, Sobol, Wasserstein and rg-flow
 
 **Use this when:** you want to know which estimand fits your question.
 
