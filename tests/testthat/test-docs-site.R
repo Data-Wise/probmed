@@ -497,3 +497,17 @@ testthat::test_that("release uploads exclude the tracked development site", {
   testthat::expect_match(guard$run, "test ! -e docs/dev", fixed = TRUE)
   testthat::expect_false(steps[[release]]$with$clean)
 })
+
+testthat::test_that("only the separately deployed dev homepage can be absent", {
+  crawler <- .load_crawler()
+  dir <- .new_fixture_dir()
+  on.exit(unlink(dir, recursive = TRUE))
+  home <- "https://data-wise.github.io/probmed/dev/"
+  missing <- paste0(home, "missing.html")
+  .write_fixture_site(dir, sprintf('<a href="%s">test</a>', c(home, missing)))
+  testthat::expect_equal(crawler$.crawl_site(dir)$href, missing)
+  dir.create(file.path(dir, "dev"))
+  testthat::expect_setequal(crawler$.crawl_site(dir)$href, c(home, missing))
+  writeLines("<html><body>Dev</body></html>", file.path(dir, "dev", "index.html"))
+  testthat::expect_equal(crawler$.crawl_site(dir)$href, missing)
+})
