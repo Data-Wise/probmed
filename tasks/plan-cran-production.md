@@ -1,8 +1,8 @@
 # probmed 0.5.0 CRAN readiness
 
 **13 December 2026 · Submission on hold.** [PR #102] merged into
-`production` at `681780e`. No archive has final author approval. Resolve the
-citation, dependency and runtime questions before freezing a candidate.
+`production` at `681780e`. No archive has final author approval. The local
+follow-up below still requires integration and final release checks.
 
 ## Scope and verified baseline
 
@@ -13,7 +13,7 @@ release and public site remain on `main`. Keep experimental estimators,
 parallel mediation and unpublished research out of this package.
 Phase 8, I7 and #47 remain on hold.
 
-- [x] **C0–C1.** The generator uses `74036d0` for the single-mediator core.
+- [x] **C0–C1.** PR #102 used `74036d0` for the single-mediator core.
       Exports are `pmed`, `PmedResult` and `extract_mediation`. The harness
       passed 42 probes and rejected all 13 planted defects.
 - [x] **C3–C4, C15b.** Exclusion and documentation checks passed. The core
@@ -35,35 +35,68 @@ and status files changed between that commit and the merge. Its SHA-256 was
 - Offline Linux ARM64 checks with released medfit 0.21.3 passed on R 4.4.3,
   4.5.3, 4.6.2 and devel r90732. They omitted the manual and incoming checks.
 
-## Before freezing a candidate
+## Local follow-up on 13 December 2026
 
-- [ ] **C11. Verify the reference first.** Confirm the author's arXiv-first
-      sequence. Verify or remove “In Press” in `R/probmed-package.R` and
-      regenerate the package help. The DOI in DESCRIPTION covers the
-      interval method. Cite the package paper only with verified details.
-      Review DESCRIPTION and any proposed `inst/CITATION` together.
-- [ ] **C9. Check metadata and dependencies.** Check name availability
-      against CRAN, its archive and Bioconductor. Review title, description,
-      license, copyright, ORCID, maintainer email and URLs. Test with only
-      declared dependencies and released medfit. Exercise minimum medfit
-      0.21.3, S7 0.2.1 and testthat 3.0.0 where compatible. Record gaps.
-      Retain R >= 4.1 and the [November decision] to defer R 4.1.3 testing.
-      Restore the missing compatibility caveat in the README template.
-- [ ] **C8. Verify vignette portability.** Build and check on a clean host
-      without the Quarto executable. Inspect all four shipped articles
-      (introduction, cookbook, confidence intervals and estimand note).
-      Two integration articles are excluded. Resolve missing content or
-      rebuild failures before freezing. Keep vignette checks enabled.
-- [ ] **C2. Profile and verify.** Measure the slowest tests with released
-      dependencies. Reduce costly repetitions if needed while retaining
-      representative scientific checks on CRAN. Repeat the full source
-      suite (previously 409 passes), including tie handling, direct-effect
-      invariance, bootstrap reproducibility and union-null cases. Recheck
-      coverage above 90% overall and 100% in `R/compute-core.R`. The prior
-      98.08% and 100% measurements predate the final PR corrections.
-- [ ] **C4b. Public site.** Check that GitHub-only features are clearly
-      labeled on the main site. Route any changes separately via review
-      and deployment approval.
+The following results apply to local commits. The hosted run above predates
+these changes. Integrate the input through `dev`, repin to the reviewed
+upstream commit and compare generated files again before freezing.
+
+- [x] **C11. Citation.** Removed the unverified “In Press” claim from the
+      package source, regenerated help and both website introductions.
+      The DOI identifies Tofighi and Kelley's interval method. Preserve
+      the author's arXiv-first sequence. Add a paper citation only after
+      verifying a public identifier.
+- [x] **C9. Metadata and minimum versions.** No exact name match appeared
+      in CRAN, its archive or Bioconductor's release software index.
+      Checked the ORCID name, license fields, DOI, URLs and spelling.
+      The Windows R 4.6 index lists medfit 0.21.3. The tests require
+      testthat 3.2.2 for `expect_s7_class()`. Linux R 4.4.3 passed with
+      that version, S7 0.2.1 and medfit 0.21.3. The archived S7 version
+      failed to compile on macOS R 4.6.2. Use current S7 there. Keep the
+      [November decision] and restored README caveat for R 4.1.3.
+- [x] **C2. Runtime.** Profiling identified repeated full interval fits.
+      Reused three fits for print and contrast assertions. Retained the
+      independent repeatability fit and both null branches. The full
+      source suite passed 409 expectations in 110 tests, with no skips,
+      warnings or failures. The first revised macOS check used 132 CPU
+      seconds for tests versus 161 previously. Dependency versions and
+      system load differed.
+- [x] **C8. Portability.** The old source build failed on all four articles
+      without Quarto, even though its built archive passed. The generator
+      now writes four R Markdown vignettes with knitr. A fresh Linux
+      R 4.6.2 build and check passed with Pandoc and no Quarto executable.
+      All four delivered HTML files had titles and content. Both excluded
+      site-only integrations still use Quarto.
+- [x] **C1–C4. Regeneration.** Generator and snapshot at `973208d`, input
+      `61af617`. All 42 probes passed. Independent generation, a second
+      pass and the committed snapshot agreed. The generated and snapshot
+      runs each caught 15 planted defects. The hard-dependency installation
+      and seeded bootstrap comparison passed.
+- [ ] **C2. Coverage.** Repeat coverage above 90% overall and 100% in
+      `R/compute-core.R`. The prior 98.08% and 100% predate these changes.
+- [ ] **C4b. Website.** Release `637a150` and development `94c0a3e` add a
+      keyboard-accessible switch and isolate the release upload from the
+      tracked dev folder. Both need review and deployment approval.
+      Internal links passed on 120 release pages, 152 development pages and
+      71 core pages. Recheck GitHub-only labels and both destinations live.
+
+### Archive evidence
+
+Local verification archive from `973208d`, SHA-256
+`ec973ac4bd822983ba00007a0115e095398e25b2108e7bf4c5b1b54314dc85d4`.
+
+- macOS R 4.6.2 with released medfit 0.21.3 ran online
+  `--as-cran --no-manual` on this archive. Zero errors and warnings, one
+  “New submission” NOTE. Tests used 103 CPU seconds and 106 seconds elapsed.
+  Both installed checks skipped the source-tree and off-CRAN cases.
+  Both cases passed in the full source suite.
+- Linux ARM64 R 4.4.3 independently built the same source without Quarto
+  using the minimum versions above and Pandoc 3.12.1. The offline
+  `--no-manual` check passed. Each platform recorded 367 expectations
+  and two skips in its installed run.
+
+Confirm maintainer mailbox access and copyright details with the author
+before submission.
 
 For each package change, record the exact input commit, regenerate with
 roxygen2 7.3.3 and repeat C1–C4. From a clean production-based feature
@@ -71,8 +104,8 @@ worktree, use the approved input revision in both harness calls.
 
 ```sh
 bash scripts/cran-core/regression.sh all
-bash scripts/test-cran-core.sh 74036d0
-PROBMED_KEEP_ARTIFACTS=1 bash scripts/test-cran-core.sh 74036d0 --baseline
+bash scripts/test-cran-core.sh 61af617
+PROBMED_KEEP_ARTIFACTS=1 bash scripts/test-cran-core.sh 61af617 --baseline
 ```
 
 ## Final verification and decisions
