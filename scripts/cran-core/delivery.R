@@ -9,8 +9,13 @@ articles <- c("confidence-intervals", "cookbook", "introduction", "technical-not
 site_only <- c("lavaan-integration", "mediation-integration")
 docs <- as.vector(outer(articles, c(".qmd", ".html", ".R"), paste0))
 assets <- c("WORDLIST", file.path("doc", docs))
+# R CMD INSTALL started copying README.md in R 4.6.
+metadata_files <- function(is_installed, version = getRversion()) {
+  c("DESCRIPTION", "NEWS.md", "NAMESPACE",
+    if (!is_installed || numeric_version(version) >= "4.6.0") "README.md")
+}
 installed <- c(
-  assets, "DESCRIPTION", "INDEX", "LICENSE", "NAMESPACE", "NEWS.md", "README.md",
+  assets, metadata_files(TRUE), "INDEX", "LICENSE",
   "doc/index.html", "html/00Index.html", "html/R.css", "help/AnIndex", "help/aliases.rds",
   "help/figures/logo.png", "help/paths.rds", "help/probmed.rdb", "help/probmed.rdx",
   "R/probmed", "R/probmed.rdb", "R/probmed.rdx",

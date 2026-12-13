@@ -78,7 +78,7 @@ if (mode %in% c("archive", "delivery")) {
   index <- if (mode == "delivery") "Meta/vignette.rds" else "build/vignette.rds"
   check("vignette index", if (bad_index(readRDS(file.path(root, index)))) index)
   check("documentation", scan_files(c(
-    file.path(root, c("DESCRIPTION", "README.md", "NEWS.md", "NAMESPACE")),
+    file.path(root, metadata_files(mode == "delivery")),
     file.path(asset_dir, "WORDLIST"), list.files(file.path(asset_dir, "doc"), full.names = TRUE)
   )))
 }

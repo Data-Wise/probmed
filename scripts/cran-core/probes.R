@@ -4,6 +4,9 @@ probe <- function(name, ok) {
   if (!isTRUE(ok)) stop("FAIL ", name)
   cat("PASS", name, "\n")
 }
+probe("archive requires README", "README.md" %in% metadata_files(FALSE, "4.4.3"))
+probe("R 4.5 omits installed README", !"README.md" %in% metadata_files(TRUE, "4.5.3"))
+probe("R 4.6 installs README", "README.md" %in% metadata_files(TRUE, "4.6.0"))
 # All mutations are confined to this temporary tree.
 root <- tempfile()
 dir.create(root)
