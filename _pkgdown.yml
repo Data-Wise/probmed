@@ -16,10 +16,8 @@ template:
 home:
   title: "probmed: Probabilistic Effect Sizes for Mediation"
   description: >
-    Compute P_med, a scale-free probabilistic effect size for causal
-    mediation: the chance that shifting the mediator from its control
-    to its treated level leaves a person better off. Start with
-    pmed() on fitted lm, glm or lavaan models.
+    Compute P_med for mediation with lm, glm or lavaan models.
+    Compare outcomes at fixed treatment and count ties as one half.
 
   sidebar:
     structure: [links, license, citation, authors, dev]
