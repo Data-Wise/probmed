@@ -16,7 +16,8 @@ A data frame, one row per analysis, with columns \code{id}, \code{fun},
 \code{method}, \code{package}, \code{status} (\code{"available"}, \code{"delegated"}, \code{"none_yet"} or
 \code{"external"}), \code{estimand}, \code{applies_to} (the estimand generics it covers),
 \code{relaxes}, \code{held} (\verb{;}-separated mechanism keys), \code{parameter}, \code{domain},
-\code{null_value}, \code{null_returns}, \code{outputs}, \code{evidence_kind} (\code{"scenario"} or
+\code{null_value}, \code{null_returns}, \code{outputs} (including \code{class_a_range} for
+\code{gaussian_cross_world}), \code{evidence_kind} (\code{"scenario"} or
 \code{"bounds"}) and \code{offset_model} (\code{TRUE} when the analysis is an additive offset
 with no explicit confounding model).
 }

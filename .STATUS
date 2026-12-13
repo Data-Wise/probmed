@@ -1,4 +1,4 @@
-2026-12-12 PR #93 proposes sensitivity reporting fields and validation tests. Implementation and release remain on hold.
+2026-12-12 PR #93 merged. Class A reporting implemented on codex/class-a-range. The sensitivity front door and release remain on hold.
 
 2026-12-12 development site live at https://data-wise.github.io/probmed/dev/ (pkgdown builds on every push to dev and replaces only gh-pages/dev; PR #90). The Version switcher (Release/Development) reaches the release site only after the next main deploy. Sensitivity vignette, cookbook, start page and README now cover pmed_probability_sensitivity() and the catalog (PR #89); NEWS moved those entries under a development-version heading because the v0.4.2 tag does not contain them.
 

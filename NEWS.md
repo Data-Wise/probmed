@@ -1,5 +1,10 @@
 # probmed (development version)
 
+* `pmed_probability_sensitivity()` now reports `range_class_a` alongside the
+  Gaussian range for `gaussian_cross_world`. The range plot shows which endpoints
+  are attainable. Tiny nonzero coefficients now retain their direction at
+  perfectly correlated scenarios.
+
 * New `pmed_probability_sensitivity()` for scenario analyses of the tie-adjusted probability of mediated
   shift in additive Gaussian single-mediator fits (#75). `method = "residual_correlation"` varies the
   residual correlation between the mediator and outcome equations and evaluates the two-draw probability

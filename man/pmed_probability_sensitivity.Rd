@@ -83,6 +83,12 @@ shift is the constant \code{mu} and the tie rule gives 1, 0 or 0.5. Because
 \code{P - 0.5} keeps the sign of \code{mu}, the 0.5 level set is empty unless \code{mu = 0};
 use \code{threshold} for other levels.
 
+For \code{gaussian_cross_world}, \code{range_class_a} retains joint A2 and relaxes
+both A5 restrictions. Compare it with \code{range_attainable}, which covers the
+Gaussian dependence family, and \code{range_evaluated}, which covers the grid.
+Parentheses mark unattained endpoints. Crossings refer to the Gaussian
+family only.
+
 Both are \strong{scenario analyses, not identified estimates}. The ranges they
 report are sensitivity ranges, not sampling uncertainty (no confidence
 interval is computed).
@@ -103,6 +109,7 @@ s1 <- pmed_probability_sensitivity(fit)
 s1@crossings
 # A5 coupling: P_med under cross-world dependence
 s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
+s2@range_class_a
 s2@range_attainable
 }
 \seealso{

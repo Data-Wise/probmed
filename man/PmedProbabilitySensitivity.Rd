@@ -16,7 +16,8 @@ PmedProbabilitySensitivity(
   method = character(0),
   held_arm = integer(0),
   outcome_order = character(0),
-  call = NULL
+  call = NULL,
+  range_class_a = list()
 )
 }
 \arguments{
@@ -48,6 +49,10 @@ endpoint-inclusion flags.}
 \item{outcome_order}{Character: \code{"higher"} or \code{"lower"} is favorable.}
 
 \item{call}{Call object: original call.}
+
+\item{range_class_a}{For \code{gaussian_cross_world}, a list with \code{lower}, \code{upper},
+\code{lower_closed}, \code{upper_closed} and \code{class = "A"}. Empty for
+\code{residual_correlation}. An open endpoint cannot be attained.}
 }
 \description{
 S7 class returned by \code{pmed_probability_sensitivity()}. It holds the scenario

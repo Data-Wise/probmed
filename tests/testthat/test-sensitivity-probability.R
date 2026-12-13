@@ -1192,3 +1192,78 @@ test_that("results reject missing range flags and matrix scenario columns", {
       scenarios = data.frame(rho_m = I(matrix(0, 2, 2)), rho_y = c(0, 0))),
     "finite numeric")
 })
+
+test_that("class A endpoints match reference probabilities in both tails", {
+  bounds <- function(a, s, ...) .pps_class_a_range(a, 1, 1, s, 1, ...)
+  expect_equal(round(.pps_m2_range(1, 1, 1, sqrt(3), 1)$lower, 4), 0.5987)
+  expect_equal(round(bounds(1, sqrt(3))$lower, 4), 0.1974)
+  expect_equal(round(bounds(-0.843, sqrt(17.13^2 - 1))$upper, 4), 0.9804)
+  expect_equal(round(bounds(2 * stats::qnorm(0.5049) * sqrt(2), 1)$lower, 4), 0.0098)
+  for (x in c(1e-17, 1e-170)) {
+    expect_equal(bounds(2 * sqrt(2) * x, 1)$lower / x, sqrt(2 / pi))
+  }
+  recovered <- .pps_class_a_range(1e-300, 1e-30, 1, 1, 1e50)
+  expect_equal(recovered$lower / 1e-280, 1 / sqrt(2 * pi))
+  expect_equal(bounds(18 * sqrt(2), 1, lower = TRUE)$upper / (2 * stats::pnorm(-9)), 1)
+})
+
+test_that("range signs survive underflow and outcome reversal", {
+  for (lower in c(FALSE, TRUE)) {
+    for (a in c(0, 1e-200, 1e-7, -1)) {
+      for (b in c(0, 1e-200, 1e-7, 1)) {
+        for (delta in c(-1, 1)) {
+          r <- .pps_class_a_range(a, b, 1, 1, delta, lower)
+          g <- .pps_m2_range(a, b, 1, 1, delta, lower)
+          direction <- sign(a) * sign(b) * delta * if (lower) -1 else 1
+          expect_identical(r$lower_closed, direction < 0)
+          expect_identical(r$upper_closed, direction > 0)
+          expect_true(g$lower > r$lower || (g$lower == r$lower && r$lower_closed))
+          expect_true(g$upper < r$upper || (g$upper == r$upper && r$upper_closed))
+          if (direction == 0) {
+            expect_equal(c(r$lower, r$upper, g$lower, g$upper), c(0, 1, 0.5, 0.5))
+          }
+        }
+      }
+    }
+  }
+})
+
+test_that("tiny coefficients keep Gaussian corners and crossings distinct", {
+  tiny <- 1e-200
+  expect_equal(.pps_m2_p(1, 1, tiny, tiny, 1, 1, 1), 1)
+  expect_equal(.pps_m2_p(1, 1, -tiny, tiny, 1, 1, 1), 0)
+  expect_equal(.pps_m2_curve(0.5, 1, tiny, tiny, 1, 1, 1)$status, "empty")
+  expect_false(.pps_m2_degenerate(0, 1, tiny, 1, 1))
+  expect_equal(.pps_m2_p(0, 1, 1, tiny, 1, 1, 1), stats::pnorm(1 / sqrt(2)))
+})
+
+test_that("class A is method specific and validates both endpoints", {
+  ex <- pps_extract()
+  m <- pmed_probability_sensitivity(ex)
+  expect_identical(m@range_class_a, list())
+  g <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world")
+  a <- g@range_class_a
+  expect_identical(a$class, "A")
+  expect_error(m@range_class_a <- a, "range_class_a")
+  expect_error(g@range_class_a <- list(), "range_class_a")
+  for (bad in list(list(lower = -1), list(upper = Inf), list(lower = NA_real_),
+                   list(lower = 1, upper = 0), list(lower_closed = NA),
+                   list(upper_closed = 1), list(class = "B"))) {
+    expect_error(g@range_class_a <- utils::modifyList(a, bad), "range_class_a")
+  }
+  cat <- sensitivity_catalog()
+  expect_identical(cat$method[grepl("class_a_range", cat$outputs)], "gaussian_cross_world")
+  expect_output(print(g), "Gaussian dependence family")
+  expect_output(print(g), "class A")
+  expect_output(print(g), "reversal")
+  g@range_class_a <- utils::modifyList(a, list(lower = 0.5))
+  expect_false(any(grepl("reversal", utils::capture.output(print(g)))))
+  ex@b_path <- 0
+  ex@data <- NULL
+  g <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world")
+  expect_output(print(g), "0.5 throughout")
+  sp <- .pps_plot_spec(g, "range")
+  expect_equal(sp$markers$class_a, list(lower = 1L, upper = 1L))
+  expect_equal(sp$ranges$attainable$lower, 0.5)
+  expect_equal(sp$xlim, c(0, 1))
+})
