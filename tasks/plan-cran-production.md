@@ -1,5 +1,53 @@
 # CRAN release plan: core-only probmed from a `production` branch
 
+## Integration hold after Opus review on 2026-12-13
+
+**Do not integrate or distribute the current candidate.** This section
+supersedes the November sequence through C4. Later release steps are deferred.
+
+Opus reviewed `577338b..fd90c41` against dev input `b8af169`. The disposable
+build passed 21 checks, but they missed research content in a retained article.
+The committed snapshot still uses older exclusions. Neither path is cleared.
+
+### Local remediation in order
+
+- [ ] **1. Reproduce all five findings.** Start with disposable copies and
+  synthetic markers. Demonstrate the retained article, a missed marker in
+  permitted prose, snapshot drift, unsafe invocation and incorrect attribution
+  of dirty scripts. Include an unexpected file under `inst/results/`. Verify
+  that each new test fails for the intended reason before changing code.
+- [ ] **2. Protect inputs.** Run destructive generation only in fresh,
+  explicitly marked temporary fixtures. Reject detached, unexpected or dirty
+  inputs before writes. Verify sentinel files survive refused invocations.
+  Pin the source and packaging commits, extract scripts from those commits
+  and record both IDs. Check repeatability and second-pass idempotence.
+- [ ] **3. Repair the core documentation.** Exclude
+  `technical-note-validation.qmd`. Repair the estimand article link and
+  pkgdown index. Clean the introduction and word list. Remove excluded
+  sections by boundaries. Preserve core examples and MBCO tests. Keep
+  offline scorer tests with their fixtures outside the archive.
+- [ ] **4. Verify delivered files.** Require explicit inventories for R
+  modules, articles and installed assets. Reject unexpected or missing files.
+  Run the source and link guards in the harness. Scan help, metadata,
+  rendered HTML, archive `inst/doc`, installed `doc` and the vignette index
+  for excluded content and links regardless of case. Inspect rendered pages.
+  Confirm every planted defect is caught and a clean control passes.
+- [ ] **5. Reconcile the candidate.** Generate the snapshot locally on the
+  isolated branch. Compare its package files with fresh output. Require both
+  `bash scripts/test-cran-core.sh b8af169` and the same command with
+  `--baseline` to pass on the committed candidate. Retire stale claims in
+  both CRAN comments files. Record the exact checked archive hash.
+- [ ] **6. Recheck and review.** Run the full core suite, offline tests,
+  isolated installation, export and bootstrap comparisons, pkgdown and
+  R CMD check. Record R and medfit versions. Request independent Opus review
+  of the final commit and artifact evidence. Fix blockers and repeat checks.
+
+Stop on any unresolved finding, unexpected file or mismatch. Seek integration
+approval only after all checks pass. Keep production unchanged.
+Push, deployment, release and submission remain on hold.
+
+## Historical scope and decisions from 2026-11-30
+
 Authorized by the author 2026-11-30: a CRAN release of the work that is **not** tied to unsubmitted manuscript
 results. The pmed manuscript (single-mediator `pmed()`, going to arXiv first) is in scope. The `pmed-modern`
 results (Wasserstein, Sobol, gauge, incremental, rg-flow) and parallel mediation are not.
