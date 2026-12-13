@@ -1,0 +1,41 @@
+---
+title: "Choosing a confidence interval for P_med"
+description: "Choose a method for your model and check the interval diagnostics."
+format: html
+vignette: >
+  %\VignetteIndexEntry{Choosing a confidence interval}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+| Goal | `method` in `pmed()` |
+|---|---|
+| Estimate only | `"plugin"` |
+| Draw coefficients from their fitted sampling distribution | `"parametric_bootstrap"` (default) |
+| Resample rows and refit both models | `"nonparametric_bootstrap"` |
+| Simulate and refit both models at the observed treatment and covariate values | `"model_bootstrap"` |
+| Invert a likelihood-ratio test for a Gaussian mediator and outcome | `"mbco"` |
+
+## Check the result
+
+For percentile intervals, start with at least 1,000 draws and report the seed
+and draw count. More draws reduce simulation noise in the endpoints.
+
+For the model bootstrap, nominal coverage is not guaranteed. Rare outcomes
+and small samples can cause separation or convergence failures. If fewer
+than 99% of draws are valid, both bounds are missing. Check for
+`bootstrap_incomplete` in the diagnostics.
+
+For model-based constrained optimization (MBCO), inspect `result@diagnostics$pmed`.
+The interval can be conservative when both paths are weak. A false
+`near_double_null` flag does not guarantee nominal coverage.
+
+After fitting `result`, inspect the bounds and diagnostics together.
+
+```{r}
+#| eval: false
+c(result@ci_lower, result@ci_upper)
+result@diagnostics
+```
+
+See the [cookbook](cookbook.html) for examples.

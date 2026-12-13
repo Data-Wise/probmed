@@ -63,7 +63,7 @@
 #' chi-square(1) cutoff, neither path is individually significant: the data sit
 #' near the double null a = b = 0, where the profile LR at p* = 0.5 is the
 #' minimum of these two statistics and the chi-square(1) interval is
-#' conservative (coverage about 1 - alpha^2, 0.9975 at the 95% level).
+#' conservative.
 #'
 #' @return Named numeric vector `c(a0 = , b0 = )`.
 #' @keywords internal
@@ -79,8 +79,7 @@
 #' Profile LR statistic for H0: P_med = p (single-mediator Gaussian MBCO)
 #'
 #' `-2 * (ll_constrained - ll_free)`; the quantity the interval inverts.
-#' `NA` when the constrained profile fails. Used by the composite-null
-#' calibration harness (`inst/sim/calibration/calib_mbco_null.R`).
+#' `NA` when the constrained profile fails.
 #' @keywords internal
 .mbco_lr_at <- function(prep, p) {
   a_sign <- if (sign(prep$a_hat) == 0) 1 else sign(prep$a_hat)
@@ -156,7 +155,7 @@
   pmed_scan <- .mbco_invert_verified(est, excess_pmed,
     domain = c(1e-4, 1 - 1e-4), step = 0.01, anchors = 0.5)
   ci <- pmed_scan$bounds
-  # Composite-null diagnostic (Phase 8): the interval is conservative when
+  # Composite-null diagnostic (Phase 8): the interval can be conservative when
   # neither path is individually significant.
   pmed_scan$branch_lr <- .mbco_branch_lr(prep)
   pmed_scan$near_double_null <- all(is.finite(pmed_scan$branch_lr)) &&

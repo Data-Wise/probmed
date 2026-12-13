@@ -1,3 +1,50 @@
+2026-12-13 PR #102 review corrections in 7c87695. Both Linux R 4.6.2
+build paths passed the five new archive checks and all 13 mutations.
+Require the revised head to pass the hosted matrix before integration.
+Release and CRAN submission remain on hold.
+
+2026-12-13 Phase 6 complete locally. Opus approved 7f4587c at 3d37290.
+Follow-up b4b1829 passed all local checks, including 13 planted defects
+and four Linux versions. The only package edit was a comment. See
+tasks/plan-cran-production.md for archive hashes and limits. Core
+integration, hosted checks and submission remain pending approval.
+
+2026-12-13 Phase 6 local checks passed on snapshot 7f4587c from dev 74036d0
+(PR #101). All six Opus findings addressed. Both paths caught 12 defects.
+409 source expectations passed. Coverage 98.08% overall, 100% compute-core.
+Linux checks OK on four R versions. macOS --as-cran had one new-submission
+note. See tasks/plan-cran-production.md for hashes and scope. Revised
+snapshot awaits independent sign-off. Core integration and release held.
+
+2026-12-13 Phase 5 verified locally. Snapshot 571ce52 matches fresh core
+output from input 11dbaac. Both paths caught all eight planted defects.
+R CMD check passed with zero errors, warnings or notes. Archive hashes and
+scope are in tasks/plan-cran-production.md. Phase 6 review remains pending.
+Integration, release and submission remain on hold.
+
+2026-12-13 CRAN-core phases 3–4 complete locally on codex/cran-core-tests.
+Packaging 1a76eba with dev b8af169 passed 38 probes and 30 harness checks.
+All eight mutations were rejected. The local site scan covered 71 pages.
+Next, resolve the binary print wording before phase 5. See the reconciled
+proposal in tasks/plan-cran-production.md. Integration and release remain held.
+
+2026-12-13 CRAN-core phases 1–2 complete on codex/cran-core-tests.
+All 11 safety probes passed at 1fdb3d0. Three content probes and seven
+baseline checks remain red. Next, phases 3–4 in tasks/plan-cran-production.md.
+Integration, release and submission remain on hold.
+
+2026-12-13 Integration hold after Opus review of fd90c41. Archive checks
+missed research content and the committed snapshot differs. Reproduce all
+five findings in disposable fixtures first. See tasks/plan-cran-production.md.
+Production remains at 577338b. Release and submission remain on hold.
+
+2026-12-13 Packaging generator verified locally against dev b8af169.
+Run bash scripts/test-cran-core.sh b8af169 for disposable regeneration.
+All 21 packaging checks passed. Core source tests passed 401 expectations
+in 110 tests. Local R CMD check --no-manual was clean with medfit 0.21.3.9000.
+The committed core snapshot remains unchanged. Regenerate before any build.
+Release and submission remain on hold.
+
 2026-11-30 v0.4.2 GitHub release authorized by the author ("I authorize release"), interpreted as the GitHub
 release only; CRAN, the manuscript and any "verified" claim for the modern estimands stay out. Plan:
 tasks/plan-release-0.4.2.md (steps R1 to R11). PR #72 (site redesign, experimental labels, FIML wording fix)

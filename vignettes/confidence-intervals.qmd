@@ -1,6 +1,6 @@
 ---
 title: "Choosing a confidence interval for P_med"
-description: "What each pmed() method supports, and what the calibration study does and does not show."
+description: "Choose a method for your model and check the interval diagnostics."
 format: html
 vignette: >
   %\VignetteIndexEntry{Choosing a confidence interval}
@@ -8,71 +8,34 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-[Home](https://data-wise.github.io/probmed/) › Choosing a confidence interval for P_med
+| Goal | `method` in `pmed()` |
+|---|---|
+| Estimate only | `"plugin"` |
+| Draw coefficients from their fitted sampling distribution | `"parametric_bootstrap"` (default) |
+| Resample rows and refit both models | `"nonparametric_bootstrap"` |
+| Simulate and refit both models at the observed treatment and covariate values | `"model_bootstrap"` |
+| Invert a likelihood-ratio test for a Gaussian mediator and outcome | `"mbco"` |
 
-**Use this when:** you are choosing among the plugin, bootstrap, MBCO and model-bootstrap methods.
+## Check the result
 
+For percentile intervals, start with at least 1,000 draws and report the seed
+and draw count. More draws reduce simulation noise in the endpoints.
+
+For the model bootstrap, nominal coverage is not guaranteed. Rare outcomes
+and small samples can cause separation or convergence failures. If fewer
+than 99% of draws are valid, both bounds are missing. Check for
+`bootstrap_incomplete` in the diagnostics.
+
+For model-based constrained optimization (MBCO), inspect `result@diagnostics$pmed`.
+The interval can be conservative when both paths are weak. A false
+`near_double_null` flag does not guarantee nominal coverage.
+
+After fitting `result`, inspect the bounds and diagnostics together.
 
 ```{r}
-#| label: setup
-#| include: false
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+#| eval: false
+c(result@ci_lower, result@ci_upper)
+result@diagnostics
 ```
 
-`pmed(method = )` offers five inference modes. This article states what each does and what the
-calibration study supports. The numbers come from the frozen calibration run of 2026-10-14
-(36 cells, 2000 replications each; `docs/reports/CALIBRATION-2026-10-14.md` in the repository).
-
-## Decision guide
-
-| Situation | Use | Why |
-|-----------|-----|-----|
-| Quick look, no interval | `"plugin"` | Point estimate only |
-| Gaussian M and Y, default | `"parametric_bootstrap"` | Fast; samples from N(theta, Sigma) |
-| Normality questionable | `"nonparametric_bootstrap"` | Resamples rows and refits |
-| Gaussian with covariates, want a deterministic interval | `"mbco"` | Likelihood-ratio inversion; evaluated on a finite calibration design |
-| Binary M or Y with covariates | `"model_bootstrap"` | Re-estimates residual scales on simulated data |
-
-## MBCO
-
-MBCO (model-based constrained optimization; Tofighi and Kelley, 2020) inverts a
-likelihood-ratio test for the product of the two paths. The result is deterministic.
-
-No undercoverage failure was detected under the study's decision rule in the
-reported finite calibration design. This does not establish a uniform coverage
-guarantee. The coverage statements below apply only to the tested configurations;
-the `near_double_null` flag marks the core of the conservative region, not all of it.
-
-- **Coverage.** Every nominal cell with a well identified nonzero path passes (coverage
-  .944 to .958 across N = 50, 250, 1000).
-- **Conservative at the double null.** At a = b = 0 coverage is about .997, and next to it
-  (a = b = 0.05) about .994 at N = 50 and 250. Every failure in the study is over-coverage.
-  The flag `@diagnostics$pmed$near_double_null` marks this region.
-- **A calibrated cutoff was rejected.** The conservativeness is not confined to the null
-  test, and the candidate recalibrations failed (`MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`).
-- **Numerical status.** Only verified endpoints set `converged = TRUE`. A disconnected
-  confidence set or a failed profile returns missing bounds.
-
-## Model bootstrap
-
-Opt-in, for binary designs. Coverage varies by design. Of the 15 cells, only Gaussian-Gaussian and
-Gaussian M with a 50% binary Y at N = 250 pass outright. A 5% binary outcome at small N is a
-fit-failure regime: at N = 250, 77% of replications return no interval, and coverage among the
-complete ones is .981. Do not quote 95% coverage for this method in general.
-
-## Percentile bootstrap
-
-Percentile intervals from the parametric and nonparametric bootstraps carry Monte Carlo
-inflation at the stated number of draws. Use at least 1000 draws and report the seed.
-
-## Reporting checklist
-
-1. State the method and `n_boot` or the seed.
-2. For MBCO, report the interval status and whether `near_double_null` is set.
-3. For `model_bootstrap`, report the share of incomplete replications.
-4. Do not claim nominal coverage outside the calibrated design: single mediator, binary
-   treatment, with or without one binary covariate.
-
-::: {.next-action}
-**Next:** read [Cookbook: common tasks](cookbook.html).
-:::
+See the [cookbook](cookbook.html) for examples.

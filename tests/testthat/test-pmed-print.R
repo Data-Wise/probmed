@@ -87,3 +87,18 @@ test_that("null-coalescing operator returns fallback only on NULL", {
   expect_equal(5 %||% 3, 5)
   expect_equal(NA %||% 3, NA)  # NA is not NULL -> returns NA
 })
+
+test_that("binary print and summary count ties with treatment held fixed", {
+  d <- expand.grid(X = 0:1, M = 0:1, Y = 0:1, id = 1:20)
+  fit <- pmed(Y ~ X + M, formula_m = M ~ X, data = d,
+              family_m = binomial(), family_y = binomial(),
+              treatment = "X", mediator = "M", method = "plugin",
+              x_ref = 1, x_value = 0, n_sim = 20000, seed = 123)
+  # Independent fair binary draws give 1/4 strict wins and 1/2 ties.
+  expect_equal(fit@estimate, 0.25 + 0.5 * 0.5, tolerance = 0.02)
+  for (out in list(capture.output(print(fit)), capture.output(summary(fit)))) {
+    expect_true("  Compare Y(0, M(0)) with Y(0, M(1))." %in% out)
+    expect_true("  P_med = P(first outcome is higher) + 0.5 * P(tie)." %in% out)
+    expect_false(any(grepl("better off|P[(]Y[(]", out)))
+  }
+})
