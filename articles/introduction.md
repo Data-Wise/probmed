@@ -34,19 +34,18 @@ in both potential outcomes, so $`P_{med}`$ is mediation-only.
 Key advantages:
 
 1.  **Scale-Free**: It does not depend on the units of $`Y`$ or $`M`$.
-2.  **Bounded**: It ranges from 0 to 1, with 0.5 meaning no mediation
-    effect.
+2.  **Bounded**: It ranges from 0 to 1, with 0.5 as the neutral score.
 3.  **Robust**: It works well for both linear and generalized linear
     models (GLMs).
 
 ## Installation
 
-You can install the development version of `probmed` from GitHub:
+Install the tagged GitHub release to reproduce these examples.
 
 ``` r
 
 # install.packages("devtools")
-devtools::install_github("data-wise/probmed")
+devtools::install_github("Data-Wise/probmed", ref = "v0.4.2")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7

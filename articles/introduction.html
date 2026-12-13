@@ -133,15 +133,15 @@
 <li>
 <strong>Scale-Free</strong>: It does not depend on the units of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math> or <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>.</li>
 <li>
-<strong>Bounded</strong>: It ranges from 0 to 1, with 0.5 meaning no mediation effect.</li>
+<strong>Bounded</strong>: It ranges from 0 to 1, with 0.5 as the neutral score.</li>
 <li>
 <strong>Robust</strong>: It works well for both linear and generalized linear models (GLMs).</li>
 </ol></section></section><section class="level2"><h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>You can install the development version of <code>probmed</code> from GitHub:</p>
+<p>Install the tagged GitHub release to reproduce these examples.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"data-wise/probmed"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span>, ref <span class="op">=</span> <span class="st">"v0.4.2"</span><span class="op">)</span></span></code></pre></div>
 <p>probmed requires <code>medfit</code> 0.21.3 or later from CRAN, which loads with S7 1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was verified with S7 0.2.2 and <code>medfit</code> 0.20.0; it has not been rechecked with <code>medfit</code> 0.21.3.</p>
 </section><section class="level2"><h2 id="basic-example-linear-mediation">Basic Example: Linear Mediation<a class="anchor" aria-label="anchor" href="#basic-example-linear-mediation"></a>
 </h2>
@@ -467,11 +467,11 @@ Bootstrap samples: 1000</code></pre>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by <a href="https://orcid.org/0000-0001-8523-7776" class="external-link">Davood Tofighi</a> Built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a></p>
+  <p>Developed by <a href="https://orcid.org/0000-0001-8523-7776" class="external-link">Davood Tofighi</a></p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Version {version}</p>
+  <p>Built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a></p>
 </div>
 
     </footer>
