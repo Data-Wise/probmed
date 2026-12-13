@@ -1,13 +1,5 @@
 #' probmed: Probabilistic Effect Size for Mediation Analysis
 #'
-#' @description
-#' The `probmed` package provides a robust framework for computing \eqn{P_{med}},
-#' a scale-free probabilistic effect size for causal mediation analysis. Unlike
-#' traditional effect sizes, \eqn{P_{med}} quantifies the probability that the
-#' counterfactual outcome under treatment with the mediator at its treated level
-#' exceeds the counterfactual outcome under treatment with the mediator at its
-#' control level (holding treatment fixed, so the direct effect cancels).
-#'
 #' @section Key Features:
 #' \itemize{
 #'   \item \strong{Scale-free interpretation}: \eqn{P_{med} \in [0, 1]} has clear
@@ -71,8 +63,8 @@
 #' \itemize{
 #'   \item \href{https://data-wise.github.io/probmed/}{Package Website}
 #'   \item \code{vignette("introduction", package = "probmed")}
-#'   \item \code{vignette("lavaan-integration", package = "probmed")}
-#'   \item \code{vignette("mediation-integration", package = "probmed")}
+#'   \item \href{https://data-wise.github.io/probmed/articles/lavaan-integration.html}{Using lavaan}
+#'   \item \href{https://data-wise.github.io/probmed/articles/mediation-integration.html}{Using mediation}
 #' }
 #'
 #' @references

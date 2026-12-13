@@ -115,6 +115,25 @@ if (mode == "delivery") {
   check("archive data", grep("^data/", files("probmed"), value = TRUE))
   check("test inventory", blocked(files("probmed/tests")))
   check("help", scan_files(list.files("probmed/man", full.names = TRUE, pattern = "[.]Rd$")))
+  man <- list.files("probmed/man", full.names = TRUE, pattern = "[.]Rd$")
+  rd <- paste(unlist(lapply(man, readLines)), collapse = " ")
+  calls <- regmatches(rd, gregexpr("vignette\\s*\\(\\s*['\"][^'\"]+['\"]", rd))[[1L]]
+  targets <- sub("['\"]$", "", sub("^.*?['\"]", "", calls))
+  check("vignette targets", setdiff(targets, articles))
+  check("package links", if (sum(grepl("Useful links", readLines("probmed/man/probmed-package.Rd"))) != 1L)
+    "probmed-package.Rd")
+  guides <- c("probmed/man/pmed-formula.Rd", "probmed/vignettes/confidence-intervals.qmd",
+              "probmed/vignettes/introduction.qmd")
+  check("bootstrap caveats", guides[!vapply(guides, function(f) {
+    text <- paste(readLines(f), collapse = " ")
+    grepl("model bootstrap", text, ignore.case = TRUE) &&
+      grepl("nominal coverage is not guaranteed", text, ignore.case = TRUE)
+  }, logical(1))])
+  check("core installation", if (!any(grepl('pak::pak("data-wise/probmed@production")',
+    readLines("probmed/README.md"), fixed = TRUE))) "README.md")
+  news <- paste(readLines("probmed/NEWS.md"), collapse = " ")
+  check("upgrade notice", if (!grepl("excludes experimental estimators", news, fixed = TRUE) ||
+    !grepl("multiple mediators", news, fixed = TRUE)) "NEWS.md")
   check("vignettes", scan_files(list.files("probmed/vignettes", full.names = TRUE, pattern = "[.]qmd$")))
   check("cookbook sections", setdiff(
     c("## Missing values", "## Reproducibility"),

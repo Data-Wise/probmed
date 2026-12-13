@@ -48,6 +48,8 @@
 #' separated), otherwise both bounds are `NA` with
 #' `result@diagnostics$interval_status = "bootstrap_incomplete"`. It models
 #' uncertainty under the specified model; it does not correct misspecification.
+#' For the model bootstrap, nominal coverage is not guaranteed.
+#' Rare outcomes and small samples can lead to failed fits and missing bounds.
 #'
 #' `method = "mbco"` returns a Model-Based Constrained Optimization interval
 #' (Tofighi & Kelley, 2020): a likelihood-ratio interval for P_med and for the

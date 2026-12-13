@@ -59,7 +59,8 @@ x <- replace_span(x, "^The output shows", chunk, c(
   "of coefficients $a b$ with zero.", ""
 ))
 x <- replace_span(x, "^`method = .model_bootstrap", chunk, c(
-  "Simulate and refit both equations to re-estimate coefficients and residual scales.", ""
+  "The model bootstrap simulates and refits both equations. Nominal coverage is not guaranteed.",
+  "With rare outcomes, check the diagnostics for failed fits and missing bounds.", ""
 ))
 x <- replace_span(x, "^At the exact null", chunk, c(
   "For Gaussian models, MBCO gives deterministic likelihood-ratio intervals",
@@ -95,7 +96,10 @@ writeLines(x, f)
 for (f in c("R/methods-pmed.R", "R/compute-mbco.R")) {
   x <- readLines(f)
   if (f == "R/methods-pmed.R") {
-    y <- replace_span(x, "^#' Calibration is limited", "^#'$")
+    y <- replace_span(x, "^#' Calibration is limited", "^#'$", c(
+      "#' For the model bootstrap, nominal coverage is not guaranteed.",
+      "#' Rare outcomes and small samples can lead to failed fits and missing bounds."
+    ))
     y <- replace_span(y, "^#' \\*\\*Composite null", "^#' @examples", c(
       "#' At the double null (`a = b = 0`), the likelihood-ratio interval can be",
       "#' conservative. `@diagnostics$pmed$branch_lr` reports the statistics for",
@@ -119,6 +123,21 @@ x <- readLines(f)
 x <- sub("the MBCO interval is conservative here (coverage near 1 - alpha^2).",
          "the MBCO interval can be conservative here.", x, fixed = TRUE)
 stopifnot(any(grepl("the MBCO interval can be conservative here.", x, fixed = TRUE)))
+writeLines(x, f)
+
+# Keep one package help topic. Retain the imports and the registration hook.
+f <- "R/aaa-imports.R"
+x <- readLines(f)
+x <- replace_span(x, "^#' @keywords internal", "^[.]onLoad", c("NULL", ""))
+writeLines(x, f)
+
+f <- "R/probmed-package.R"
+x <- readLines(f)
+x <- replace_span(x, "^#' @description", "^#' @section Key Features")
+x <- replace_span(x, 'vignette[(]"lavaan-integration"', "^#' [}]", c(
+  "#'   \\item \\href{https://data-wise.github.io/probmed/articles/lavaan-integration.html}{Using lavaan}",
+  "#'   \\item \\href{https://data-wise.github.io/probmed/articles/mediation-integration.html}{Using mediation}"
+))
 writeLines(x, f)
 
 words <- readLines("inst/WORDLIST")

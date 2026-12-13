@@ -4,5 +4,9 @@
   Use `pmed()` with formulas or a `MediationData` object from `extract_mediation()`.
 * `PmedResult` reports the estimated score and optional bootstrap or
   likelihood-ratio intervals.
-* Printed scores count ties as one half, including for binary outcomes.
+* The printed interpretation now explains that ties count as one half.
+  Estimates are unchanged.
+* This core excludes experimental estimators and support for multiple mediators
+  from earlier GitHub versions. Those [releases](https://github.com/Data-Wise/probmed/releases)
+  remain available.
 * Requires `medfit` 0.21.3 or later.

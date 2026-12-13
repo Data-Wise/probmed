@@ -18,8 +18,13 @@ vignette: >
 
 ## Check the result
 
-For the model bootstrap, fewer than 99% valid draws produces missing bounds
-and `bootstrap_incomplete`. Check the fits for separation or convergence problems.
+For percentile intervals, start with at least 1,000 draws and report the seed
+and draw count. More draws reduce simulation noise in the endpoints.
+
+For the model bootstrap, nominal coverage is not guaranteed. Rare outcomes
+and small samples can cause separation or convergence failures. If fewer
+than 99% of draws are valid, both bounds are missing. Check for
+`bootstrap_incomplete` in the diagnostics.
 
 For model-based constrained optimization (MBCO), inspect `result@diagnostics$pmed`.
 The interval can be conservative when both paths are weak. A false

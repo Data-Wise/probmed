@@ -10,7 +10,7 @@ Use Gaussian or binary mediators and outcomes, with optional covariates.
 
 ```r
 # install.packages("pak")
-pak::pak("data-wise/probmed")
+pak::pak("data-wise/probmed@production")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN.

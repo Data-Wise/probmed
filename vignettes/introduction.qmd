@@ -95,7 +95,8 @@ plot(result)
 
 ### Model-based bootstrap (opt-in)
 
-Simulate and refit both equations to re-estimate coefficients and residual scales.
+The model bootstrap simulates and refits both equations. Nominal coverage is not guaranteed.
+With rare outcomes, check the diagnostics for failed fits and missing bounds.
 
 ```{r}
 #| label: model-bootstrap
