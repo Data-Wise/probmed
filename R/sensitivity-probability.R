@@ -591,7 +591,13 @@ PmedProbabilitySensitivity <- S7::new_class(
   z[edge] <- a * sign(b) * Delta / (sM * sqrt(2 * (1 - r$rho_m[edge])))
   v <- .pps_m2_v(r$rho_m[!perfect], r$rho_y[!perfect], b, sM, s)
   z[!perfect] <- a * b * Delta / sqrt(v)
-  if (lower) stats::pnorm(-z) else stats::pnorm(z)
+  # At maximum variance use the reported endpoint exactly. Enforce the
+  # bound after pnorm(), which can reverse adjacent floating-point inputs.
+  p <- if (lower) stats::pnorm(-z) else stats::pnorm(z)
+  bounds <- .pps_m2_range(a, b, sM, s, Delta, lower)
+  endpoint <- if (.pps_direction(a, b, Delta, lower) < 0) bounds$upper else bounds$lower
+  p[r$rho_m == -1 & r$rho_y == -1] <- endpoint
+  pmin(pmax(p, bounds$lower), bounds$upper)
 }
 
 #' Attainable range of Method 2 on the probability scale

@@ -1357,3 +1357,44 @@ test_that("equivalent tail calculations can differ by several rounding units", {
     expect_equal(exp(a$log_width), a$upper - a$lower)
   }
 })
+
+test_that("Gaussian scenarios attain the reported endpoint and stay inside it", {
+  # Fixed doubles isolate both rounding directions from platform-specific lm fits.
+  b <- 1.1567833974876838
+  sm <- 0.95377626070523946
+  s <- 1.0766194997966088
+  near <- -1 + .Machine$double.eps / 2
+  for (a in c(1.0098558766426353, 1.0098558766426358)) {
+    for (delta in c(-30, -1, 1, 30)) {
+      for (lower in c(FALSE, TRUE)) {
+        bounds <- .pps_m2_range(a, b, sm, s, delta, lower)
+        p <- .pps_m2_p(c(-1, near, -1, 0, 1), c(-1, -1, near, 0, 1),
+                       a, b, sm, s, delta, lower)
+        endpoint <- if (xor(delta < 0, lower)) bounds$upper else bounds$lower
+        expect_identical(p[1], endpoint)
+        expect_true(all(p >= bounds$lower & p <= bounds$upper))
+        z <- a * b * delta / sqrt(2 * ((b * sm)^2 + s^2))
+        expect_equal(p[4], stats::pnorm(if (lower) -z else z))
+      }
+    }
+  }
+})
+
+test_that("rounding in the normal CDF cannot move a scenario outside its range", {
+  # Adjacent z values can round in reverse order after pnorm().
+  a <- -0.040173069951231183
+  b <- 24.663602466299679
+  sm <- 0.33278015197984412
+  s <- 0.88218091978543189
+  delta <- 7.661094066474239
+  rho <- c(-1, -1 + .Machine$double.eps / 2, -1 + .Machine$double.eps)
+  for (sign_b in c(-1, 1)) {
+    lower <- sign_b < 0
+    bounds <- .pps_m2_range(a, sign_b * b, sm, s, delta, lower)
+    p <- .pps_m2_p(rho, -1, a, sign_b * b, sm, s, delta, lower)
+    expect_identical(p[1], bounds$upper)
+    expect_true(all(p <= bounds$upper))
+    perfect <- .pps_m2_p(-1, 1, a, sign_b * b, sm, s, delta, lower)
+    expect_equal(perfect, stats::pnorm(a * delta / (2 * sm)))
+  }
+})
