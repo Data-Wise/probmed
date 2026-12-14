@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed. All four author decisions are recorded; it becomes Accepted when
-the author says so. Implementation and public rollout are pending.
+Accepted 2026-12-14 by the author. All four author decisions are recorded.
+Implementation and public rollout are pending.
 
 ## Date
 

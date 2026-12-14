@@ -6,7 +6,7 @@ links to the acceptance rules and evidence for each phase.
 
 ## Current position
 
-- **Public distribution.** [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) proposes a core-only policy for CRAN and
+- **Public distribution.** [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) sets a core-only policy for CRAN and
   current public channels, with the author's decisions recorded. The
   extensions remain public today. Creating a local research backup and
   verifying an independent restore come first. Public cleanup remains pending.
