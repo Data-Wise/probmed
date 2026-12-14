@@ -1,3 +1,15 @@
+2026-12-14 ADR-003 steps R1 and R2 done. R1: a standalone no-remote mirror (158 refs: 52 branches, 6 tags,
+46 refs/codex, 53 origin snapshot refs, 1 stash 2f72e60d) plus 423 ignored research files (3 Wasserstein tarballs,
+planning/, .remember/, .superpowers/) was packed into one age-encrypted archive, SHA-256
+ba6dbd2193dcec8b974004623f22cd40297788409254ad7198af309835c34405 (110,025,110 bytes). The passphrase is in the
+author's password manager. The archive and its unencrypted source folder are local only; the off-machine copy to
+an external drive is still to do. R2: restored from the encrypted archive into an empty directory; the 158 refs match
+the manifest, all 423 file checksums are OK, branch tips of dev, main, production and feature/boundary-point-risk
+match the source, fsck is clean (only dangling objects), inst/sim restores 264 files, and the estimand gate
+(test-pmed-estimand.R) passes on a clone of the restored dev (8 tests, 0 failed). Public removal (R3 to R5) is
+unblocked but not started; each step needs its own go-ahead. The archive stays frozen and the win-builder and
+submission holds remain in effect.
+
 2026-12-14 ADR-003 (accepted 2026-12-14) sets core-only public distribution and local research
 preservation. Decisions: keep releases v0.3.0 to v0.4.2 and the repo public,
 keep r-universe until after R2, remove site pages after R2. The extensions are still
