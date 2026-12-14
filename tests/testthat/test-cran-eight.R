@@ -41,7 +41,8 @@ test_that("an unused numeric column named like a factor dummy does not change th
                           model_y = fit_y, data = d2)
   expect_error(.design_matrices(ex), "cannot tell whether")  # bare extract: ambiguous
   attr(ex, "probmed_design") <- list(m = stats::model.matrix(fit_m),
-                                     y = stats::model.matrix(fit_y), data = ex@data)
+                                     y = stats::model.matrix(fit_y),
+                                     data_snapshot = serialize(ex@data, NULL))
   des <- .design_matrices(ex)
   expect_equal(unname(des$m[, "Fb"]), as.numeric(d2$F == "b"))
   expect_equal(unname(des$y[, "Fb"]), as.numeric(d2$F == "b"))
@@ -281,4 +282,39 @@ test_that("refit bootstraps refuse a cached design paired with changed data", {
   for (method in c("nonparametric_bootstrap", "model_bootstrap")) {
     expect_error(pmed(ex, method = method, n_boot = 2, seed = 7), "data have changed")
   }
+})
+
+test_that("an unused numeric column cannot mask an extracted transformation", {
+  d <- ce_gauss_data()
+  d$z <- stats::rnorm(nrow(d))
+  d[["I(z^2)"]] <- stats::rnorm(nrow(d))
+  fit_m <- stats::glm(M ~ X + I(z^2), data = d)
+  fit_y <- stats::glm(Y ~ X + M, data = d)
+  ex <- extract_mediation(fit_m, treatment = "X", mediator = "M",
+                          model_y = fit_y, data = d)
+  expect_error(.design_matrices(ex), "numeric data column.*transformed predictor")
+  formula_ex <- pmed(Y ~ X + M, M ~ X + I(z^2), d, "X", "M",
+                     method = "plugin")@source_extract
+  expect_equal(unname(.design_matrices(formula_ex)$m[, "I(z^2)"]), d$z^2)
+  fit_m <- stats::glm(M ~ X + `I(z^2)`, data = d)
+  ex <- extract_mediation(fit_m, treatment = "X", mediator = "M",
+                          model_y = fit_y, data = d)
+  expect_equal(.design_matrices(ex)$m[, "`I(z^2)`"], d[["I(z^2)"]])
+})
+
+test_that("refit bootstraps detect by-reference changes to cached design data", {
+  skip_if_not_installed("data.table")
+  d <- data.table::as.data.table(ce_gauss_data())
+  ex <- pmed(Y ~ X + M, M ~ X, d, "X", "M", method = "plugin")@source_extract
+  restored <- unserialize(serialize(ex, NULL))
+  expect_true(pmed(restored, method = "nonparametric_bootstrap", n_boot = 2,
+                   seed = 7)@converged)
+
+  stored_data <- ex@data
+  expect_equal(ex@data$X[1L], 1)
+  data.table::setorderv(stored_data, "X")
+  expect_equal(ex@data$X[1L], 0)
+  expect_error(.design_matrices(ex), "data have changed")
+  expect_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 2, seed = 7),
+               "data have changed")
 })

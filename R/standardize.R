@@ -58,9 +58,14 @@ NULL
          dummy_of[1L], "`. Use the formula interface (which keeps the fitted ",
          "design) or rename the data column.", call. = FALSE)
   }
-  if (is_num_col) return(as.numeric(data[[label]]))
   # An extract does not carry the original formula's evaluation environment.
   expr <- tryCatch(str2lang(label), error = function(e) NULL)
+  if (is_num_col && is.call(expr)) {
+    stop("pmed() cannot tell whether the model column `", label,
+         "` is a numeric data column or a transformed predictor. ",
+         "Use the formula interface.", call. = FALSE)
+  }
+  if (is_num_col) return(as.numeric(data[[label]]))
   if (is.call(expr) && length(dummy_of)) {
     stop("pmed() cannot tell whether the model column `", label,
          "` is a transformed predictor or a factor indicator. ",
@@ -88,9 +93,15 @@ NULL
 .design_matrices <- function(extract) {
   data <- extract@data
   fitted <- attr(extract, "probmed_design", exact = TRUE)
-  if (!is.null(fitted) && !identical(fitted$data, data)) {
-    stop("The data have changed since the design was fitted. Refit with the formula interface.",
-         call. = FALSE)
+  if (!is.null(fitted)) {
+    snapshot <- fitted$data_snapshot
+    current <- serialize(data, NULL)
+    # Reserialize an older snapshot if the R writer version has changed.
+    if (!identical(current, snapshot) &&
+          !(is.raw(snapshot) && identical(current, serialize(unserialize(snapshot), NULL)))) {
+      stop("The data have changed since the design was fitted. Refit with the formula interface.",
+           call. = FALSE)
+    }
   }
   build <- function(prefix, predictors) {
     labels <- setdiff(predictors, "(Intercept)")

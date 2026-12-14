@@ -18,6 +18,7 @@ Roxygen: list(markdown = TRUE)
 LazyData: true
 Suggests:
     alabama,
+    data.table,
     EValue (>= 4.1.0),
     knitr,
     lavaan,
