@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -123,17 +129,17 @@
 <p><strong>Use this when:</strong> you want to compute P_med for the first time from lm or glm models.</p>
 <section class="level2"><h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p>The <code>probmed</code> package provides a framework for computing <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math></strong>, a scale-free probabilistic effect size for causal mediation analysis. Unlike traditional effect sizes like the “Proportion Mediated” (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>M</mi></msub><annotation encoding="application/x-tex">P_M</annotation></semantics></math>), which can be unstable or difficult to interpret (especially with inconsistent mediation or non-linear models), <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> offers a clear probabilistic interpretation.</p>
-<section class="level3"><h3 id="what-is-p_med">What is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math>?<a class="anchor" aria-label="anchor" href="#what-is-p_med"></a>
+<p>The <code>probmed</code> package provides a framework for computing <strong><span class="math inline">\(P_{med}\)</span></strong>, a scale-free probabilistic effect size for causal mediation analysis. Unlike traditional effect sizes like the “Proportion Mediated” (<span class="math inline">\(P_M\)</span>), which can be unstable or difficult to interpret (especially with inconsistent mediation or non-linear models), <span class="math inline">\(P_{med}\)</span> offers a clear probabilistic interpretation.</p>
+<section class="level3"><h3 id="what-is-p_med">What is <span class="math inline">\(P_{med}\)</span>?<a class="anchor" aria-label="anchor" href="#what-is-p_med"></a>
 </h3>
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> is defined with treatment held at its treated level <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> for both potential outcomes, so only the mediator varies. It is the probability that the outcome under the mediator’s treated level exceeds the outcome under its control level, with ties counted as one half.</p>
-<p>Mathematically, for a treatment <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> (treated <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>, control <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>x</mi><mo>*</mo></msup><annotation encoding="application/x-tex">x^*</annotation></semantics></math>), mediator <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>, and outcome <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>x</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>x</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex"> P_{med} = P(Y(x, M(x)) &gt; Y(x, M(x^*))) + \tfrac{1}{2} P(Y(x, M(x)) = Y(x, M(x^*))) </annotation></semantics></math></p>
-<p>The direct effect of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math> cancels, because <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> is the same in both potential outcomes, so <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> is mediation-only.</p>
+<p><span class="math inline">\(P_{med}\)</span> is defined with treatment held at its treated level <span class="math inline">\(x\)</span> for both potential outcomes, so only the mediator varies. It is the probability that the outcome under the mediator’s treated level exceeds the outcome under its control level, with ties counted as one half.</p>
+<p>Mathematically, for a treatment <span class="math inline">\(X\)</span> (treated <span class="math inline">\(x\)</span>, control <span class="math inline">\(x^*\)</span>), mediator <span class="math inline">\(M\)</span>, and outcome <span class="math inline">\(Y\)</span>:</p>
+<p><span class="math display">\[ P_{med} = P(Y(x, M(x)) &gt; Y(x, M(x^*))) + \tfrac{1}{2} P(Y(x, M(x)) = Y(x, M(x^*))) \]</span></p>
+<p>The direct effect of <span class="math inline">\(X\)</span> on <span class="math inline">\(Y\)</span> cancels, because <span class="math inline">\(X\)</span> is the same in both potential outcomes, so <span class="math inline">\(P_{med}\)</span> is mediation-only.</p>
 <p>Key advantages:</p>
 <ol type="1">
 <li>
-<strong>Scale-Free</strong>: It does not depend on the units of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math> or <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>.</li>
+<strong>Scale-Free</strong>: It does not depend on the units of <span class="math inline">\(Y\)</span> or <span class="math inline">\(M\)</span>.</li>
 <li>
 <strong>Bounded</strong>: It ranges from 0 to 1, with 0.5 as the neutral score.</li>
 <li>
@@ -147,7 +153,7 @@
 <p>probmed requires <code>medfit</code> 0.21.3 or later from CRAN, which loads with S7 1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was verified with S7 0.2.2 and <code>medfit</code> 0.20.0; it has not been rechecked with <code>medfit</code> 0.21.3.</p>
 </section><section class="level2"><h2 id="basic-example-linear-mediation">Basic Example: Linear Mediation<a class="anchor" aria-label="anchor" href="#basic-example-linear-mediation"></a>
 </h2>
-<p>Let’s demonstrate <code>probmed</code> with a simple linear mediation model. We will simulate data where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> affects <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>, and both <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math> affect <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>.</p>
+<p>Let’s demonstrate <code>probmed</code> with a simple linear mediation model. We will simulate data where <span class="math inline">\(X\)</span> affects <span class="math inline">\(M\)</span>, and both <span class="math inline">\(X\)</span> and <span class="math inline">\(M\)</span> affect <span class="math inline">\(Y\)</span>.</p>
 <section class="level3"><h3 id="simulate-data">1. Simulate Data<a class="anchor" aria-label="anchor" href="#simulate-data"></a>
 </h3>
 <div class="cell">
@@ -174,9 +180,10 @@
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">M</span>, <span class="va">Y</span>, <span class="va">C</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span></code></pre></div>
 </div>
-</section><section class="level3"><h3 id="estimate-p_med">2. Estimate <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math><a class="anchor" aria-label="anchor" href="#estimate-p_med"></a>
+</section><section class="level3"><h3 id="estimate-p_med">2. Estimate <span class="math inline">\(P_{med}\)</span>
+<a class="anchor" aria-label="anchor" href="#estimate-p_med"></a>
 </h3>
-<p>To estimate <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math>, we use the <code><a href="../reference/pmed.html">pmed()</a></code> function. We need to specify:</p>
+<p>To estimate <span class="math inline">\(P_{med}\)</span>, we use the <code><a href="../reference/pmed.html">pmed()</a></code> function. We need to specify:</p>
 <ul>
 <li>The <strong>outcome model</strong> formula (<code>Y ~ ...</code>).</li>
 <li>The <strong>mediator model</strong> formula (<code>formula_m = ...</code>).</li>
@@ -203,15 +210,15 @@
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The output shows both the estimated <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> and the traditional Indirect Effect with their 95% confidence intervals.</p>
+<p>The output shows both the estimated <span class="math inline">\(P_{med}\)</span> and the traditional Indirect Effect with their 95% confidence intervals.</p>
 <p><strong>Understanding the Output:</strong></p>
 <ul>
 <li>
-<strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> estimate.</strong> A value of 0.56 means that, with treatment held fixed, the probability of a higher outcome under the treated mediator value plus half the probability of a tie is 0.56.</li>
+<strong><span class="math inline">\(P_{med}\)</span> estimate.</strong> A value of 0.56 means that, with treatment held fixed, the probability of a higher outcome under the treated mediator value plus half the probability of a tie is 0.56.</li>
 <li>
-<strong>Indirect Effect (IE)</strong>: The traditional product-of-coefficients (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>×</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">a \times b</annotation></semantics></math>) measure, useful for comparing with other mediation analyses.</li>
+<strong>Indirect Effect (IE)</strong>: The traditional product-of-coefficients (<span class="math inline">\(a \times b\)</span>) measure, useful for comparing with other mediation analyses.</li>
 <li>
-<strong>Confidence Intervals</strong>: If the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> CI excludes 0.50, or if the IE CI excludes 0, the mediation effect is statistically significant.</li>
+<strong>Confidence Intervals</strong>: If the <span class="math inline">\(P_{med}\)</span> CI excludes 0.50, or if the IE CI excludes 0, the mediation effect is statistically significant.</li>
 </ul>
 <p>Example output:</p>
 <pre><code>P_med: Probability of Mediated Shift
@@ -238,7 +245,7 @@ Bootstrap samples: 1000</code></pre>
 </div>
 </section><section class="level3"><h3 id="model-based-bootstrap-opt-in">Model-based bootstrap (opt-in)<a class="anchor" aria-label="anchor" href="#model-based-bootstrap-opt-in"></a>
 </h3>
-<p><code>method = "model_bootstrap"</code> simulates complete synthetic datasets from the fitted mediator and outcome models, with the observed treatment and covariate rows held fixed, refits both equations on the same rows, and recomputes <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math>. Unlike the parametric bootstrap, it re-estimates the residual scales as well as the coefficients. The estimate is the fitted-model plug-in; the percentile interval is reported only when at least 99% of the draws are valid (see <code>result@diagnostics</code>). It is not the default, and its coverage has not yet been calibrated.</p>
+<p><code>method = "model_bootstrap"</code> simulates complete synthetic datasets from the fitted mediator and outcome models, with the observed treatment and covariate rows held fixed, refits both equations on the same rows, and recomputes <span class="math inline">\(P_{med}\)</span>. Unlike the parametric bootstrap, it re-estimates the residual scales as well as the coefficients. The estimate is the fitted-model plug-in; the percentile interval is reported only when at least 99% of the draws are valid (see <code>result@diagnostics</code>). It is not the default, and its coverage has not yet been calibrated.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result_mb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span></span>
@@ -273,7 +280,7 @@ Bootstrap samples: 1000</code></pre>
 <p>MBCO returns likelihood-ratio intervals for both P_med and the indirect effect <code>a*b</code>. It supports a Gaussian outcome and mediator (with covariates); for binary or other non-Gaussian models, use the bootstrap methods.</p>
 </section></section><section class="level2"><h2 id="advanced-example-binary-outcome-glm">Advanced Example: Binary Outcome (GLM)<a class="anchor" aria-label="anchor" href="#advanced-example-binary-outcome-glm"></a>
 </h2>
-<p><code>probmed</code> is particularly valuable when dealing with non-linear models where traditional coefficients are on different scales (e.g., logit scale for binary outcomes). <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> provides a scale-free interpretation, while the Indirect Effect gives the traditional measure for comparison. Let’s look at a case with a <strong>binary outcome</strong>.</p>
+<p><code>probmed</code> is particularly valuable when dealing with non-linear models where traditional coefficients are on different scales (e.g., logit scale for binary outcomes). <span class="math inline">\(P_{med}\)</span> provides a scale-free interpretation, while the Indirect Effect gives the traditional measure for comparison. Let’s look at a case with a <strong>binary outcome</strong>.</p>
 <section class="level3"><h3 id="simulate-binary-data">1. Simulate Binary Data<a class="anchor" aria-label="anchor" href="#simulate-binary-data"></a>
 </h3>
 <div class="cell">
@@ -310,10 +317,10 @@ Bootstrap samples: 1000</code></pre>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_bin</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The interpretation remains the same: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> is the probability of the outcome being “better” (higher latent utility or probability class) due to mediation.</p>
+<p>The interpretation remains the same: <span class="math inline">\(P_{med}\)</span> is the probability of the outcome being “better” (higher latent utility or probability class) due to mediation.</p>
 </section></section><section class="level2"><h2 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
 </h2>
-<p>The <code>probmed</code> package makes it easy to compute interpretable, scale-free effect sizes for mediation analysis. Whether you are working with simple linear models or complex GLMs, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> provides a unified metric for understanding the magnitude of indirect effects.</p>
+<p>The <code>probmed</code> package makes it easy to compute interpretable, scale-free effect sizes for mediation analysis. Whether you are working with simple linear models or complex GLMs, <span class="math inline">\(P_{med}\)</span> provides a unified metric for understanding the magnitude of indirect effects.</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </div>

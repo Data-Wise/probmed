@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -185,7 +191,7 @@
 </table>
 <section class="level2"><h2 id="boundary-behavior-in-one-paragraph">Boundary behavior in one paragraph<a class="anchor" aria-label="anchor" href="#boundary-behavior-in-one-paragraph"></a>
 </h2>
-<p>For the binary-outcome Wasserstein proportion mediated, the plug-in bias at an exactly zero path is of order <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{-1/4}</annotation></semantics></math>. The frozen bias gate (|bias|/SD below .10) cannot be met by any estimator with values in [0, 1] in the zero-direct and weak-direct cells at n = 500. A two-point floor on maximum RMSE is about .09 (direct) and .07 (indirect) at n = 500. Five reference estimators failed the author’s RMSE tolerances. The supported uncertainty statement is the Fieller interval, which passed coverage in every archived binary cell.</p>
+<p>For the binary-outcome Wasserstein proportion mediated, the plug-in bias at an exactly zero path is of order <span class="math inline">\(n^{-1/4}\)</span>. The frozen bias gate (|bias|/SD below .10) cannot be met by any estimator with values in [0, 1] in the zero-direct and weak-direct cells at n = 500. A two-point floor on maximum RMSE is about .09 (direct) and .07 (indirect) at n = 500. Five reference estimators failed the author’s RMSE tolerances. The supported uncertainty statement is the Fieller interval, which passed coverage in every archived binary cell.</p>
 </section><section class="level2"><h2 id="what-this-record-does-not-show">What this record does not show<a class="anchor" aria-label="anchor" href="#what-this-record-does-not-show"></a>
 </h2>
 <p>It does not show that no estimator could meet the tolerances; the floor lies below them. It does not clear the author’s scientific hold on the boundary diagnostics, and it does not authorize a CRAN or manuscript submission.</p>

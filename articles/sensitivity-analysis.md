@@ -12,8 +12,8 @@ table.
 
 Randomizing the treatment does not remove mediator-outcome confounding.
 [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md)
-reports how a specified additive bias $`b`$ in the mean-based indirect
-effect changes the share $`(\text{indirect} + b) / \text{total}`$,
+reports how a specified additive bias \\b\\ in the mean-based indirect
+effect changes the share \\(\text{indirect} + b) / \text{total}\\,
 holding the total effect fixed. In the gauge and incremental frameworks,
 this perturbation represents bias in the cross-world mean when their
 assumption A4 (no exposure-induced mediator-outcome confounding) fails.

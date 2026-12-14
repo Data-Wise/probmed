@@ -4,6 +4,9 @@
 
 GitHub-only bug-fix release. Not on CRAN.
 
+- Package help now includes half the probability of a tie in the formula
+  for `P_med`. The calculation is unchanged.
+
 - Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its
   v0.20.0 tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and
   0.21.3 is the CRAN version verified to install and pass the checks.
@@ -764,9 +767,9 @@ First GitHub release (non-CRAN).
 
 ### New Features
 
-- **$`P_{med}`$ Calculation**: Implemented
+- **\\P\_{med}\\ Calculation**: Implemented
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
-  function to compute the probabilistic effect size $`P_{med}`$ for
+  function to compute the probabilistic effect size \\P\_{med}\\ for
   mediation analysis.
 - **GLM Support**: Added support for Generalized Linear Models (e.g.,
   logistic regression) for both mediator and outcome.
@@ -783,11 +786,11 @@ First GitHub release (non-CRAN).
 - **Indirect Effect Reporting**:
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) now
   reports the Indirect Effect (product of coefficients) alongside
-  $`P_{med}`$, including bootstrap confidence intervals.
+  \\P\_{med}\\, including bootstrap confidence intervals.
 
 ### Documentation
 
-- **Expanded README**: Added detailed explanation of $`P_{med}`$,
+- **Expanded README**: Added detailed explanation of \\P\_{med}\\,
   features, and examples.
 - **New Vignette**: Added “Introduction to probmed” vignette
   demonstrating linear and binary outcome examples.

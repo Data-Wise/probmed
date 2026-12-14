@@ -9,7 +9,7 @@ Find the question closest to yours. Each row names one place to start.
 
 | Your question | Start here |
 |----|----|
-| What is $`P_{med}`$, and how do I compute it from fitted models? | [Introduction to probmed](https://data-wise.github.io/probmed/articles/introduction.md) |
+| What is \\P\_{med}\\, and how do I compute it from fitted models? | [Introduction to probmed](https://data-wise.github.io/probmed/articles/introduction.md) |
 | I have a lavaan model | [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.md) |
 | I already ran [`mediation::mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html) | [Integration with the mediation Package](https://data-wise.github.io/probmed/articles/mediation-integration.md) |
 | I have more than one mediator | [Parallel mediation: joint P_med](https://data-wise.github.io/probmed/articles/parallel-mediation.md) |

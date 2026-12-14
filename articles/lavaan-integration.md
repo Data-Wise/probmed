@@ -8,7 +8,7 @@ Models
 The `probmed` package integrates seamlessly with `lavaan`, the popular R
 package for structural equation modeling (SEM). This vignette
 demonstrates how to extract mediation structures from `lavaan` models
-and compute the probabilistic index of mediation ($`P_{med}`$).
+and compute the probabilistic index of mediation (\\P\_{med}\\).
 
 ## Prerequisites
 
@@ -30,8 +30,8 @@ library(lavaan)
 
 ## Simple Mediation Model
 
-Let’s start with a simple mediation model where $`X`$ affects $`M`$, and
-both $`X`$ and $`M`$ affect $`Y`$.
+Let’s start with a simple mediation model where \\X\\ affects \\M\\, and
+both \\X\\ and \\M\\ affect \\Y\\.
 
 ### 1. Simulate Data
 
@@ -85,9 +85,9 @@ extract <- extract_mediation(fit, treatment = "X", mediator = "M")
 print(extract)
 ```
 
-### 4. Compute $`P_{med}`$
+### 4. Compute \\P\_{med}\\
 
-Now you can compute $`P_{med}`$ using any of the supported methods
+Now you can compute \\P\_{med}\\ using any of the supported methods
 (plugin, parametric bootstrap, or non-parametric bootstrap).
 
 ``` r
@@ -161,14 +161,14 @@ extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y")
 
 ### “Path not found”
 
-Ensure that the model actually contains the paths $`M \sim X`$,
-$`Y \sim M`$, and $`Y \sim X`$. If any of these are missing (e.g., if
-you fixed $`c'`$ to 0),
+Ensure that the model actually contains the paths \\M \sim X\\, \\Y \sim
+M\\, and \\Y \sim X\\. If any of these are missing (e.g., if you fixed
+\\c'\\ to 0),
 [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
-will fail because $`P_{med}`$ requires all three paths (though $`c'`$
+will fail because \\P\_{med}\\ requires all three paths (though \\c'\\
 can be 0, it must be in the model structure or handled as 0).
 
-Currently, `probmed` expects the direct effect $`Y \sim X`$ to be
+Currently, `probmed` expects the direct effect \\Y \sim X\\ to be
 present in the model. If you omitted it (assuming full mediation), you
 can add it and fix it to 0 in `lavaan`: `Y ~ 0*X`.
 

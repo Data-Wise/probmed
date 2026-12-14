@@ -1,27 +1,19 @@
 # probmed: Probabilistic Effect Sizes for Causal Mediation Analysis
 
-Compute P_med, a scale-free probabilistic effect size for causal
-mediation analysis.
-
-Compute P_med, a scale-free probabilistic effect size for causal
-mediation analysis. P_med = P(Y(x, M(x)) \> Y(x, M(x\*))) represents the
-probability that the outcome under treatment with the mediator at its
-treated level exceeds the outcome under treatment with the mediator at
-its control level (with a one-half tie correction). The direct effect
-cancels, so P_med reflects mediation only.
-
-The `probmed` package provides a robust framework for computing
-\\P\_{med}\\, a scale-free probabilistic effect size for causal
-mediation analysis. Unlike traditional effect sizes, \\P\_{med}\\
-quantifies the probability that the counterfactual outcome under
-treatment with the mediator at its treated level exceeds the
-counterfactual outcome under treatment with the mediator at its control
-level (holding treatment fixed, so the direct effect cancels).
+Let \\x\\ denote treatment and \\x^\*\\ control. Hold treatment fixed at
+\\x\\ and compare \\A = Y(x, M(x))\\ with \\B = Y(x, M(x^\*))\\. The
+comparison varies only the mediator input. The score is the probability
+that A exceeds B plus half the probability of a tie. \$\$P\_{med} = P(A
+\> B) + 0.5 P(A = B)\$\$ Scores above 0.5 mean that A exceeds B more
+often than B exceeds A. Scores below 0.5 mean the reverse. A score of
+0.5 can arise when all pairs tie or when increases and decreases are
+equally likely.
 
 ## Key Features
 
-- **Scale-free interpretation**: \\P\_{med} \in \[0, 1\]\\ has clear
-  probabilistic meaning regardless of variable scales
+- **Scale-free interpretation**: \\P\_{med} \in \[0, 1\]\\ is unchanged
+  when the same strictly increasing transformation is applied to both
+  outcomes
 
 - **Flexible estimation**: Works with GLMs, SEM (via lavaan), and other
   fitted models
@@ -107,22 +99,6 @@ MacKinnon, D. P. (2008). *Introduction to Statistical Mediation
 Analysis*. Lawrence Erlbaum Associates.
 
 ## See also
-
-Useful links:
-
-- <https://data-wise.github.io/probmed/>
-
-- <https://github.com/data-wise/probmed>
-
-- Report bugs at <https://github.com/data-wise/probmed/issues>
-
-Useful links:
-
-- <https://data-wise.github.io/probmed/>
-
-- <https://github.com/data-wise/probmed>
-
-- Report bugs at <https://github.com/data-wise/probmed/issues>
 
 Useful links:
 

@@ -7,7 +7,7 @@ mediation Package
 
 The `probmed` package can extract mediation structures directly from
 objects created by the popular `mediation` package. This allows you to
-easily compute $`P_{med}`$ for models you have already fitted using
+easily compute \\P\_{med}\\ for models you have already fitted using
 [`mediation::mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html).
 
 ## Prerequisites
@@ -70,9 +70,9 @@ pmed(extract, method = "parametric_bootstrap", n_boot = 200)
 
 While the `mediation` package provides excellent tools for estimating
 natural direct and indirect effects (ADE and ACME), `probmed` adds the
-**Probabilistic Index of Mediation ($`P_{med}`$)**.
+**Probabilistic Index of Mediation (\\P\_{med}\\)**.
 
-$`P_{med}`$ complements the effect estimates from `mediation` with a
+\\P\_{med}\\ complements the effect estimates from `mediation` with a
 scale-free measure. For the same individual, it compares the two
 potential outcomes under the treated and control mediator values while
 holding treatment fixed at its treated level. It gives full credit to a

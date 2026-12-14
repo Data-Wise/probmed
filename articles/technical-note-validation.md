@@ -24,7 +24,7 @@ support.
 ## Boundary behavior in one paragraph
 
 For the binary-outcome Wasserstein proportion mediated, the plug-in bias
-at an exactly zero path is of order $`n^{-1/4}`$. The frozen bias gate
+at an exactly zero path is of order \\n^{-1/4}\\. The frozen bias gate
 (\|bias\|/SD below .10) cannot be met by any estimator with values in
 \[0, 1\] in the zero-direct and weak-direct cells at n = 500. A
 two-point floor on maximum RMSE is about .09 (direct) and .07 (indirect)

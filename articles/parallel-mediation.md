@@ -12,67 +12,55 @@ When a treatment influences an outcome through **several mediators at
 once** — each modelled in its own equation but all entering a single
 outcome equation — the structure is *parallel mediation*:
 
-``` math
-X \rightarrow M_1, \quad X \rightarrow M_2, \quad \dots, \quad X \rightarrow M_k,
-\qquad Y \sim X + M_1 + \dots + M_k .
-```
+\\ X \rightarrow M_1, \quad X \rightarrow M_2, \quad \dots, \quad X
+\rightarrow M_k, \qquad Y \sim X + M_1 + \dots + M_k . \\
 
-`probmed` extends $`P_{med}`$ to this setting with a **joint** estimand:
-the probability that the outcome is higher when *all* mediators are set
-to their treated levels than when all are set to their control levels.
-This vignette derives the estimand, gives its closed form, and
-demonstrates the four inference methods. It covers the **Gaussian** case
-(continuous mediators and outcome).
+`probmed` extends \\P\_{med}\\ to this setting with a **joint**
+estimand: the probability that the outcome is higher when *all*
+mediators are set to their treated levels than when all are set to their
+control levels. This vignette derives the estimand, gives its closed
+form, and demonstrates the four inference methods. It covers the
+**Gaussian** case (continuous mediators and outcome).
 
 ## The joint estimand
 
 Write the treated and control treatment levels as \$x = \$ `x_value` and
-\$x^= \$ `x_ref`, with contrast $`\delta = x - x^\ast`$. As in the
-single-mediator case, the treatment is **held at $`x`$ for both**
+\$x^= \$ `x_ref`, with contrast \\\delta = x - x^\ast\\. As in the
+single-mediator case, the treatment is **held at \\x\\ for both**
 potential outcomes; only the mediators vary between their treated levels
-$`M_j(x)`$ and control levels $`M_j(x^\ast)`$, drawn independently. The
-direct effect $`c'`$ therefore cancels and $`P_{med}`$ reflects
+\\M_j(x)\\ and control levels \\M_j(x^\ast)\\, drawn independently. The
+direct effect \\c'\\ therefore cancels and \\P\_{med}\\ reflects
 mediation only.
 
-Each mediator follows $`M_j = i_{m_j} + a_j X + \varepsilon_{m_j}`$ with
-$`\varepsilon_{m_j} \sim N(0, \sigma_{m_j}^2)`$, and the outcome follows
-$`Y = i_y + c' X + \sum_j b_j M_j + \varepsilon_y`$ with
-$`\varepsilon_y \sim N(0, \sigma_Y^2)`$. The two potential outcomes
-(treatment fixed at $`x`$) are
+Each mediator follows \\M_j = i\_{m_j} + a_j X + \varepsilon\_{m_j}\\
+with \\\varepsilon\_{m_j} \sim N(0, \sigma\_{m_j}^2)\\, and the outcome
+follows \\Y = i_y + c' X + \sum_j b_j M_j + \varepsilon_y\\ with
+\\\varepsilon_y \sim N(0, \sigma_Y^2)\\. The two potential outcomes
+(treatment fixed at \\x\\) are
 
-``` math
-Y_t = i_y + c' x + \sum_j b_j M_j(x) + \varepsilon_t,
-\qquad
-Y_c = i_y + c' x + \sum_j b_j M_j(x^\ast) + \varepsilon_c .
-```
+\\ Y_t = i_y + c' x + \sum_j b_j M_j(x) + \varepsilon_t, \qquad Y_c =
+i_y + c' x + \sum_j b_j M_j(x^\ast) + \varepsilon_c . \\
 
-Each mediator difference is Gaussian and independent across $`j`$,
+Each mediator difference is Gaussian and independent across \\j\\,
 
-``` math
-M_j(x) - M_j(x^\ast) \sim N\!\big(a_j\delta,\; 2\sigma_{m_j}^2\big),
-```
+\\ M_j(x) - M_j(x^\ast) \sim N\\\big(a_j\delta,\\ 2\sigma\_{m_j}^2\big),
+\\
 
 so the outcome difference is Gaussian with
 
-``` math
-Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
-2\textstyle\sum_j b_j^2 \sigma_{m_j}^2 + 2\sigma_Y^2 \;\Big).
-```
+\\ Y_t - Y_c \\\sim\\ N\\\Big(\\ \delta \textstyle\sum_j a_j b_j,\\\\
+2\textstyle\sum_j b_j^2 \sigma\_{m_j}^2 + 2\sigma_Y^2 \\\Big). \\
 
-The **joint parallel $`P_{med}`$** is then a clean closed form:
+The **joint parallel \\P\_{med}\\** is then a clean closed form:
 
-``` math
-\boxed{\;P_{med} = \Phi\!\left(
-\frac{\delta \sum_j a_j b_j}
-     {\sqrt{2\sum_j b_j^2 \sigma_{m_j}^2 + 2\sigma_Y^2}}
-\right)\;}
-```
+\\ \boxed{\\P\_{med} = \Phi\\\left( \frac{\delta \sum_j a_j b_j}
+{\sqrt{2\sum_j b_j^2 \sigma\_{m_j}^2 + 2\sigma_Y^2}} \right)\\} \\
 
-which recovers the single-mediator formula
-$`\Phi\!\big(ab / \sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)`$ exactly at
-$`k = 1`$. Reversing the contrast ($`\delta \to -\delta`$) maps
-$`P_{med} \to 1 - P_{med}`$. The associated **total indirect effect** is
-$`\sum_j a_j b_j`$.
+which recovers the single-mediator formula \\\Phi\\\big(ab /
+\sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)\\ exactly at \\k = 1\\.
+Reversing the contrast (\\\delta \to -\delta\\) maps \\P\_{med} \to 1 -
+P\_{med}\\. The associated **total indirect effect** is \\\sum_j a_j
+b_j\\.
 
 ## A worked example
 
@@ -125,12 +113,12 @@ pmed(ex, method = "plugin")
 ```
 
 The point estimate is the closed form above; the indirect effect is
-$`\sum_j a_j b_j`$.
+\\\sum_j a_j b_j\\.
 
 ### Parametric bootstrap
 
-Draws the structural coefficients $`(a_1, \dots, b_k)`$ from
-$`N(\hat\theta, \widehat{\mathrm{Var}})`$ (residual SDs held fixed) and
+Draws the structural coefficients \\(a_1, \dots, b_k)\\ from
+\\N(\hat\theta, \widehat{\mathrm{Var}})\\ (residual SDs held fixed) and
 evaluates the closed form per draw.
 
 ``` r
@@ -189,7 +177,7 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 ### MBCO (deterministic)
 
 Inverts a constrained likelihood-ratio test for both the joint
-$`P_{med}`$ and the total indirect effect — no resampling, so it is
+\\P\_{med}\\ and the total indirect effect — no resampling, so it is
 seed-free and grid-resolution-independent.
 
 ``` r
@@ -217,19 +205,19 @@ pmed(ex, method = "mbco")
 
 ## Scope and limitations
 
-- **Gaussian only.** Parallel $`P_{med}`$ requires continuous mediators
+- **Gaussian only.** Parallel \\P\_{med}\\ requires continuous mediators
   and a continuous outcome. A non-Gaussian `ParallelMediationData` (one
   lacking finite residual SDs) raises an informative error; non-Gaussian
   support is blocked pending family slots in the medfit parallel
   container.
 - **Joint estimand only.** This release reports the single joint
-  $`P_{med}`$ for moving all mediators together. Path-specific
-  ($`P_{med}`$ per mediator) decomposition is planned future work.
+  \\P\_{med}\\ for moving all mediators together. Path-specific
+  (\\P\_{med}\\ per mediator) decomposition is planned future work.
 - **Object entry.** Reach the method via
   `medfit::extract_mediation(..., structure = "parallel")` then
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md); a
   formula convenience wrapper is planned.
-- **Serial / sequential** mediation ($`X \to M_1 \to M_2 \to Y`$) is a
+- **Serial / sequential** mediation (\\X \to M_1 \to M_2 \to Y\\) is a
   separate estimand and is not covered here.
 
 **Next:** read [Modern

@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -125,22 +131,22 @@
 <section class="level2"><h2 id="the-problem-with-a-single-proportion-mediated-number">The problem with a single proportion-mediated number<a class="anchor" aria-label="anchor" href="#the-problem-with-a-single-proportion-mediated-number"></a>
 </h2>
 <p>The interventional proportion mediated <code>P_med = IIE / OE</code> summarizes mediation in one number. That summary is only trustworthy when the overall effect <strong>decomposes additively</strong> into a direct and an indirect part. With a treatment-by-mediator interaction (or intermediate confounding) the additive split fails: there is a leftover</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mo>−</mo><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">E</mi></mrow><mo>−</mo><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">E</mi></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 R = \mathrm{OE} - \mathrm{IDE} - \mathrm{IIE},
-</annotation></semantics></math></p>
-<p>the <strong>non-decomposability remainder</strong>. When <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math> is nonzero, <code>IIE / OE</code> is reporting a fraction of a quantity that was never the sum of its parts.</p>
+\]</span></p>
+<p>the <strong>non-decomposability remainder</strong>. When <span class="math inline">\(R\)</span> is nonzero, <code>IIE / OE</code> is reporting a fraction of a quantity that was never the sum of its parts.</p>
 <p><code><a href="../reference/ward_residual.html">ward_residual()</a></code> estimates <code>P_med</code> <em>and</em> the <strong>gauge residual</strong></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>=</mo><mi>R</mi><mi>/</mi><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">E</mi></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 W = R / \mathrm{OE},
-</annotation></semantics></math></p>
-<p>a scale-free flag for that failure. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">W \approx 0</annotation></semantics></math> certifies the additive split; a <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math> significantly away from 0 says “interpret <code>P_med</code> with care.”</p>
+\]</span></p>
+<p>a scale-free flag for that failure. <span class="math inline">\(W \approx 0\)</span> certifies the additive split; a <span class="math inline">\(W\)</span> significantly away from 0 says “interpret <code>P_med</code> with care.”</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="a-clean-additive-example">A clean (additive) example<a class="anchor" aria-label="anchor" href="#a-clean-additive-example"></a>
 </h2>
-<p>With no interaction term, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math> — and hence <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math> — should sit at zero, and the gauge <code>P_med</code> agrees with the usual story.</p>
+<p>With no interaction term, <span class="math inline">\(R\)</span> — and hence <span class="math inline">\(W\)</span> — should sit at zero, and the gauge <code>P_med</code> agrees with the usual story.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">1500</span></span>

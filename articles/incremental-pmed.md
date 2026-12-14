@@ -12,44 +12,41 @@ table.
 
 ## Why a curve, not a number
 
-The standard proportion mediated $`P_{med} = \text{IIE} / \text{OE}`$
+The standard proportion mediated \\P\_{med} = \text{IIE} / \text{OE}\\
 answers the question “what share of the effect passes through the
-mediator?” for one fixed contrast $`A = 0`$ vs $`A = 1`$. But that
+mediator?” for one fixed contrast \\A = 0\\ vs \\A = 1\\. But that
 contrast is arbitrary when treatment is a continuous or graded dose. The
 **incremental mediated elasticity** replaces the global contrast with a
 derivative question: if assignment odds are tilted by a factor
-$`\delta`$, what fraction of the resulting marginal shift in the outcome
+\\\delta\\, what fraction of the resulting marginal shift in the outcome
 travels through the mediator?
 
 Formally, the **tilted assignment probability** is
 
-``` math
-q_\delta(C) = \frac{\delta \, g(C)}{\delta \, g(C) + 1 - g(C)},
-\qquad g(C) = P(A = 1 \mid C),
-```
+\\ q\_\delta(C) = \frac{\delta \\ g(C)}{\delta \\ g(C) + 1 - g(C)},
+\qquad g(C) = P(A = 1 \mid C), \\
 
 and the estimand is
 
-``` math
-P_{med}^\delta(\delta) = \frac{\theta'_{med}(\delta)}{\theta'_{tot}(\delta)},
-```
+\\ P\_{med}^\delta(\delta) =
+\frac{\theta'\_{med}(\delta)}{\theta'\_{tot}(\delta)}, \\
 
-where $`\theta'_{dir}`$ and $`\theta'_{med}`$ are the marginal
+where \\\theta'\_{dir}\\ and \\\theta'\_{med}\\ are the marginal
 (derivative-scale) direct and mediated elasticities, and
-$`\theta'_{tot} = \theta'_{dir} + \theta'_{med}`$ is their exact sum (no
-interaction remainder $`R(\delta) = 0`$ for all $`\delta`$). The curve
-$`P_{med}^\delta(\delta)`$ is the quantity that varies with $`\delta`$:
-it is **flat** under a linear-Gaussian model with no $`A \times M`$
-interaction, and it **bends** — revealing the interaction — when one is
-present.
+\\\theta'\_{tot} = \theta'\_{dir} + \theta'\_{med}\\ is their exact sum
+(no interaction remainder \\R(\delta) = 0\\ for all \\\delta\\). The
+curve \\P\_{med}^\delta(\delta)\\ is the quantity that varies with
+\\\delta\\: it is **flat** under a linear-Gaussian model with no \\A
+\times M\\ interaction, and it **bends** — revealing the interaction —
+when one is present.
 
 ## A worked example
 
-The DGP below places an $`A \times M`$ interaction in the outcome so the
+The DGP below places an \\A \times M\\ interaction in the outcome so the
 curve is non-flat.
 [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md)
 evaluates the estimand at five tilt values and returns an
-`IncrPmedResult` whose print method displays one row per $`\delta`$.
+`IncrPmedResult` whose print method displays one row per \\\delta\\.
 
 ``` r
 
@@ -75,12 +72,12 @@ fit
 ```
 
 Each row of the printed table gives the mediated elasticity (`med`),
-total elasticity (`tot`), and $`P_{med}^\delta`$ with its confidence
-interval at the corresponding $`\delta`$. Because the interaction term
-amplifies the mediated share as $`\delta`$ grows (larger tilts assign
-more treated units and the $`A \times M`$ term compounds), the curve
+total elasticity (`tot`), and \\P\_{med}^\delta\\ with its confidence
+interval at the corresponding \\\delta\\. Because the interaction term
+amplifies the mediated share as \\\delta\\ grows (larger tilts assign
+more treated units and the \\A \times M\\ term compounds), the curve
 rises rather than remaining flat. A flat curve — constant `Pmed` across
-$`\delta`$ — certifies that no interaction is present and the classical
+\\\delta\\ — certifies that no interaction is present and the classical
 proportion mediated tells the whole story. A bending curve tells you
 that the “share through the mediator” depends on how aggressively you
 shift treatment, which a single number would obscure.
@@ -88,25 +85,25 @@ shift treatment, which a single number would obscure.
 ## Inference
 
 The estimator behind each row is a **cross-fitted one-step** (Kennedy
-2019). The propensity score $`g(C)`$ is fitted in cross-fitting folds
+2019). The propensity score \\g(C)\\ is fitted in cross-fitting folds
 and the pseudo-outcomes are constructed to be Neyman-orthogonal in
-$`g`$: the influence function includes the full g-score (Kennedy 2019,
+\\g\\: the influence function includes the full g-score (Kennedy 2019,
 Corollary 2, Term II). Orthogonality in the propensity means that
-first-order errors in $`\hat g`$ do not inflate the asymptotic variance
+first-order errors in \\\hat g\\ do not inflate the asymptotic variance
 of the elasticity estimates — inference remains valid at standard
-nonparametric rates even when $`g`$ is estimated by a flexible learner.
+nonparametric rates even when \\g\\ is estimated by a flexible learner.
 
 Note carefully what orthogonality does *not* imply: because
-$`P_{med}^\delta`$ is itself a functional of $`g`$ (the tilt
-$`q_\delta`$ is a transformation of $`g`$), **double robustness of the
-point estimate is impossible** (Kennedy 2019, §3.3). Misspecifying $`g`$
-biases $`\hat q_\delta`$, which biases the elasticity estimates. The
+\\P\_{med}^\delta\\ is itself a functional of \\g\\ (the tilt
+\\q\_\delta\\ is a transformation of \\g\\), **double robustness of the
+point estimate is impossible** (Kennedy 2019, §3.3). Misspecifying \\g\\
+biases \\\hat q\_\delta\\, which biases the elasticity estimates. The
 efficiency and inferential robustness that orthogonality buys are
 genuine; DR of the point estimate is not on offer for this estimand, and
 probmed does not claim it.
 
-Pointwise confidence intervals at each $`\delta`$ are computed via the
-ratio-identity influence function for $`\text{med} / \text{tot}`$.
+Pointwise confidence intervals at each \\\delta\\ are computed via the
+ratio-identity influence function for \\\text{med} / \text{tot}\\.
 Intervals are printed as `[lo, hi]` at the `ci_level` stored in the
 result object (default 95 %).
 
@@ -117,8 +114,8 @@ threat to mediation conclusions.
 [`incr_sensitivity()`](https://data-wise.github.io/probmed/reference/incr_sensitivity.md)
 applies the additive-offset sensitivity model of
 [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md)
-to every row of the curve: it reports, for each $`\delta`$, the M–Y bias
-magnitude that would drive $`P_{med}^\delta`$ to zero.
+to every row of the curve: it reports, for each \\\delta\\, the M–Y bias
+magnitude that would drive \\P\_{med}^\delta\\ to zero.
 
 ``` r
 
@@ -131,13 +128,13 @@ incr_sensitivity(fit, threshold = 0)
 #> 5 3.0000000 0.04224607 0.08331181 0.5070838 -0.04224607       -0.04224607
 ```
 
-The column `tipping` is $`-\theta'_{med}(\delta)`$ — the additive
+The column `tipping` is \\-\theta'\_{med}(\delta)\\ — the additive
 numerator bias that would make the mediated share vanish at this
-$`\delta`$. `tipping_threshold` gives the corresponding quantity for the
+\\\delta\\. `tipping_threshold` gives the corresponding quantity for the
 user-supplied `threshold` (here 0, so both columns coincide). Larger
-`|tipping|` at a given $`\delta`$ signals that the mediated share at
+`|tipping|` at a given \\\delta\\ signals that the mediated share at
 that tilt is more durable to unmeasured M–Y confounding. When the curve
-rises (as here, due to the interaction), the rows at large $`\delta`$
+rises (as here, due to the interaction), the rows at large \\\delta\\
 typically have the largest absolute tipping values, meaning the
 interaction-driven amplification is also the hardest to explain away.
 
@@ -145,13 +142,13 @@ interaction-driven amplification is also the hardest to explain away.
 
 - [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md)
   estimates the incremental mediated elasticity curve
-  $`P_{med}^\delta(\delta)`$ at a user-supplied grid of tilt factors.
-- A flat curve signals no $`A \times M`$ interaction; a bending curve
+  \\P\_{med}^\delta(\delta)\\ at a user-supplied grid of tilt factors.
+- A flat curve signals no \\A \times M\\ interaction; a bending curve
   reveals one.
 - Inference is Neyman-orthogonal in the propensity but not doubly-robust
-  in the point estimate (the estimand is itself a functional of $`g`$).
+  in the point estimate (the estimand is itself a functional of \\g\\).
 - [`incr_sensitivity()`](https://data-wise.github.io/probmed/reference/incr_sensitivity.md)
-  extends the curve object with per-$`\delta`$ tipping-point analyses
+  extends the curve object with per-\\\delta\\ tipping-point analyses
   for M–Y unmeasured confounding.
 
 **Next:** read [Sensitivity

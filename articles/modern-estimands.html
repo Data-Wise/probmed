@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -123,7 +129,7 @@
 <p><strong>Use this when:</strong> you want to know which estimand fits your question.</p>
 <section class="level2"><h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p><code><a href="../reference/pmed.html">pmed()</a></code> computes the core <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math>: with treatment held at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> for both potential outcomes, the probability that <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y(x, M(x))</annotation></semantics></math> exceeds <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>x</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y(x, M(x^*))</annotation></semantics></math>, ties counted as one half. This article maps the other estimands in the package, what each is for, and the caveats the package states openly. The code chunks are not evaluated here; see each function’s help page for runnable examples.</p>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> computes the core <span class="math inline">\(P_{med}\)</span>: with treatment held at <span class="math inline">\(x\)</span> for both potential outcomes, the probability that <span class="math inline">\(Y(x, M(x))\)</span> exceeds <span class="math inline">\(Y(x, M(x^*))\)</span>, ties counted as one half. This article maps the other estimands in the package, what each is for, and the caveats the package states openly. The code chunks are not evaluated here; see each function’s help page for runnable examples.</p>
 <table class="table caption-top">
 <thead><tr class="header">
 <th>Function</th>
@@ -142,7 +148,7 @@
 <tr class="even">
 <td><code><a href="../reference/incr_pmed.html">incr_pmed()</a></code></td>
 <td><code>IncrPmedResult</code></td>
-<td>Incremental P_med at shift <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+<td>Incremental P_med at shift <span class="math inline">\(\delta\)</span>
 </td>
 <td>
 <a href="../reference/incr_pmed.html"><code>incr_pmed()</code></a>, the incremental article</td>
@@ -150,7 +156,7 @@
 <tr class="odd">
 <td><code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code></td>
 <td>(tipping table)</td>
-<td>Per-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math> mediator-outcome tipping analysis</td>
+<td>Per-<span class="math inline">\(\delta\)</span> mediator-outcome tipping analysis</td>
 <td><a href="../reference/incr_sensitivity.html"><code>incr_sensitivity()</code></a></td>
 </tr>
 <tr class="even">
@@ -163,7 +169,7 @@
 <td><code><a href="../reference/wasserstein_pmed.html">wasserstein_pmed()</a></code></td>
 <td><code>WassersteinPmedResult</code></td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow><mi>W</mi></msubsup><mo>=</mo><mi>N</mi><mi>I</mi><msup><mi>E</mi><mi>W</mi></msup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>N</mi><mi>I</mi><msup><mi>E</mi><mi>W</mi></msup><mo>+</mo><mi>N</mi><mi>D</mi><msup><mi>E</mi><mi>W</mi></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P^W_{med} = NIE^W / (NIE^W + NDE^W)</annotation></semantics></math> from 2-Wasserstein distances between corner laws</td>
+<span class="math inline">\(P^W_{med} = NIE^W / (NIE^W + NDE^W)\)</span> from 2-Wasserstein distances between corner laws</td>
 <td><a href="../reference/wasserstein_pmed.html"><code>wasserstein_pmed()</code></a></td>
 </tr>
 <tr class="even">
@@ -187,9 +193,9 @@
 <li>
 <strong>Plain P_med</strong> for Gaussian or binary models with a single mediator: <code><a href="../reference/pmed.html">pmed()</a></code>.</li>
 <li>
-<strong>Interaction between treatment and mediator, or non-additive effects:</strong> the Wasserstein proportion mediated, whose synergy term <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>G</mi><mi>W</mi></msup><mo>=</mo><mi>N</mi><mi>I</mi><msup><mi>E</mi><mi>W</mi></msup><mo>+</mo><mi>N</mi><mi>D</mi><msup><mi>E</mi><mi>W</mi></msup><mo>−</mo><mi>T</mi><msup><mi>E</mi><mi>W</mi></msup><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G^W = NIE^W + NDE^W - TE^W \ge 0</annotation></semantics></math> absorbs interaction.</li>
+<strong>Interaction between treatment and mediator, or non-additive effects:</strong> the Wasserstein proportion mediated, whose synergy term <span class="math inline">\(G^W = NIE^W + NDE^W - TE^W \ge 0\)</span> absorbs interaction.</li>
 <li>
-<strong>Weak identification of one path:</strong> the gauge residual, which reports when <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> is unreliable rather than returning a number.</li>
+<strong>Weak identification of one path:</strong> the gauge residual, which reports when <span class="math inline">\(P_{med}\)</span> is unreliable rather than returning a number.</li>
 <li>
 <strong>Clustered data:</strong> <code><a href="../reference/rg_flow_contrast.html">rg_flow_contrast()</a></code>.</li>
 </ul></section><section class="level2"><h2 id="verification-status">Verification status<a class="anchor" aria-label="anchor" href="#verification-status"></a>
@@ -216,7 +222,7 @@
 <td>
 <code><a href="../reference/incr_pmed.html">incr_pmed()</a></code>, <code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code>
 </td>
-<td>NEWS records that confidence intervals were calibrated across <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math> after a standard-error fix (#20). That record predates the later change to the shared corner-EIF engine that <code><a href="../reference/incr_pmed.html">incr_pmed()</a></code> now uses, so a calibration record for the current engine was not located.</td>
+<td>NEWS records that confidence intervals were calibrated across <span class="math inline">\(\delta\)</span> after a standard-error fix (#20). That record predates the later change to the shared corner-EIF engine that <code><a href="../reference/incr_pmed.html">incr_pmed()</a></code> now uses, so a calibration record for the current engine was not located.</td>
 <td>Experimental</td>
 </tr>
 <tr class="odd">
@@ -240,19 +246,19 @@
 </tr>
 <tr class="even">
 <td><code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code></td>
-<td>Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> manuscript.</td>
+<td>Analyzes a mean-based indirect-to-total ratio, a different quantity from the A2 and A5 sensitivity analyses of the <span class="math inline">\(P_{med}\)</span> manuscript.</td>
 <td>Experimental</td>
 </tr>
 </tbody>
 </table>
-<p>For comparison, the core <code><a href="../reference/pmed.html">pmed()</a></code> path (plug-in, parametric and nonparametric bootstrap, and the Gaussian MBCO interval) is the one the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> manuscript describes. Its confidence-interval coverage statements are limited to the calibrated design; see <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
+<p>For comparison, the core <code><a href="../reference/pmed.html">pmed()</a></code> path (plug-in, parametric and nonparametric bootstrap, and the Gaussian MBCO interval) is the one the <span class="math inline">\(P_{med}\)</span> manuscript describes. Its confidence-interval coverage statements are limited to the calibrated design; see <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </section><section class="level2"><h2 id="boundary-behavior">Boundary behavior<a class="anchor" aria-label="anchor" href="#boundary-behavior"></a>
 </h2>
-<p>For the binary-outcome Wasserstein proportion mediated, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msqrt><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>d</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">|</mo></mrow></msqrt><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msqrt><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>d</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">|</mo></mrow></msqrt><mo>+</mo><msqrt><mrow><mo stretchy="false" form="prefix">|</mo><msub><mi>d</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">|</mo></mrow></msqrt><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P = \sqrt{|d_1|} / (\sqrt{|d_1|} + \sqrt{|d_2|})</annotation></semantics></math> has a cusp wherever a contrast <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>j</mi></msub><annotation encoding="application/x-tex">d_j</annotation></semantics></math> is zero. Findings from the boundary point-risk study (documented in the repository):</p>
+<p>For the binary-outcome Wasserstein proportion mediated, <span class="math inline">\(P = \sqrt{|d_1|} / (\sqrt{|d_1|} + \sqrt{|d_2|})\)</span> has a cusp wherever a contrast <span class="math inline">\(d_j\)</span> is zero. Findings from the boundary point-risk study (documented in the repository):</p>
 <ul>
-<li>The plug-in bias at an exact zero contrast is of order <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{-1/4}</annotation></semantics></math>, with coefficient <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">|</mo><mi>Z</mi><msup><mo stretchy="false" form="prefix">|</mo><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><mo>≈</mo><mn>.822</mn></mrow><annotation encoding="application/x-tex">E|Z|^{1/2} \approx .822</annotation></semantics></math>.</li>
+<li>The plug-in bias at an exact zero contrast is of order <span class="math inline">\(n^{-1/4}\)</span>, with coefficient <span class="math inline">\(E|Z|^{1/2} \approx .822\)</span>.</li>
 <li>Thresholding or snapping estimators relocate the bias to a neighborhood of the null; they do not improve the rate.</li>
-<li>The frozen gate <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mtext mathvariant="normal">bias</mtext><mo stretchy="false" form="prefix">|</mo><mi>/</mi><mtext mathvariant="normal">SD</mtext><mo>&lt;</mo><mn>.10</mn></mrow><annotation encoding="application/x-tex">|\text{bias}|/\text{SD} &lt; .10</annotation></semantics></math> cannot be passed by any estimator with values in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0, 1]</annotation></semantics></math> in both the zero-direct and weak-direct cells at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">n = 500</annotation></semantics></math> (total variation between their data laws is about .14, against about .18 needed).</li>
+<li>The frozen gate <span class="math inline">\(|\text{bias}|/\text{SD} &lt; .10\)</span> cannot be passed by any estimator with values in <span class="math inline">\([0, 1]\)</span> in both the zero-direct and weak-direct cells at <span class="math inline">\(n = 500\)</span> (total variation between their data laws is about .14, against about .18 needed).</li>
 <li>A pilot of five reference estimators failed the author-set RMSE tolerances at the exact boundary; no point estimator is adopted for that case.</li>
 <li>The Fieller interval passes coverage in every archived binary cell and is the supported uncertainty statement near the boundary.</li>
 </ul>
