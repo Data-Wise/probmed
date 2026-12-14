@@ -1,5 +1,9 @@
 # probmed (development version)
 
+* Gaussian cross-world sensitivity scenarios now agree exactly with the
+  attainable endpoint at correlations (-1, -1). Rounding near that endpoint
+  could previously put a scenario just outside the reported range.
+
 * `print()` and `summary()` now describe how `P_med` counts ties. Estimates are unchanged.
 
 * `sensitivity_info()` now lists each source and label once in
