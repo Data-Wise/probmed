@@ -1,17 +1,22 @@
-#' probmed: Probabilistic Effect Size for Mediation Analysis
+#' probmed: Probabilistic Effect Sizes for Causal Mediation Analysis
 #'
+#' @aliases probmed
 #' @description
-#' The `probmed` package provides a robust framework for computing \eqn{P_{med}},
-#' a scale-free probabilistic effect size for causal mediation analysis. Unlike
-#' traditional effect sizes, \eqn{P_{med}} quantifies the probability that the
-#' counterfactual outcome under treatment with the mediator at its treated level
-#' exceeds the counterfactual outcome under treatment with the mediator at its
-#' control level (holding treatment fixed, so the direct effect cancels).
+#' Let \eqn{x} denote treatment and \eqn{x^*}{x*} control. Hold treatment
+#' fixed at \eqn{x} and compare \eqn{A = Y(x, M(x))} with
+#' \eqn{B = Y(x, M(x^*))}{B = Y(x, M(x*))}. The comparison varies
+#' only the mediator input.
+#' The score is the probability that A exceeds B plus half the probability
+#' of a tie.
+#' \deqn{P_{med} = P(A > B) + 0.5 P(A = B)}{P_med = P(A > B) + 0.5 P(A = B)}
+#' Scores above 0.5 mean that A exceeds B more often than B exceeds A.
+#' Scores below 0.5 mean the reverse. A score of 0.5 can arise when all
+#' pairs tie or when increases and decreases are equally likely.
 #'
 #' @section Key Features:
 #' \itemize{
-#'   \item \strong{Scale-free interpretation}: \eqn{P_{med} \in [0, 1]} has clear
-#'         probabilistic meaning regardless of variable scales
+#'   \item \strong{Scale-free interpretation}: \eqn{P_{med} \in [0, 1]} is unchanged
+#'         when the same strictly increasing transformation is applied to both outcomes
 #'   \item \strong{Flexible estimation}: Works with GLMs, SEM (via lavaan), and
 #'         other fitted models
 #'   \item \strong{Comprehensive reporting}: Provides both \eqn{P_{med}} and traditional

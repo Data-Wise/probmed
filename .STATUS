@@ -1,3 +1,7 @@
+2026-12-13 Package help gives half credit for ties and explains 0.5.
+Neon review passed. R CMD check passed with 5,212 expectations and
+72 skips. Frozen production archive unchanged. Submission on hold.
+
 2026-12-13 Dev sidebar includes four badges and checks CRAN at build time. CRAN on hold.
 
 2026-12-13 Added automatic, light and dark themes to the Dev homepage pilot.
