@@ -68,9 +68,17 @@ Order matters: R1 and R2 come before any removal.
 
 - [ ] **R1. Create the research backup.** Make the standalone local repository with no push remote. It must include unpushed local branches, `inst/sim` and ignored research inputs. Record the location and an inventory (branches, file counts, checksums). No backup exists as of 2026-12-14.
 - [ ] **R2. Verify an independent restore.** Restore into an empty directory, check the inventory, rerun one simulation or test from it, and record the evidence.
-- [ ] **R3. Site removal.** `pkgdown.yaml` deploys with `clean: false` to the root of `gh-pages`, so removed pages persist, and `release: published` or `workflow_dispatch` can redeploy older source. Add explicit page removal and a guard that blocks redeploying from a source that still has the extension pages. Check representative old URLs, `llms.txt` and `sitemap.xml` against the live result.
-- [ ] **R4. Registry.** Decide the r-universe action (it tracks `main`) and the order: `dev`, then `main`. Verify the registry artifact after the change.
-- [ ] **R5. Public docs.** Update the README, project `CLAUDE.md` and `scripts/cran-core/NEWS.md`, which still describe the extensions or point CRAN users to releases that contain them.
+- [ ] **R3. Site removal and deploy lock.** `pkgdown.yaml` deploys with `clean: false` to the root of `gh-pages`, so removed pages persist. The retained v0.4.2 tag carries its own copy of that workflow (`release: published`, `workflow_dispatch`, `contents: write`, deploy to the `gh-pages` root), and a run from an old ref uses the workflow file at that ref, so a guard added only to current branches never runs there. Acceptance gates:
+  - Deploy authorization that historical workflow revisions cannot satisfy: for example, a protected deployment environment or ruleset that allows `gh-pages` writes only from named current branches and refuses tag refs. Record the mechanism.
+  - Test that an old-ref run (a `workflow_dispatch` from the v0.4.2 ref) cannot write to `gh-pages`. Run it before removing any page.
+  - Explicit removal of the extension pages, then a guard on current branches that blocks a deploy whose source still has them.
+  - Representative old URLs, `llms.txt` and `sitemap.xml` match the live result after removal.
+- [ ] **R4. Source cutover and registry.** Cut over `dev`, then `main` (the order matters; r-universe tracks `main`). On 2026-12-14 `origin/main` still exports `sobol_pmed` and `wasserstein_pmed`, so GitHub installs and registry builds expose the extensions regardless of the site. Acceptance gates:
+  - From the exact revision of each public branch, `NAMESPACE` has exactly the three core exports and the package contents have no extension files, help pages, data or vignettes.
+  - A fresh install from each branch (`pak::pak("Data-Wise/probmed@<branch>")` in an empty library) loads, runs `pmed()`, and exposes no extension function.
+  - r-universe: the open registry decision (ADR-003 decision 3) is applied, and the resulting artifact is checked against the same export set.
+  - The cutover is its own reviewed PR per branch and starts only after R1 and R2.
+- [ ] **R5. Public docs.** Update the README, project `CLAUDE.md` and `scripts/cran-core/NEWS.md`, which still describe the extensions or point CRAN users to releases that contain them. Acceptance gate: after R3 and R4, a repo-wide `grep` for every dropped function name in the README, `CLAUDE.md`, `NEWS.md`, the site source and `scripts/cran-core/NEWS.md` finds only the intended historical-release statement (C15b).
 
 ### Verify the core
 

@@ -84,8 +84,9 @@ Decided 2026-12-14:
 Before a public rollout, verify the exact export set, S7 dispatch and
 shared helpers, core regressions, and an archive allowlist. Inspect rendered
 examples, help, navigation, search indexes, sitemaps, and LLM indexes. Plan
-explicit removal of stale site pages and guard against redeployment from
-older source. Verify registry artifacts and representative old URLs against
+explicit removal of stale site pages, a deploy lock that retained historical
+workflow revisions cannot bypass, and a source cutover of `dev` and `main`
+verified from each exact branch revision (steps R3 and R4). Verify registry artifacts and representative old URLs against
 the live result.
 
 Review historical copies and candidate topic refs separately. Git history,
