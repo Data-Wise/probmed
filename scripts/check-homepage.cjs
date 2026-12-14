@@ -48,7 +48,74 @@ async function visit(page, suffix, js) {
   }
 }
 
+async function checkThemes(browser) {
+  const page = await browser.newPage({ colorScheme: 'light' });
+  const waitForTheme = mode => page.waitForFunction(expected =>
+    document.documentElement.dataset.bsTheme === expected, mode);
+  const pick = async mode => {
+    const toggle = page.locator('.navbar-toggler');
+    if (await toggle.isVisible() && !await page.locator('#dropdown-lightswitch').isVisible()) {
+      await toggle.click();
+      await page.locator('.navbar-collapse.collapse.show').waitFor();
+    }
+    await page.locator('#dropdown-lightswitch').click();
+    await page.locator('[data-bs-theme-value="' + mode + '"]').click();
+    if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'true') {
+      await toggle.click();
+      await page.locator('.navbar-collapse').waitFor({ state: 'hidden' });
+    }
+  };
+  await page.goto(root);
+  for (const mode of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme: mode });
+    await waitForTheme(mode);
+    for (const width of [320, 375, 390, 768, 992, 1200, 1440]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 });
+      await page.evaluate(() => document.fonts.ready);
+      const results = await page.evaluate(() => {
+        function luminance(rgb) {
+          return rgb.match(/\d+/g).slice(0, 3).reduce((sum, channel, i) => {
+            const v = channel / 255;
+            return sum + [.2126, .7152, .0722][i] *
+              (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+          }, .05);
+        }
+        const background = selector => getComputedStyle(document.querySelector(selector)).backgroundColor;
+        const ratios = Array.from(document.querySelectorAll('.pm-badges a'), link => {
+          const css = getComputedStyle(link);
+          return luminance(css.color) / luminance(css.backgroundColor);
+        });
+        return { ratios, nav: background('nav.navbar'), code: background('#main pre'),
+          width: document.documentElement.scrollWidth };
+      });
+      assert.equal(results.nav, 'rgb(29, 25, 70)');
+      assert.equal(results.code, mode === 'dark' ? 'rgb(34, 40, 63)' : 'rgb(237, 245, 242)');
+      assert(results.ratios.length === 2 && results.ratios.every(x => x >= 4.5));
+      assert(results.width <= width, mode + ' overflow at ' + width);
+      if ([390, 1440].includes(width)) {
+        await page.screenshot({ path: path.join(out, mode + '-' + width + '.png') });
+      }
+    }
+  }
+  await pick('dark');
+  await waitForTheme('dark');
+  await page.goto(root + 'reference/index.html');
+  await waitForTheme('dark');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await pick('light');
+  await page.goto(root);
+  await waitForTheme('light');
+  await pick('auto');
+  await waitForTheme('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await waitForTheme('light');
+  await page.close();
+}
+
+
 async function audit(browser) {
+  await checkThemes(browser);
   // pkgdown emits just one 404 page, at the site root with absolute assets.
   async function localAssets(context) {
     const prefix = 'https://data-wise.github.io/probmed/';

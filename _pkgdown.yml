@@ -2,6 +2,7 @@ url: https://data-wise.github.io/probmed
 
 template:
   bootstrap: 5
+  light-switch: true
   includes:
     before_navbar: |
       <div class="pm-switch" role="group" aria-label="Documentation version">
@@ -40,7 +41,7 @@ logo:
 navbar:
   structure:
     left:  [start, methods, integrate, reference, news]
-    right: [search, github]
+    right: [search, github, lightswitch]
   components:
     start:
       text: Start

@@ -382,8 +382,15 @@ testthat::test_that("the navbar version label meets 4.5:1 against the measured n
   scss <- .site_path("pkgdown", "extra.scss")
   colour <- g$.version_label_color(readLines(scss, warn = FALSE))
   testthat::expect_false(is.na(colour))
-  # #e9e9ea is the navbar background measured on the built site (tasks/plan-site-redesign.md).
-  testthat::expect_gte(g$.contrast(colour, "#e9e9ea"), 4.5)
+  # Both themes use the same indigo navigation bar.
+  testthat::expect_gte(g$.contrast(colour, "#1D1946"), 4.5)
+})
+
+testthat::test_that("theme selection is enabled and reachable from the navbar", {
+  testthat::skip_if_not_installed("yaml")
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  testthat::expect_true(cfg$template[["light-switch"]])
+  testthat::expect_equal(sum(cfg$navbar$structure$right == "lightswitch"), 1L)
 })
 
 # --- Layout shift: metric-matched fallback fonts --------------------------------------
