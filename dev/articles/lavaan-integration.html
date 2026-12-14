@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -122,7 +128,7 @@
 
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Working with lavaan Models</p>
 <p><strong>Use this when:</strong> you have a fitted lavaan model.</p>
-<p>The <code>probmed</code> package integrates seamlessly with <code>lavaan</code>, the popular R package for structural equation modeling (SEM). This vignette demonstrates how to extract mediation structures from <code>lavaan</code> models and compute the probabilistic index of mediation (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math>).</p>
+<p>The <code>probmed</code> package integrates seamlessly with <code>lavaan</code>, the popular R package for structural equation modeling (SEM). This vignette demonstrates how to extract mediation structures from <code>lavaan</code> models and compute the probabilistic index of mediation (<span class="math inline">\(P_{med}\)</span>).</p>
 <section class="level2"><h2 id="prerequisites">Prerequisites<a class="anchor" aria-label="anchor" href="#prerequisites"></a>
 </h2>
 <p>Ensure you have both <code>probmed</code> and <code>lavaan</code> installed:</p>
@@ -139,7 +145,7 @@
 </div>
 </section><section class="level2"><h2 id="simple-mediation-model">Simple Mediation Model<a class="anchor" aria-label="anchor" href="#simple-mediation-model"></a>
 </h2>
-<p>Let’s start with a simple mediation model where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> affects <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>, and both <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math> affect <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>.</p>
+<p>Let’s start with a simple mediation model where <span class="math inline">\(X\)</span> affects <span class="math inline">\(M\)</span>, and both <span class="math inline">\(X\)</span> and <span class="math inline">\(M\)</span> affect <span class="math inline">\(Y\)</span>.</p>
 <section class="level3"><h3 id="simulate-data">1. Simulate Data<a class="anchor" aria-label="anchor" href="#simulate-data"></a>
 </h3>
 <p>First, we generate some data consistent with a mediation process:</p>
@@ -180,9 +186,10 @@
 <code class="sourceCode R"><span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
 </div>
-</section><section class="level3"><h3 id="compute-p_med">4. Compute <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math><a class="anchor" aria-label="anchor" href="#compute-p_med"></a>
+</section><section class="level3"><h3 id="compute-p_med">4. Compute <span class="math inline">\(P_{med}\)</span>
+<a class="anchor" aria-label="anchor" href="#compute-p_med"></a>
 </h3>
-<p>Now you can compute <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> using any of the supported methods (plugin, parametric bootstrap, or non-parametric bootstrap).</p>
+<p>Now you can compute <span class="math inline">\(P_{med}\)</span> using any of the supported methods (plugin, parametric bootstrap, or non-parametric bootstrap).</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Plugin estimator (fast, point estimate only)</span></span>
@@ -241,8 +248,8 @@
 </div>
 </section><section class="level3"><h3 id="path-not-found">“Path not found”<a class="anchor" aria-label="anchor" href="#path-not-found"></a>
 </h3>
-<p>Ensure that the model actually contains the paths <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>∼</mo><mi>X</mi></mrow><annotation encoding="application/x-tex">M \sim X</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>∼</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">Y \sim M</annotation></semantics></math>, and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>∼</mo><mi>X</mi></mrow><annotation encoding="application/x-tex">Y \sim X</annotation></semantics></math>. If any of these are missing (e.g., if you fixed <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>c</mi><mo>′</mo></msup><annotation encoding="application/x-tex">c'</annotation></semantics></math> to 0), <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> will fail because <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> requires all three paths (though <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>c</mi><mo>′</mo></msup><annotation encoding="application/x-tex">c'</annotation></semantics></math> can be 0, it must be in the model structure or handled as 0).</p>
-<p>Currently, <code>probmed</code> expects the direct effect <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>∼</mo><mi>X</mi></mrow><annotation encoding="application/x-tex">Y \sim X</annotation></semantics></math> to be present in the model. If you omitted it (assuming full mediation), you can add it and fix it to 0 in <code>lavaan</code>: <code>Y ~ 0*X</code>.</p>
+<p>Ensure that the model actually contains the paths <span class="math inline">\(M \sim X\)</span>, <span class="math inline">\(Y \sim M\)</span>, and <span class="math inline">\(Y \sim X\)</span>. If any of these are missing (e.g., if you fixed <span class="math inline">\(c'\)</span> to 0), <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> will fail because <span class="math inline">\(P_{med}\)</span> requires all three paths (though <span class="math inline">\(c'\)</span> can be 0, it must be in the model structure or handled as 0).</p>
+<p>Currently, <code>probmed</code> expects the direct effect <span class="math inline">\(Y \sim X\)</span> to be present in the model. If you omitted it (assuming full mediation), you can add it and fix it to 0 in <code>lavaan</code>: <code>Y ~ 0*X</code>.</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="package-comparison.html">Comparing probmed Workflows</a>.</p>
 </div>

@@ -19,23 +19,19 @@ overall effect **decomposes additively** into a direct and an indirect
 part. With a treatment-by-mediator interaction (or intermediate
 confounding) the additive split fails: there is a leftover
 
-``` math
-R = \mathrm{OE} - \mathrm{IDE} - \mathrm{IIE},
-```
+\\ R = \mathrm{OE} - \mathrm{IDE} - \mathrm{IIE}, \\
 
-the **non-decomposability remainder**. When $`R`$ is nonzero, `IIE / OE`
+the **non-decomposability remainder**. When \\R\\ is nonzero, `IIE / OE`
 is reporting a fraction of a quantity that was never the sum of its
 parts.
 
 [`ward_residual()`](https://data-wise.github.io/probmed/dev/reference/ward_residual.md)
 estimates `P_med` *and* the **gauge residual**
 
-``` math
-W = R / \mathrm{OE},
-```
+\\ W = R / \mathrm{OE}, \\
 
-a scale-free flag for that failure. $`W \approx 0`$ certifies the
-additive split; a $`W`$ significantly away from 0 says “interpret
+a scale-free flag for that failure. \\W \approx 0\\ certifies the
+additive split; a \\W\\ significantly away from 0 says “interpret
 `P_med` with care.”
 
 ``` r
@@ -45,7 +41,7 @@ library(probmed)
 
 ## A clean (additive) example
 
-With no interaction term, $`R`$ — and hence $`W`$ — should sit at zero,
+With no interaction term, \\R\\ — and hence \\W\\ — should sit at zero,
 and the gauge `P_med` agrees with the usual story.
 
 ``` r

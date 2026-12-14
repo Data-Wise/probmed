@@ -104,7 +104,7 @@ pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)
 More in [Sensitivity
 analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).
 
-## Scenario analysis for $`P_{med}`$ itself
+## Scenario analysis for \\P\_{med}\\ itself
 
 ``` r
 

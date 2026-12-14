@@ -9,32 +9,31 @@ or glm models.
 ## Overview
 
 The `probmed` package provides a framework for computing
-**$`P_{med}`$**, a scale-free probabilistic effect size for causal
+**\\P\_{med}\\**, a scale-free probabilistic effect size for causal
 mediation analysis. Unlike traditional effect sizes like the “Proportion
-Mediated” ($`P_M`$), which can be unstable or difficult to interpret
+Mediated” (\\P_M\\), which can be unstable or difficult to interpret
 (especially with inconsistent mediation or non-linear models),
-$`P_{med}`$ offers a clear probabilistic interpretation.
+\\P\_{med}\\ offers a clear probabilistic interpretation.
 
-### What is $`P_{med}`$?
+### What is \\P\_{med}\\?
 
-$`P_{med}`$ is defined with treatment held at its treated level $`x`$
+\\P\_{med}\\ is defined with treatment held at its treated level \\x\\
 for both potential outcomes, so only the mediator varies. It is the
 probability that the outcome under the mediator’s treated level exceeds
 the outcome under its control level, with ties counted as one half.
 
-Mathematically, for a treatment $`X`$ (treated $`x`$, control $`x^*`$),
-mediator $`M`$, and outcome $`Y`$:
+Mathematically, for a treatment \\X\\ (treated \\x\\, control \\x^\*\\),
+mediator \\M\\, and outcome \\Y\\:
 
-``` math
- P_{med} = P(Y(x, M(x)) > Y(x, M(x^*))) + \tfrac{1}{2} P(Y(x, M(x)) = Y(x, M(x^*))) 
-```
+\\ P\_{med} = P(Y(x, M(x)) \> Y(x, M(x^\*))) + \tfrac{1}{2} P(Y(x, M(x))
+= Y(x, M(x^\*))) \\
 
-The direct effect of $`X`$ on $`Y`$ cancels, because $`X`$ is the same
-in both potential outcomes, so $`P_{med}`$ is mediation-only.
+The direct effect of \\X\\ on \\Y\\ cancels, because \\X\\ is the same
+in both potential outcomes, so \\P\_{med}\\ is mediation-only.
 
 Key advantages:
 
-1.  **Scale-Free**: It does not depend on the units of $`Y`$ or $`M`$.
+1.  **Scale-Free**: It does not depend on the units of \\Y\\ or \\M\\.
 2.  **Bounded**: It ranges from 0 to 1, with 0.5 as the neutral score.
 3.  **Robust**: It works well for both linear and generalized linear
     models (GLMs).
@@ -58,8 +57,8 @@ with `medfit` 0.21.3.
 ## Basic Example: Linear Mediation
 
 Let’s demonstrate `probmed` with a simple linear mediation model. We
-will simulate data where $`X`$ affects $`M`$, and both $`X`$ and $`M`$
-affect $`Y`$.
+will simulate data where \\X\\ affects \\M\\, and both \\X\\ and \\M\\
+affect \\Y\\.
 
 ### 1. Simulate Data
 
@@ -88,9 +87,9 @@ data <- data.frame(X, M, Y, C)
 head(data)
 ```
 
-### 2. Estimate $`P_{med}`$
+### 2. Estimate \\P\_{med}\\
 
-To estimate $`P_{med}`$, we use the
+To estimate \\P\_{med}\\, we use the
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 function. We need to specify:
 
@@ -124,18 +123,18 @@ We can print and summarize the results.
 print(result)
 ```
 
-The output shows both the estimated $`P_{med}`$ and the traditional
+The output shows both the estimated \\P\_{med}\\ and the traditional
 Indirect Effect with their 95% confidence intervals.
 
 **Understanding the Output:**
 
-- **$`P_{med}`$ estimate.** A value of 0.56 means that, with treatment
+- **\\P\_{med}\\ estimate.** A value of 0.56 means that, with treatment
   held fixed, the probability of a higher outcome under the treated
   mediator value plus half the probability of a tie is 0.56.
-- **Indirect Effect (IE)**: The traditional product-of-coefficients
-  ($`a \times b`$) measure, useful for comparing with other mediation
+- **Indirect Effect (IE)**: The traditional product-of-coefficients (\\a
+  \times b\\) measure, useful for comparing with other mediation
   analyses.
-- **Confidence Intervals**: If the $`P_{med}`$ CI excludes 0.50, or if
+- **Confidence Intervals**: If the \\P\_{med}\\ CI excludes 0.50, or if
   the IE CI excludes 0, the mediation effect is statistically
   significant.
 
@@ -174,11 +173,12 @@ plot(result)
 `method = "model_bootstrap"` simulates complete synthetic datasets from
 the fitted mediator and outcome models, with the observed treatment and
 covariate rows held fixed, refits both equations on the same rows, and
-recomputes $`P_{med}`$. Unlike the parametric bootstrap, it re-estimates
-the residual scales as well as the coefficients. The estimate is the
-fitted-model plug-in; the percentile interval is reported only when at
-least 99% of the draws are valid (see `result@diagnostics`). It is not
-the default, and its coverage has not yet been calibrated.
+recomputes \\P\_{med}\\. Unlike the parametric bootstrap, it
+re-estimates the residual scales as well as the coefficients. The
+estimate is the fitted-model plug-in; the percentile interval is
+reported only when at least 99% of the draws are valid (see
+`result@diagnostics`). It is not the default, and its coverage has not
+yet been calibrated.
 
 ``` r
 
@@ -236,7 +236,7 @@ methods.
 
 `probmed` is particularly valuable when dealing with non-linear models
 where traditional coefficients are on different scales (e.g., logit
-scale for binary outcomes). $`P_{med}`$ provides a scale-free
+scale for binary outcomes). \\P\_{med}\\ provides a scale-free
 interpretation, while the Indirect Effect gives the traditional measure
 for comparison. Let’s look at a case with a **binary outcome**.
 

@@ -7,14 +7,13 @@ P_med estimand
 
 ## Definition
 
-For treatment contrast $`x`$ (treated) versus $`x^*`$ (control),
-mediator $`M`$ and outcome $`Y`$:
+For treatment contrast \\x\\ (treated) versus \\x^\*\\ (control),
+mediator \\M\\ and outcome \\Y\\:
 
-``` math
-P_{med} = P\{Y(x, M(x)) > Y(x, M(x^*))\} + \tfrac12 P\{Y(x, M(x)) = Y(x, M(x^*))\}.
-```
+\\P\_{med} = P\\Y(x, M(x)) \> Y(x, M(x^\*))\\ + \tfrac12 P\\Y(x, M(x)) =
+Y(x, M(x^\*))\\.\\
 
-Treatment is held at $`x`$ in both potential outcomes. Only the mediator
+Treatment is held at \\x\\ in both potential outcomes. Only the mediator
 is varied, and its two draws are independent. This matches Definition 1
 of the manuscript and is implemented in
 [`.pmed_core_simple()`](https://data-wise.github.io/probmed/dev/reference/dot-pmed_core_simple.md)
@@ -22,10 +21,10 @@ of the manuscript and is implemented in
 
 ## Consequences
 
-- **Mediation only.** The direct effect $`c'`$ cancels, because $`x`$ is
+- **Mediation only.** The direct effect \\c'\\ cancels, because \\x\\ is
   the same in both potential outcomes. A test, `test-pmed-estimand.R`,
-  checks invariance to $`c'`$.
-- **Null value.** $`P_{med} = 0.5`$ when the mediator shift has no
+  checks invariance to \\c'\\.
+- **Null value.** \\P\_{med} = 0.5\\ when the mediator shift has no
   effect, so values above 0.5 indicate positive mediation.
 - **Ties.** The half weight for ties makes the estimand well defined for
   discrete outcomes.
@@ -34,18 +33,17 @@ of the manuscript and is implemented in
 
 ## Gaussian closed form
 
-For a Gaussian mediator with path $`a`$, outcome path $`b`$, mediator
-error SD $`\sigma_m`$ and outcome error SD $`\sigma_y`$, and a unit
+For a Gaussian mediator with path \\a\\, outcome path \\b\\, mediator
+error SD \\\sigma_m\\ and outcome error SD \\\sigma_y\\, and a unit
 treatment contrast,
 
-``` math
-P_{med} = \Phi\!\left(\frac{a b}{\sqrt{2\,(b^2 \sigma_m^2 + \sigma_y^2)}}\right),
-```
+\\P\_{med} = \Phi\\\left(\frac{a b}{\sqrt{2\\(b^2 \sigma_m^2 +
+\sigma_y^2)}}\right),\\
 
-which is about 0.563 at $`a = b = 0.5`$, $`\sigma_m = \sigma_y = 1`$.
+which is about 0.563 at \\a = b = 0.5\\, \\\sigma_m = \sigma_y = 1\\.
 `test-pmed-estimand.R` checks the implementation against this formula,
-checks invariance to $`c'`$, and checks that the indirect effect equals
-$`a b`$.
+checks invariance to \\c'\\, and checks that the indirect effect equals
+\\a b\\.
 
 ## Identification
 

@@ -112,7 +112,7 @@ supported by
 
 Choose the workflow that best fits your existing analysis pipeline.
 `probmed` ensures that regardless of the input method, the calculation
-of $`P_{med}`$ remains consistent and robust.
+of \\P\_{med}\\ remains consistent and robust.
 
 **Next:** read [Cookbook: common
 tasks](https://data-wise.github.io/probmed/dev/articles/cookbook.md).

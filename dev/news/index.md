@@ -870,9 +870,9 @@ First GitHub release (non-CRAN).
 
 ### New Features
 
-- **$`P_{med}`$ Calculation**: Implemented
+- **\\P\_{med}\\ Calculation**: Implemented
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  function to compute the probabilistic effect size $`P_{med}`$ for
+  function to compute the probabilistic effect size \\P\_{med}\\ for
   mediation analysis.
 - **GLM Support**: Added support for Generalized Linear Models (e.g.,
   logistic regression) for both mediator and outcome.
@@ -889,11 +889,11 @@ First GitHub release (non-CRAN).
 - **Indirect Effect Reporting**:
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   now reports the Indirect Effect (product of coefficients) alongside
-  $`P_{med}`$, including bootstrap confidence intervals.
+  \\P\_{med}\\, including bootstrap confidence intervals.
 
 ### Documentation
 
-- **Expanded README**: Added detailed explanation of $`P_{med}`$,
+- **Expanded README**: Added detailed explanation of \\P\_{med}\\,
   features, and examples.
 - **New Vignette**: Added “Introduction to probmed” vignette
   demonstrating linear and binary outcome examples.

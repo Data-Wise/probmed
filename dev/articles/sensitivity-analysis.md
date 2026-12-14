@@ -22,9 +22,9 @@ status](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#v
 table.
 
 [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
-adds a specified bias $`b`$ to the mean-based indirect effect while
+adds a specified bias \\b\\ to the mean-based indirect effect while
 holding the total effect fixed. The adjusted share is
-$`(\text{indirect} + b) / \text{total}`$. This offset can represent bias
+\\(\text{indirect} + b) / \text{total}\\. This offset can represent bias
 from several sources. It specifies no particular confounding model.
 
 **Scope.** The bias grid is a sensitivity analysis for the gauge and
@@ -77,7 +77,7 @@ P_med](https://data-wise.github.io/probmed/dev/articles/incremental-pmed.md).
 ## The probability of mediated shift
 
 [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
-is the scenario analysis for the tie-adjusted probability $`P_{med}`$
+is the scenario analysis for the tie-adjusted probability \\P\_{med}\\
 itself, in an additive Gaussian model with one mediator. It takes a
 `PmedResult` or a
 [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
@@ -118,8 +118,8 @@ fitted residuals orthogonal.
 
 For this simulated example, the reference value at independence is
 0.581. The confounding trace reaches 0.5 at `rho` of about 0.51, so a
-residual correlation that large would bring $`P_{med}`$ to the 0.5 null.
-Over `rho` in \[-0.6, 0.6\] the evaluated range is 0.479 to 0.616.
+residual correlation that large would bring \\P\_{med}\\ to the 0.5
+null. Over `rho` in \[-0.6, 0.6\] the evaluated range is 0.479 to 0.616.
 
 For the same fit, the answer to “Can the direction reverse?” depends on
 which cross-world scenarios you allow.
@@ -163,8 +163,8 @@ between sources. Choose the analysis by the quantity you want to vary.
 |----|----|
 | How much bias would tip a mean-based share mediated to a threshold? | [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md) |
 | The same, per shift value delta, for the incremental curve | [`incr_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/incr_sensitivity.md) |
-| How does $`P_{med}`$ change with residual mediator-outcome correlation? | `pmed_probability_sensitivity(method = "residual_correlation")` |
-| How does $`P_{med}`$ change if the two worlds’ draws are dependent? | `pmed_probability_sensitivity(method = "gaussian_cross_world")` |
+| How does \\P\_{med}\\ change with residual mediator-outcome correlation? | `pmed_probability_sensitivity(method = "residual_correlation")` |
+| How does \\P\_{med}\\ change if the two worlds’ draws are dependent? | `pmed_probability_sensitivity(method = "gaussian_cross_world")` |
 | Measurement error (misclassification), with bounds on the natural effects | `medrobust::bound_ne()` (a separate package) |
 
 ``` r

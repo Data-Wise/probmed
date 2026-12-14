@@ -12,7 +12,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -123,7 +129,7 @@
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Sensitivity to confounding and cross-world dependence</p>
 <p><strong>Use this when:</strong> you want to see how additive bias changes a mediated share or how confounding and cross-world dependence affect the probability of mediated shift in separate scenarios.</p>
 <p><strong>Status:</strong> experimental. <code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> and <code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code> are in the 0.4.2 GitHub release. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>, <code><a href="../reference/sensitivity_catalog.html">sensitivity_catalog()</a></code> and <code><a href="../reference/sensitivity_info.html">sensitivity_info()</a></code> are in the development version on <code>dev</code> and are not in 0.4.2. See the <a href="modern-estimands.html#verification-status">verification status</a> table.</p>
-<p><code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> adds a specified bias <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math> to the mean-based indirect effect while holding the total effect fixed. The adjusted share is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">indirect</mtext><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mtext mathvariant="normal">total</mtext></mrow><annotation encoding="application/x-tex">(\text{indirect} + b) / \text{total}</annotation></semantics></math>. This offset can represent bias from several sources. It specifies no particular confounding model.</p>
+<p><code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> adds a specified bias <span class="math inline">\(b\)</span> to the mean-based indirect effect while holding the total effect fixed. The adjusted share is <span class="math inline">\((\text{indirect} + b) / \text{total}\)</span>. This offset can represent bias from several sources. It specifies no particular confounding model.</p>
 <p><strong>Scope.</strong> The bias grid is a sensitivity analysis for the gauge and incremental shares. It does not cover the tie-adjusted probability from <code><a href="../reference/pmed.html">pmed()</a></code>; for that, see <a href="#the-probability-of-mediated-shift">the probability of mediated shift</a> below. A Sobol variance share would require a separately specified perturbation of its variance component.</p>
 <section class="level2"><h2 id="from-components">From components<a class="anchor" aria-label="anchor" href="#from-components"></a>
 </h2>
@@ -148,7 +154,7 @@
 <p><code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code> gives the same tipping analysis per shift value delta for <code><a href="../reference/incr_pmed.html">incr_pmed()</a></code>. See <a href="incremental-pmed.html">Incremental P_med</a>.</p>
 </section><section class="level2"><h2 id="the-probability-of-mediated-shift">The probability of mediated shift<a class="anchor" aria-label="anchor" href="#the-probability-of-mediated-shift"></a>
 </h2>
-<p><code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> is the scenario analysis for the tie-adjusted probability <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> itself, in an additive Gaussian model with one mediator. It takes a <code>PmedResult</code> or a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> from <code>lm</code>/<code>glm</code> fits with a Gaussian mediator and outcome, no case weights and no treatment-by-mediator interaction. It has two methods:</p>
+<p><code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> is the scenario analysis for the tie-adjusted probability <span class="math inline">\(P_{med}\)</span> itself, in an additive Gaussian model with one mediator. It takes a <code>PmedResult</code> or a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> from <code>lm</code>/<code>glm</code> fits with a Gaussian mediator and outcome, no case weights and no treatment-by-mediator interaction. It has two methods:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -195,7 +201,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">s1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>You choose <code>rho</code> to explore possible confounding. The fitted residuals cannot estimate it. In this example the outcome model includes the mediator and its predictors, so least squares makes the two sets of fitted residuals orthogonal.</p>
-<p>For this simulated example, the reference value at independence is 0.581. The confounding trace reaches 0.5 at <code>rho</code> of about 0.51, so a residual correlation that large would bring <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> to the 0.5 null. Over <code>rho</code> in [-0.6, 0.6] the evaluated range is 0.479 to 0.616.</p>
+<p>For this simulated example, the reference value at independence is 0.581. The confounding trace reaches 0.5 at <code>rho</code> of about 0.51, so a residual correlation that large would bring <span class="math inline">\(P_{med}\)</span> to the 0.5 null. Over <code>rho</code> in [-0.6, 0.6] the evaluated range is 0.479 to 0.616.</p>
 <p>For the same fit, the answer to “Can the direction reverse?” depends on which cross-world scenarios you allow.</p>
 <table class="table caption-top">
 <colgroup>
@@ -256,11 +262,11 @@
 <td><code><a href="../reference/incr_sensitivity.html">incr_sensitivity()</a></code></td>
 </tr>
 <tr class="odd">
-<td>How does <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> change with residual mediator-outcome correlation?</td>
+<td>How does <span class="math inline">\(P_{med}\)</span> change with residual mediator-outcome correlation?</td>
 <td><code>pmed_probability_sensitivity(method = "residual_correlation")</code></td>
 </tr>
 <tr class="even">
-<td>How does <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> change if the two worlds’ draws are dependent?</td>
+<td>How does <span class="math inline">\(P_{med}\)</span> change if the two worlds’ draws are dependent?</td>
 <td><code>pmed_probability_sensitivity(method = "gaussian_cross_world")</code></td>
 </tr>
 <tr class="odd">
