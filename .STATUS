@@ -1,3 +1,6 @@
+2026-12-13 Enabled MathJax for pkgdown and contained long reference equations.
+Verified desktop and mobile layouts locally. CRAN submission remains on hold.
+
 2026-12-13 Package help gives half credit for ties and explains 0.5.
 Neon review passed. R CMD check passed with 5,212 expectations and
 72 skips. Frozen production archive unchanged. Submission on hold.
