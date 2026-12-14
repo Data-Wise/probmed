@@ -59,15 +59,21 @@ NULL
          "design) or rename the data column.", call. = FALSE)
   }
   if (is_num_col) return(as.numeric(data[[label]]))
+  # An extract does not carry the original formula's evaluation environment.
+  expr <- tryCatch(str2lang(label), error = function(e) NULL)
+  if (is.call(expr) && length(dummy_of)) {
+    stop("pmed() cannot tell whether the model column `", label,
+         "` is a transformed predictor or a factor indicator. ",
+         "Use the formula interface.", call. = FALSE)
+  }
+  val <- tryCatch(eval(expr, data, baseenv()), error = function(e) NULL)
+  if (is.numeric(val) && length(val) == n) return(as.numeric(val))
   if (length(dummy_of)) {
     level <- substring(label, nchar(dummy_of) + 1L)
     return(as.numeric(as.character(data[[dummy_of]]) == level))
   }
-  # Never use a global variable as a reconstructed design column.
-  val <- tryCatch(eval(str2lang(label), data, baseenv()), error = function(e) NULL)
-  if (is.numeric(val) && length(val) == n) return(as.numeric(val))
   stop("pmed() cannot rebuild the model column `", label, "` from the stored ",
-       "data. Use the formula interface or simpler covariate terms.",
+       "data. Use the formula interface or refit with namespace-qualified transformations.",
        call. = FALSE)
 }
 
@@ -75,12 +81,17 @@ NULL
 #'
 #' Column names match the coefficient names without their `m_` / `y_` prefix.
 #' When the formula method attached the fitted model matrices (private
-#' attribute `probmed_design`), they are used exactly; otherwise columns are
-#' reconstructed from the stored data and ambiguous labels fail loudly.
+#' attribute `probmed_design`), they require unchanged analysis data.
+#' Bare extracts can reconstruct namespace-qualified transformations.
+#' Use the formula interface for custom or locally redefined transformations.
 #' @keywords internal
 .design_matrices <- function(extract) {
   data <- extract@data
   fitted <- attr(extract, "probmed_design", exact = TRUE)
+  if (!is.null(fitted) && !identical(fitted$data, data)) {
+    stop("The data have changed since the design was fitted. Refit with the formula interface.",
+         call. = FALSE)
+  }
   build <- function(prefix, predictors) {
     labels <- setdiff(predictors, "(Intercept)")
     has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)

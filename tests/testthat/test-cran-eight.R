@@ -41,7 +41,7 @@ test_that("an unused numeric column named like a factor dummy does not change th
                           model_y = fit_y, data = d2)
   expect_error(.design_matrices(ex), "cannot tell whether")  # bare extract: ambiguous
   attr(ex, "probmed_design") <- list(m = stats::model.matrix(fit_m),
-                                     y = stats::model.matrix(fit_y))
+                                     y = stats::model.matrix(fit_y), data = ex@data)
   des <- .design_matrices(ex)
   expect_equal(unname(des$m[, "Fb"]), as.numeric(d2$F == "b"))
   expect_equal(unname(des$y[, "Fb"]), as.numeric(d2$F == "b"))
@@ -235,4 +235,50 @@ test_that("binary factor labels are not interpreted as one-based codes", {
   d$Y <- factor(d$Y)
   expect_error(pmed(Y ~ X + M, M ~ X, d, "X", "M", family_y = stats::binomial(),
                     method = "plugin"), "numeric or logical")
+})
+
+test_that("extracted expressions cannot be mistaken for unused factor indicators", {
+  d <- ce_gauss_data()
+  d$z <- stats::rnorm(nrow(d))
+  d$I <- factor(rep(c("a", "(z^2)"), length.out = nrow(d)))
+  ex <- extract_mediation(stats::glm(M ~ X + I(z^2), data = d),
+                          treatment = "X", mediator = "M",
+                          model_y = stats::glm(Y ~ X + M, data = d), data = d)
+  expect_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 2),
+               "cannot tell whether")
+})
+
+test_that("transforms keep their fitted meaning or require an explicit namespace", {
+  d <- ce_gauss_data()
+  d$z <- stats::rnorm(nrow(d))
+  plogis <- function(x) x^2
+  fit_y <- stats::glm(Y ~ X + M, data = d)
+  fit_m <- stats::glm(M ~ X + plogis(z), data = d)
+  ex <- extract_mediation(fit_m, treatment = "X", mediator = "M",
+                          model_y = fit_y, data = d)
+  expect_error(.design_matrices(ex), "namespace-qualified")
+  formula_ex <- pmed(Y ~ X + M, M ~ X + plogis(z), d, "X", "M",
+                     method = "plugin")@source_extract
+  expect_equal(unname(.design_matrices(formula_ex)$m[, "plogis(z)"]), d$z^2)
+
+  fit_m <- stats::glm(M ~ X + stats::plogis(z), data = d)
+  ex <- extract_mediation(fit_m, treatment = "X", mediator = "M",
+                          model_y = fit_y, data = d)
+  expect_equal(.design_matrices(ex)$m[, "stats::plogis(z)"], stats::plogis(d$z))
+  expect_true(pmed(ex, method = "nonparametric_bootstrap", n_boot = 2,
+                   seed = 7)@converged)
+})
+
+test_that("refit bootstraps refuse a cached design paired with changed data", {
+  d <- ce_gauss_data()
+  ex <- pmed(Y ~ X + M, M ~ X, d, "X", "M", method = "plugin")@source_extract
+  for (method in c("nonparametric_bootstrap", "model_bootstrap")) {
+    expect_true(pmed(ex, method = method, n_boot = 2, seed = 7)@converged)
+  }
+  changed <- ex@data[rev(seq_len(nrow(d))), , drop = FALSE]
+  rownames(changed) <- rownames(ex@data)
+  ex@data <- changed
+  for (method in c("nonparametric_bootstrap", "model_bootstrap")) {
+    expect_error(pmed(ex, method = method, n_boot = 2, seed = 7), "data have changed")
+  }
 })

@@ -1,3 +1,11 @@
+2026-12-14 Reviewed draft PR #116. Cached fitted designs require unchanged
+analysis data. Extracted transformations with ambiguous column names are
+rejected. Formula fits preserve custom transforms. Separation checks scale
+the design columns and use the LP for single-class responses. Local checks:
+443 tests, 5,585 assertions, 96.38% coverage (100% in compute-core.R),
+R CMD check clean, and pkgdown built. Hosted CI awaits a push. CRAN and
+win-builder holds remain in effect.
+
 2026-12-13 Fixed design-column collisions, bootstrap validity and reporting,
 method descriptions and binary examples. Local candidate under review.
 Win-builder uploads and CRAN submission remain on hold.

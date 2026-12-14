@@ -1,10 +1,13 @@
 # probmed (development version)
 
 * Formula fits use their fitted design matrices so unused columns cannot
-  mask factor indicators. Ambiguous extracted columns trigger an error.
+  mask factor indicators. Cached designs require the original data.
+  Extracted models reject ambiguous columns. Qualify stats transformations
+  in formulas for fits you plan to extract.
+  Use the formula interface for custom or locally redefined transformations.
 * Bootstrap intervals require at least two requested draws. Nonparametric
   and model bootstraps withhold intervals below 99% valid draws and check
-  binary fits for separation with lpSolve.
+  binary fits for separation with lpSolve on a column-scaled design.
 * The binary recipe specifies a binomial outcome. Help distinguishes the
   path product from response-scale effects and covers all five methods.
 

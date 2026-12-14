@@ -174,6 +174,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
   )
   # Keep both fitted matrices with the result so covariate
   # standardization never has to guess column meanings from names.
+  design$data <- extract@data
   attr(extract, "probmed_design") <- design
 
   # Compute P_med
