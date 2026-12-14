@@ -2,6 +2,9 @@
 
 ## probmed (development version)
 
+- Package help now includes half the probability of a tie in the formula
+  for `P_med`. The calculation is unchanged.
+
 - The Dev homepage sidebar links to R-universe, R requirements, the MIT
   license and the latest Dev website builds. A CRAN badge appears only
   when the build verifies a published version in the CRAN index.
