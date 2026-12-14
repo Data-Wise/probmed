@@ -10,14 +10,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" sizes="any" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
-<script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
 <link href="deps/Montserrat-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="probmed: Probabilistic Effect Sizes for Mediation">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><script src="extra.js"></script><meta property="og:title" content="probmed: Probabilistic Effect Sizes for Mediation">
 <meta name="description" content="Compute P_med for mediation with lm, glm or lavaan models. Compare outcomes at fixed treatment and count ties as one half.
 ">
 <meta property="og:description" content="Compute P_med for mediation with lm, glm or lavaan models. Compare outcomes at fixed treatment and count ties as one half.
@@ -29,7 +29,7 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">probmed</a>
 
@@ -39,13 +39,8 @@
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
   <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
 </div>
-<script>
-  (function () {
-    const links = document.currentScript.previousElementSibling.children;
-    const dev = /\/dev(?:\/|$)/.test(location.pathname);
-    links[dev ? 1 : 0].setAttribute("aria-current", "true");
-  })();
-</script><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -95,6 +90,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/probmed" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -104,245 +107,89 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header">
-<img src="logo.png" class="logo" alt=""><h1 id="probmed-">probmed <a class="anchor" aria-label="anchor" href="#probmed-"></a>
+<img src="logo.png" class="logo" alt=""><h1 id="probmed">probmed<a class="anchor" aria-label="anchor" href="#probmed"></a>
 </h1>
 </div>
-<!-- badges: start -->
-
-<p><strong>probmed</strong> compares outcomes under the treated and control mediator values while holding treatment fixed. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> counts a higher outcome as 1, a tie as 0.5 and a lower outcome as 0.</p>
-<p><strong>Development documentation</strong> covers the <code>dev</code> branch, including probability sensitivity analysis. The release and development builds both report version 0.4.2. Use the branch name to distinguish them.</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>I want to…</th>
-<th>Go to</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>Not sure where to start</td>
-<td><a href="https://data-wise.github.io/probmed/dev/articles/start-here.html">Where to start</a></td>
-</tr>
-<tr>
-<td>Install and run a first example</td>
-<td>
-<a href="#installation">Install</a> and <a href="#quick-example">Quick example</a>
-</td>
-</tr>
-<tr>
-<td>Do a specific task (intervals, binary models, sensitivity)</td>
-<td><a href="https://data-wise.github.io/probmed/dev/articles/cookbook.html">Cookbook</a></td>
-</tr>
-<tr>
-<td>Pick a confidence interval method</td>
-<td><a href="https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html">Choosing a confidence interval</a></td>
-</tr>
-<tr>
-<td>Understand the other estimands</td>
-<td><a href="https://data-wise.github.io/probmed/dev/articles/modern-estimands.html">Modern estimands</a></td>
-</tr>
-<tr>
-<td>Check how much to trust a result</td>
-<td><a href="#status-and-known-limitations">Status and known limitations</a></td>
-</tr>
-<tr>
-<td>Look up a function</td>
-<td><a href="https://data-wise.github.io/probmed/dev/reference/index.html">Reference</a></td>
-</tr>
-</tbody>
-</table>
+<div id="probmed-" class="pm-intro">
+<p><strong>Which way does the mediator shift the outcome?</strong></p>
+<p>Hold treatment fixed and switch the mediator from its control value to its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0.</p>
+<p class="pm-actions">
+<a href="articles/start-here.html">Where to start</a> <a href="reference/index.html">All functions</a> <a href="#installation">Install</a>
+</p>
+</div>
+<p class="pm-badges">
+<a href="articles/technical-note-validation.html">pmed() core · stable</a> <a href="articles/modern-estimands.html#verification-status">Modern estimands · experimental</a>
+</p>
 <div class="section level2">
-<h2 id="which-function-do-i-need">Which function do I need?<a class="anchor" aria-label="anchor" href="#which-function-do-i-need"></a>
+<h2 id="quick-example">Quick example<a class="anchor" aria-label="anchor" href="#quick-example"></a>
 </h2>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Question</th>
-<th>Function</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>How large is the mediated effect, as a probability?</td>
-<td><code><a href="reference/pmed.html">pmed()</a></code></td>
-</tr>
-<tr>
-<td>Does the effect decompose additively enough to interpret one proportion? (experimental)</td>
-<td><code><a href="reference/ward_residual.html">ward_residual()</a></code></td>
-</tr>
-<tr>
-<td>How does the mediated share change as the treatment-assignment odds are tilted? (experimental)</td>
-<td><code><a href="reference/incr_pmed.html">incr_pmed()</a></code></td>
-</tr>
-<tr>
-<td>What share of outcome variance is mediated?</td>
-<td><code><a href="reference/sobol_pmed.html">sobol_pmed()</a></code></td>
-</tr>
-<tr>
-<td>Proportion mediated on a distance scale (binary outcome)?</td>
-<td><code><a href="reference/wasserstein_pmed.html">wasserstein_pmed()</a></code></td>
-</tr>
-<tr>
-<td>Clustered or multilevel data?</td>
-<td><code><a href="reference/rg_flow_contrast.html">rg_flow_contrast()</a></code></td>
-</tr>
-<tr>
-<td>What numerator bias would bring a mean-based mediated share to a threshold?</td>
-<td><code><a href="reference/pmed_sensitivity.html">pmed_sensitivity()</a></code></td>
-</tr>
-<tr>
-<td>How does P_med change under residual M-Y correlation or cross-world dependence? (development version)</td>
-<td><code><a href="reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code></td>
-</tr>
-</tbody>
-</table>
+<div class="pm-example">
+<div>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, C <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">M</span> <span class="op">&lt;-</span> <span class="fl">.5</span><span class="op">*</span><span class="va">d</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">.3</span><span class="op">*</span><span class="va">d</span><span class="op">$</span><span class="va">C</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">$</span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">.4</span><span class="op">*</span><span class="va">d</span><span class="op">$</span><span class="va">M</span> <span class="op">+</span> <span class="fl">.2</span><span class="op">*</span><span class="va">d</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">.2</span><span class="op">*</span><span class="va">d</span><span class="op">$</span><span class="va">C</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pmed.html">pmed</a></span><span class="op">(</span></span>
+<span>  <span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>,</span>
+<span>  formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">d</span>, treatment <span class="op">=</span> <span class="st">"X"</span>,</span>
+<span>  mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>,</span>
+<span>  n_boot <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">42</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="pm-score">
+<p>
+<strong>P<sub>med</sub> 0.550</strong><br>95% CI 0.530 to 0.572
+</p>
+<div class="pm-scale" role="img" aria-label="Scale from 0 to 1. Estimate 0.550, 95% interval 0.530 to 0.572, neutral mark at 0.5." style="--point:55%;--low:53%;--high:57.2%">
+<span></span>
+</div>
+<p class="pm-ends">
+<span>0</span><span>0.5 neutral</span><span>1</span>
+</p>
+<p id="what-is-p_med">
+With treatment held at 1, the comparison slightly favors a higher outcome under M(1) than under M(0). A neutral score can hide individual shifts.
+</p>
+<p><a href="articles/technical-note-estimand.html">Interpret the score</a></p>
+</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="installation">Install the Dev version<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("devtools")</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span>, ref <span class="op">=</span> <span class="st">"dev"</span><span class="op">)</span></span></code></pre></div>
+<p>probmed needs <code>medfit</code> 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.</p>
+</div>
+<div class="section level2">
+<h2 id="which-function-do-i-need">What would you like to do next?<a class="anchor" aria-label="anchor" href="#which-function-do-i-need"></a>
+</h2>
+<p><span id="learn-more"></span></p>
+<ul>
+<li>
+<a href="articles/cookbook.html">Fit a model</a> with continuous or binary outcomes.</li>
+<li>
+<a href="articles/confidence-intervals.html">Choose an interval</a> for your model.</li>
+<li>
+<a href="articles/sensitivity-analysis.html">Check sensitivity</a> for tipping bias in mean-based shares or explore probability scenarios on Dev.</li>
+<li>
+<a href="articles/modern-estimands.html">Explore modern estimands</a> and their assumptions.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="status-and-known-limitations">Status and known limitations<a class="anchor" aria-label="anchor" href="#status-and-known-limitations"></a>
 </h2>
-<p>The core <code><a href="reference/pmed.html">pmed()</a></code> function supports Gaussian and binary models. Check for missing values before fitting either model. The package requires <code>medfit</code> 0.21.3 or later.</p>
-<p>The additional estimators below are experimental and available on GitHub. For binary outcomes, the Wasserstein proportion can be unstable near a zero mediation path. Use the Fieller interval and read the <a href="https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#boundary-behavior">boundary guidance</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="what-is-p_med">What is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math>?<a class="anchor" aria-label="anchor" href="#what-is-p_med"></a>
-</h2>
-<p>Hold treatment fixed at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> and compare the outcome under <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(x)</annotation></semantics></math> with the outcome under <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>x</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M(x^*)</annotation></semantics></math>. The score is the probability that the first outcome is higher, plus half the probability of a tie.</p>
-<p>A score of 0.5 is neutral. Higher and lower outcomes can balance even when the mediator changes the outcome for some people. Whether a higher outcome is desirable depends on what you measure.</p>
-</div>
-<div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
-</h2>
-<p>For the functions documented here, install the development branch from GitHub.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span>, ref <span class="op">=</span> <span class="st">"dev"</span><span class="op">)</span></span></code></pre></div>
-<p>probmed requires <code>medfit</code> 0.21.3 or later from CRAN, which loads with S7 1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was verified with S7 0.2.2 and <code>medfit</code> 0.20.0; it has not been rechecked with <code>medfit</code> 0.21.3.</p>
-</div>
-<div class="section level2">
-<h2 id="quick-example">Quick Example<a class="anchor" aria-label="anchor" href="#quick-example"></a>
-</h2>
-<p>Simulate a continuous treatment (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>), mediator (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>), outcome (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>) and covariate (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>), then compute <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>m</mi><mi>e</mi><mi>d</mi></mrow></msub><annotation encoding="application/x-tex">P_{med}</annotation></semantics></math> with a parametric bootstrap.</p>
-<details><summary>
-Simulate the example data
-</summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
-<span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, C <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Mediator model: M ~ X + C</span></span>
-<span><span class="va">data</span><span class="op">$</span><span class="va">M</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">C</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Outcome model: Y ~ M + X + C</span></span>
-<span><span class="va">data</span><span class="op">$</span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">M</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">C</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pmed.html">pmed</a></span><span class="op">(</span></span>
-<span>  <span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>,             <span class="co"># Outcome model formula</span></span>
-<span>  formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>,     <span class="co"># Mediator model formula</span></span>
-<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
-<span>  treatment <span class="op">=</span> <span class="st">"X"</span>,</span>
-<span>  mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>,</span>
-<span>  n_boot <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">42</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
-<p>In this example, the estimated score is <strong>0.55</strong> (95% CI 0.53 to 0.572). With treatment fixed at 1, the model favors a higher outcome under the treated mediator value. The indirect effect on the outcome scale is <strong>0.20</strong> (95% CI 0.129 to 0.283).</p>
-</div>
-<div class="section level2">
-<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
-</h2>
-<ul>
-<li>
-<a href="https://data-wise.github.io/probmed/dev/articles/cookbook.html">Cookbook</a>: short recipes for common tasks</li>
-<li>
-<a href="https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html">Choosing a confidence interval</a>: what each <code>method</code> supports, from the calibration study</li>
-<li>
-<a href="https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.html">Sensitivity analysis</a>: tipping bias for mean-based shares and probability scenarios under confounding or cross-world dependence (development guide)</li>
-<li>Technical notes: <a href="https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.html">the P_med estimand</a> and the <a href="https://data-wise.github.io/probmed/dev/articles/technical-note-validation.html">validation record</a>
-</li>
-<li>
-<a href="https://data-wise.github.io/probmed/dev/articles/lavaan-integration.html">Working with lavaan Models</a> and <a href="https://data-wise.github.io/probmed/dev/articles/mediation-integration.html">the mediation package</a>: the other ways to supply fitted models</li>
-<li>
-<a href="CONTRIBUTING.html">Contributing</a>, including how the site and checks run</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="features">Features<a class="anchor" aria-label="anchor" href="#features"></a>
-</h2>
-<p>Single-mediator plug-in calls honor an explicit <code>seed</code>. MBCO is deterministic and reports numerical statuses in <code>result@diagnostics</code>; only verified likelihood-ratio endpoints set <code>converged = TRUE</code>, and detected disconnected sets or failed profiles return missing interval bounds. Parallel mediation keeps its legacy inversion path.</p>
-<p>For Gaussian models, use an identity link. For binary models, use logit or probit. Estimates for binary models average over the observed covariate rows.</p>
-<p>The <a href="https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html">interval guide</a> compares the parametric, nonparametric and model-based bootstrap with MBCO for Gaussian models.</p>
-</div>
-<div class="section level2">
-<h2 id="modern-estimands">Modern estimands<a class="anchor" aria-label="anchor" href="#modern-estimands"></a>
-</h2>
-<p>These <strong>experimental</strong> methods are available on GitHub. Check the <a href="https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#verification-status">verification status</a> before interpreting a result.</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Result class</th>
-<th>What it estimates</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/ward_residual.html">ward_residual()</a></code></td>
-<td><code>GaugePmedResult</code></td>
-<td>Gauge-calibrated P_med (residual over observed effect) with weak-identification gates</td>
-</tr>
-<tr>
-<td>
-<code><a href="reference/incr_pmed.html">incr_pmed()</a></code>, <code><a href="reference/incr_sensitivity.html">incr_sensitivity()</a></code>
-</td>
-<td><code>IncrPmedResult</code></td>
-<td>Incremental P_med and its per-delta tipping analysis</td>
-</tr>
-<tr>
-<td><code><a href="reference/sobol_pmed.html">sobol_pmed()</a></code></td>
-<td><code>SobolPmedResult</code></td>
-<td>Sobol variance-scale P_med</td>
-</tr>
-<tr>
-<td><code><a href="reference/wasserstein_pmed.html">wasserstein_pmed()</a></code></td>
-<td><code>WassersteinPmedResult</code></td>
-<td>Wasserstein proportion mediated</td>
-</tr>
-<tr>
-<td><code><a href="reference/rg_flow_contrast.html">rg_flow_contrast()</a></code></td>
-<td><code>RgFlowResult</code></td>
-<td>Scale-indexed NIE/TE with cluster-robust inference</td>
-</tr>
-<tr>
-<td><code><a href="reference/pmed_sensitivity.html">pmed_sensitivity()</a></code></td>
-<td><code>PmedSensitivity</code></td>
-<td>Tipping bias for a mean-based indirect-to-total effect ratio</td>
-</tr>
-<tr>
-<td><code><a href="reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code></td>
-<td><code>PmedProbabilitySensitivity</code></td>
-<td>Sensitivity to residual correlation or cross-world dependence, including Gaussian and class A ranges (development version)</td>
-</tr>
-<tr>
-<td>
-<code><a href="reference/sensitivity_catalog.html">sensitivity_catalog()</a></code>, <code><a href="reference/sensitivity_info.html">sensitivity_info()</a></code>
-</td>
-<td>data frame</td>
-<td>Which sensitivity analysis answers which question (development version)</td>
-</tr>
-</tbody>
-</table>
+<p><span id="features"></span></p>
+<p>The core <code><a href="reference/pmed.html">pmed()</a></code> function supports Gaussian and binary models. Check for missing values before fitting. See the guides for <a href="articles/lavaan-integration.html">lavaan</a> and <a href="articles/mediation-integration.html">mediation</a>.</p>
+<p><span id="modern-estimands"></span></p>
+<p>For binary outcomes, the experimental Wasserstein proportion can be unstable near a zero mediation path. Read the <a href="articles/modern-estimands.html#boundary-behavior">boundary guidance</a>.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -377,17 +224,7 @@ Simulate the example data
 </ul>
 </div>
 
-<div class="dev-status">
-<h2 data-toc-skip>Dev status</h2>
-<ul class="list-unstyled">
-<li><a href="https://data-wise.github.io/probmed/dev/articles/technical-note-validation.html"><img src="https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg" alt="pmed() core: stable"></a></li>
-<li><a href="https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#verification-status"><img src="https://img.shields.io/badge/modern%20estimands-experimental-orange.svg" alt="modern estimands: experimental"></a></li>
-<li><a href="https://www.repostatus.org/#active" class="external-link"><img src="https://www.repostatus.org/badges/latest/active.svg" alt="Repo Status"></a></li>
-<li><a href="https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml" class="external-link"><img src="https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg" alt="Website Status"></a></li>
-<li><a href="https://github.com/data-wise/probmed/actions/workflows/rhub.yaml" class="external-link"><img src="https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg" alt="R-hub"></a></li>
-<li><a href="https://data-wise.r-universe.dev/probmed" class="external-link"><img src="https://data-wise.r-universe.dev/probmed/badges/version" alt="r-universe"></a></li>
-</ul>
-</div>
+
 
   </aside>
 </div>
