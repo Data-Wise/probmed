@@ -1,6 +1,6 @@
 2026-12-14 ADR-003 (accepted 2026-12-14) sets core-only public distribution and local research
-preservation; it awaits the author's decisions on historical releases,
-repository visibility, r-universe and site removal. The extensions are still
+preservation. Decisions: keep releases v0.3.0 to v0.4.2 and the repo public,
+keep r-universe until after R2, remove site pages after R2. The extensions are still
 public today (repo, releases v0.3.0 to v0.4.2, r-universe, sites). No backup
 exists yet; creating one and verifying an independent restore (plan steps R1
 and R2) must precede any public removal. Public cleanup, ref retirement,
