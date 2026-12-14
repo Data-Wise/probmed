@@ -2,19 +2,13 @@ url: https://data-wise.github.io/probmed
 
 template:
   bootstrap: 5
+  light-switch: true
   includes:
     before_navbar: |
       <div class="pm-switch" role="group" aria-label="Documentation version">
         <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
         <a href="https://data-wise.github.io/probmed/dev/" aria-label="Dev documentation">Dev</a>
       </div>
-      <script>
-        (function () {
-          const links = document.currentScript.previousElementSibling.children;
-          const dev = /\/dev(?:\/|$)/.test(location.pathname);
-          links[dev ? 1 : 0].setAttribute("aria-current", "true");
-        })();
-      </script>
   bslib:
     # Consistent academic blue across ecosystem
     primary: "#0054AD"
@@ -33,7 +27,17 @@ home:
     Compare outcomes at fixed treatment and count ties as one half.
 
   sidebar:
-    structure: [links, license, citation, authors, dev]
+    structure: [package, links, citation, authors, dev]
+    components:
+      package:
+        title: Package
+        text: |
+          <div class="pm-package">
+          <a href="https://data-wise.r-universe.dev/probmed"><span>R-universe</span> <span id="pm-version">Version</span></a>
+          <a href="#installation"><span>R</span> <span>≥ 4.1</span></a>
+          <a href="LICENSE.html"><span>License</span> <span>MIT</span></a>
+          <a href="https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"><span>Release build</span> <span id="pm-build">View runs</span></a>
+          </div>
 
   links:
   - text: "Request Feature"
@@ -46,13 +50,9 @@ logo:
 
 navbar:
   structure:
-    left:  [home, start, methods, integrate, reference, news]
-    right: [search, github]
+    left:  [start, methods, integrate, reference, news]
+    right: [search, github, lightswitch]
   components:
-    home:
-      icon: fas fa-home fa-lg
-      href: index.html
-      aria-label: Home
     start:
       text: Start
       menu:

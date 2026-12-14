@@ -382,8 +382,15 @@ testthat::test_that("the navbar version label meets 4.5:1 against the measured n
   scss <- .site_path("pkgdown", "extra.scss")
   colour <- g$.version_label_color(readLines(scss, warn = FALSE))
   testthat::expect_false(is.na(colour))
-  # #e9e9ea is the navbar background measured on the built site (tasks/plan-site-redesign.md).
-  testthat::expect_gte(g$.contrast(colour, "#e9e9ea"), 4.5)
+  # Both themes use the same indigo navigation bar.
+  testthat::expect_gte(g$.contrast(colour, "#1D1946"), 4.5)
+})
+
+testthat::test_that("theme selection is enabled and reachable from the navbar", {
+  testthat::skip_if_not_installed("yaml")
+  cfg <- yaml::read_yaml(.site_path("_pkgdown.yml"))
+  testthat::expect_true(cfg$template[["light-switch"]])
+  testthat::expect_equal(sum(cfg$navbar$structure$right == "lightswitch"), 1L)
 })
 
 # --- Layout shift: metric-matched fallback fonts --------------------------------------
@@ -509,7 +516,7 @@ testthat::test_that("only the separately deployed dev homepage can be absent", {
 })
 
 testthat::test_that("home and installation guidance match the documented version", {
-  for (file in c("README.qmd", "README.md", "vignettes/introduction.qmd")) {
+  for (file in c("README.qmd", "README.md", "vignettes/introduction.qmd", "pkgdown/index.md")) {
     lines <- readLines(.site_path(file), warn = FALSE)
     install <- grep("install_github", lines, value = TRUE)
     testthat::expect_length(install, 1L)
@@ -517,4 +524,45 @@ testthat::test_that("home and installation guidance match the documented version
     testthat::expect_false(any(grepl("medfit 0[.]3[.]2|0[.]5 meaning no mediation effect", lines)))
 
   }
+})
+
+testthat::test_that("the homepage sidebar links to four package details", {
+  testthat::skip_if_not_installed("yaml")
+  testthat::skip_if_not_installed("xml2")
+  sidebar <- yaml::read_yaml(.site_path("_pkgdown.yml"))$home$sidebar
+  testthat::expect_true("package" %in% sidebar$structure)
+  testthat::expect_false("license" %in% sidebar$structure)
+  testthat::expect_type(sidebar$components$package$text, "character")
+  if (!is.null(sidebar$components$package$text)) {
+    doc <- xml2::read_html(sidebar$components$package$text)
+    links <- xml2::xml_find_all(doc, "//a")
+    testthat::expect_length(links, 4L)
+    testthat::expect_setequal(xml2::xml_attr(links, "href"), c(
+      "https://data-wise.r-universe.dev/probmed", "#installation", "LICENSE.html",
+      "https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"
+    ))
+  }
+})
+
+testthat::test_that("only a verified CRAN listing adds a version badge", {
+  testthat::skip_if_not_installed("yaml")
+  g <- new.env()
+  sys.source(.site_path("scripts", "add-cran-badge.R"), envir = g)
+  path <- tempfile()
+  on.exit(unlink(path))
+  file.copy(.site_path("_pkgdown.yml"), path)
+  original <- readLines(path)
+  entry <- function(name, version) data.frame(Package = name, Version = version)
+  valid <- entry("probmed", "1.2-3")
+  for (index in list(NULL, entry("probmed2", "1.2"), entry("probmed", "<bad>"),
+                     entry("probmed", NA), rbind(valid, valid))) {
+    g$add_cran_badge(path, index)
+    testthat::expect_identical(readLines(path), original)
+  }
+  g$add_cran_badge(path, valid)
+  g$add_cran_badge(path, valid)
+  html <- yaml::read_yaml(path)$home$sidebar$components$package$text
+  testthat::expect_match(html, 'href="https://cran.r-project.org/package=probmed"', fixed = TRUE)
+  testthat::expect_match(html, "<span>CRAN</span> <span>1.2-3</span>", fixed = TRUE)
+  testthat::expect_length(gregexpr("<a ", html, fixed = TRUE)[[1]], 5L)
 })
