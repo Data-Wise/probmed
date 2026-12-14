@@ -11,6 +11,7 @@ const pages = ['', 'articles/start-here.html', 'reference/index.html', 'news/ind
 const anchors = ['probmed-', 'installation', 'quick-example', 'what-is-p_med',
   'which-function-do-i-need', 'learn-more', 'status-and-known-limitations', 'features', 'modern-estimands'];
 const errors = new Set();
+const cran = process.env.EXPECT_CRAN_VERSION ? [process.env.EXPECT_CRAN_VERSION] : [];
 
 function scores(file) {
   const report = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -173,7 +174,7 @@ async function audit(browser) {
     await visit(page, '', true);
     const details = page.locator('aside .pm-package a');
     assert.deepEqual(await details.locator('span:last-child').allTextContents(),
-      ['0.4.2', '≥ 4.1', 'MIT', 'Failed']);
+      [...cran, '0.4.2', '≥ 4.1', 'MIT', 'Failed']);
     assert(await details.evaluateAll(links => links.every(a =>
       a.offsetWidth > 0 && a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= innerWidth)));
     const logo = page.locator('main img.logo');
@@ -257,7 +258,7 @@ async function audit(browser) {
     await visit(plain, suffix, false);
     if (!suffix) {
       assert(await plain.locator('.pm-example pre').isVisible());
-      assert.equal(await plain.locator('aside .pm-package a[href]:visible').count(), 4);
+      assert.equal(await plain.locator('aside .pm-package a[href]:visible').count(), 4 + cran.length);
     }
   }
   assert.deepEqual([...errors], []);

@@ -1,4 +1,4 @@
-2026-12-13 Local Dev homepage sidebar adds four package badges. CRAN on hold.
+2026-12-13 Dev sidebar includes four badges and checks CRAN at build time. CRAN on hold.
 
 2026-12-13 Added automatic, light and dark themes to the Dev homepage pilot.
 
