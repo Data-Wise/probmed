@@ -95,6 +95,10 @@ NULL
 #' coefficient was estimated (rank deficiency leaves aliased coefficients `NA`).
 #' @keywords internal
 .check_supported_extract <- function(extract, method = NULL) {
+  if (anyDuplicated(extract@mediator_predictors) ||
+      anyDuplicated(extract@outcome_predictors) || anyDuplicated(names(extract@estimates))) {
+    stop("Extract has duplicate model columns. Rename the conflicting variables.", call. = FALSE)
+  }
   for (side in c("mediator", "outcome")) {
     family <- if (side == "mediator") extract@family_m else extract@family_y
     if (!.supported_family(family)) {
@@ -158,8 +162,9 @@ NULL
   }
   if (method %in% c("parametric_bootstrap", "nonparametric_bootstrap",
                     "model_bootstrap") &&
-      !count(n_boot)) {
-    stop("`n_boot` must be a single positive whole number.", call. = FALSE)
+      !(count(n_boot) && n_boot >= 2)) {
+    stop("`n_boot` must be a single whole number of at least 2 for bootstrap ",
+         "methods.", call. = FALSE)
   }
   if (!count(n_sim)) {
     stop("`n_sim` must be a single positive whole number.", call. = FALSE)
@@ -193,8 +198,11 @@ NULL
   if (is.null(data)) return(invisible(TRUE))
   labels <- c(extract@mediator_predictors, extract@outcome_predictors)
   labels <- setdiff(labels, "(Intercept)")
-  used <- unique(c(extract@treatment, extract@mediator, extract@outcome,
-                   unlist(lapply(labels, .label_vars, data = data))))
+  used <- attr(extract, "probmed_design", exact = TRUE)$variables
+  if (is.null(used)) {
+    used <- unique(c(extract@treatment, extract@mediator, extract@outcome,
+                     unlist(lapply(labels, .label_vars, data = data))))
+  }
   used <- intersect(used, names(data))
   if (anyNA(data[, used, drop = FALSE])) {
     stop("pmed() found missing values in the model variables (",

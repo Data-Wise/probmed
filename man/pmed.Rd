@@ -20,7 +20,7 @@ pmed(object, ...)
 \itemize{
 \item \code{estimate}: P_med point estimate
 \item \code{ci_lower}, \code{ci_upper}: Confidence interval bounds
-\item \code{ie_estimate}: Indirect Effect point estimate
+\item \code{ie_estimate}: coefficient product on the fitted scales
 \item \code{ie_ci_lower}, \code{ie_ci_upper}: IE confidence interval
 \item \code{boot_estimates}: Bootstrap distribution (if applicable)
 \item \code{method}: Inference method used
@@ -36,9 +36,9 @@ Provides point estimates and bootstrap confidence intervals.
 the probability that the outcome under treatment with the mediator at its
 treated level exceeds the outcome under treatment with the mediator at its
 control level (a one-half correction is added for ties). Both potential
-outcomes hold treatment at \eqn{x}, so the direct effect cancels and
-\eqn{P_{med}} reflects mediation only; values \eqn{> 0.5} indicate positive
-mediation.
+outcomes hold treatment at \eqn{x}, so only the mediator input varies.
+The shared treatment term cancels with an additive Gaussian outcome.
+With a binary outcome it can change the risk difference and the score.
 }
 \details{
 For additive Gaussian extracted models, the plug-in may use a latent
@@ -49,8 +49,10 @@ requires observed variables for refitting.
 
 Available inference methods via \code{method} argument:
 \itemize{
-\item \code{"parametric_bootstrap"} (default): Fast, assumes normality
-\item \code{"nonparametric_bootstrap"}: Robust to assumptions, slower
+\item \code{"parametric_bootstrap"} (default): Draw coefficients from a fitted normal approximation
+\item \code{"nonparametric_bootstrap"}: Resample rows and refit both equations
+\item \code{"model_bootstrap"}: Simulate responses and refit both equations
+\item \code{"mbco"}: Invert a likelihood-ratio test for Gaussian models
 \item \code{"plugin"}: Point estimate only, no CI
 }
 }

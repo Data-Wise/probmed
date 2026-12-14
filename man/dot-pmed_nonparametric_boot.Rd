@@ -16,6 +16,11 @@
 )
 }
 \description{
-Nonparametric Bootstrap for P_med
+Resamples rows and refits both equations. A draw is valid only when both
+refits run without error, converge, keep full rank, and give finite
+coefficients, scales and estimate; binary draws also need a completed,
+negative separation check. Incomplete runs use the original plug-in estimate;
+the interval is reported only when at least 99\% of the requested draws are
+valid (otherwise \code{NA} bounds, \code{converged = FALSE}).
 }
 \keyword{internal}

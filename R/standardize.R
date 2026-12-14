@@ -27,25 +27,45 @@ NULL
   cands[vapply(cands, function(v) startsWith(label, v), logical(1))]
 }
 
+#' Categorical variables whose `<variable><level>` dummy name equals `label`
+#' @keywords internal
+.factor_dummy_sources <- function(label, data) {
+  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v), logical(1))
+  out <- character(0)
+  for (v in names(data)[is_cat]) {
+    if (startsWith(label, v) && nchar(label) > nchar(v) &&
+        substring(label, nchar(v) + 1L) %in% unique(as.character(data[[v]]))) {
+      out <- c(out, v)
+    }
+  }
+  out
+}
+
 #' Rebuild one model-matrix column from the stored data
 #' @keywords internal
 .design_column <- function(label, data) {
   n <- nrow(data)
-  if (label %in% names(data) && (is.numeric(data[[label]]) || is.logical(data[[label]]))) {
-    return(as.numeric(data[[label]]))
+  dummy_of <- .factor_dummy_sources(label, data)
+  is_num_col <- label %in% names(data) &&
+    (is.numeric(data[[label]]) || is.logical(data[[label]]))
+  if (length(dummy_of) > 1L) {
+    stop("Ambiguous factor column ", label, ". Use the formula interface.", call. = FALSE)
   }
-  # `label` is a term of the user's own fitted formula (e.g. `log(abs(C) + 1)`),
-  # which glm() already evaluated on this data; re-evaluating it here crosses no
-  # new trust boundary.
-  val <- tryCatch(eval(str2lang(label), data, asNamespace("stats")), error = function(e) NULL)
+  if (is_num_col && length(dummy_of)) {
+    stop("pmed() cannot tell whether the model column `", label, "` is the ",
+         "numeric data column `", label, "` or the dummy for level `",
+         substring(label, nchar(dummy_of[1L]) + 1L), "` of factor `",
+         dummy_of[1L], "`. Use the formula interface (which keeps the fitted ",
+         "design) or rename the data column.", call. = FALSE)
+  }
+  if (is_num_col) return(as.numeric(data[[label]]))
+  if (length(dummy_of)) {
+    level <- substring(label, nchar(dummy_of) + 1L)
+    return(as.numeric(as.character(data[[dummy_of]]) == level))
+  }
+  # Never use a global variable as a reconstructed design column.
+  val <- tryCatch(eval(str2lang(label), data, baseenv()), error = function(e) NULL)
   if (is.numeric(val) && length(val) == n) return(as.numeric(val))
-  for (v in .label_vars(label, data)) {
-    x <- data[[v]]
-    if (is.factor(x) || is.character(x)) {
-      level <- substring(label, nchar(v) + 1L)
-      if (level %in% unique(as.character(x))) return(as.numeric(as.character(x) == level))
-    }
-  }
   stop("pmed() cannot rebuild the model column `", label, "` from the stored ",
        "data. Use the formula interface or simpler covariate terms.",
        call. = FALSE)
@@ -54,11 +74,22 @@ NULL
 #' Rebuild the mediator and outcome design matrices of an extracted model
 #'
 #' Column names match the coefficient names without their `m_` / `y_` prefix.
+#' When the formula method attached the fitted model matrices (private
+#' attribute `probmed_design`), they are used exactly; otherwise columns are
+#' reconstructed from the stored data and ambiguous labels fail loudly.
 #' @keywords internal
 .design_matrices <- function(extract) {
   data <- extract@data
+  fitted <- attr(extract, "probmed_design", exact = TRUE)
   build <- function(prefix, predictors) {
     labels <- setdiff(predictors, "(Intercept)")
+    has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)
+    want <- c(if (has_int) "(Intercept)", labels)
+    fm <- fitted[[sub("_$", "", prefix)]]
+    if (is.matrix(fm) && identical(nrow(fm), nrow(data)) &&
+        all(want %in% colnames(fm))) {
+      return(unclass(fm)[, want, drop = FALSE])
+    }
     cols <- lapply(labels, .design_column, data = data)
     D <- do.call(cbind, c(list(), cols))
     if (is.null(D)) D <- matrix(numeric(0), nrow(data), 0)

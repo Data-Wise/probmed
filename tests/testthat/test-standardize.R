@@ -106,6 +106,7 @@ test_that("bootstraps standardize too, and the nonparametric refit handles facto
                treatment = "X", mediator = "M", family_m = stats::binomial(),
                family_y = stats::binomial(), n_boot = 40, n_sim = 4000, seed = 6)
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap")) {
+    if (m == "nonparametric_bootstrap" && !requireNamespace("lpSolve", quietly = TRUE)) next
     r <- do.call(pmed, c(args, method = m))
     expect_true(all(is.finite(r@boot_estimates)), label = m)
     expect_true(r@ci_lower < r@ci_upper, label = m)

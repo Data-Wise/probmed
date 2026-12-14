@@ -33,7 +33,8 @@
 .pmed_model_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
                              n_sim = 10000, ...) {
   if (is.null(extract@data)) {
-    stop("method = \"model_bootstrap\" needs the source data.", call. = FALSE)
+    stop("method = \"model_bootstrap\" needs the source data (and, for binary ",
+         "models, the 'lpSolve' package to check separation).", call. = FALSE)
   }
   if (!is.null(seed)) set.seed(seed)
 
@@ -96,12 +97,14 @@
       stats::rbinom(n, 1, family_y$linkinv(eta_y))
     }
 
-    if (!gaussian_m && .detect_separation(design$m, m_star) == "separated") {
+    sep <- c(if (!gaussian_m) .detect_separation(design$m, m_star),
+             if (!gaussian_y) .detect_separation(dy, y_star))
+    if (any(sep == "separated")) {
       reasons[i] <- "separated"
       next
     }
-    if (!gaussian_y && .detect_separation(dy, y_star) == "separated") {
-      reasons[i] <- "separated"
+    if (any(sep != "ok")) {
+      reasons[i] <- "unchecked"
       next
     }
 
@@ -117,6 +120,10 @@
       reasons[i] <- "nonconvergence"
       next
     }
+    if (fit_m$rank < ncol(design$m) || fit_y$rank < ncol(dy)) {
+      reasons[i] <- "rank_loss"
+      next
+    }
     cm <- fit_m$coefficients
     cy <- fit_y$coefficients
     if (!all(is.finite(cm)) || !all(is.finite(cy))) {
@@ -127,12 +134,14 @@
     sm <- if (gaussian_m) sqrt(fit_m$deviance / fit_m$df.residual) else NA_real_
     sy <- if (gaussian_y) sqrt(fit_y$deviance / fit_y$df.residual) else NA_real_
     # Standardized over the ORIGINAL covariate rows (fixed target).
-    est <- min(max(p_u(cm, cy, sm, sy) - anchor + point, 0), 1)
-    if (!is.finite(est)) {
+    est <- tryCatch(p_u(cm, cy, sm, sy) - anchor + point,
+                    error = function(e) NA_real_)
+    if (!is.finite(est) || !is.finite(cm[[tx]] * cy[[med]]) ||
+        (gaussian_m && !is.finite(sm)) || (gaussian_y && !is.finite(sy))) {
       reasons[i] <- "nonfinite"
       next
     }
-    boot_estimates[i] <- est
+    boot_estimates[i] <- min(max(est, 0), 1)
     ie_boot[i] <- cm[[tx]] * cy[[med]]
     reasons[i] <- "ok"
   }
@@ -153,7 +162,8 @@
     endpoint_status <- c(lower = "failed", upper = "failed")
   }
   failures <- table(factor(reasons[!valid],
-    levels = c("separated", "nonconvergence", "nonfinite", "fit_error")))
+    levels = c("separated", "unchecked", "nonconvergence", "rank_loss", "nonfinite",
+               "fit_error")))
 
   PmedResult(
     estimate = point,
@@ -178,6 +188,7 @@
       n_valid = as.integer(n_valid),
       completion_rule = 0.99,
       failures = stats::setNames(as.integer(failures), names(failures)),
+      separated_draws = as.integer(sum(reasons == "separated")),
       n_sim = as.integer(n_sim)
     )
   )

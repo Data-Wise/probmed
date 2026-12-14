@@ -8,5 +8,8 @@
 }
 \description{
 Column names match the coefficient names without their \code{m_} / \code{y_} prefix.
+When the formula method attached the fitted model matrices (private
+attribute \code{probmed_design}), they are used exactly; otherwise columns are
+reconstructed from the stored data and ambiguous labels fail loudly.
 }
 \keyword{internal}
