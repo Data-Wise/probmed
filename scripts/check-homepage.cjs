@@ -96,6 +96,20 @@ async function checkThemes(browser) {
         await page.screenshot({ path: path.join(out, mode + '-' + width + '.png') });
       }
     }
+    for (const action of await page.locator('.pm-actions a').all()) {
+      const background = () => action.evaluate(el => getComputedStyle(el).backgroundColor);
+      const idle = await background();
+      await action.hover();
+      const hover = await background();
+      await page.mouse.move(0, 0);
+      await page.keyboard.press('Tab');
+      await action.focus();
+      assert.notEqual(hover, idle, mode + ' action hover');
+      assert.equal(await background(), hover, mode + ' action focus');
+      assert(await action.evaluate(el => el.matches(':focus-visible') &&
+        getComputedStyle(el).outlineStyle !== 'none'));
+      await action.evaluate(el => el.blur());
+    }
   }
   await pick('dark');
   await waitForTheme('dark');

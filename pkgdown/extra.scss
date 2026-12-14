@@ -74,7 +74,7 @@ html[data-bs-theme="light"] .navbar-toggler-icon { filter: invert(1); }
 .navbar .form-control:focus { background-color: rgba(255, 255, 255, 0.18); border-color: $yz-ochre;
   box-shadow: 0 0 0 0.2rem rgba(200, 144, 46, 0.55); color: #fff; }
 @media (max-width: 991.98px) {
-  .navbar .navbar-collapse { max-height: calc(100vh - 4rem); overflow-y: auto; }
+  .navbar .navbar-collapse { max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow-y: auto; }
   .navbar .nav-link { width: 100%; padding-inline: 0.75rem; text-align: left; }
 }
 /* Home sidebar: an understated ivory panel (stacks below the content under 768px). */
@@ -222,7 +222,10 @@ $pm-terracotta: #a3401f;
 
 .template-home {
   main h1, main h2 { color: var(--yz-ink); }
-  main a:not(.pm-actions a, .pm-badges a, pre a, .anchor) { color: var(--yz-link); }
+  main a:not(.pm-actions a, .pm-badges a, pre a, .anchor) {
+    color: var(--yz-link);
+    &:hover, &:focus-visible { color: var(--yz-ink); text-decoration-thickness: .15rem; }
+  }
   main .btn-copy-ex { background: $yz-teal; border-color: $yz-teal; }
   main pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   main h2 { clear: right; margin-top: 1.25rem; }
@@ -264,7 +267,7 @@ $pm-terracotta: #a3401f;
       background: $yz-teal;
       border: 1px solid var(--yz-edge);
     }
-    a:nth-child(n + 2) { color: var(--yz-ink); background: transparent; border-color: var(--yz-ink); }
+    a:where(:nth-child(n + 2)) { color: var(--yz-ink); background: transparent; border-color: var(--yz-ink); }
     a:hover, a:focus-visible { color: var(--yz-page); background: var(--yz-ink); }
   }
 
