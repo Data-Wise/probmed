@@ -1,6 +1,9 @@
-2026-12-14 ADR-003 records core-only public distribution and local research
-preservation. Next implementation gate is an independent restore from the
-encrypted backup before any public removal. Public cleanup, ref retirement,
+2026-12-14 ADR-003 proposes core-only public distribution and local research
+preservation; it awaits the author's decisions on historical releases,
+repository visibility, r-universe and site removal. The extensions are still
+public today (repo, releases v0.3.0 to v0.4.2, r-universe, sites). No backup
+exists yet; creating one and verifying an independent restore (plan steps R1
+and R2) must precede any public removal. Public cleanup, ref retirement,
 and archive regeneration are pending. The archive stays frozen. The
 win-builder and submission holds remain in effect.
 

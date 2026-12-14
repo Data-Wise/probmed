@@ -6,9 +6,10 @@ links to the acceptance rules and evidence for each phase.
 
 ## Current position
 
-- **Public distribution.** [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) sets a core-only policy for CRAN and
-  current public channels. Local research preservation and an independent
-  backup restore come first. Public cleanup remains pending.
+- **Public distribution.** [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) proposes a core-only policy for CRAN and
+  current public channels, pending the author's open decisions. The
+  extensions remain public today. Creating a local research backup and
+  verifying an independent restore come first. Public cleanup remains pending.
 - **Package.** `dev` integrates through `main` for releases. Version
   [0.4.2](https://github.com/Data-Wise/probmed/releases/tag/v0.4.2) is the
   latest GitHub release (2026-11-30). The 0.4.2 release candidate (`898ffe1` on `dev`)

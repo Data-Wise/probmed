@@ -43,7 +43,7 @@ Each step ends with a check. Stop and report at any failure.
 
 ### Candidate setup
 
-- [ ] **C0. Prepare an authorized candidate.** Use an isolated worktree from reviewed `dev`. Record its source revision and confirm the package version before generation.
+- [ ] **C0. Prepare an authorized candidate.** Use an isolated worktree from reviewed `dev`. Record its source revision and confirm the package version before generation. Record the provenance of `production` and the frozen archive: fetch `origin/production` (the local branch was 32 commits behind on 2026-12-14), then write down its revision, the archive path and its SHA-256.
 - [ ] **C1. Generate and verify the core.** Inventory the tracked source
   at the `dev` revision recorded in C0. Review allowlists for the generator's
   package inputs and the expected source tarball contents. Use those
@@ -53,13 +53,31 @@ Each step ends with a check. Stop and report at any failure.
   roxygen2 7.3.3 and set the confirmed version. Verify that generation is
   deterministic, the tarball matches its allowlist, and the namespace has
   exactly the three core exports with the supported S7 registrations.
-- [ ] **C1b. Guard in CI for `production`.** Run the core-only checks on the exact candidate before distribution.
+  Generator constraints observed on 2026-12-14 (reproduce before relying on
+  them): the scripts and `test-core-only.R` exist only on `production`, not
+  `dev`; `make-cran-core.sh` refuses to run outside a scratch fixture and
+  defaults the version to 0.5.0 when given no argument; nothing writes the
+  result back to `production`; and a run against current `dev` failed in
+  `docs.R` on a missing `@keywords internal` anchor. Fix the generator and
+  its fixture on `production` first, with its own test.
+- [ ] **C1b. Guard in CI for `production`.** The guard test from C1 fails the build if any dropped file or function name exists, and it also runs on any PR to `production`. Run it on the exact candidate before distribution.
+
+### Preserve and remove (each step needs the author's go-ahead)
+
+Order matters: R1 and R2 come before any removal.
+
+- [ ] **R1. Create the research backup.** Make the standalone local repository with no push remote. It must include unpushed local branches, `inst/sim` and ignored research inputs. Record the location and an inventory (branches, file counts, checksums). No backup exists as of 2026-12-14.
+- [ ] **R2. Verify an independent restore.** Restore into an empty directory, check the inventory, rerun one simulation or test from it, and record the evidence.
+- [ ] **R3. Site removal.** `pkgdown.yaml` deploys with `clean: false` to the root of `gh-pages`, so removed pages persist, and `release: published` or `workflow_dispatch` can redeploy older source. Add explicit page removal and a guard that blocks redeploying from a source that still has the extension pages. Check representative old URLs, `llms.txt` and `sitemap.xml` against the live result.
+- [ ] **R4. Registry.** Decide the r-universe action (it tracks `main`) and the order: `dev`, then `main`. Verify the registry artifact after the change.
+- [ ] **R5. Public docs.** Update the README, project `CLAUDE.md` and `scripts/cran-core/NEWS.md`, which still describe the extensions or point CRAN users to releases that contain them.
 
 ### Verify the core
 
 - [ ] **C2. Estimand gate.** `test-pmed-estimand.R` (closed form, c'-invariance, IE = a*b) and the core test files pass on the built tree. Core coverage stays above 90%, with 100% for the P_med core; run `covr` with `NOT_CRAN=true`.
 - [ ] **C3. No dangling references.** `grep` of `R/`, `man/`, vignettes, README and `inst/` for every dropped function name returns nothing; `R CMD check` reports no undocumented or missing-export problems.
 - [ ] **C4. Docs for the core only.** README, `_pkgdown.yml` (reference index, articles, navbar) and the Start page name only core functions. The modern-estimand badge and the verification table are removed from this build; nothing implies they exist. No claim beyond the manuscript: MBCO coverage stays scoped to the calibrated design.
+- [ ] **C4b. Site note.** Until R3 removes them, the public site documents estimators that the CRAN package will not contain. Add a plain "GitHub only, not in the CRAN release" note to those pages and the home badge, so a CRAN user who follows the package URL is not misled.
 - [ ] **C5. `R CMD check --as-cran`** on the built tarball (with vignettes) on R release: 0 errors, 0 warnings. Read each NOTE. Expected: "New submission". Check: the status line and the counts.
 - [ ] **C6. Hosted matrix.** Open a PR from `production` to a throwaway integration base or run the workflow on the branch, so all five hosted jobs pass on the exact head (CI normally runs only on PRs to `main`; use a draft PR to `main` that is never merged).
 
@@ -77,6 +95,7 @@ Each step ends with a check. Stop and report at any failure.
 - [ ] **C12. Final author review.** The author reads the built tarball's `DESCRIPTION`, `NEWS.md`, help index and `cran-comments.md`, and approves this exact tarball (record its SHA-256).
 - [ ] **C13. Submit** via the CRAN web form with that tarball. Record the date and the confirmation. Respond to the maintainer confirmation email.
 - [ ] **C14. Handle the reviewer reply.** Fix on `production`, rebuild with the script, rerun C5 to C7, and resubmit only with the author's go-ahead.
+- [ ] **C15b. NEWS statement.** The extensions are already public in the GitHub releases v0.3.0 to v0.4.2. `production` keeps them off CRAN; it does not unpublish them, and the CRAN NEWS says so unless the author retracts those releases (ADR-003 open decision 1).
 - [ ] **C15. After acceptance.** Tag `cran-v0.5.0` on `production`, update `.STATUS` and README install instructions.
 
 ## Risks
@@ -85,6 +104,8 @@ Each step ends with a check. Stop and report at any failure.
 |---|---|
 | Two lines of development drift apart | the build script is the only way the CRAN tree is produced; rerun it after each `dev` change that touches the core |
 | A dropped function is still referenced somewhere | C3 grep and the guard test; `R CMD check` for undefined exports |
+| The extensions are already public in GitHub releases v0.3.0 to v0.4.2, on r-universe and on the sites | CRAN cannot unpublish them; this plan keeps them off CRAN and R3 to R5 address the rest. C4b and C15b disclose the exposure until then |
+| Removal before backup loses unpublished work | R1 and R2 come first |
 | CRAN rejects the package or the name | resubmit from `production`; the name is not final until accepted |
 | Quarto vignettes fail on CRAN machines | C8 |
 | A claim in docs outruns the manuscript | C4; the author reviews at C12 |
