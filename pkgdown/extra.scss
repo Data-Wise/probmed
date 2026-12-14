@@ -364,3 +364,12 @@ html[data-bs-theme="dark"] .template-home aside .pm-package {
     span { padding-inline: .15rem; }
   }
 }
+
+/* Keep long reference equations scrollable within the text column. */
+.template-reference-topic main mjx-container[jax="CHTML"] {
+  &:not([display]) { display: inline-block; }
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: 0.15em;
+  vertical-align: middle;
+}

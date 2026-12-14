@@ -2,6 +2,9 @@
 
 GitHub-only bug-fix release. Not on CRAN.
 
+* Package help now includes half the probability of a tie in the formula
+  for `P_med`. The calculation is unchanged.
+
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
   tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is
   the CRAN version verified to install and pass the checks.

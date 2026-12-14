@@ -3,6 +3,7 @@ url: https://data-wise.github.io/probmed
 template:
   bootstrap: 5
   light-switch: true
+  math-rendering: mathjax
   includes:
     before_navbar: |
       <div class="pm-switch" role="group" aria-label="Documentation version">
