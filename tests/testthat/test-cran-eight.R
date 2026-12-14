@@ -210,6 +210,7 @@ test_that("a global vector cannot shadow an extracted factor indicator", {
     on.exit(if (present) assign("Fb", old, globalenv()) else rm("Fb", envir = globalenv()))
     assign("Fb", rep(100, nrow(d)), globalenv())
     expect_equal(.design_column("Fb", d), as.numeric(d$F == "b"))
+    expect_error(.design_column("log(Fb)", d), "cannot rebuild")
   })
 })
 
@@ -227,4 +228,11 @@ test_that("parametric simulation failures cannot produce a valid interval", {
   testthat::local_mocked_bindings(.pmed_core_simple = function(...) NA_real_)
   expect_error(pmed(Y ~ X + M, M ~ X, ce_gauss_data(), "X", "M",
                     n_boot = 2, seed = 1), "non-finite")
+})
+
+test_that("binary factor labels are not interpreted as one-based codes", {
+  d <- ce_binary_data()
+  d$Y <- factor(d$Y)
+  expect_error(pmed(Y ~ X + M, M ~ X, d, "X", "M", family_y = stats::binomial(),
+                    method = "plugin"), "numeric or logical")
 })

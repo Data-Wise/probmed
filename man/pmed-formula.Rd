@@ -14,7 +14,7 @@
 
 \item{mediator}{Character: mediator variable name}
 
-\item{family_y}{Family for outcome model (default: gaussian())}
+\item{family_y}{Outcome family (default: gaussian()). Use numeric or logical 0/1 data for binary responses.}
 
 \item{family_m}{Family for mediator model (default: gaussian())}
 

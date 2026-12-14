@@ -226,6 +226,10 @@ NULL
   for (sd in sides) {
     if (!.is_gaussian(sd$fam)) {
       y <- data[[sd$var]]
+      if (!is.null(y) && !(is.numeric(y) || is.logical(y))) {
+        stop("Binary responses must be numeric or logical and coded 0/1. ",
+             "Convert factor labels explicitly before fitting.", call. = FALSE)
+      }
       if (!is.null(y) && !all(y %in% c(0, 1))) {
         stop("pmed() simulates a binomial `", sd$var, "` as Bernoulli and ",
              "needs it coded 0/1; proportions and successes/failures are not ",

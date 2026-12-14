@@ -6,7 +6,7 @@
 #' @param data Data frame
 #' @param treatment Character: treatment variable name
 #' @param mediator Character: mediator variable name
-#' @param family_y Family for outcome model (default: gaussian())
+#' @param family_y Outcome family (default: gaussian()). Use numeric or logical 0/1 data for binary responses.
 #' @param family_m Family for mediator model (default: gaussian())
 #' @param x_ref Reference treatment value (default: 0)
 #' @param x_value Treatment value (default: 1)
