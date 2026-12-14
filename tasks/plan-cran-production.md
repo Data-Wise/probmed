@@ -10,7 +10,7 @@ regeneration, win-builder uploads, and CRAN submission remain on hold.
 | --- | --- |
 | `main` | GitHub releases and Release site source |
 | `dev` | Integration and Development site source |
-| `production` | Generated CRAN core, held at the existing freeze |
+| `production` | Generated CRAN core, held at the existing freeze. Never merge it into `dev` or `main`. |
 
 Prepare any new candidate from reviewed `dev` and preserve the core fixes
 merged in [PR #116](https://github.com/Data-Wise/probmed/pull/116). Generate
@@ -44,7 +44,15 @@ Each step ends with a check. Stop and report at any failure.
 ### Candidate setup
 
 - [ ] **C0. Prepare an authorized candidate.** Use an isolated worktree from reviewed `dev`. Record its source revision and confirm the package version before generation.
-- [ ] **C1. Build script.** `scripts/make-cran-core.R` (or `.sh`) that applies the table above deterministically: delete files, strip exports and `Collate`/`importFrom` lines, remove the `ParallelMediationData` method, drop `Suggests`/`Imports` that only the dropped code used, regenerate `NAMESPACE` and `man/` with roxygen2 7.3.3 in an isolated library (8.1.0 rewrites unrelated Rd), and set the version. Verify deterministic generation, exactly three exports, supported S7 registrations, and an allowlist of tracked build inputs and tarball entries.
+- [ ] **C1. Generate and verify the core.** Inventory the tracked source
+  at the `dev` revision recorded in C0. Review allowlists for the generator's
+  package inputs and the expected source tarball contents. Use those
+  allowlists to scope `scripts/make-cran-core.sh` from `production`. Remove
+  excluded methods, registrations, and dependencies. Regenerate
+  `NAMESPACE` and `man/` with
+  roxygen2 7.3.3 and set the confirmed version. Verify that generation is
+  deterministic, the tarball matches its allowlist, and the namespace has
+  exactly the three core exports with the supported S7 registrations.
 - [ ] **C1b. Guard in CI for `production`.** Run the core-only checks on the exact candidate before distribution.
 
 ### Verify the core
