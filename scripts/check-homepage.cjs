@@ -48,8 +48,20 @@ async function visit(page, suffix, js) {
   }
 }
 
+// Keep the browser checks independent of service availability and rate limits.
+async function packageStatus(context, valid = true) {
+  const respond = json => route => route.fulfill({
+    json: valid ? json : {}, headers: { 'access-control-allow-origin': '*' }
+  });
+  await context.route('https://data-wise.r-universe.dev/api/packages/probmed?fields=Version',
+    respond({ Version: '0.4.2' }));
+  await context.route('https://api.github.com/repos/Data-Wise/probmed/actions/workflows/pkgdown.yaml/runs?branch=dev&per_page=1',
+    respond({ workflow_runs: [{ head_branch: 'dev', status: 'completed', conclusion: 'failure' }] }));
+}
+
 async function checkThemes(browser) {
   const page = await browser.newPage({ colorScheme: 'light' });
+  await packageStatus(page.context());
   const waitForTheme = mode => page.waitForFunction(expected =>
     document.documentElement.dataset.bsTheme === expected, mode);
   const pick = async mode => {
@@ -144,6 +156,7 @@ async function audit(browser) {
   }
   const ctx = await browser.newContext();
   await localAssets(ctx);
+  await packageStatus(ctx);
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(root).origin });
   const page = await ctx.newPage();
   function watch(tab) {
@@ -158,6 +171,11 @@ async function audit(browser) {
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 812 });
     await visit(page, '', true);
+    const details = page.locator('aside .pm-package a');
+    assert.deepEqual(await details.locator('span:last-child').allTextContents(),
+      ['0.4.2', '≥ 4.1', 'MIT', 'Failed']);
+    assert(await details.evaluateAll(links => links.every(a =>
+      a.offsetWidth > 0 && a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= innerWidth)));
     const logo = page.locator('main img.logo');
     const size = width < 768 ? 110 : 155;
     const box = await logo.boundingBox();
@@ -224,8 +242,11 @@ async function audit(browser) {
   // 1440 x 900 at 200% browser zoom has a 720 x 450 CSS viewport.
   const zoom = await browser.newPage({ viewport: { width: 720, height: 450 }, deviceScaleFactor: 2 });
   watch(zoom);
+  await packageStatus(zoom.context(), false);
   await visit(zoom, '', true);
   assert(await zoom.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await zoom.locator('#pm-build').innerText(), 'View runs');
+  assert.equal(await zoom.locator('#pm-version').innerText(), 'Version');
   await zoom.screenshot({ path: path.join(out, 'zoom.png') });
   await page.setViewportSize({ width: 375, height: 812 });
   const plain = await browser.newPage({ javaScriptEnabled: false, viewport: page.viewportSize() });
@@ -234,7 +255,10 @@ async function audit(browser) {
   for (const suffix of pages) {
     await visit(page, suffix, true);
     await visit(plain, suffix, false);
-    if (!suffix) assert(await plain.locator('.pm-example pre').isVisible());
+    if (!suffix) {
+      assert(await plain.locator('.pm-example pre').isVisible());
+      assert.equal(await plain.locator('aside .pm-package a[href]:visible').count(), 4);
+    }
   }
   assert.deepEqual([...errors], []);
   require('node:child_process').execFileSync('Rscript',

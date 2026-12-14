@@ -557,3 +557,21 @@ testthat::test_that("Dev homepage guards reject individual regressions", {
   }
   testthat::expect_match(check(c(page, "All estimands are stable.")), "stability")
 })
+
+testthat::test_that("the homepage sidebar links to four package details", {
+  testthat::skip_if_not_installed("yaml")
+  testthat::skip_if_not_installed("xml2")
+  sidebar <- yaml::read_yaml(.site_path("_pkgdown.yml"))$home$sidebar
+  testthat::expect_true("package" %in% sidebar$structure)
+  testthat::expect_false("license" %in% sidebar$structure)
+  testthat::expect_type(sidebar$components$package$text, "character")
+  if (!is.null(sidebar$components$package$text)) {
+    doc <- xml2::read_html(sidebar$components$package$text)
+    links <- xml2::xml_find_all(doc, "//a")
+    testthat::expect_length(links, 4L)
+    testthat::expect_setequal(xml2::xml_attr(links, "href"), c(
+      "https://data-wise.r-universe.dev/probmed", "#installation", "LICENSE.html",
+      "https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Adev"
+    ))
+  }
+})
