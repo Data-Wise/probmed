@@ -1,3 +1,6 @@
+2026-12-13 Enabled MathJax for pkgdown and contained long reference equations.
+Verified desktop and mobile layouts locally. CRAN submission remains on hold.
+
 2026-12-13 Release help clarifies half credit for ties. CRAN submission on hold.
 
 2026-12-13 Local Yazd Release preview with sidebar badges. CRAN submission on hold.
