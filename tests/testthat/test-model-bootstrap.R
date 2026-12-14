@@ -115,6 +115,7 @@ test_that("separated draws are counted and reported as failures", {
 })
 
 test_that("binary models with covariates are standardized in every draw", {
+  skip_if_not_installed("lpSolve")
   set.seed(13)
   n <- 300
   X <- stats::rbinom(n, 1, 0.5)

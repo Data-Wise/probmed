@@ -7,11 +7,13 @@
 .detect_separation(X, y, tol = 1e-09)
 }
 \arguments{
-\item{X}{Numeric design matrix (including any intercept column).}
+\item{X}{Numeric design matrix (including any intercept column).
+Nonzero columns are scaled to unit maximum absolute value before solving.}
 
 \item{y}{0/1 response.}
 
-\item{tol}{Optimum above \code{tol * max(1, sum(abs(X)))} counts as separation.}
+\item{tol}{Optimum above \code{tol * max(1, sum(abs(X)))} for the scaled design
+counts as separation.}
 }
 \value{
 \code{"separated"}, \code{"ok"}, or \code{"unchecked"} when \code{lpSolve} is not

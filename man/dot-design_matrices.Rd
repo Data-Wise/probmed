@@ -8,5 +8,9 @@
 }
 \description{
 Column names match the coefficient names without their \code{m_} / \code{y_} prefix.
+When the formula method attached the fitted model matrices (private
+attribute \code{probmed_design}), they require unchanged analysis data.
+Bare extracts can reconstruct namespace-qualified transformations.
+Use the formula interface for custom or locally redefined transformations.
 }
 \keyword{internal}

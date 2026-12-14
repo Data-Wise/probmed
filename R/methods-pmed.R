@@ -6,13 +6,13 @@
 #' @param data Data frame
 #' @param treatment Character: treatment variable name
 #' @param mediator Character: mediator variable name
-#' @param family_y Family for outcome model (default: gaussian())
+#' @param family_y Outcome family (default: gaussian()). Use numeric or logical 0/1 data for binary responses.
 #' @param family_m Family for mediator model (default: gaussian())
 #' @param x_ref Reference treatment value (default: 0)
 #' @param x_value Treatment value (default: 1)
 #' @param method Inference method: "parametric_bootstrap", "nonparametric_bootstrap",
 #'   "plugin", "mbco", or the opt-in "model_bootstrap" (see Details).
-#' @param n_boot Number of bootstrap samples (default: 1000)
+#' @param n_boot Number of bootstrap samples (minimum 2, default 1000)
 #' @param ci_level Confidence level (default: 0.95)
 #' @param seed Random seed for reproducibility. For single-mediator plug-in
 #'   and bootstrap methods, an explicit seed resets the caller's RNG and the
@@ -20,12 +20,22 @@
 #' @param n_sim Number of cross-world pairs drawn per evaluation of the P_med
 #'   core (default 10000). Used by the plug-in and bootstrap methods per
 #'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
-#'   estimate. Ignored by `"mbco"`, which is closed form. Distinct from `n_boot`.
+#'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
 #' @param ... Additional arguments
 #'
 #' @return PmedResult object
 #'
 #' @details
+#' For single mediators the parametric bootstrap reports the draw mean and
+#' stops on non-finite draws. The nonparametric bootstrap reports the valid
+#' draw mean or, if incomplete, the original plug-in estimates. It stops
+#' if no draws are valid. The nonparametric and model bootstraps require at
+#' least 99% valid draws for both intervals. Inspect `@diagnostics$n_valid`
+#' and `@diagnostics$failures`. For binary responses these two methods
+#' need stored data and `lpSolve` to check separation. Separated or unchecked
+#' resamples are excluded. The plug-in and parametric methods can report
+#' an unchecked original fit in `@diagnostics$separation`.
+#'
 #' The Gaussian MBCO exact null is the union of `a = 0` and `b = 0`;
 #' both reduced-model likelihoods are fitted and their maximum is used.
 #' Single-mediator MBCO uses ML residual variances (SSE/n) for both its
@@ -56,8 +66,8 @@
 #' indirect effect `a*b`, obtained by inverting the constrained-likelihood test
 #' rather than by resampling. It is deterministic (no `n_boot`, no `seed`) and
 #' supports a Gaussian outcome and mediator, with covariates, and any treatment
-#' contrast `x_ref != x_value`. For binary or other non-Gaussian models, use the
-#' bootstrap methods.
+#' contrast `x_ref != x_value`. Use bootstrap methods for binary responses
+#' with logit or probit links. Other families and links are unsupported.
 #'
 #' For single-mediator `method = "mbco"`, `converged` requires two verified
 #' **P_med** LR endpoints and no detected re-entry on the scan. It does not
@@ -148,6 +158,12 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
   fit_m <- stats::glm(formula_m, data = data, family = family_m)
   fit_y <- stats::glm(object, data = data, family = family_y)
   
+  design <- list(m = stats::model.matrix(fit_m), y = stats::model.matrix(fit_y),
+                 variables = unique(c(all.vars(formula_m), all.vars(object))))
+  if (anyDuplicated(colnames(design$m)) || anyDuplicated(colnames(design$y))) {
+    stop("The fitted design has duplicate column names. Rename the conflicting variables.",
+         call. = FALSE)
+  }
   # Extract structure
   extract <- extract_mediation(
     fit_m,
@@ -156,7 +172,12 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     model_y = fit_y,
     data = data
   )
-  
+  # Keep both fitted matrices with the result so covariate
+  # standardization never has to guess column meanings from names.
+  # Serialize the data so by-reference edits cannot alter the fitted snapshot.
+  design$data_snapshot <- serialize(extract@data, NULL)
+  attr(extract, "probmed_design") <- design
+
   # Compute P_med
   result <- .pmed_compute(
     extract = extract,

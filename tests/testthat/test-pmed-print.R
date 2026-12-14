@@ -21,7 +21,7 @@ test_that("print() covers the bootstrap result (CI + IE + n_boot branches)", {
   out <- capture.output(print(r))
   expect_true(any(grepl("P_med", out)))
   expect_true(any(grepl("CI: \\[", out)))          # ci_lower not NA -> CI branch
-  expect_true(any(grepl("Indirect Effect", out)))  # ie_estimate not NA branch
+  expect_true(any(grepl("Product of Coefficients", out)))  # ie_estimate not NA branch
   expect_true(any(grepl("Bootstrap samples", out)))# n_boot not NA branch
   expect_true(any(grepl("Interpretation", out)))
 })

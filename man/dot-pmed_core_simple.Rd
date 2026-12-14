@@ -26,8 +26,9 @@
 Computes the mediation estimand
 \eqn{P_{med} = P(Y(x, M(x)) > Y(x, M(x^*))) + \tfrac12 P(Y(x, M(x)) = Y(x, M(x^*)))}:
 the mediator is drawn under BOTH treatment levels independently while the
-treatment is held at \code{x_value} for both outcomes, so the direct effect
-\code{c_prime} cancels and the result reflects mediation only. The intercepts and
+treatment is held at \code{x_value} for both outcomes, so only the mediator input varies.
+The common treatment term cancels for an additive Gaussian outcome.
+For a binary outcome it can shift both risks and change their difference. The intercepts and
 families matter only for non-Gaussian models (they cancel in the Gaussian
 linear contrast); their defaults keep Gaussian behaviour unchanged.
 \code{lp_m0} / \code{lp_y0}, when given, are per-row covariate linear predictors

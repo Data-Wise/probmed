@@ -17,7 +17,7 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
   }
 
   if (!is.na(x@ie_estimate)) {
-    cat("\nIndirect Effect (Product of Coefficients):\n")
+    cat("\nProduct of Coefficients (fitted scales):\n")
     cat("Estimate:", format(x@ie_estimate, digits = digits), "\n")
     if (!is.na(x@ie_ci_lower)) {
       cat(
@@ -40,6 +40,20 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
   }
   if (!is.na(x@n_boot)) {
     cat("Bootstrap samples:", x@n_boot, "\n")
+  }
+  dg <- x@diagnostics
+  if (identical(dg$point_method, "plugin")) {
+    cat("Point estimates use the original plug-in fit.\n")
+  }
+  if (!is.null(dg$n_valid) && !is.null(dg$n_requested) &&
+      (dg$n_valid < dg$n_requested || identical(dg$interval_status, "bootstrap_incomplete"))) {
+    cat("Valid bootstrap draws:", dg$n_valid, "of", dg$n_requested,
+        if (identical(dg$interval_status, "bootstrap_incomplete"))
+          "(incomplete: interval not reported)" else "", "\n")
+    f <- dg$failures[dg$failures > 0]
+    if (length(f)) {
+      cat("Failed draws:", paste0(names(f), " = ", f, collapse = ", "), "\n")
+    }
   }
 
   cat("\nTreatment contrast: X =", x@x_value, "vs. X* =", x@x_ref, "\n")
@@ -76,7 +90,7 @@ S7::method(summary, PmedResult) <- function(object, ...) {
 #'
 #' @name plot-PmedResult
 S7::method(plot, PmedResult) <- function(x, ...) {
-  if (length(x@boot_estimates) == 0) {
+  if (!any(is.finite(x@boot_estimates))) {
     stop("No bootstrap distribution to plot. Use method = 'parametric_bootstrap' or 'nonparametric_bootstrap'")
   }
 
@@ -91,12 +105,15 @@ S7::method(plot, PmedResult) <- function(x, ...) {
   )
 
   graphics::abline(v = x@estimate, col = "red", lwd = 2, lty = 2)
-  graphics::abline(v = c(x@ci_lower, x@ci_upper), col = "blue", lwd = 2, lty = 2)
+  has_ci <- is.finite(x@ci_lower) && is.finite(x@ci_upper)
+  if (has_ci) {
+    graphics::abline(v = c(x@ci_lower, x@ci_upper), col = "blue", lwd = 2, lty = 2)
+  }
 
   graphics::legend(
     "topright",
-    legend = c("Point Estimate", paste0(x@ci_level * 100, "% CI")),
-    col = c("red", "blue"),
+    legend = c("Point Estimate", if (has_ci) paste0(x@ci_level * 100, "% CI")),
+    col = c("red", if (has_ci) "blue"),
     lty = 2,
     lwd = 2
   )

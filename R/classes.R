@@ -33,10 +33,13 @@ mediate_class <- S7::new_S3_class("mediate")
 #' @param method Character: inference method used
 #' @param n_boot Integer: number of bootstrap samples (NA if not bootstrap)
 #' @param boot_estimates Numeric vector: bootstrap distribution (empty if not bootstrap)
-#' @param ie_estimate Numeric: Indirect Effect (NIE) point estimate
-#' @param ie_ci_lower Numeric: lower bound of NIE confidence interval
-#' @param ie_ci_upper Numeric: upper bound of NIE confidence interval
-#' @param ie_boot_estimates Numeric vector: bootstrap distribution of NIE
+#' @param ie_estimate Numeric: coefficient product a*b on the fitted models' scales.
+#'   In additive linear models the indirect effect for the specified contrast
+#'   is a*b times (x_value - x_ref). With nonlinear links the product generally
+#'   differs from the natural indirect effect on the response scale.
+#' @param ie_ci_lower Numeric: lower bound of the product's confidence interval
+#' @param ie_ci_upper Numeric: upper bound of the product's confidence interval
+#' @param ie_boot_estimates Numeric vector: bootstrap distribution of the coefficient product
 #' @param x_ref Numeric: reference treatment value
 #' @param x_value Numeric: treatment value for contrast
 #' @param source_extract medfit::MediationData object: source of the estimates
@@ -70,7 +73,7 @@ PmedResult <- S7::new_class(
       default = numeric(0)
     ),
 
-    # Indirect Effect (NIE)
+    # Coefficient product
     ie_estimate = S7::new_property(class = S7::class_numeric, default = NA_real_),
     ie_ci_lower = S7::new_property(class = S7::class_numeric, default = NA_real_),
     ie_ci_upper = S7::new_property(class = S7::class_numeric, default = NA_real_),

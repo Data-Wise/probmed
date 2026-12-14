@@ -14,7 +14,7 @@
 
 \item{mediator}{Character: mediator variable name}
 
-\item{family_y}{Family for outcome model (default: gaussian())}
+\item{family_y}{Outcome family (default: gaussian()). Use numeric or logical 0/1 data for binary responses.}
 
 \item{family_m}{Family for mediator model (default: gaussian())}
 
@@ -25,7 +25,7 @@
 \item{method}{Inference method: "parametric_bootstrap", "nonparametric_bootstrap",
 "plugin", "mbco", or the opt-in "model_bootstrap" (see Details).}
 
-\item{n_boot}{Number of bootstrap samples (default: 1000)}
+\item{n_boot}{Number of bootstrap samples (minimum 2, default 1000)}
 
 \item{ci_level}{Confidence level (default: 0.95)}
 
@@ -36,7 +36,7 @@ computation then advances it. MBCO does not use the seed.}
 \item{n_sim}{Number of cross-world pairs drawn per evaluation of the P_med
 core (default 10000). Used by the plug-in and bootstrap methods per
 evaluation. \code{"model_bootstrap"} uses \code{100 * n_sim} pairs for its point
-estimate. Ignored by \code{"mbco"}, which is closed form. Distinct from \code{n_boot}.}
+estimate. Ignored by \code{"mbco"}, which uses numerical likelihood-ratio inversion. Distinct from \code{n_boot}.}
 
 \item{...}{Additional arguments}
 }
@@ -47,6 +47,16 @@ PmedResult object
 Compute P_med from Formula
 }
 \details{
+For single mediators the parametric bootstrap reports the draw mean and
+stops on non-finite draws. The nonparametric bootstrap reports the valid
+draw mean or, if incomplete, the original plug-in estimates. It stops
+if no draws are valid. The nonparametric and model bootstraps require at
+least 99\% valid draws for both intervals. Inspect \verb{@diagnostics$n_valid}
+and \verb{@diagnostics$failures}. For binary responses these two methods
+need stored data and \code{lpSolve} to check separation. Separated or unchecked
+resamples are excluded. The plug-in and parametric methods can report
+an unchecked original fit in \verb{@diagnostics$separation}.
+
 The Gaussian MBCO exact null is the union of \code{a = 0} and \code{b = 0};
 both reduced-model likelihoods are fitted and their maximum is used.
 Single-mediator MBCO uses ML residual variances (SSE/n) for both its
@@ -77,8 +87,8 @@ it does not establish general nominal coverage.
 indirect effect \code{a*b}, obtained by inverting the constrained-likelihood test
 rather than by resampling. It is deterministic (no \code{n_boot}, no \code{seed}) and
 supports a Gaussian outcome and mediator, with covariates, and any treatment
-contrast \code{x_ref != x_value}. For binary or other non-Gaussian models, use the
-bootstrap methods.
+contrast \code{x_ref != x_value}. Use bootstrap methods for binary responses
+with logit or probit links. Other families and links are unsupported.
 
 For single-mediator \code{method = "mbco"}, \code{converged} requires two verified
 \strong{P_med} LR endpoints and no detected re-entry on the scan. It does not

@@ -67,3 +67,21 @@ test_that("an LP solver failure is reported as unchecked, never as ok", {
                                   .package = "lpSolve")
   expect_identical(.detect_separation(cbind(1, c(-1, 1, -2, 2)), c(0, 1, 1, 0)), "unchecked")
 })
+
+test_that("separation is invariant to independent predictor scaling", {
+  skip_if_not_installed("lpSolve")
+  set.seed(1)
+  x <- rep(c(0, 1), each = 50)
+  z <- stats::rnorm(length(x))
+  for (scale in c(1e-9, 1, 1e9)) {
+    design <- cbind(1, x, scale * z, 0)
+    expect_identical(.detect_separation(design, x), "separated")
+    expect_identical(.detect_separation(design, rep(c(0, 1), 50)), "ok")
+  }
+})
+
+test_that("a single response class need not separate a model without intercept", {
+  skip_if_not_installed("lpSolve")
+  x <- matrix(rep(c(-1, 1), 4), ncol = 1)
+  expect_identical(.detect_separation(x, rep(1, nrow(x))), "ok")
+})

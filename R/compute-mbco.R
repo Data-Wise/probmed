@@ -128,6 +128,9 @@
 #'
 #' @keywords internal
 .pmed_mbco <- function(extract, x_ref, x_value, ci_level = 0.95, ...) {
+  if (!requireNamespace("nloptr", quietly = TRUE)) {
+    stop("MBCO requires the nloptr package. Install nloptr before fitting.", call. = FALSE)
+  }
   prep <- .mbco_prep(extract, x_ref, x_value)
 
   # Use prep's own refit (a_hat, b_hat, Vm_hat, Vy_hat) for the point estimate,
