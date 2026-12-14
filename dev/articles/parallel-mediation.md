@@ -100,7 +100,7 @@ pmed(ex, method = "plugin")
 #> 
 #> Estimate: 0.608 
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.508 
 #> 
 #> Inference: plugin 
@@ -131,7 +131,7 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> Estimate: 0.608 
 #> 95% CI: [ 0.599 ,  0.618 ]
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.508 
 #> 95% CI: [ 0.456 ,  0.564 ]
 #> 
@@ -160,7 +160,7 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 #> Estimate: 0.608 
 #> 95% CI: [ 0.599 ,  0.618 ]
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.506 
 #> 95% CI: [ 0.457 ,  0.562 ]
 #> 
@@ -190,7 +190,7 @@ pmed(ex, method = "mbco")
 #> Estimate: 0.608 
 #> 95% CI: [ 0.599 ,  0.619 ]
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.508 
 #> 95% CI: [ 0.456 ,  0.563 ]
 #> 

@@ -10,8 +10,9 @@ P(Y(x, M(x)) = Y(x, M(x^\*)))\\: the probability that the outcome under
 treatment with the mediator at its treated level exceeds the outcome
 under treatment with the mediator at its control level (a one-half
 correction is added for ties). Both potential outcomes hold treatment at
-\\x\\, so the direct effect cancels and \\P\_{med}\\ reflects mediation
-only; values \\\> 0.5\\ indicate positive mediation.
+\\x\\, so only the mediator input varies. The shared treatment term
+cancels with an additive Gaussian outcome. With a binary outcome it can
+change the risk difference and the score.
 
 ## Usage
 
@@ -44,7 +45,7 @@ pmed(object, ...)
 
 - `ci_lower`, `ci_upper`: Confidence interval bounds
 
-- `ie_estimate`: Indirect Effect point estimate
+- `ie_estimate`: coefficient product on the fitted scales
 
 - `ie_ci_lower`, `ie_ci_upper`: IE confidence interval
 
@@ -62,9 +63,14 @@ bootstrap requires observed variables for refitting.
 
 Available inference methods via `method` argument:
 
-- `"parametric_bootstrap"` (default): Fast, assumes normality
+- `"parametric_bootstrap"` (default): Draw coefficients from a fitted
+  normal approximation
 
-- `"nonparametric_bootstrap"`: Robust to assumptions, slower
+- `"nonparametric_bootstrap"`: Resample rows and refit both equations
+
+- `"model_bootstrap"`: Simulate responses and refit both equations
+
+- `"mbco"`: Invert a likelihood-ratio test for Gaussian models
 
 - `"plugin"`: Point estimate only, no CI
 
@@ -101,9 +107,9 @@ print(result)
 #> Estimate: 0.551 
 #> 95% CI: [ 0.529 ,  0.578 ]
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -124,9 +130,9 @@ summary(result)
 #> Estimate: 0.551 
 #> 95% CI: [ 0.529 ,  0.578 ]
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -139,9 +145,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
+#>  0.5211  0.5423  0.5504  0.5511  0.5590  0.5921 
 #> 
-#> Standard Error: 0.01274476 
+#> Standard Error: 0.01276197 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

@@ -137,7 +137,7 @@
 </h2>
 <ul>
 <li>
-<strong>Mediation only.</strong> The direct effect <span class="math inline">\(c'\)</span> cancels, because <span class="math inline">\(x\)</span> is the same in both potential outcomes. A test, <code>test-pmed-estimand.R</code>, checks invariance to <span class="math inline">\(c'\)</span>.</li>
+<strong>Mediation only.</strong> Treatment stays fixed. For additive Gaussian outcomes the shared treatment term cancels. For binary outcomes it can change the risk difference and the score.</li>
 <li>
 <strong>Null value.</strong> <span class="math inline">\(P_{med} = 0.5\)</span> when the mediator shift has no effect, so values above 0.5 indicate positive mediation.</li>
 <li>
@@ -151,6 +151,7 @@
 <p>which is about 0.563 at <span class="math inline">\(a = b = 0.5\)</span>, <span class="math inline">\(\sigma_m = \sigma_y = 1\)</span>. <code>test-pmed-estimand.R</code> checks the implementation against this formula, checks invariance to <span class="math inline">\(c'\)</span>, and checks that the indirect effect equals <span class="math inline">\(a b\)</span>.</p>
 </section><section class="level2"><h2 id="identification">Identification<a class="anchor" aria-label="anchor" href="#identification"></a>
 </h2>
+<p>The independent draws specify a joint distribution across scenarios. Sequential ignorability alone does not determine that distribution.</p>
 <p>Identification of the mediated shift requires the usual sequential ignorability conditions, including no unmeasured mediator-outcome confounding. That assumption is not testable; use <a href="sensitivity-analysis.html">sensitivity analysis</a>.</p>
 </section><section class="level2"><h2 id="relation-to-other-estimands">Relation to other estimands<a class="anchor" aria-label="anchor" href="#relation-to-other-estimands"></a>
 </h2>

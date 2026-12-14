@@ -101,7 +101,8 @@ Anderson, 1984). This solves the linear program</p>
 
 
 <dl><dt id="arg-x">X<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Numeric design matrix (including any intercept column).</p></dd>
+<dd><p>Numeric design matrix (including any intercept column).
+Nonzero columns are scaled to unit maximum absolute value before solving.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
@@ -109,7 +110,8 @@ Anderson, 1984). This solves the linear program</p>
 
 
 <dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Optimum above <code>tol * max(1, sum(abs(X)))</code> counts as separation.</p></dd>
+<dd><p>Optimum above <code>tol * max(1, sum(abs(X)))</code> for the scaled design
+counts as separation.</p></dd>
 
 </dl></div>
     <div class="section level2">

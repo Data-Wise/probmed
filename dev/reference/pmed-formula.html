@@ -108,7 +108,7 @@
 
 
 <dt id="arg-family-y">family_y<a class="anchor" aria-label="anchor" href="#arg-family-y"></a></dt>
-<dd><p>Family for outcome model (default: gaussian())</p></dd>
+<dd><p>Outcome family (default: gaussian()). Use numeric or logical 0/1 data for binary responses.</p></dd>
 
 
 <dt id="arg-family-m">family_m<a class="anchor" aria-label="anchor" href="#arg-family-m"></a></dt>
@@ -129,7 +129,7 @@
 
 
 <dt id="arg-n-boot">n_boot<a class="anchor" aria-label="anchor" href="#arg-n-boot"></a></dt>
-<dd><p>Number of bootstrap samples (default: 1000)</p></dd>
+<dd><p>Number of bootstrap samples (minimum 2, default 1000)</p></dd>
 
 
 <dt id="arg-ci-level">ci_level<a class="anchor" aria-label="anchor" href="#arg-ci-level"></a></dt>
@@ -146,7 +146,7 @@ computation then advances it. MBCO does not use the seed.</p></dd>
 <dd><p>Number of cross-world pairs drawn per evaluation of the P_med
 core (default 10000). Used by the plug-in and bootstrap methods per
 evaluation. <code>"model_bootstrap"</code> uses <code>100 * n_sim</code> pairs for its point
-estimate. Ignored by <code>"mbco"</code>, which is closed form. Distinct from <code>n_boot</code>.</p></dd>
+estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio inversion. Distinct from <code>n_boot</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -159,7 +159,16 @@ estimate. Ignored by <code>"mbco"</code>, which is closed form. Distinct from <c
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The Gaussian MBCO exact null is the union of <code>a = 0</code> and <code>b = 0</code>;
+    <p>For single mediators the parametric bootstrap reports the draw mean and
+stops on non-finite draws. The nonparametric bootstrap reports the valid
+draw mean or, if incomplete, the original plug-in estimates. It stops
+if no draws are valid. The nonparametric and model bootstraps require at
+least 99% valid draws for both intervals. Inspect <code>@diagnostics$n_valid</code>
+and <code>@diagnostics$failures</code>. For binary responses these two methods
+need stored data and <code>lpSolve</code> to check separation. Separated or unchecked
+resamples are excluded. The plug-in and parametric methods can report
+an unchecked original fit in <code>@diagnostics$separation</code>.</p>
+<p>The Gaussian MBCO exact null is the union of <code>a = 0</code> and <code>b = 0</code>;
 both reduced-model likelihoods are fitted and their maximum is used.
 Single-mediator MBCO uses ML residual variances (SSE/n) for both its
 point estimate and likelihood. This can change the point estimate relative
@@ -187,8 +196,8 @@ it does not establish general nominal coverage.</p>
 indirect effect <code>a*b</code>, obtained by inverting the constrained-likelihood test
 rather than by resampling. It is deterministic (no <code>n_boot</code>, no <code>seed</code>) and
 supports a Gaussian outcome and mediator, with covariates, and any treatment
-contrast <code>x_ref != x_value</code>. For binary or other non-Gaussian models, use the
-bootstrap methods.</p>
+contrast <code>x_ref != x_value</code>. Use bootstrap methods for binary responses
+with logit or probit links. Other families and links are unsupported.</p>
 <p>For single-mediator <code>method = "mbco"</code>, <code>converged</code> requires two verified
 <strong>P_med</strong> LR endpoints and no detected re-entry on the scan. It does not
 establish coverage calibration. The indirect-effect interval is reported
@@ -238,7 +247,7 @@ conservative too, and the flag can be <code>FALSE</code> there.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Indirect Effect (Product of Coefficients):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.148 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: plugin </span>
@@ -268,11 +277,11 @@ conservative too, and the flag can be <code>FALSE</code> there.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.532 ,  0.618 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.533 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Indirect Effect (Product of Coefficients):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.147 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.0629 ,  0.249 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.065 ,  0.248 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 200 </span>

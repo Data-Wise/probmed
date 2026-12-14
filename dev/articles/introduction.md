@@ -28,8 +28,9 @@ mediator \\M\\, and outcome \\Y\\:
 \\ P\_{med} = P(Y(x, M(x)) \> Y(x, M(x^\*))) + \tfrac{1}{2} P(Y(x, M(x))
 = Y(x, M(x^\*))) \\
 
-The direct effect of \\X\\ on \\Y\\ cancels, because \\X\\ is the same
-in both potential outcomes, so \\P\_{med}\\ is mediation-only.
+Only the mediator input varies. The shared treatment term cancels for an
+additive Gaussian outcome. With a binary outcome it can change the risk
+difference.
 
 Key advantages:
 
@@ -229,8 +230,8 @@ print(result_mbco)
 
 MBCO returns likelihood-ratio intervals for both P_med and the indirect
 effect `a*b`. It supports a Gaussian outcome and mediator (with
-covariates); for binary or other non-Gaussian models, use the bootstrap
-methods.
+covariates); use bootstrap methods for binary responses with logit or
+probit links.
 
 ## Advanced Example: Binary Outcome (GLM)
 

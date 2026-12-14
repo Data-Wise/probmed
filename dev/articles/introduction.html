@@ -136,7 +136,7 @@
 <p><span class="math inline">\(P_{med}\)</span> is defined with treatment held at its treated level <span class="math inline">\(x\)</span> for both potential outcomes, so only the mediator varies. It is the probability that the outcome under the mediator’s treated level exceeds the outcome under its control level, with ties counted as one half.</p>
 <p>Mathematically, for a treatment <span class="math inline">\(X\)</span> (treated <span class="math inline">\(x\)</span>, control <span class="math inline">\(x^*\)</span>), mediator <span class="math inline">\(M\)</span>, and outcome <span class="math inline">\(Y\)</span>:</p>
 <p><span class="math display">\[ P_{med} = P(Y(x, M(x)) &gt; Y(x, M(x^*))) + \tfrac{1}{2} P(Y(x, M(x)) = Y(x, M(x^*))) \]</span></p>
-<p>The direct effect of <span class="math inline">\(X\)</span> on <span class="math inline">\(Y\)</span> cancels, because <span class="math inline">\(X\)</span> is the same in both potential outcomes, so <span class="math inline">\(P_{med}\)</span> is mediation-only.</p>
+<p>Only the mediator input varies. The shared treatment term cancels for an additive Gaussian outcome. With a binary outcome it can change the risk difference.</p>
 <p>Key advantages:</p>
 <ol type="1">
 <li>
@@ -278,7 +278,7 @@ Bootstrap samples: 1000</code></pre>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_mbco</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>MBCO returns likelihood-ratio intervals for both P_med and the indirect effect <code>a*b</code>. It supports a Gaussian outcome and mediator (with covariates); for binary or other non-Gaussian models, use the bootstrap methods.</p>
+<p>MBCO returns likelihood-ratio intervals for both P_med and the indirect effect <code>a*b</code>. It supports a Gaussian outcome and mediator (with covariates); use bootstrap methods for binary responses with logit or probit links.</p>
 </section></section><section class="level2"><h2 id="advanced-example-binary-outcome-glm">Advanced Example: Binary Outcome (GLM)<a class="anchor" aria-label="anchor" href="#advanced-example-binary-outcome-glm"></a>
 </h2>
 <p><code>probmed</code> is particularly valuable when dealing with non-linear models where traditional coefficients are on different scales (e.g., logit scale for binary outcomes). <span class="math inline">\(P_{med}\)</span> provides a scale-free interpretation, while the Indirect Effect gives the traditional measure for comparison. Let’s look at a case with a <strong>binary outcome</strong>.</p>

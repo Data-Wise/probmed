@@ -26,7 +26,8 @@ Compute P_med from Formula
 
 - family_y:
 
-  Family for outcome model (default: gaussian())
+  Outcome family (default: gaussian()). Use numeric or logical 0/1 data
+  for binary responses.
 
 - family_m:
 
@@ -47,7 +48,7 @@ Compute P_med from Formula
 
 - n_boot:
 
-  Number of bootstrap samples (default: 1000)
+  Number of bootstrap samples (minimum 2, default 1000)
 
 - ci_level:
 
@@ -64,8 +65,8 @@ Compute P_med from Formula
   Number of cross-world pairs drawn per evaluation of the P_med core
   (default 10000). Used by the plug-in and bootstrap methods per
   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
-  estimate. Ignored by `"mbco"`, which is closed form. Distinct from
-  `n_boot`.
+  estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio
+  inversion. Distinct from `n_boot`.
 
 - ...:
 
@@ -76,6 +77,16 @@ Compute P_med from Formula
 PmedResult object
 
 ## Details
+
+For single mediators the parametric bootstrap reports the draw mean and
+stops on non-finite draws. The nonparametric bootstrap reports the valid
+draw mean or, if incomplete, the original plug-in estimates. It stops if
+no draws are valid. The nonparametric and model bootstraps require at
+least 99% valid draws for both intervals. Inspect `@diagnostics$n_valid`
+and `@diagnostics$failures`. For binary responses these two methods need
+stored data and `lpSolve` to check separation. Separated or unchecked
+resamples are excluded. The plug-in and parametric methods can report an
+unchecked original fit in `@diagnostics$separation`.
 
 The Gaussian MBCO exact null is the union of `a = 0` and `b = 0`; both
 reduced-model likelihoods are fitted and their maximum is used.
@@ -108,8 +119,8 @@ and for the indirect effect `a*b`, obtained by inverting the
 constrained-likelihood test rather than by resampling. It is
 deterministic (no `n_boot`, no `seed`) and supports a Gaussian outcome
 and mediator, with covariates, and any treatment contrast
-`x_ref != x_value`. For binary or other non-Gaussian models, use the
-bootstrap methods.
+`x_ref != x_value`. Use bootstrap methods for binary responses with
+logit or probit links. Other families and links are unsupported.
 
 For single-mediator `method = "mbco"`, `converged` requires two verified
 **P_med** LR endpoints and no detected re-entry on the scan. It does not
@@ -162,7 +173,7 @@ print(result_plugin)
 #> 
 #> Estimate: 0.574 
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.148 
 #> 
 #> Inference: plugin 
@@ -192,11 +203,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.532 ,  0.618 ]
+#> 95% CI: [ 0.533 ,  0.618 ]
 #> 
-#> Indirect Effect (Product of Coefficients):
+#> Product of Coefficients (fitted scales):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.0629 ,  0.249 ]
+#> 95% CI: [ 0.065 ,  0.248 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 200 

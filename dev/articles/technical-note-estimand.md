@@ -21,9 +21,9 @@ of the manuscript and is implemented in
 
 ## Consequences
 
-- **Mediation only.** The direct effect \\c'\\ cancels, because \\x\\ is
-  the same in both potential outcomes. A test, `test-pmed-estimand.R`,
-  checks invariance to \\c'\\.
+- **Mediation only.** Treatment stays fixed. For additive Gaussian
+  outcomes the shared treatment term cancels. For binary outcomes it can
+  change the risk difference and the score.
 - **Null value.** \\P\_{med} = 0.5\\ when the mediator shift has no
   effect, so values above 0.5 indicate positive mediation.
 - **Ties.** The half weight for ties makes the estimand well defined for
@@ -46,6 +46,9 @@ checks invariance to \\c'\\, and checks that the indirect effect equals
 \\a b\\.
 
 ## Identification
+
+The independent draws specify a joint distribution across scenarios.
+Sequential ignorability alone does not determine that distribution.
 
 Identification of the mediated shift requires the usual sequential
 ignorability conditions, including no unmeasured mediator-outcome

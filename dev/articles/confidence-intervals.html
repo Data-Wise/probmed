@@ -169,7 +169,9 @@
 <td>Re-estimates residual scales on simulated data</td>
 </tr>
 </tbody>
-</table></section><section class="level2"><h2 id="mbco">MBCO<a class="anchor" aria-label="anchor" href="#mbco"></a>
+</table>
+<p>The nonparametric and model bootstraps require at least 99% valid draws for intervals. For binary models install <code>lpSolve</code> to check separation. Separated or unchecked draws are excluded. Compare <code>result@diagnostics$n_valid</code> with <code>result@n_boot</code>.</p>
+</section><section class="level2"><h2 id="mbco">MBCO<a class="anchor" aria-label="anchor" href="#mbco"></a>
 </h2>
 <p>MBCO (model-based constrained optimization; Tofighi and Kelley, 2020) inverts a likelihood-ratio test for the product of the two paths. The result is deterministic.</p>
 <p>No undercoverage failure was detected under the study’s decision rule in the reported finite calibration design. This does not establish a uniform coverage guarantee. The coverage statements below apply only to the tested configurations; the <code>near_double_null</code> flag marks the core of the conservative region, not all of it.</p>

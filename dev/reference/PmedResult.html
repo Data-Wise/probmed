@@ -138,19 +138,22 @@
 
 
 <dt id="arg-ie-estimate">ie_estimate<a class="anchor" aria-label="anchor" href="#arg-ie-estimate"></a></dt>
-<dd><p>Numeric: Indirect Effect (NIE) point estimate</p></dd>
+<dd><p>Numeric: coefficient product a<em>b on the fitted models' scales.
+In additive linear models the indirect effect for the specified contrast
+is a</em>b times (x_value - x_ref). With nonlinear links the product generally
+differs from the natural indirect effect on the response scale.</p></dd>
 
 
 <dt id="arg-ie-ci-lower">ie_ci_lower<a class="anchor" aria-label="anchor" href="#arg-ie-ci-lower"></a></dt>
-<dd><p>Numeric: lower bound of NIE confidence interval</p></dd>
+<dd><p>Numeric: lower bound of the product's confidence interval</p></dd>
 
 
 <dt id="arg-ie-ci-upper">ie_ci_upper<a class="anchor" aria-label="anchor" href="#arg-ie-ci-upper"></a></dt>
-<dd><p>Numeric: upper bound of NIE confidence interval</p></dd>
+<dd><p>Numeric: upper bound of the product's confidence interval</p></dd>
 
 
 <dt id="arg-ie-boot-estimates">ie_boot_estimates<a class="anchor" aria-label="anchor" href="#arg-ie-boot-estimates"></a></dt>
-<dd><p>Numeric vector: bootstrap distribution of NIE</p></dd>
+<dd><p>Numeric vector: bootstrap distribution of the coefficient product</p></dd>
 
 
 <dt id="arg-x-ref">x_ref<a class="anchor" aria-label="anchor" href="#arg-x-ref"></a></dt>

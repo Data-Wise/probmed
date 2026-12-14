@@ -368,6 +368,12 @@ transparency but are not intended for direct use by end users.
 - [`.extract_separation()`](https://data-wise.github.io/probmed/dev/reference/dot-extract_separation.md)
   : Separation status of an extracted model's binary equations
 
+- [`.factor_dummy_sources()`](https://data-wise.github.io/probmed/dev/reference/dot-factor_dummy_sources.md)
+  :
+
+  Categorical variables whose `<variable><level>` dummy name equals
+  `label`
+
 - [`.family_label()`](https://data-wise.github.io/probmed/dev/reference/dot-family_label.md)
   : Describe a family for an error message
 
