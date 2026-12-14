@@ -1,5 +1,12 @@
 # probmed (development version)
 
+* The Dev site follows the system color scheme. Choose Light, Dark or Auto
+  in the navigation menu to change the theme.
+
+* The Dev homepage pairs a copyable example with its score and interval.
+  The new Yazd logo appears alongside the introduction. Two badges link
+  to validation of the stable core and the status of experimental methods.
+
 * Gaussian cross-world sensitivity scenarios now agree exactly with the
   attainable endpoint at correlations (-1, -1). Rounding near that endpoint
   could previously put a scenario just outside the reported range.
