@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed. Accept it once open decisions 3 and 4 are settled by the
-author. Implementation and public rollout are pending.
+Proposed. All four author decisions are recorded; it becomes Accepted when
+the author says so. Implementation and public rollout are pending.
 
 ## Date
 
@@ -61,13 +61,11 @@ Decided 2026-12-14:
    Retraction would not remove copies already made.
 2. **Repository visibility.** Keep the repository public. Remove the
    extensions from the live surfaces through steps R3 to R5, after R1 and R2.
-
-Still open. Each needs an explicit answer before the matching step runs:
-
-- **Decision 3, r-universe registration.** It tracks `main`. Decide whether to keep,
-   re-point or remove it, and in what order relative to `dev` and `main`.
-- **Decision 4, site and index removal.** Decide whether the extension pages, search
-   indexes, `llms.txt` and sitemap entries are removed, and when.
+3. **r-universe registration.** Keep it as is for now. Revisit it after R2
+   verifies the restore.
+4. **Site and index removal.** Remove the extension pages, search indexes,
+   `llms.txt` and sitemap entries after R2, as one reviewed change (R3).
+   Add the redeploy guard first.
 
 ## Alternatives considered
 
