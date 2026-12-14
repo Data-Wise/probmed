@@ -2,6 +2,10 @@
 
 ## probmed (development version)
 
+- The Dev homepage sidebar links to R-universe, R requirements, the MIT
+  license and the latest Dev website builds. A CRAN badge appears only
+  when the build verifies a published version in the CRAN index.
+
 - The Dev site follows the system color scheme. Choose Light, Dark or
   Auto in the navigation menu to change the theme.
 
