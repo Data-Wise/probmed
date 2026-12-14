@@ -4,7 +4,12 @@
 holds stay in force; a clean check does not lift them (see `.STATUS`, `CLAUDE.md`).
 CRAN is not required for the pmed manuscript, which cites the GitHub release.
 
-## Evidence
+Follow [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) and the [production plan](plan-cran-production.md) for the
+core-only candidate. The checks below record earlier preparation. Rerun the
+required checks on the exact candidate before author review. The archive
+stays frozen. The win-builder and submission holds remain in effect.
+
+## Historical evidence
 
 Scratch `R CMD check --as-cran --no-manual` of `HEAD` (0.4.2) with `Remotes` stripped,
 CRAN medfit 0.21.3, S7 1.0.0, R 4.6.2: 0 errors; tests OK (205 s); examples and
@@ -45,7 +50,7 @@ identical at full precision; MBCO bounds within 8e-6 of the 2026-11-29 baseline)
       check machines. Not verified. Decide whether to keep it or move to knitr/rmarkdown.
 - [ ] **P8. Description field.** Check it against CRAN style (it currently restates the title in
       one sentence; mention the method and references if available).
-- [ ] **P9. Rerun after the final DESCRIPTION edits** on the hosted matrix (PR to `main`).
+- [ ] **P9. Verify the exact candidate** in the hosted matrix through the authorized production validation route.
 
 ## Not in scope
 

@@ -1,11 +1,15 @@
 # probmed roadmap
 
-**Reviewed 2026-11-25; updated 2026-12-12** (new section below; the Phase 7 and Phase 8 text is unchanged from the 2026-11-25 review). This roadmap records the package's current priorities.
+**Updated 2026-12-14.** This roadmap records the package's current priorities.
 [.STATUS](../.STATUS) owns the current state, and the [task checklist](todo.md)
 links to the acceptance rules and evidence for each phase.
 
 ## Current position
 
+- **Public distribution.** [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) sets a core-only policy for CRAN and
+  current public channels, with the author's decisions recorded. The
+  extensions remain public today. Creating a local research backup and
+  verifying an independent restore come first. Public cleanup remains pending.
 - **Package.** `dev` integrates through `main` for releases. Version
   [0.4.2](https://github.com/Data-Wise/probmed/releases/tag/v0.4.2) is the
   latest GitHub release (2026-11-30). The 0.4.2 release candidate (`898ffe1` on `dev`)
@@ -43,7 +47,9 @@ links to the acceptance rules and evidence for each phase.
 | 2026-12-12 | `sensitivity_catalog()` and `sensitivity_info()` | Merged to `dev` ([#82](https://github.com/Data-Wise/probmed/pull/82)); decision record `docs/decisions/ADR-001-sensitivity-catalog.md`. |
 | 2026-12-12 | `sensitivity_run()` front door | **On hold for the author's study; nothing built.** Proposal, specs, review records and [ADR-002](../docs/decisions/ADR-002-sensitivity-front-door.md) are in `dev`. Entry point: [the proposal](../docs/specs/PROPOSAL-sensitivity-front-door-2026-12-12.md). |
 
-Open items for the sensitivity line, in the order they block work:
+The following sensitivity work remains subject to the existing research
+holds. Public development distribution of unpublished extensions is
+superseded by the core-only policy.
 
 1. Statistical review of the two one-coupling analyses in the
    [coupling-methods spec](../docs/specs/SPEC-pmed-coupling-methods-2026-12-12.md).
@@ -73,6 +79,12 @@ Open probmed issues: #84 and [#47](https://github.com/Data-Wise/probmed/issues/4
 | [mediationverse compatibility T6](todo-mediationverse-compat.md) | Closed using the saved test evidence. The README records the existing medfit floor and the missing-value guard's release. |
 
 ## Next work and holds
+
+Verify a restore of the standalone local research repository before
+preparing the public core cleanup. Carry the reviewed core fixes from
+[PR #116](https://github.com/Data-Wise/probmed/pull/116) into the candidate
+and verify its archive and public surfaces. Keep the CRAN archive frozen
+and retain the win-builder and submission holds.
 
 The integration at `786060a` passed a clean install and deterministic checks
 on R 4.1.3 and R 4.6.2. Its hosted matrix found a stale Procedure B assertion.

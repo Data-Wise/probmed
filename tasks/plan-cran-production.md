@@ -1,36 +1,28 @@
 # CRAN release plan: core-only probmed from a `production` branch
 
-Authorized by the author 2026-11-30: a CRAN release of the work that is **not** tied to unsubmitted manuscript
-results. The pmed manuscript (single-mediator `pmed()`, going to arXiv first) is in scope. The `pmed-modern`
-results (Wasserstein, Sobol, gauge, incremental, rg-flow) and parallel mediation are not.
+[ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) governs new public distribution. This plan covers the
+CRAN archive and its separate verification and submission gates. Archive
+regeneration, win-builder uploads, and CRAN submission remain on hold.
 
-Decisions (2026-11-30): the branch is named `production` (renamed from `cran-core` after the branch-model brainstorm); it is script-derived from `dev`, never hand-edited or merged back, with `dev` as the experimental line and `main` as the GitHub release line (`main` still drives the pkgdown site); parallel mediation is excluded;
-the earlier wording follows. Original wording: mechanism is a `production` branch with `dev` unchanged; parallel mediation is excluded;
-the GitHub v0.4.2 release (`tasks/plan-release-0.4.2.md`, PR #73) ships first, CRAN follows from `production`.
-Submitting to CRAN is irreversible (the name and the first release are public); **each submission step needs the
-author's explicit go-ahead at that moment**, even though the release is authorized in principle.
+## Branch model
 
-Read-only inventory, 2026-11-30: none of `compute-core`, `compute-bootstrap`, `compute-mbco`, `methods-pmed`,
-`support-guard`, `standardize`, `separation`, `classes`, `generics` references a modern-estimand function or
-`corner.R`. The cut is by file, plus one method edit.
+| Branch | Role |
+| --- | --- |
+| `main` | GitHub releases and Release site source |
+| `dev` | Integration and Development site source |
+| `production` | Generated CRAN core, held at the existing freeze. Never merge it into `dev` or `main`. |
 
-
-## Branch model (author decision 2026-11-30)
-
-| Branch | Holds | Fed by | Rule |
-|---|---|---|---|
-| `main` | GitHub release line, everything (v0.4.1 today) | `dev`, merge commit | Unchanged; PR only; drives the pkgdown site |
-| `dev` | Integration, including the experimental estimators | `feature/*` | Unchanged |
-| `production` | Core `pmed()` only, CRAN-bound | regenerated from `dev` by `scripts/make-cran-core`; never merged back | A guard test fails the build if any modern-estimand file or function name exists |
-
-Added steps and cautions from the brainstorm:
-
-- [ ] **C1b. Guard in CI for `production`.** The guard test from C1 also runs on any PR to `production`.
-- [ ] **C4b. Site note.** The public site (built from `main`) documents estimators that the CRAN package will not contain. Before CRAN submission add a plain "GitHub only, not in the CRAN release" note to the experimental pages and the home badge, so a CRAN user who follows the package URL is not misled. PR #72's labels say "experimental" only.
-- [ ] **C15b. NEWS statement.** The modern estimators are already public in the GitHub releases v0.3.0 to v0.4.1. `production` keeps them off CRAN; it does not unpublish them, and NEWS says so.
-- Document in `CLAUDE.md` that `production` is not the pkgdown deploy branch.
+Prepare any new candidate from reviewed `dev` and preserve the core fixes
+merged in [PR #116](https://github.com/Data-Wise/probmed/pull/116). Generate
+`production` with the build script. Verify the exact export set and package
+contents, including shared S7 dispatch and installed data. Public site,
+registry, and historical-ref decisions follow ADR-003 on their own approval
+path.
 
 ## What the CRAN core keeps and drops
+
+This table records the original cut. Treat it as historical inventory. Use
+an archive allowlist and the current source inventory for a future candidate.
 
 | Keep | Drop from the CRAN build |
 |---|---|
@@ -39,25 +31,61 @@ Added steps and cautions from the brainstorm:
 | `compute-core`, `-bootstrap`, `-mbco`, `-mbco-verified`, `-model-bootstrap`, `support-guard`, `separation`, `standardize`, `methods-print`, `classes` (`PmedResult` only), `generics` | exports: `GaugePmedResult`, `IncrPmedResult`, `PmedSensitivity`, `RgFlowResult`, `SobolPmedResult`, `WassersteinPmedResult`, `g_hat_eif`, `incr_pmed`, `incr_sensitivity`, `pmedW_dr`, `pmedW_md`, `pmed_sensitivity`, `rg_coarse_grain`, `rg_flow_contrast`, `sinkhorn_div`, `sobol_from_theta`, `sobol_pmed`, `ward_residual`, `wasserstein_pmed` |
 | Data and articles needed by the core only | `multilevel_designs`, their tests, help pages and the articles `gauge-residual`, `incremental-pmed`, `modern-estimands`, `parallel-mediation`, `sensitivity-analysis` |
 
-## Open question the build must answer first
+## Frozen candidate
 
-The version number. GitHub v0.4.2 contains the modern estimators, so CRAN cannot also be "0.4.2". Proposal: the
-CRAN core is **0.5.0**, with NEWS stating plainly that it is the core of 0.4.x. Confirm with the author at C0.
+The existing `0.5.0` archive is held. It predates the core fixes in PR #116.
+Record source provenance, checks, and the checksum for any later candidate
+separately from the frozen archive.
 
 ## Steps
 
 Each step ends with a check. Stop and report at any failure.
 
-### Setup (needs the author's explicit request for the worktree)
+### Candidate setup
 
-- [ ] **C0. Confirm the version and create the branch.** Ask for the version (0.5.0 proposed) and for permission to create a worktree `~/.git-worktrees/probmed/cran-core` on `production` from `main` after the GitHub 0.4.2 release (R8 in the other plan). Check: `git worktree list`; branch is not `main` or `dev`.
-- [ ] **C1. Build script.** `scripts/make-cran-core.R` (or `.sh`) that applies the table above deterministically: delete files, strip exports and `Collate`/`importFrom` lines, remove the `ParallelMediationData` method, drop `Suggests`/`Imports` that only the dropped code used, regenerate `NAMESPACE` and `man/` with roxygen2 7.3.3 in an isolated library (8.1.0 rewrites unrelated Rd), and set the version. Test first: a guard that fails if the built tree contains any dropped function name. Check: running it twice yields no diff.
+- [ ] **C0. Prepare an authorized candidate.** Use an isolated worktree from reviewed `dev`. Record its source revision and confirm the package version before generation. Record the provenance of `production` and the frozen archive: fetch `origin/production` (the local branch was 32 commits behind on 2026-12-14), then write down its revision, the archive path and its SHA-256.
+- [ ] **C1. Generate and verify the core.** Inventory the tracked source
+  at the `dev` revision recorded in C0. Review allowlists for the generator's
+  package inputs and the expected source tarball contents. Use those
+  allowlists to scope `scripts/make-cran-core.sh` from `production`. Remove
+  excluded methods, registrations, and dependencies. Regenerate
+  `NAMESPACE` and `man/` with
+  roxygen2 7.3.3 and set the confirmed version. Verify that generation is
+  deterministic, the tarball matches its allowlist, and the namespace has
+  exactly the three core exports with the supported S7 registrations.
+  Generator constraints observed on 2026-12-14 (reproduce before relying on
+  them): the scripts and `test-core-only.R` exist only on `production`, not
+  `dev`; `make-cran-core.sh` refuses to run outside a scratch fixture and
+  defaults the version to 0.5.0 when given no argument; nothing writes the
+  result back to `production`; and a run against current `dev` failed in
+  `docs.R` on a missing `@keywords internal` anchor. Fix the generator and
+  its fixture on `production` first, with its own test.
+- [ ] **C1b. Guard in CI for `production`.** The guard test from C1 fails the build if any dropped file or function name exists, and it also runs on any PR to `production`. Run it on the exact candidate before distribution.
+
+### Preserve and remove (each step needs the author's go-ahead)
+
+Order matters: R1 and R2 come before any removal.
+
+- [ ] **R1. Create the research backup.** Make the standalone local repository with no push remote. It must include unpushed local branches, `inst/sim` and ignored research inputs. Record the location and an inventory (branches, file counts, checksums). No backup exists as of 2026-12-14.
+- [ ] **R2. Verify an independent restore.** Restore into an empty directory, check the inventory, rerun one simulation or test from it, and record the evidence.
+- [ ] **R3. Site removal and deploy lock.** `pkgdown.yaml` deploys with `clean: false` to the root of `gh-pages`, so removed pages persist. The retained v0.4.2 tag carries its own copy of that workflow (`release: published`, `workflow_dispatch`, `contents: write`, deploy to the `gh-pages` root), and a run from an old ref uses the workflow file at that ref, so a guard added only to current branches never runs there. Acceptance gates:
+  - Deploy authorization that historical workflow revisions cannot satisfy: for example, a protected deployment environment or ruleset that allows `gh-pages` writes only from named current branches and refuses tag refs. Record the mechanism.
+  - Test that an old-ref run (a `workflow_dispatch` from the v0.4.2 ref) cannot write to `gh-pages`. Run it before removing any page.
+  - Explicit removal of the extension pages, then a guard on current branches that blocks a deploy whose source still has them.
+  - Representative old URLs, `llms.txt` and `sitemap.xml` match the live result after removal.
+- [ ] **R4. Source cutover and registry.** Cut over `dev`, then `main` (the order matters; r-universe tracks `main`). On 2026-12-14 `origin/main` still exports `sobol_pmed` and `wasserstein_pmed`, so GitHub installs and registry builds expose the extensions regardless of the site. Acceptance gates:
+  - From the exact revision of each public branch, `NAMESPACE` has exactly the three core exports and the package contents have no extension files, help pages, data or vignettes.
+  - A fresh install from each branch (`pak::pak("Data-Wise/probmed@<branch>")` in an empty library) loads, runs `pmed()`, and exposes no extension function.
+  - r-universe: the open registry decision (ADR-003 decision 3) is applied, and the resulting artifact is checked against the same export set.
+  - The cutover is its own reviewed PR per branch and starts only after R1 and R2.
+- [ ] **R5. Public docs.** Update the README, project `CLAUDE.md` and `scripts/cran-core/NEWS.md`, which still describe the extensions or point CRAN users to releases that contain them. Acceptance gate: after R3 and R4, a repo-wide `grep` for every dropped function name in the README, `CLAUDE.md`, `NEWS.md`, the site source and `scripts/cran-core/NEWS.md` finds only the intended historical-release statement (C15b).
 
 ### Verify the core
 
 - [ ] **C2. Estimand gate.** `test-pmed-estimand.R` (closed form, c'-invariance, IE = a*b) and the core test files pass on the built tree. Core coverage stays above 90%, with 100% for the P_med core; run `covr` with `NOT_CRAN=true`.
 - [ ] **C3. No dangling references.** `grep` of `R/`, `man/`, vignettes, README and `inst/` for every dropped function name returns nothing; `R CMD check` reports no undocumented or missing-export problems.
 - [ ] **C4. Docs for the core only.** README, `_pkgdown.yml` (reference index, articles, navbar) and the Start page name only core functions. The modern-estimand badge and the verification table are removed from this build; nothing implies they exist. No claim beyond the manuscript: MBCO coverage stays scoped to the calibrated design.
+- [ ] **C4b. Site note.** Until R3 removes them, the public site documents estimators that the CRAN package will not contain. Add a plain "GitHub only, not in the CRAN release" note to those pages and the home badge, so a CRAN user who follows the package URL is not misled.
 - [ ] **C5. `R CMD check --as-cran`** on the built tarball (with vignettes) on R release: 0 errors, 0 warnings. Read each NOTE. Expected: "New submission". Check: the status line and the counts.
 - [ ] **C6. Hosted matrix.** Open a PR from `production` to a throwaway integration base or run the workflow on the branch, so all five hosted jobs pass on the exact head (CI normally runs only on PRs to `main`; use a draft PR to `main` that is never merged).
 
@@ -75,7 +103,8 @@ Each step ends with a check. Stop and report at any failure.
 - [ ] **C12. Final author review.** The author reads the built tarball's `DESCRIPTION`, `NEWS.md`, help index and `cran-comments.md`, and approves this exact tarball (record its SHA-256).
 - [ ] **C13. Submit** via the CRAN web form with that tarball. Record the date and the confirmation. Respond to the maintainer confirmation email.
 - [ ] **C14. Handle the reviewer reply.** Fix on `production`, rebuild with the script, rerun C5 to C7, and resubmit only with the author's go-ahead.
-- [ ] **C15. After acceptance.** Tag `cran-v0.5.0` on `production`, update `.STATUS` and README install instructions, and decide the long-term home of the modern estimators (the same package once `pmed-modern` is published, or a companion package).
+- [ ] **C15b. NEWS statement.** The extensions are already public in the GitHub releases v0.3.0 to v0.4.2. `production` keeps them off CRAN; it does not unpublish them, and the CRAN NEWS says so (ADR-003 decision 1: they stay public).
+- [ ] **C15. After acceptance.** Tag `cran-v0.5.0` on `production`, update `.STATUS` and README install instructions.
 
 ## Risks
 
@@ -83,7 +112,8 @@ Each step ends with a check. Stop and report at any failure.
 |---|---|
 | Two lines of development drift apart | the build script is the only way the CRAN tree is produced; rerun it after each `dev` change that touches the core |
 | A dropped function is still referenced somewhere | C3 grep and the guard test; `R CMD check` for undefined exports |
-| Wasserstein, Sobol and the others are already public in GitHub v0.3.0 to v0.4.1 | CRAN cannot unpublish them; this plan only keeps them out of CRAN. State it plainly in NEWS |
+| The extensions are already public in GitHub releases v0.3.0 to v0.4.2, on r-universe and on the sites | CRAN cannot unpublish them; this plan keeps them off CRAN and R3 to R5 address the rest. C4b and C15b disclose the exposure until then |
+| Removal before backup loses unpublished work | R1 and R2 come first |
 | CRAN rejects the package or the name | resubmit from `production`; the name is not final until accepted |
 | Quarto vignettes fail on CRAN machines | C8 |
 | A claim in docs outruns the manuscript | C4; the author reviews at C12 |

@@ -1,9 +1,21 @@
+2026-12-14 ADR-003 (accepted 2026-12-14) sets core-only public distribution and local research
+preservation. Decisions: keep releases v0.3.0 to v0.4.2 and the repo public,
+keep r-universe until after R2, remove site pages after R2. The extensions are still
+public today (repo, releases v0.3.0 to v0.4.2, r-universe, sites). No backup
+exists yet; creating one and verifying an independent restore (plan steps R1
+and R2) must precede any public removal. Public cleanup, ref retirement,
+and archive regeneration are pending. The archive stays frozen. The
+win-builder and submission holds remain in effect.
+
+2026-12-14 PR #116 merged to dev at 33140d3. All five hosted checks passed
+on the reviewed PR head. The frozen CRAN archive predates these fixes.
+
 2026-12-14 Fixed two design issues for PR #116. Cached design matrices
 reject analysis data edited by reference. Bare extracts reject collisions
 between raw columns and transformed predictors. Formula fits retain their
 fitted designs. Local checks passed with 445 tests, 5,593 assertions,
 96.39% coverage (100% in compute-core.R), a clean R CMD check, and a pkgdown
-build. Hosted CI awaits a push. CRAN and win-builder holds remain in effect.
+build. This local checkpoint preceded the hosted verification above.
 
 2026-12-13 Fixed design-column collisions, bootstrap validity and reporting,
 method descriptions and binary examples. Local candidate under review.
