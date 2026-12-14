@@ -95,7 +95,7 @@ Order matters: R1 and R2 come before any removal.
 - [ ] **C12. Final author review.** The author reads the built tarball's `DESCRIPTION`, `NEWS.md`, help index and `cran-comments.md`, and approves this exact tarball (record its SHA-256).
 - [ ] **C13. Submit** via the CRAN web form with that tarball. Record the date and the confirmation. Respond to the maintainer confirmation email.
 - [ ] **C14. Handle the reviewer reply.** Fix on `production`, rebuild with the script, rerun C5 to C7, and resubmit only with the author's go-ahead.
-- [ ] **C15b. NEWS statement.** The extensions are already public in the GitHub releases v0.3.0 to v0.4.2. `production` keeps them off CRAN; it does not unpublish them, and the CRAN NEWS says so unless the author retracts those releases (ADR-003 open decision 1).
+- [ ] **C15b. NEWS statement.** The extensions are already public in the GitHub releases v0.3.0 to v0.4.2. `production` keeps them off CRAN; it does not unpublish them, and the CRAN NEWS says so (ADR-003 decision 1: they stay public).
 - [ ] **C15. After acceptance.** Tag `cran-v0.5.0` on `production`, update `.STATUS` and README install instructions.
 
 ## Risks

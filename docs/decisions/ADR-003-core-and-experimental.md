@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Accept it once the open decisions below are settled by the
+Proposed. Accept it once open decisions 3 and 4 are settled by the
 author. Implementation and public rollout are pending.
 
 ## Date
@@ -52,20 +52,21 @@ anything above. Each removal below needs its own approval.
   core fixes. Keep `production` a generated CRAN branch. Retain the frozen
   archive and submission holds until the author separately approves action.
 
-## Open decisions (author)
+## Author decisions
 
-Each needs an explicit answer before the matching step runs. None is
-implied by this ADR.
+Decided 2026-12-14:
 
-1. **Historical releases and tags (v0.3.0 to v0.4.2).** Keep them public
-   and say so in NEWS, or retract them. Git history and releases cannot be
-   fully unpublished once copied, so keeping them is the default until
-   decided.
-2. **Repository visibility.** Keep the repository public, or make it
-   private until the extensions are published.
-3. **r-universe registration.** It tracks `main`. Decide whether to keep,
+1. **Historical releases and tags (v0.3.0 to v0.4.2).** Keep them public.
+   The CRAN core NEWS states that they contain the extensions (step C15b).
+   Retraction would not remove copies already made.
+2. **Repository visibility.** Keep the repository public. Remove the
+   extensions from the live surfaces through steps R3 to R5, after R1 and R2.
+
+Still open. Each needs an explicit answer before the matching step runs:
+
+- **Decision 3, r-universe registration.** It tracks `main`. Decide whether to keep,
    re-point or remove it, and in what order relative to `dev` and `main`.
-4. **Site and index removal.** Decide whether the extension pages, search
+- **Decision 4, site and index removal.** Decide whether the extension pages, search
    indexes, `llms.txt` and sitemap entries are removed, and when.
 
 ## Alternatives considered
@@ -89,9 +90,8 @@ explicit removal of stale site pages and guard against redeployment from
 older source. Verify registry artifacts and representative old URLs against
 the live result.
 
-Review historical copies and candidate topic refs separately. Until the
-author decides open decision 1, Git history, tags and historical releases
-stay as they are. The CRAN core NEWS must say plainly that earlier GitHub
+Review historical copies and candidate topic refs separately. Git history,
+tags and historical releases stay as they are (decision 1). The CRAN core NEWS must say plainly that earlier GitHub
 releases contain the extensions (step C15b). Ref retirement and public
 rollout each require explicit approval. The
 [CRAN production plan](../../tasks/plan-cran-production.md) tracks the
