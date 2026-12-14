@@ -4,18 +4,19 @@
 
 - [x] Baseline at 9f2054e passed 107 site expectations.
 - [x] Final site tests passed 125 expectations, including planted defects.
-- [x] Phone at 375 × 812 showed the model call at 695 px and a total
-  height of 2,431 px. Four widths passed without clipping. Chrome at
-  200% zoom gave a 720 px viewport and 720 px document width.
+- [x] Phone at 375 × 812 showed the model call at 703 px and a total
+  height of 2,622 px. Four widths passed without clipping. The 720 px viewport
+  also passed the 200% zoom simulation.
+- [x] Confirmed the Yazd logo size and both linked status badges at 320,
+  375, 768 and 1440 px. The badges stack at 320 px.
 - [x] The copied example reproduced 0.550 and 0.530–0.572. The browser
   matched the marker and interval positions at all four widths.
 - [x] Checked switch links with and without JavaScript, focus, accessible
   labels and screenshots. All 152 Dev pages passed the internal crawler.
 - [x] Lighthouse 13.8.0 reported accessibility 100, CLS 0 and SEO 63
   on both builds. The Dev noindex directive explains the SEO deduction.
-- [x] Full suite passed 5,433 expectations before the final site-only
-  guards. The expanded site suite passed separately. R CMD check using
-  --no-manual returned zero errors, warnings and notes.
+- [x] All 5,441 expectations passed. R CMD check using --no-manual
+  returned zero errors, warnings and notes.
 
 ## Repeat locally
 

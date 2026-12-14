@@ -1,25 +1,24 @@
 # probmed
 
-<span id="probmed-"></span>
+<div class="pm-intro" id="probmed-">
 
 **Which way does the mediator shift the outcome?**
 
 Hold treatment fixed and switch the mediator from its control value to
 its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0.
 
-[Where to start](articles/start-here.html) · [All functions](reference/index.html)
+<p class="pm-actions">
+<a href="articles/start-here.html">Where to start</a>
+<a href="reference/index.html">All functions</a>
+<a href="#installation">Install</a>
+</p>
 
-<details id="installation">
-<summary>Install the Dev version</summary>
+</div>
 
-```r
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "dev")
-```
-
-probmed needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.
-
-</details>
+<p class="pm-badges">
+<a href="articles/technical-note-validation.html">pmed() core · stable</a>
+<a href="articles/modern-estimands.html#verification-status">Modern estimands · experimental</a>
+</p>
 
 ## Quick example
 
@@ -64,6 +63,15 @@ print(result)
 
 </div>
 
+## Install the Dev version {#installation}
+
+```r
+# install.packages("devtools")
+devtools::install_github("Data-Wise/probmed", ref = "dev")
+```
+
+probmed needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.
+
 ## What would you like to do next? {#which-function-do-i-need}
 
 <span id="learn-more"></span>
@@ -78,14 +86,12 @@ print(result)
 
 <span id="features"></span>
 
-[**pmed() core · stable**](articles/technical-note-validation.html)
-supports Gaussian and binary models. Check for missing values before fitting.
+The core `pmed()` function supports Gaussian and binary models. Check for missing values before fitting.
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
 <span id="modern-estimands"></span>
 
-[**Modern estimands · experimental**](articles/modern-estimands.html#verification-status)
-require additional checks. For binary outcomes, the Wasserstein proportion
+For binary outcomes, the experimental Wasserstein proportion
 can be unstable near a zero mediation path. Read the
 [boundary guidance](articles/modern-estimands.html#boundary-behavior).

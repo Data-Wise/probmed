@@ -77,6 +77,24 @@ async function audit(browser) {
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 812 });
     await visit(page, '', true);
+    const logo = page.locator('main img.logo');
+    const size = width < 768 ? 110 : 155;
+    const box = await logo.boundingBox();
+    assert(box.width === size && box.height === size && await logo.evaluate(img =>
+      img.naturalWidth === 1024 && img.naturalHeight === 1024), 'Yazd logo size');
+    const badges = page.locator('.pm-badges a');
+    assert.equal(await badges.count(), 2);
+    const targets = ['technical-note-validation.html', 'modern-estimands.html#verification-status'];
+    for (const [i, name] of ['pmed() core · stable', 'Modern estimands · experimental'].entries()) {
+      const badge = badges.nth(i);
+      assert.equal(await badge.innerText(), name);
+      assert.equal(await badge.getAttribute('href'), 'articles/' + targets[i]);
+      assert(await badge.isVisible() && await badge.evaluate(a => {
+        const css = getComputedStyle(a);
+        return parseFloat(css.borderRadius) > 10 && css.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+          a.getBoundingClientRect().bottom < innerHeight;
+      }), name);
+    }
     const m = await page.evaluate(() => {
       const el = document.documentElement;
       const pre = document.querySelector('.pm-example pre');

@@ -1,4 +1,5 @@
-2026-12-13 Dev homepage pilot verified locally. See tasks/todo-homepage-pilot.md.
+2026-12-13 Dev homepage pilot includes the Yazd logo and two linked status badges.
+See tasks/todo-homepage-pilot.md for local checks.
 Release 404 still needs a separate deployment of the switch fix. CRAN on hold.
 
 2026-12-13 Removed duplicate sidebar links and an unexpanded footer placeholder.

@@ -239,7 +239,7 @@
   if (length(fences) != 4L) {
     problems <- c(problems, "Expected separate install and example blocks")
   } else {
-    require_text(lines[fences[3]:fences[4]], c("library(probmed)", "set.seed(123)", "pmed(", "print(result)"))
+    require_text(lines[fences[1]:fences[2]], c("library(probmed)", "set.seed(123)", "pmed(", "print(result)"))
   }
   values <- c("0.550", "0.530 to 0.572")
   require_text(lines[startsWith(lines, "<p><strong>")], values)

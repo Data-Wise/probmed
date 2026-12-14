@@ -1,6 +1,8 @@
 # probmed (development version)
 
-* The Dev homepage now pairs a copyable example with its score and interval.
+* The Dev homepage pairs a copyable example with its score and interval.
+  The new Yazd logo appears alongside the introduction. Two badges link
+  to validation of the stable core and the status of experimental methods.
 
 * `print()` and `summary()` now describe how `P_med` counts ties. Estimates are unchanged.
 
