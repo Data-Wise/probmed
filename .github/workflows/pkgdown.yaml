@@ -49,6 +49,9 @@ jobs:
           # tracked files are untouched.
           rm -f CLAUDE.md AGENTS.md
 
+      - name: Check the CRAN index for the release sidebar
+        run: Rscript scripts/add-cran-badge.R
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
