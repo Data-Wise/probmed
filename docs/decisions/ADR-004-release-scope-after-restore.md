@@ -241,9 +241,21 @@ resolved before the release. Items 3 to 6 are not started.
 - **Decide at release time.** Leaves ADR-003, the CRAN plan and `CLAUDE.md`
   contradicting the merged `dev` for an unknown period.
 
+## G0 record
+
+Recorded 2026-12-15 on the author's instruction in the release-prep session, where the
+author chose to record an exception to the journal-publication part of ADR-003
+decision 3 (the author-approval part is met for these items). The exception covers
+`pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
+`sensitivity_info()`, the parallel-mediation method of `pmed()` and the
+`multilevel_designs` data, for release 0.6.0 and for these channels only: the `main`
+branch, the Release site, GitHub releases and the r-universe registry entry, which
+follows `main`. It does not cover CRAN, which needs its own authorization at the time,
+and it covers no other extension estimator. It is not a standing waiver for later
+releases.
+
 ## Open questions
 
-- G0: publication evidence, or the exact wording and channels of the exception.
-- The exact release version (0.6.0 proposed).
+- Decided in the release-prep session: version 0.6.0 and the G0 exception above.
 - Whether the parallel-mediation and sensitivity methods need manuscript
   references in their help pages before the release.

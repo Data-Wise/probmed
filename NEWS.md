@@ -1,6 +1,6 @@
-# probmed (development version)
+# probmed 0.6.0
 
-* Restored on `dev` after the 0.5.0 core-only cut (ADR-003 amendment, 2026-12-15):
+* Added after the 0.5.0 core-only cut (ADR-003 amendment and ADR-004, 2026-12-15):
   `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
   `sensitivity_info()`, the parallel-mediation method of `pmed()` and the
   `multilevel_designs` data, with the articles "Sensitivity analysis" and

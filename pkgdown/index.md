@@ -107,6 +107,6 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 ne
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
-Version 0.5.0 contains `pmed()` only. Earlier GitHub
+Version 0.6.0 contains `pmed()`, the sensitivity tools, parallel mediation and the `multilevel_designs` data. Earlier GitHub
 releases (v0.3.0 to v0.4.2) include additional experimental estimators that are
 not developed here.
