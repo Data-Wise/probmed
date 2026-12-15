@@ -1,5 +1,13 @@
 # probmed (development version)
 
+* **Breaking:** the development version of probmed is now core-only. It exports `pmed()`, `PmedResult`
+  and the `extract_mediation()` re-export, and no longer includes the extension estimators and tools
+  (`ward_residual()`, `incr_pmed()`, `incr_sensitivity()`, `sobol_pmed()`, `wasserstein_pmed()`, `pmedW_dr()`,
+  `pmedW_md()`, `rg_flow_contrast()`, `rg_coarse_grain()`, `sinkhorn_div()`, `sobol_from_theta()`, `g_hat_eif()`,
+  `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`),
+  the parallel-mediation method, or the `multilevel_designs` data. The earlier GitHub releases v0.3.0 to
+  v0.4.2 still contain them. Unpublished extensions are developed outside this repository (ADR-003).
+
 * Formula fits use their fitted design matrices so unused columns cannot
   mask factor indicators or transformed predictors. Cached designs detect
   analysis data changed by reference. Extracted models reject ambiguous columns.
