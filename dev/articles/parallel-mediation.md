@@ -204,6 +204,57 @@ pmed(ex, method = "mbco")
 #>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 ```
 
+## When an interval is withheld
+
+The parallel methods follow the same completeness rule as the
+single-mediator bootstraps, and the result records what happened in
+`@diagnostics`.
+
+**Bootstraps.** The nonparametric bootstrap counts a draw as valid when
+every refit succeeds, no treatment, mediator or covariate coefficient is
+aliased, and the residual SDs are positive; the parametric bootstrap
+refits nothing and counts a draw as valid when its estimates are finite.
+The percentile interval is reported only when at least 99% of the
+requested draws are valid. Otherwise the bounds are `NA`, `converged` is
+`FALSE`, and the point estimate is the plug-in value, because failed
+resamples can select a biased subset of draws. If no draw is valid,
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+stops.
+
+``` r
+
+fit_np <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
+fit_np@converged
+#> [1] TRUE
+fit_np@diagnostics[c("interval_status", "n_requested", "n_valid", "failures")]
+#> $interval_status
+#> [1] "ok"
+#> 
+#> $n_requested
+#> [1] 300
+#> 
+#> $n_valid
+#> [1] 300
+#> 
+#> $failures
+#> fit_error rank_loss nonfinite 
+#>         0         0         0
+```
+
+With the nonparametric bootstrap, a large count under `rank_loss` means
+resamples lost the variation the estimand needs, for example a treatment
+or covariate with very few non-zero rows. Simplify the model or collect
+more data.
+
+**MBCO.** `converged` is `TRUE` only when both endpoints are sign
+changes of the likelihood-ratio statistic. A failed constrained fit is
+never read as a rejection: that endpoint, and with it the interval, is
+`NA`. The status is in `fit@diagnostics$pmed$status` (`"ok"`,
+`"truncated"` or `"failed"`) and the reason per endpoint is in
+`fit@diagnostics$pmed$endpoint_status`. With status `"truncated"` an
+endpoint sits at the edge of the search range: the bounds are reported,
+but `converged` is `FALSE`.
+
 ## Scope and limitations
 
 - **Gaussian only.** Parallel \\P\_{med}\\ requires continuous mediators

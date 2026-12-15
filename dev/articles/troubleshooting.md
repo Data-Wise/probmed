@@ -132,6 +132,15 @@ conservative, as the [confidence-interval
 guide](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md)
 explains.
 
+**Parallel mediation.** The parallel bootstraps use the same 99% rule:
+fewer valid draws return `converged = FALSE` and
+`interval_status = "bootstrap_incomplete"`. In the nonparametric
+bootstrap an aliased coefficient in a resample counts under `rank_loss`.
+Parallel MBCO returns missing bounds when a profile fails, with the
+reason per endpoint in `fit@diagnostics$pmed$endpoint_status`; it has no
+`near_double_null` flag. See [Parallel
+mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
+
 ## An argument is out of range
 
 > `n_boot` must be a single whole number of at least 2 for bootstrap

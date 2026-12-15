@@ -284,7 +284,32 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 <span><span class="co">#&gt;   Compare Y(1, M(1)) with Y(1, M(0)).</span></span>
 <span><span class="co">#&gt;   P_med = P(first outcome is higher) + 0.5 * P(tie).</span></span></code></pre></div>
 </div>
-</section></section><section class="level2"><h2 id="scope-and-limitations">Scope and limitations<a class="anchor" aria-label="anchor" href="#scope-and-limitations"></a>
+</section></section><section class="level2"><h2 id="when-an-interval-is-withheld">When an interval is withheld<a class="anchor" aria-label="anchor" href="#when-an-interval-is-withheld"></a>
+</h2>
+<p>The parallel methods follow the same completeness rule as the single-mediator bootstraps, and the result records what happened in <code>@diagnostics</code>.</p>
+<p><strong>Bootstraps.</strong> The nonparametric bootstrap counts a draw as valid when every refit succeeds, no treatment, mediator or covariate coefficient is aliased, and the residual SDs are positive; the parametric bootstrap refits nothing and counts a draw as valid when its estimates are finite. The percentile interval is reported only when at least 99% of the requested draws are valid. Otherwise the bounds are <code>NA</code>, <code>converged</code> is <code>FALSE</code>, and the point estimate is the plug-in value, because failed resamples can select a biased subset of draws. If no draw is valid, <code><a href="../reference/pmed.html">pmed()</a></code> stops.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_np</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex</span>, method <span class="op">=</span> <span class="st">"nonparametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">300</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit_np</span><span class="op">@</span><span class="va">converged</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span>
+<span><span class="va">fit_np</span><span class="op">@</span><span class="va">diagnostics</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"interval_status"</span>, <span class="st">"n_requested"</span>, <span class="st">"n_valid"</span>, <span class="st">"failures"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; $interval_status</span></span>
+<span><span class="co">#&gt; [1] "ok"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $n_requested</span></span>
+<span><span class="co">#&gt; [1] 300</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $n_valid</span></span>
+<span><span class="co">#&gt; [1] 300</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $failures</span></span>
+<span><span class="co">#&gt; fit_error rank_loss nonfinite </span></span>
+<span><span class="co">#&gt;         0         0         0</span></span></code></pre></div>
+</div>
+<p>With the nonparametric bootstrap, a large count under <code>rank_loss</code> means resamples lost the variation the estimand needs, for example a treatment or covariate with very few non-zero rows. Simplify the model or collect more data.</p>
+<p><strong>MBCO.</strong> <code>converged</code> is <code>TRUE</code> only when both endpoints are sign changes of the likelihood-ratio statistic. A failed constrained fit is never read as a rejection: that endpoint, and with it the interval, is <code>NA</code>. The status is in <code>fit@diagnostics$pmed$status</code> (<code>"ok"</code>, <code>"truncated"</code> or <code>"failed"</code>) and the reason per endpoint is in <code>fit@diagnostics$pmed$endpoint_status</code>. With status <code>"truncated"</code> an endpoint sits at the edge of the search range: the bounds are reported, but <code>converged</code> is <code>FALSE</code>.</p>
+</section><section class="level2"><h2 id="scope-and-limitations">Scope and limitations<a class="anchor" aria-label="anchor" href="#scope-and-limitations"></a>
 </h2>
 <ul>
 <li>

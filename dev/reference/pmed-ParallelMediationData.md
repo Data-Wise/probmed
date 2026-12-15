@@ -21,3 +21,100 @@ pmed(
   ...
 )
 ```
+
+## Arguments
+
+- object:
+
+  A
+  [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html)
+  from `medfit::extract_mediation(..., structure = "parallel")`.
+
+- x_ref, x_value:
+
+  Treatment control and treated values.
+
+- method:
+
+  `"parametric_bootstrap"` (default), `"nonparametric_bootstrap"`,
+  `"plugin"` or `"mbco"`.
+
+- n_boot:
+
+  Number of bootstrap draws.
+
+- ci_level:
+
+  Confidence level.
+
+- seed:
+
+  Optional integer seed.
+
+- ...:
+
+  Passed to the method.
+
+## Details
+
+The bootstraps report an interval only when at least 99% of the
+requested draws are valid, as the single-mediator bootstraps do; the
+counts are in `@diagnostics`. MBCO returns missing bounds when a
+constrained fit fails.
+
+## Examples
+
+``` r
+set.seed(1)
+n <- 200
+d <- data.frame(X = rnorm(n))
+d$M1 <- 0.5 * d$X + rnorm(n)
+d$M2 <- 0.4 * d$X + rnorm(n)
+d$Y <- 0.3 * d$X + 0.5 * d$M1 + 0.4 * d$M2 + rnorm(n)
+ex <- extract_mediation(
+  lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X",
+  mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X, d)),
+  structure = "parallel", data = d
+)
+pmed(ex, method = "plugin")
+#> 
+#> P_med: Probability of Mediated Shift
+#> ====================================
+#> 
+#> Estimate: 0.59 
+#> 
+#> Product of Coefficients (fitted scales):
+#> Estimate: 0.407 
+#> 
+#> Inference: plugin 
+#> 
+#> Treatment contrast: X = 1 vs. X* = 0 
+#> 
+#> Interpretation:
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
+#> 
+# \donttest{
+pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
+#> 
+#> P_med: Probability of Mediated Shift
+#> ====================================
+#> 
+#> Estimate: 0.589 
+#> 95% CI: [ 0.564 ,  0.616 ]
+#> 
+#> Product of Coefficients (fitted scales):
+#> Estimate: 0.406 
+#> 95% CI: [ 0.285 ,  0.56 ]
+#> 
+#> Inference: parametric_bootstrap 
+#> Bootstrap samples: 200 
+#> 
+#> Treatment contrast: X = 1 vs. X* = 0 
+#> 
+#> Interpretation:
+#>   Compare Y(1, M(1)) with Y(1, M(0)).
+#>   P_med = P(first outcome is higher) + 0.5 * P(tie).
+#> 
+# }
+```
