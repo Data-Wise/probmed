@@ -17,10 +17,10 @@ convenience.
 ## Value
 
 A
-[`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
+[`medfit::MediationData`](https://rdrr.io/pkg/medfit/man/MediationData.html)
 object
 
 ## See also
 
-[`extract_mediation`](https://data-wise.github.io/medfit/reference/extract_mediation.html)
+[`extract_mediation`](https://rdrr.io/pkg/medfit/man/extract_mediation.html)
 for full documentation

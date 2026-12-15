@@ -523,7 +523,7 @@ the Fieller interval is the supported uncertainty statement there.
   **cluster-robust EIF inference** for clustered data. Deliberately
   *not* a P_med variant: probmed’s first multilevel estimator. Takes raw
   clustered data plus cluster labels; whether
-  [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
+  [`medfit::MediationData`](https://rdrr.io/pkg/medfit/man/MediationData.html)
   should grow a cluster slot is an open data-contract question.
 
 - New data set `multilevel_designs` (the package’s first shipped data):
@@ -680,7 +680,7 @@ the Fieller interval is the supported uncertainty statement there.
 
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   now accepts a
-  [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html)
+  [`medfit::ParallelMediationData`](https://rdrr.io/pkg/medfit/man/ParallelMediationData.html)
   object and computes the **joint** P_med for k parallel mediators — the
   probability the outcome is higher with all mediators at their treated
   levels than at their control levels:
@@ -717,7 +717,7 @@ First GitHub release (non-CRAN).
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   computes P_med — a scale-free probabilistic effect size for causal
   mediation — from a formula or a
-  [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
+  [`medfit::MediationData`](https://rdrr.io/pkg/medfit/man/MediationData.html)
   object, with plugin, parametric-bootstrap, and nonparametric-bootstrap
   methods, alongside the indirect effect (`a * b`).
 
