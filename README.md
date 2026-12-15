@@ -17,16 +17,16 @@
 while holding treatment fixed. $P_{med}$ counts a higher outcome as 1,
 a tie as 0.5 and a lower outcome as 0.
 
-**Development documentation** covers the `dev` branch, which contains `pmed()` only. The release and development builds both report version 0.5.0. Use the branch name to distinguish them. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
+**probmed** 0.5.0 contains `pmed()` only. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
 
 | I want to… | Go to |
 |----|----|
-| Not sure where to start | [Where to start](https://data-wise.github.io/probmed/dev/articles/start-here.html) |
+| Not sure where to start | [Where to start](https://data-wise.github.io/probmed/articles/start-here.html) |
 | Install and run a first example | [Install](#installation) and [Quick example](#quick-example) |
-| Do a specific task (intervals, binary models) | [Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.html) |
-| Pick a confidence interval method | [Choosing a confidence interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html) |
+| Do a specific task (intervals, binary models) | [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.html) |
+| Pick a confidence interval method | [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html) |
 | Check how much to trust a result | [Status and known limitations](#status-and-known-limitations) |
-| Look up a function | [Reference](https://data-wise.github.io/probmed/dev/reference/index.html) |
+| Look up a function | [Reference](https://data-wise.github.io/probmed/reference/index.html) |
 
 ## Which function do I need?
 
@@ -44,11 +44,11 @@ A score of 0.5 is neutral. Higher and lower outcomes can balance even when the m
 
 ## Installation
 
-For the functions documented here, install the development branch from GitHub.
+Install the package from GitHub.
 
 ``` r
 # install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "dev")
+devtools::install_github("Data-Wise/probmed")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.
@@ -105,10 +105,10 @@ With treatment fixed at 1, the model favors a higher outcome under the treated m
 
 ## Learn more
 
-- [Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.html): short recipes for common tasks
-- [Choosing a confidence interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html): what each `method` supports, from the calibration study
-- Technical note: [the P_med estimand](https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.html)
-- [Working with lavaan Models](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.html) and [the mediation package](https://data-wise.github.io/probmed/dev/articles/mediation-integration.html): the other ways to supply fitted models
+- [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.html): short recipes for common tasks
+- [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html): what each `method` supports, from the calibration study
+- Technical note: [the P_med estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.html)
+- [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.html) and [the mediation package](https://data-wise.github.io/probmed/articles/mediation-integration.html): the other ways to supply fitted models
 - [Contributing](.github/CONTRIBUTING.md), including how the site and checks run
 
 ## Features
@@ -120,4 +120,4 @@ return missing interval bounds.
 
 For Gaussian models, use an identity link. For binary models, use logit or probit. Estimates for binary models average over the observed covariate rows.
 
-The [interval guide](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html) compares the parametric, nonparametric and model-based bootstrap with MBCO for Gaussian models.
+The [interval guide](https://data-wise.github.io/probmed/articles/confidence-intervals.html) compares the parametric, nonparametric and model-based bootstrap with MBCO for Gaussian models.
