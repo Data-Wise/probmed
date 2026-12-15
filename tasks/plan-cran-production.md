@@ -96,6 +96,8 @@ Safe test (no production write). `.github/workflows/r3-lock-test.yaml` fires onl
 2. **Check A, token push rejected.** Push a throwaway tag, `r3-lock-test-token-1`, at a commit that contains the test workflow. The `token-push` job pushes a fast-forward commit as `GITHUB_TOKEN` to `gh-pages-lock-test`. Expected: the ruleset rejects it and the job passes.
 3. **Check B, environment gate.** Push a throwaway branch, `r3-lock-test-nokey`. The `key-push` job needs the `pages-deploy` environment. Expected: the run is refused the environment because the branch is not in its policy.
 4. **Check C, key push accepted.** Allow one throwaway branch temporarily with `scripts/r3-deploy-lock.sh env-branch add r3-lock-test-key --apply`, push that branch, and expect the deploy-key push to be accepted. Then remove the policy with `env-branch remove r3-lock-test-key --apply`.
+Result (2026-12-14): all three checks passed. A: token push rejected (run 49439845505, `GH013`). B: unlisted branch refused the environment (run 49440324919). C: deploy-key push accepted, bypassing the ruleset (run 49440573118). The test workflow, ruleset and throwaway refs were then removed; the environment, `DEPLOY_KEY` secret and deploy key remain. Open: apply the prod lock and change `pkgdown.yaml` to use the environment key (workflow change first).
+
 5. Record the three run results, then run `scripts/r3-deploy-lock.sh cleanup-test --apply` and delete the workflow file. Do not dispatch a real v0.4.2 deploy as the test, because it would publish to production.
 
 This tests the identity every old workflow uses. A real old-ref dispatch is the final check only after the removal, and only if the author chooses to run it.

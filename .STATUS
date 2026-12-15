@@ -1,3 +1,12 @@
+2026-12-14 ADR-003 R3 lock test passed on the throwaway branch gh-pages-lock-test (ruleset r3-lock-test with a DeployKey
+bypass; environment pages-deploy allowing only dev and main). Check A: a GITHUB_TOKEN push from a tag ref was rejected
+(run 49439845505, GH013 "Cannot update this protected ref"). Check B: a branch outside the environment policy was refused the
+environment before any step ran (run 49440324919). Check C: a deploy-key push from an allowed branch bypassed the ruleset
+and was accepted (run 49440573118). The test workflow, ruleset, branches and tag are removed; the environment, DEPLOY_KEY
+secret and deploy key remain for production. gh-pages is still unlocked and pkgdown.yaml is unchanged, so a retained tag
+workflow can still publish until the prod lock and the workflow change land together (workflow first). Site removal (R3),
+source cutover (R4) and public docs (R5) are not started; each needs its own go-ahead.
+
 2026-12-14 ADR-003 steps R1 and R2 done. R1: a standalone no-remote mirror (158 refs: 52 branches, 6 tags,
 46 refs/codex, 53 origin snapshot refs, 1 stash 2f72e60d) plus 423 ignored research files (3 Wasserstein tarballs,
 planning/, .remember/, .superpowers/) was packed into one age-encrypted archive, SHA-256
