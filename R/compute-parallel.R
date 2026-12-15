@@ -226,14 +226,18 @@
     b_vec <- vapply(meds, function(m) unname(cy[m]), numeric(1))
     # An aliased treatment or mediator coefficient is NA: the resample lost the
     # variation the estimand needs (for example, no treated row survived).
-    if (anyNA(c(a_vec, b_vec))) {
+    # Any aliased coefficient (a collinear covariate too) means the resample no
+    # longer identifies the requested adjustment model.
+    if (anyNA(c(a_vec, b_vec)) ||
+        anyNA(unlist(lapply(c(fits$m, list(fits$y)), stats::coef)))) {
       reasons[i] <- "rank_loss"
       next
     }
     sm_vec <- vapply(fits$m, function(fm) stats::sigma(fm), numeric(1))
-    est <- .pmed_parallel_closed(a_vec, b_vec, sm_vec, stats::sigma(fits$y), delta)
+    sy_b <- stats::sigma(fits$y)
+    est <- .pmed_parallel_closed(a_vec, b_vec, sm_vec, sy_b, delta)
     ie <- sum(a_vec * b_vec)
-    if (!is.finite(est) || !is.finite(ie)) {
+    if (!is.finite(est) || !is.finite(ie) || any(sm_vec <= 0) || sy_b <= 0) {
       reasons[i] <- "nonfinite"
       next
     }
@@ -285,6 +289,7 @@
     status <- "bootstrap_incomplete"
     endpoint_status <- c(lower = "failed", upper = "failed")
   }
+  point_method <- if (complete) "bootstrap" else "plugin"
   failures <- table(factor(reasons[!valid],
     levels = c("fit_error", "rank_loss", "nonfinite")))
 
@@ -310,7 +315,8 @@
       n_requested = as.integer(n_boot),
       n_valid = as.integer(n_valid),
       completion_rule = 0.99,
-      failures = stats::setNames(as.integer(failures), names(failures))
+      failures = stats::setNames(as.integer(failures), names(failures)),
+      point_method = point_method
     )
   )
 }

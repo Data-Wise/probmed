@@ -16,8 +16,10 @@ minus the cutoff) turns positive, then refines the crossing with \code{uniroot}.
 Unlike \code{.mbco_invert()}, an \code{NA} from \code{excess} (a failed constrained fit) is
 never read as a rejection: that endpoint is \code{NA} with status
 \code{"profile_failure"}. A refined root is accepted only when the statistic is
-within \code{check_tol} of the cutoff on both sides of it (\code{"root_check_failed"}
-otherwise), so an endpoint set by the optimizer instead of the likelihood
-ratio cannot pass. An endpoint at the domain edge has status \code{"truncated"}.
+a sign change across it and \verb{|excess(root)|} is at most half of the smaller
+neighbor value (\code{"root_check_failed"} otherwise), so a jump discontinuity or an
+endpoint set by the optimizer instead of the likelihood ratio cannot pass.
+When any endpoint fails both bounds are \code{NA}. An endpoint at the domain edge
+has status \code{"truncated"}.
 }
 \keyword{internal}

@@ -12,9 +12,11 @@
   than 99% of the requested draws are valid, as the single-mediator bootstraps do.
   A resample that loses the treated rows no longer shrinks the draw set silently.
   The joint MBCO interval no longer reads a failed constrained fit as a rejection:
-  that endpoint is `NA` with a diagnostic, the feasibility floors scale with the
-  outcome variance, and each reported endpoint is checked against the
-  likelihood-ratio cutoff.
+  that endpoint, and with it the whole interval, is `NA` with a diagnostic; the
+  feasibility floors scale with the data; a start that does not converge is no
+  longer accepted; and each endpoint must be a sign change near zero, so a jump in
+  the profile is rejected. The parallel bootstraps also count any aliased
+  coefficient, covariates included, as a failed draw.
 
 # probmed 0.5.0
 

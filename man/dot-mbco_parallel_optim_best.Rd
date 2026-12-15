@@ -3,7 +3,8 @@
 \name{.mbco_parallel_optim_best}
 \alias{.mbco_parallel_optim_best}
 \title{Run Nelder-Mead from several starts, returning the best maximized
-log-likelihood (\verb{-min value}), or NA if every start fails / is penalized.}
+log-likelihood (\verb{-min value}) among the starts that converged, or NA if
+every start fails, hits the evaluation limit or is penalized.}
 \usage{
 .mbco_parallel_optim_best(nll, starts, maxit = 1500L, maxit_extra = 400L)
 }

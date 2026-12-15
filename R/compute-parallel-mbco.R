@@ -70,7 +70,7 @@
     qr_Dy = qr(Dy), qr_Dm_list = lapply(Dm_list, qr),
     delta = x_value - x_ref,
     a_hat = a_hat, b_hat = b_hat, Vm_hat = Vm_hat, Vy_hat = Vy_hat,
-    ll_free = ll_free, sd_ie = sd_ie
+    ll_free = ll_free, sd_ie = sd_ie, a_se = se_a, b_se = se_b
   )
 }
 
@@ -131,7 +131,8 @@
 }
 
 #' Run Nelder-Mead from several starts, returning the best maximized
-#' log-likelihood (`-min value`), or NA if every start fails / is penalized.
+#' log-likelihood (`-min value`) among the starts that converged, or NA if
+#' every start fails, hits the evaluation limit or is penalized.
 #'
 #' The first start (the analytic warm start) gets the full iteration budget; the
 #' remaining (perturbed) starts are capped low -- they exist only to escape a
@@ -149,7 +150,9 @@
     # evaluations chasing negligible log-likelihood gains near the optimum.
     o <- .mbco_nlopt(s, nll, "NLOPT_LN_SBPLX",
                      maxeval = if (i == 1L) maxit else maxit_extra, ftol_rel = 1e-8)
-    if (!is.null(o) && is.finite(o$value) && o$value < 1e9) {
+    # A start that exits on the evaluation limit or fails is abandoned: an
+    # intermediate objective would understate the constrained likelihood.
+    if (!is.null(o) && identical(o$convergence, 0L) && is.finite(o$value) && o$value < 1e9) {
       best <- max(best, -o$value, na.rm = TRUE)
     }
   }
@@ -176,7 +179,10 @@
   # log-likelihood and inflates the LR statistic near P_med = 0.5. The constraint
   # S = 0 is exactly the ie0 = 0 case of the IE-constrained fit (b_k = (0 - ...) /
   # a_k collapses to b = 0 at k = 1), so reuse it.
-  if (abs(qstar) < 1e-8) {
+  # Below |qstar| = 1e-3 (P_med within about 4e-4 of 0.5) the constrained surface
+  # is nearly degenerate and the penalty-wall fit stops converging, so use the
+  # exact q -> 0 limit instead of accepting an unconverged value.
+  if (abs(qstar) < 1e-3) {
     return(.mbco_ll_constrained_ie_parallel(prep, 0))
   }
 
@@ -217,12 +223,15 @@
 .mbco_ll_constrained_ie_parallel <- function(prep, ie0) {
   n <- prep$n
   k <- prep$k
+  # Floors in the units of a (mediator per treatment) and b (outcome per mediator).
+  a_floor <- 1e-8 * max(prep$a_se[k], .Machine$double.eps)
+  b_floor <- 1e-8 * max(prep$b_se[k], .Machine$double.eps)
 
   nll <- function(p) {
     a <- p[seq_len(k)]
     Vm <- exp(p[k + seq_len(k)])
     b_head <- if (k > 1L) p[2 * k + seq_len(k - 1L)] else numeric(0)
-    if (abs(a[k]) < 1e-8) {
+    if (abs(a[k]) < a_floor) {
       return(1e10)
     }
     b_k <- (ie0 - sum(a[-k] * b_head)) / a[k]
@@ -237,7 +246,7 @@
   # tilted to satisfy the constraint), and k-scaled jittered starts to cover the
   # additional basins that appear as k grows.
   starts <- .mbco_parallel_starts(base, n_extra = 2L)
-  if (abs(prep$b_hat[k]) > 1e-8) {
+  if (abs(prep$b_hat[k]) > b_floor) {
     a_alt <- prep$a_hat
     a_alt[k] <- (ie0 - sum(prep$a_hat[-k] * prep$b_hat[-k])) / prep$b_hat[k]
     starts[[length(starts) + 1L]] <- c(a_alt, log(prep$Vm_hat), prep$b_hat[-k])
@@ -253,9 +262,11 @@
 #' Unlike `.mbco_invert()`, an `NA` from `excess` (a failed constrained fit) is
 #' never read as a rejection: that endpoint is `NA` with status
 #' `"profile_failure"`. A refined root is accepted only when the statistic is
-#' within `check_tol` of the cutoff on both sides of it (`"root_check_failed"`
-#' otherwise), so an endpoint set by the optimizer instead of the likelihood
-#' ratio cannot pass. An endpoint at the domain edge has status `"truncated"`.
+#' a sign change across it and `|excess(root)|` is at most half of the smaller
+#' neighbor value (`"root_check_failed"` otherwise), so a jump discontinuity or an
+#' endpoint set by the optimizer instead of the likelihood ratio cannot pass.
+#' When any endpoint fails both bounds are `NA`. An endpoint at the domain edge
+#' has status `"truncated"`.
 #'
 #' @return A list with `bounds` (named `lower`, `upper`), `endpoint_status`,
 #'   `status` (`"ok"`, `"truncated"` or `"failed"`) and `verified`.
@@ -272,16 +283,25 @@
       v <- excess(outer)
       if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
       if (v > 0) {
-        root <- tryCatch(
-          stats::uniroot(excess, sort(c(inner, outer)), tol = step / 100)$root,
-          error = function(e) NA_real_
+        ur <- tryCatch(
+          stats::uniroot(excess, sort(c(inner, outer)), tol = step / 100),
+          error = function(e) NULL
         )
-        if (!is.finite(root)) return(list(value = NA_real_, status = "profile_failure"))
+        if (is.null(ur) || !is.finite(ur$root)) {
+          return(list(value = NA_real_, status = "profile_failure"))
+        }
+        root <- ur$root
         v_in <- excess(root - dir * eps)
         v_out <- excess(root + dir * eps)
-        if (!is.finite(v_in) || !is.finite(v_out) || v_in > check_tol || v_out < -check_tol) {
+        if (!all(is.finite(c(ur$f.root, v_in, v_out)))) {
           return(list(value = NA_real_, status = "root_check_failed"))
         }
+        # A genuine crossing changes sign across the root and sits near zero
+        # relative to its neighbors; a jump discontinuity has |f(root)| as large
+        # as the values on either side.
+        crossing <- v_in <= check_tol && v_out >= -check_tol &&
+          abs(ur$f.root) <= 0.5 * min(abs(v_in), abs(v_out))
+        if (!crossing) return(list(value = NA_real_, status = "root_check_failed"))
         return(list(value = root, status = "root"))
       }
       inner <- outer
@@ -293,8 +313,10 @@
   up <- endpoint(+1)
   endpoint_status <- c(lower = low$status, upper = up$status)
   ok <- !any(endpoint_status %in% c("profile_failure", "root_check_failed"))
+  # A failed endpoint blanks the whole interval: a half interval is not reported.
   list(
-    bounds = c(lower = low$value, upper = up$value),
+    bounds = if (ok) c(lower = low$value, upper = up$value)
+             else c(lower = NA_real_, upper = NA_real_),
     endpoint_status = endpoint_status,
     status = if (!ok) "failed" else if (any(endpoint_status == "truncated")) "truncated" else "ok",
     verified = ok && all(endpoint_status == "root")
@@ -374,7 +396,7 @@
     source_extract = extract,
     # converged tracks the P_med interval only; the IE interval is reported
     # separately and may be NA on a degenerate design.
-    converged = pmed_scan$status %in% c("ok", "truncated"),
+    converged = isTRUE(pmed_scan$verified),
     diagnostics = list(pmed = pmed_scan, ie = ie_scan)
   )
 }

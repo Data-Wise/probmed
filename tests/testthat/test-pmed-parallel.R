@@ -379,3 +379,88 @@ test_that(".mbco_invert_checked rejects an endpoint set by a failed fit, not by 
   expect_identical(ok$status, "ok")
   expect_equal(unname(ok$bounds), c(0.2, 0.6), tolerance = 1e-3)
 })
+
+# ---- Second review round (Codex and probmed-reviewer, 2026-12-15) ----
+
+test_that(".mbco_invert_checked rejects a jump discontinuity that has no root", {
+  jump <- function(x) if (x < 0.7) -5 else 5
+  r <- probmed:::.mbco_invert_checked(0.3, jump, domain = c(1e-4, 1 - 1e-4), step = 0.05)
+  expect_identical(r$status, "failed")
+  expect_identical(unname(r$endpoint_status["upper"]), "root_check_failed")
+  expect_true(all(is.na(r$bounds)))
+  # a steep but continuous crossing is still accepted
+  steep <- function(x) 400 * (x - 0.7)
+  ok <- probmed:::.mbco_invert_checked(0.3, steep, domain = c(1e-4, 1 - 1e-4), step = 0.05)
+  expect_identical(unname(ok$endpoint_status["upper"]), "root")
+  expect_equal(ok$bounds[["upper"]], 0.7, tolerance = 1e-3)
+})
+
+test_that(".mbco_invert_checked marks an edge endpoint truncated and blanks both bounds on failure", {
+  flat <- function(x) -1 # never rejects: both endpoints reach the domain edge
+  t <- probmed:::.mbco_invert_checked(0.5, flat, domain = c(0.1, 0.9), step = 0.1)
+  expect_identical(t$status, "truncated")
+  expect_equal(unname(t$bounds), c(0.1, 0.9))
+  expect_false(t$verified)
+  half <- function(x) if (x > 0.6) NA_real_ else abs(x - 0.4) - 0.2 # lower ok, upper fails
+  h <- probmed:::.mbco_invert_checked(0.4, half, domain = c(1e-4, 1 - 1e-4), step = 0.05)
+  expect_identical(h$status, "failed")
+  expect_true(all(is.na(h$bounds)))
+})
+
+test_that("the parallel multistart optimizer ignores starts that did not converge", {
+  nll <- function(p) sum((p - 1)^2) - 3
+  starts <- list(c(0, 0), c(0.5, 0.5))
+  testthat::local_mocked_bindings(
+    .mbco_nlopt = function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+      list(par = start, value = -10, convergence = 1L) # evaluation limit
+    }
+  )
+  expect_true(is.na(probmed:::.mbco_parallel_optim_best(nll, starts)))
+  testthat::local_mocked_bindings(
+    .mbco_nlopt = function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+      list(par = start, value = -10, convergence = if (identical(start, c(0, 0))) 1L else 0L)
+    }
+  )
+  expect_equal(probmed:::.mbco_parallel_optim_best(nll, starts), 10)
+})
+
+test_that("a failed profile on one side withholds the whole joint interval", {
+  skip_if_not_installed("nloptr")
+  ex <- extract_parallel(generate_parallel_data(n = 500, seed = 306))
+  est <- pmed(ex, method = "plugin")@estimate
+  orig <- probmed:::.mbco_ll_constrained_pmed_parallel
+  q_cut <- stats::qnorm(est) + 0.02
+  testthat::local_mocked_bindings(
+    .mbco_ll_constrained_pmed_parallel = function(prep, qstar) {
+      if (qstar > q_cut) NA_real_ else orig(prep, qstar)
+    }
+  )
+  r <- pmed(ex, method = "mbco")
+  expect_false(r@converged)
+  expect_true(is.na(r@ci_lower))
+  expect_true(is.na(r@ci_upper))
+  expect_identical(r@diagnostics$pmed$status, "failed")
+})
+
+test_that("nonparametric bootstrap counts a collinear covariate as rank loss", {
+  data <- generate_parallel_data(n = 80, n_cov = 1, seed = 307)
+  data$C1 <- c(1, rep(0, nrow(data) - 1L)) # sparse covariate: resamples without it alias C1
+  ex <- extract_parallel(data, covariates = "C1")
+  r <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 7)
+  expect_false(r@converged)
+  expect_gt(r@diagnostics$failures[["rank_loss"]], 0L)
+  expect_identical(r@diagnostics$point_method, "plugin")
+  expect_true(is.na(r@ci_lower))
+})
+
+test_that("mbco is invariant to the mediator and treatment units", {
+  skip_if_not_installed("nloptr")
+  data <- generate_parallel_data(n = 800, seed = 308)
+  base <- pmed(extract_parallel(data), method = "mbco")
+  small_m <- data
+  small_m[c("M1", "M2")] <- small_m[c("M1", "M2")] * 1e-9
+  r <- pmed(extract_parallel(small_m), method = "mbco")
+  expect_equal(r@ci_lower, base@ci_lower, tolerance = 5e-3)
+  expect_equal(r@ci_upper, base@ci_upper, tolerance = 5e-3)
+  expect_false(anyNA(c(r@ie_ci_lower / 1e-9, r@ie_ci_upper / 1e-9)))
+})
