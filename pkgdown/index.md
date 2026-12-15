@@ -16,7 +16,7 @@ its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0.
 </div>
 
 <p class="pm-badges">
-<a href="articles/technical-note-estimand.html">pmed() core · stable</a>
+<a href="articles/confidence-intervals.html">pmed() core · stable</a>
 </p>
 
 ## Quick example

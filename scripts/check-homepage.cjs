@@ -184,7 +184,7 @@ async function audit(browser) {
       img.naturalWidth === 1024 && img.naturalHeight === 1024), 'Yazd logo size');
     const badges = page.locator('.pm-badges a');
     assert.equal(await badges.count(), 1);
-    const targets = ['technical-note-estimand.html'];
+    const targets = ['confidence-intervals.html'];
     for (const [i, name] of ['pmed() core · stable'].entries()) {
       const badge = badges.nth(i);
       assert.equal(await badge.innerText(), name);

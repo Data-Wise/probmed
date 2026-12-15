@@ -76,7 +76,7 @@ A read-only inventory of `dev` at `490be8a` found exposure the policy above does
 
 Author decisions (2026-12-14), each applied by its own step:
 
-- **Decision 5, research documents under `docs/`.** Move the documents of unpublished results (`reports/`, `specs/`, `superpowers/`, `CLAUDE.html`, the cascade plan and the exact-Gaussian proposal) to the local research repository and remove them from `dev`, `main` and the site. Keep policy records such as the ADRs. Git history stays public under decisions 1 and 2.
+- **Decision 5, research documents under `docs/`.** Move the documents of unpublished results (`reports/`, `specs/`, `superpowers/`, `CLAUDE.html`, the cascade plan and the exact-Gaussian proposal) to the local research repository and remove them from `dev`, `main` and the site. Keep policy records such as the ADRs. Amended 2026-12-14: the two reports the core documentation cites, `docs/reports/CALIBRATION-2026-10-14.md` and `docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`, stay public as the evidence for the core's interval claims; every other report and the scripts beside them move. The `pmed() core: stable` badge links to the confidence-interval article, which carries that calibration evidence. Git history stays public under decisions 1 and 2.
 - **Decision 6, other public refs.** Leave the 58 topic branches that carry extension code until after R4. Then list each branch with its PR state and review them in one batch; each retirement needs its own approval.
 - **Decision 7, `inst/sim`.** Move the 264 tracked simulation files to the local research repository and remove them from `dev` and `main` in the R4 cut. Two core tests read them (`test-mbco-null-score.R` and `test-mbco-null-t5-baseline.R`), so they move with them.
 
