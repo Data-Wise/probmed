@@ -80,7 +80,7 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 
 - **Versions (2026-12-14):** `main` carries a release version; `dev` may carry a development version such as `0.5.0.9000` after a release. `tests/testthat/test-release-version.R` fails a pull request into `main` whose `DESCRIPTION` has a fourth version component, because pkgdown's `auto` mode would write the release site to `docs/dev`. Take the release version from `.STATUS` and set it before the release pull request.
 
-**Version**: `main` and `dev` are 0.5.0 (core-only, 2026-12-14; not tagged or released). The latest published GitHub release is 0.4.2 (not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+**Version**: `main` is 0.5.0 and `dev` is 0.5.0.9000 (pmed() only since 2026-12-14). The latest published GitHub release is 0.4.2 (not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
 
 ## Harness: probmed development
 
