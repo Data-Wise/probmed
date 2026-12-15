@@ -128,14 +128,6 @@ reference:
       - starts_with("summary")
       - starts_with("plot")
 
-  - title: "Internal Functions"
-    desc: >
-      Low-level computational functions. These functions are exported
-      for transparency but are not intended for direct use by end users.
-    contents:
-      - starts_with(".")
-      - has_keyword("internal")
-
 articles:
   - title: "Getting Started"
     navbar: ~
