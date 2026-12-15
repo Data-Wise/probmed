@@ -105,6 +105,7 @@ and
 [mediation](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md).
 
 The development version contains
-[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-only. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md),
+the sensitivity tools, parallel mediation and the `multilevel_designs`
+data. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
 experimental estimators that are not developed here.

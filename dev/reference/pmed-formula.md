@@ -2,6 +2,30 @@
 
 Compute P_med from Formula
 
+## Usage
+
+``` r
+## S7 method for class <formula>
+pmed(
+  object,
+  formula_m,
+  data,
+  treatment,
+  mediator,
+  family_y = stats::gaussian(),
+  family_m = stats::gaussian(),
+  x_ref = 0,
+  x_value = 1,
+  method = c("parametric_bootstrap", "nonparametric_bootstrap", "plugin", "mbco",
+    "model_bootstrap"),
+  n_boot = 1000,
+  ci_level = 0.95,
+  seed = NULL,
+  n_sim = 10000,
+  ...
+)
+```
+
 ## Arguments
 
 - object:
@@ -203,11 +227,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.532 ,  0.618 ]
+#> 95% CI: [ 0.533 ,  0.618 ]
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.0629 ,  0.249 ]
+#> 95% CI: [ 0.065 ,  0.248 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 200 

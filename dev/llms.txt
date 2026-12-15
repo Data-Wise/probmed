@@ -105,8 +105,9 @@ and
 [mediation](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md).
 
 The development version contains
-[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-only. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md),
+the sensitivity tools, parallel mediation and the `multilevel_designs`
+data. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
 experimental estimators that are not developed here.
 
 # Package index
@@ -118,12 +119,31 @@ structures from fitted statistical models.
 
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   : Compute P_med: Probabilistic Effect Size for Mediation
-- [`pmed-formula`](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md)
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md)
   : Compute P_med from Formula
-- [`pmed-MediationData`](https://data-wise.github.io/probmed/dev/reference/pmed-MediationData.md)
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed-MediationData.md)
   : Compute P_med from MediationData
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed-ParallelMediationData.md)
+  : Compute parallel (joint) P_med from a ParallelMediationData object
 - [`extract_mediation`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
   : Re-export extract_mediation from medfit
+
+## Sensitivity analysis
+
+Additive bias thresholds for mean-based shares and scenario analyses for
+the probability of mediated shift under residual correlation or
+cross-world coupling.
+
+- [`probmed-sensitivity`](https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.md)
+  : Sensitivity Analyses in probmed
+- [`sensitivity_catalog()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.md)
+  : Catalog of Sensitivity Analyses
+- [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md)
+  : Describe a Sensitivity Result
+- [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md)
+  : Additive Bias Sensitivity for an Indirect-to-Total Ratio
+- [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  : Sensitivity of the Probability of Mediated Shift
 
 ## S7 Class Definitions
 
@@ -132,18 +152,31 @@ define the object-oriented architecture of the package.
 
 - [`PmedResult()`](https://data-wise.github.io/probmed/dev/reference/PmedResult.md)
   : P_med Result Class
+- [`PmedSensitivity()`](https://data-wise.github.io/probmed/dev/reference/PmedSensitivity.md)
+  : Sensitivity Result for an Indirect-to-Total Ratio
+- [`PmedProbabilitySensitivity()`](https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.md)
+  : Result class for probability-of-mediated-shift sensitivity
 
 ## Methods and Utilities
 
 Generic methods for working with probmed objects, including print,
 summary, and visualization functions.
 
-- [`print-PmedResult`](https://data-wise.github.io/probmed/dev/reference/print-PmedResult.md)
+- [`print()`](https://data-wise.github.io/probmed/dev/reference/print-PmedResult.md)
   : Print PmedResult
-- [`summary-PmedResult`](https://data-wise.github.io/probmed/dev/reference/summary-PmedResult.md)
+- [`summary()`](https://data-wise.github.io/probmed/dev/reference/summary-PmedResult.md)
   : Summary Method
-- [`plot-PmedResult`](https://data-wise.github.io/probmed/dev/reference/plot-PmedResult.md)
+- [`plot()`](https://data-wise.github.io/probmed/dev/reference/plot-PmedProbabilitySensitivity.md)
+  : Plot a probability-sensitivity result
+- [`plot()`](https://data-wise.github.io/probmed/dev/reference/plot-PmedResult.md)
   : Plot Bootstrap Distribution
+
+## Datasets
+
+Reference data shipped with the package.
+
+- [`multilevel_designs`](https://data-wise.github.io/probmed/dev/reference/multilevel_designs.md)
+  : Design metadata for candidate multilevel studies
 
 # Articles
 
@@ -162,11 +195,22 @@ summary, and visualization functions.
 
 ### Methods
 
+- [Parallel mediation: joint
+  P_med](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md):
+
+  Joint P_med for several mediators that enter one outcome equation.
+
 - [Choosing a confidence interval for
   P_med](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md):
 
   What each pmed() method supports, and what the calibration study does
   and does not show.
+
+- [Sensitivity to confounding and cross-world
+  dependence](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md):
+
+  Tipping bias for the mean-based share mediated, scenario analyses for
+  the probability of mediated shift, and how to tell the analyses apart.
 
 ### Cookbook
 
