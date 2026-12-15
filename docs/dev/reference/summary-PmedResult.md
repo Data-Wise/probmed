@@ -1,3 +1,0 @@
-# Summary Method
-
-Summary Method
