@@ -447,16 +447,16 @@ testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative 
 
 # --- Claims: lifecycle badges -----------------------------------------------------------
 
-testthat::test_that("the lifecycle guard flags a stable badge and a missing experimental badge", {
+testthat::test_that("the lifecycle guard flags an unqualified stable badge", {
   g <- .load_guards()
   stable <- "[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](x)"
-  exper <- "[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](x)"
+  core <- "[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](x)"
   testthat::expect_match(g$.lifecycle_problems(stable), "stable", all = FALSE)
-  testthat::expect_match(g$.lifecycle_problems(character()), "experimental", all = FALSE)
-  testthat::expect_length(g$.lifecycle_problems(exper), 0L)
+  testthat::expect_length(g$.lifecycle_problems(core), 0L)
+  testthat::expect_length(g$.lifecycle_problems(character()), 0L)
 })
 
-testthat::test_that("the real README has no unqualified stable badge and names the experimental estimands", {
+testthat::test_that("the real README has no unqualified lifecycle stable badge", {
   g <- .load_guards()
   testthat::expect_equal(g$.lifecycle_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
 })
@@ -548,8 +548,7 @@ testthat::test_that("Dev homepage guards reject individual regressions", {
   defects <- c(
     "set.seed(123)", 'ref = "dev"', "#status-and-known-limitations",
     "0.550", "0.530", "0.572", "--high:57.2%", "a tie ½",
-    "0.5 neutral", "id=\"features\"", "articles/sensitivity-analysis.html",
-    "verification-status", "pmed() core · stable"
+    "0.5 neutral", "id=\"features\"", "pmed() core · stable"
   )
   for (defect in defects) {
     broken <- sub(defect, "changed", page, fixed = TRUE)

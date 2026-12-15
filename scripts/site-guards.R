@@ -204,13 +204,12 @@
   character()
 }
 
-# Claims: the package-wide "stable" lifecycle badge overstates unverified estimators.
+# Claims: an unqualified package-wide "stable" lifecycle badge overstates what is verified.
+# The core-only package has no experimental estimators, so no experimental badge is required.
 .lifecycle_problems <- function(lines) {
   stable <- grepl("lifecycle-stable|Lifecycle: stable", lines)
-  experimental <- any(grepl("experimental", lines[grepl("badge", lines)], ignore.case = TRUE))
   problems <- character()
   if (any(stable)) problems <- c(problems, "an unqualified lifecycle 'stable' badge is present")
-  if (!experimental) problems <- c(problems, "no 'experimental' badge for the unverified estimators")
   problems
 }
 
@@ -227,12 +226,10 @@
   }
   require_text(lines, c(
     "#status-and-known-limitations", "a tie ½", "0.5 neutral",
-    "pmed() core · stable", "Modern estimands · experimental",
-    "articles/technical-note-validation.html", "articles/start-here.html",
-    "articles/modern-estimands.html#verification-status", "#boundary-behavior",
+    "pmed() core · stable",
+    "articles/technical-note-estimand.html", "articles/start-here.html",
     "articles/cookbook.html", "articles/confidence-intervals.html",
-    "articles/sensitivity-analysis.html", "tipping bias", "probability scenarios",
-    sprintf('id="%s"', c("features", "modern-estimands", "learn-more", "what-is-p_med"))
+    sprintf('id="%s"', c("features", "learn-more", "what-is-p_med"))
   ))
   require_text(grep("install_github", lines, value = TRUE), 'ref = "dev"')
   fences <- which(startsWith(lines, "```"))

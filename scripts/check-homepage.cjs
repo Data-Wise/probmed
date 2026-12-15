@@ -9,7 +9,7 @@ assert(/^http:\/\/127\.0\.0\.1:\d+\/dev\/$/.test(root) && out && baseline && can
 fs.mkdirSync(out, { recursive: true });
 const pages = ['', 'articles/start-here.html', 'reference/index.html', 'news/index.html', '../404.html'];
 const anchors = ['probmed-', 'installation', 'quick-example', 'what-is-p_med',
-  'which-function-do-i-need', 'learn-more', 'status-and-known-limitations', 'features', 'modern-estimands'];
+  'which-function-do-i-need', 'learn-more', 'status-and-known-limitations', 'features'];
 const errors = new Set();
 const cran = process.env.EXPECT_CRAN_VERSION ? [process.env.EXPECT_CRAN_VERSION] : [];
 
@@ -183,9 +183,9 @@ async function audit(browser) {
     assert(box.width === size && box.height === size && await logo.evaluate(img =>
       img.naturalWidth === 1024 && img.naturalHeight === 1024), 'Yazd logo size');
     const badges = page.locator('.pm-badges a');
-    assert.equal(await badges.count(), 2);
-    const targets = ['technical-note-validation.html', 'modern-estimands.html#verification-status'];
-    for (const [i, name] of ['pmed() core · stable', 'Modern estimands · experimental'].entries()) {
+    assert.equal(await badges.count(), 1);
+    const targets = ['technical-note-estimand.html'];
+    for (const [i, name] of ['pmed() core · stable'].entries()) {
       const badge = badges.nth(i);
       assert.equal(await badge.innerText(), name);
       assert.equal(await badge.getAttribute('href'), 'articles/' + targets[i]);
