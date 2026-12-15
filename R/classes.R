@@ -33,9 +33,9 @@ mediate_class <- S7::new_S3_class("mediate")
 #' @param method Character: inference method used
 #' @param n_boot Integer: number of bootstrap samples (NA if not bootstrap)
 #' @param boot_estimates Numeric vector: bootstrap distribution (empty if not bootstrap)
-#' @param ie_estimate Numeric: coefficient product a*b on the fitted models' scales.
+#' @param ie_estimate Numeric: coefficient product `a * b` on the fitted models' scales.
 #'   In additive linear models the indirect effect for the specified contrast
-#'   is a*b times (x_value - x_ref). With nonlinear links the product generally
+#'   is `a * b` times `(x_value - x_ref)`. With nonlinear links the product generally
 #'   differs from the natural indirect effect on the response scale.
 #' @param ie_ci_lower Numeric: lower bound of the product's confidence interval
 #' @param ie_ci_upper Numeric: upper bound of the product's confidence interval
