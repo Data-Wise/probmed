@@ -274,7 +274,11 @@ test_that("sensitivity_catalog() prints a compact table and stays a data frame",
   expect_s3_class(cat, "data.frame")
   expect_equal(ncol(cat), 16L)
   expect_s3_class(cat[cat$status == "available", ], "probmed_sensitivity_catalog")
-  out <- paste(utils::capture.output(print(cat)), collapse = "\n")
+  # Print from a user-like environment (parent = globalenv), so dispatch must use
+  # the S3 registry and not the package namespace.
+  env <- new.env(parent = globalenv())
+  env$cat <- cat
+  out <- paste(evalq(utils::capture.output(print(cat)), env), collapse = "\n")
   expect_match(out, "pmed_probability_sensitivity:gaussian_cross_world", fixed = TRUE)
   expect_match(out, "relaxes", fixed = TRUE)
   expect_no_match(out, "null_returns", fixed = TRUE)
