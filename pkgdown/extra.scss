@@ -134,7 +134,7 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
   .pm-switch a { padding: .4rem .5rem; }
 }
 
-// Dev homepage: example beside score on desktop, stacked on phones.
+// Homepage: example beside score on desktop, stacked on phones.
 .pm-example {
   display: grid;
   gap: 1rem;
@@ -331,7 +331,7 @@ $pm-terracotta: #a3401f;
 
   a {
     display: grid;
-    grid-template-columns: 55% 45%;
+    grid-template-columns: 57% 43%;
     font-size: .875rem;
     font-weight: 600;
     line-height: 1.4;
