@@ -598,3 +598,60 @@ testthat::test_that("only a verified CRAN listing adds a version badge", {
   testthat::expect_match(html, "<span>CRAN</span> <span>1.2-3</span>", fixed = TRUE)
   testthat::expect_length(gregexpr("<a ", html, fixed = TRUE)[[1]], 5L)
 })
+
+# --- Dev flavor: the tracked sources carry the release wording ---------------------------
+
+.dev_flavor_files <- c("_pkgdown.yml", "pkgdown/extra.js", "pkgdown/index.md", "vignettes/introduction.qmd")
+
+.copy_flavor_sources <- function() {
+  root <- tempfile("flavor")
+  for (f in .dev_flavor_files) {
+    dir.create(dirname(file.path(root, f)), recursive = TRUE, showWarnings = FALSE)
+    file.copy(.site_path(f), file.path(root, f))
+  }
+  root
+}
+
+testthat::test_that("the Dev flavor rewrites the release wording for the Dev site", {
+  flavor <- new.env()
+  sys.source(.site_path("scripts", "apply-dev-flavor.R"), envir = flavor)
+  root <- .copy_flavor_sources()
+  on.exit(unlink(root, recursive = TRUE))
+  flavor$apply_dev_flavor(root)
+  index <- paste(readLines(file.path(root, "pkgdown", "index.md"), warn = FALSE), collapse = "\n")
+  testthat::expect_match(index, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
+  testthat::expect_match(index, "## Install the Dev version {#installation}", fixed = TRUE)
+  testthat::expect_match(index, "The development version contains `pmed()` only.", fixed = TRUE)
+  testthat::expect_no_match(index, "Version 0.5.0 contains", fixed = TRUE)
+  js <- paste(readLines(file.path(root, "pkgdown", "extra.js"), warn = FALSE), collapse = "\n")
+  testthat::expect_match(js, "runs?branch=dev&per_page=1", fixed = TRUE)
+  testthat::expect_match(js, "run?.head_branch !== 'dev'", fixed = TRUE)
+  cfg <- paste(readLines(file.path(root, "_pkgdown.yml"), warn = FALSE), collapse = "\n")
+  testthat::expect_match(cfg, "branch%3Adev\"><span>Dev build</span>", fixed = TRUE)
+  testthat::expect_no_match(cfg, "Release build", fixed = TRUE)
+  intro <- paste(readLines(file.path(root, "vignettes", "introduction.qmd"), warn = FALSE), collapse = "\n")
+  testthat::expect_match(intro, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
+})
+
+testthat::test_that("the Dev flavor stops when a source drifted from its rules", {
+  flavor <- new.env()
+  sys.source(.site_path("scripts", "apply-dev-flavor.R"), envir = flavor)
+  root <- .copy_flavor_sources()
+  on.exit(unlink(root, recursive = TRUE))
+  index <- file.path(root, "pkgdown", "index.md")
+  lines <- readLines(index, warn = FALSE)
+  writeLines(sub("## Install from GitHub", "## Installation", lines, fixed = TRUE), index)
+  testthat::expect_error(flavor$apply_dev_flavor(root), "Install from GitHub")
+  # A missing file also stops it.
+  unlink(file.path(root, "pkgdown", "extra.js"))
+  writeLines(lines, index)
+  testthat::expect_error(flavor$apply_dev_flavor(root), "missing site file")
+})
+
+testthat::test_that("the tracked sources carry no Dev-only wording", {
+  for (f in .dev_flavor_files) {
+    text <- paste(readLines(.site_path(f), warn = FALSE), collapse = "\n")
+    testthat::expect_false(grepl('ref = "dev"', text, fixed = TRUE), info = f)
+    testthat::expect_false(grepl("Dev build", text, fixed = TRUE), info = f)
+  }
+})
