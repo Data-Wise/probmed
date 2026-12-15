@@ -21,7 +21,7 @@ probmed is on GitHub and not on CRAN. Install the Dev version with
 </div>
 
 <p class="pm-badges">
-<a href="articles/confidence-intervals.html">pmed() core · stable</a>
+<a href="#installation">GitHub-only · not on CRAN</a>
 </p>
 
 ## Why P<sub>med</sub>
@@ -103,10 +103,10 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 ne
 
 <span id="features"></span>
 
-The core `pmed()` function supports Gaussian and binary models. Check for missing values before fitting.
+`pmed()` supports Gaussian and binary models. Check for missing values before fitting.
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
-The development version contains the core `pmed()` function only. Earlier GitHub
+The development version contains `pmed()` only. Earlier GitHub
 releases (v0.3.0 to v0.4.2) include additional experimental estimators that are
 not developed here.

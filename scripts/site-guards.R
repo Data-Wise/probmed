@@ -226,7 +226,7 @@
   }
   require_text(lines, c(
     "#status-and-known-limitations", "a tie ½", "0.5 neutral",
-    "pmed() core · stable",
+    "GitHub-only · not on CRAN",
     "articles/technical-note-estimand.html", "articles/start-here.html",
     "articles/cookbook.html", "articles/confidence-intervals.html",
     sprintf('id="%s"', c("features", "learn-more", "what-is-p_med"))

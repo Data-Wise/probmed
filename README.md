@@ -6,7 +6,7 @@
 
 <!-- badges: start -->
 
-[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html)
+[![GitHub only, not on CRAN](https://img.shields.io/badge/GitHub--only-not%20on%20CRAN-lightgrey.svg)](#installation)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Website Status](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml)
 [![R-hub](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml)
@@ -17,7 +17,7 @@
 while holding treatment fixed. $P_{med}$ counts a higher outcome as 1,
 a tie as 0.5 and a lower outcome as 0.
 
-**Development documentation** covers the `dev` branch, which contains the core `pmed()` function only. The release and development builds both report version 0.5.0. Use the branch name to distinguish them. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
+**Development documentation** covers the `dev` branch, which contains `pmed()` only. The release and development builds both report version 0.5.0. Use the branch name to distinguish them. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
 
 | I want to… | Go to |
 |----|----|
@@ -34,7 +34,7 @@ a tie as 0.5 and a lower outcome as 0.
 
 ## Status and known limitations
 
-The core `pmed()` function supports Gaussian and binary models. Check for missing values before fitting either model. The package requires `medfit` 0.21.3 or later.
+`pmed()` supports Gaussian and binary models. Check for missing values before fitting either model. The package requires `medfit` 0.21.3 or later.
 
 ## What is $P_{med}$?
 
