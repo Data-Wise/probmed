@@ -58,9 +58,9 @@ PmedResult(
 
 - ie_estimate:
 
-  Numeric: coefficient product a*b on the fitted models' scales. In
+  Numeric: coefficient product `a * b` on the fitted models' scales. In
   additive linear models the indirect effect for the specified contrast
-  is a*b times (x_value - x_ref). With nonlinear links the product
+  is `a * b` times `(x_value - x_ref)`. With nonlinear links the product
   generally differs from the natural indirect effect on the response
   scale.
 
