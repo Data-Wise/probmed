@@ -58,6 +58,12 @@ PmedSensitivity <- S7::new_class(
 #' components. Returns a length-2 numeric `c(indirect, total)`.
 #' @noRd
 .pmed_components <- function(object) {
+  if (S7::S7_inherits(object, PmedResult)) {
+    stop("`pmed_sensitivity()` works on an indirect-to-total ratio, not on a ",
+         "`PmedResult`. For the probability P_med, use ",
+         "`pmed_probability_sensitivity()`. For a ratio, pass `indirect=` and ",
+         "`total=`.", call. = FALSE)
+  }
   ## Generic S4/S7 with IIE/OE or indirect/total properties.
   get_one <- function(obj, names) {
     for (nm in names) {
@@ -70,8 +76,9 @@ PmedSensitivity <- S7::new_class(
   ind <- get_one(object, c("indirect", "IIE", "iie", "nie", "NIE"))
   tot <- get_one(object, c("total", "OE", "oe", "te", "TE"))
   if (is.null(ind) || is.null(tot)) {
-    stop("Cannot extract indirect/total components. Pass `indirect=`/`total=` ",
-         "directly, or supply an object exposing them.", call. = FALSE)
+    stop("Cannot extract indirect/total components. Pass `indirect=` and `total=` ",
+         "directly, or supply an object exposing them. To explore the probability ",
+         "P_med, use `pmed_probability_sensitivity()`.", call. = FALSE)
   }
   c(indirect = ind, total = tot)
 }
@@ -139,7 +146,7 @@ pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
   indirect <- as.numeric(indirect)[1]
   total <- as.numeric(total)[1]
   if (!is.finite(total) || abs(total) < 1e-12) {
-    stop("total (denominator) is ~0 or non-finite: P_med undefined.", call. = FALSE)
+    stop("total (denominator) is ~0 or non-finite: the ratio is undefined.", call. = FALSE)
   }
 
   p_med <- indirect / total

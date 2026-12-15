@@ -115,6 +115,7 @@ reference:
       - pmed
       - pmed-formula
       - pmed-MediationData
+      - pmed-ParallelMediationData
       - extract_mediation
 
   - title: "Sensitivity analysis"

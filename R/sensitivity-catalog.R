@@ -40,7 +40,7 @@
   data.frame(
     mechanism = c("residual_correlation", "residual_correlation",
                   "cross_world_mediator", "cross_world_outcome", "positivity"),
-    source = "pmed.qmd",
+    source = "P_med paper",
     label = c("A1(ii)", "A2", "A5(i)", "A5(ii)", "A4"),
     anchor = c("asm-a1", "asm-a2", "asm-a5", "asm-a5", "asm-a4"),
     revised = "2026-12-13",
@@ -154,6 +154,15 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
   one(relaxes, "relaxes")
   one(estimand, "estimand")
   cat <- .sens_catalog()
+  # An unknown key returns zero rows, as before, and says which keys exist.
+  if (!is.null(relaxes) && !(relaxes %in% .sens_vocab()$mechanism)) {
+    message("No sensitivity analysis varies `", relaxes, "`. Mechanism keys: ",
+            paste(.sens_vocab()$mechanism, collapse = ", "), ".")
+  }
+  if (!is.null(estimand) && !(estimand %in% cat$estimand)) {
+    message("No sensitivity analysis targets `", estimand, "`. Estimand keys: ",
+            paste(unique(stats::na.omit(cat$estimand)), collapse = ", "), ".")
+  }
   keep <- rep(TRUE, nrow(cat))
   if (!is.null(relaxes)) {
     keep <- keep & vapply(strsplit(cat$relaxes, ";", fixed = TRUE),
@@ -162,7 +171,27 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
   if (!is.null(estimand)) keep <- keep & (cat$estimand %in% estimand)
   out <- cat[keep, , drop = FALSE]
   rownames(out) <- NULL
+  class(out) <- c("probmed_sensitivity_catalog", class(out))
   out
+}
+
+#' Print the sensitivity catalog compactly
+#'
+#' The catalog has 16 columns, which wrap badly in a console. The print method
+#' shows the columns that identify an analysis; the object is still a data frame
+#' with every column.
+#' @param x A [sensitivity_catalog()] result.
+#' @param ... Unused.
+#' @keywords internal
+#' @noRd
+#' @export
+print.probmed_sensitivity_catalog <- function(x, ...) {
+  cols <- intersect(c("id", "estimand", "relaxes", "parameter", "status"), names(x))
+  plain <- as.data.frame(x)
+  print(plain[, cols, drop = FALSE], row.names = FALSE, right = FALSE)
+  cat("Showing ", length(cols), " of ", ncol(plain), " columns; use as.data.frame(x) ",
+      "or names(x) for all of them.\n", sep = "")
+  invisible(x)
 }
 
 #' The catalog id of a sensitivity result, from its class (and `@method`)
