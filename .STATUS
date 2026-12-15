@@ -1,9 +1,15 @@
-2026-12-15 Six items restored on dev (branch feature/restore-six-extensions, not merged): pmed_sensitivity(), pmed_probability_sensitivity(),
-sensitivity_catalog(), sensitivity_info(), the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the
-Sensitivity analysis and Parallel mediation articles. The author said #128 retired them by mistake; the amendment is at the end of ADR-003.
-The catalog lost its incr_sensitivity and none_yet rows; pmed_sensitivity() no longer reads a GaugePmedResult. main and the v0.5.0 tag stay
-core-only. Re-documented with roxygen2 8.1.2 (isolated library ~/.git-worktrees/probmed/rlib-latest). Open: rcmdcheck and review results,
-the PR to dev, and the next release version for main.
+2026-12-15 Six items restored on dev and merged: pmed_sensitivity(), pmed_probability_sensitivity(), sensitivity_catalog(), sensitivity_info(),
+the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the Sensitivity analysis and Parallel mediation articles
+(#153, 744a4c9; the author said #128 retired them by mistake; amendment at the end of ADR-003). Two review rounds hardened parallel inference:
+bootstraps now count valid draws (99% rule), parallel MBCO treats a failed fit as a failure and checks each endpoint. #154 (04ac2b8) listed
+pmed-ParallelMediationData in _pkgdown.yml (the Dev deploy of #153 failed on it; a check_pkgdown test now guards it) and made the sensitivity tools
+easier to use; the Dev deploy of 04ac2b8 succeeded and the restored pages are live. main and the v0.5.0 tag stay core-only; the next release version
+for main is undecided. Documented with roxygen2 8.1.2 (library ~/.git-worktrees/probmed/rlib-latest; the 7.3.3 pin in rlib is retired). Not done
+(author's call): range wording in the printed sensitivity output, the fit/object argument names, a summary() method.
+Worktrees and branches after the 2026-12-15 cleanup: two git worktrees, the main checkout ~/projects/r-packages/active/probmed (detached at
+origin/dev 04ac2b8; re-detach after each merge because dev is held by the other worktree) and ~/.worktree/probmed/exciting-brattain-b81630 (branch dev,
+04ac2b8). Local branches: dev and main only; origin: dev, main, gh-pages. 45 stale local branches and 14 worktrees were removed; every deleted tip was
+a merged PR head or is archived in ~/projects/research/probmed-research. ~/.git-worktrees/probmed/ now holds only the two R libraries (rlib, rlib-latest).
 
 2026-12-15 v0.5.0 released. The annotated tag v0.5.0 (2bd4772) and the GitHub release are published; main is at f1f6249 (0.5.0) and dev at
 a81852b (0.5.0.9000, #150). The Troubleshooting article, the rewritten home page and the GitHub-only badge are live on both sites (#145 to #148).
