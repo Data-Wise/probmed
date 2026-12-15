@@ -46,10 +46,10 @@ sensitivity_catalog(relaxes = "cross_world_outcome")
 \seealso{
 \code{\link[=sensitivity_info]{sensitivity_info()}}, \link{probmed-sensitivity}
 
-Other sensitivity analyses: 
-\code{\link{pmed_probability_sensitivity}()},
-\code{\link{pmed_sensitivity}()},
+Other sensitivity analyses:
+\code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}},
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}},
 \code{\link{probmed-sensitivity}},
-\code{\link{sensitivity_info}()}
+\code{\link[=sensitivity_info]{sensitivity_info()}}
 }
 \concept{sensitivity analyses}

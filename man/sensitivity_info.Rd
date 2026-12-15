@@ -31,10 +31,10 @@ sensitivity_info(pmed_sensitivity(indirect = 0.3, total = 0.5))
 \seealso{
 \code{\link[=sensitivity_catalog]{sensitivity_catalog()}}
 
-Other sensitivity analyses: 
-\code{\link{pmed_probability_sensitivity}()},
-\code{\link{pmed_sensitivity}()},
+Other sensitivity analyses:
+\code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}},
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}},
 \code{\link{probmed-sensitivity}},
-\code{\link{sensitivity_catalog}()}
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}}
 }
 \concept{sensitivity analyses}

@@ -74,10 +74,10 @@ pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50)
 
 }
 \seealso{
-Other sensitivity analyses: 
-\code{\link{pmed_probability_sensitivity}()},
+Other sensitivity analyses:
+\code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}},
 \code{\link{probmed-sensitivity}},
-\code{\link{sensitivity_catalog}()},
-\code{\link{sensitivity_info}()}
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}},
+\code{\link[=sensitivity_info]{sensitivity_info()}}
 }
 \concept{sensitivity analyses}

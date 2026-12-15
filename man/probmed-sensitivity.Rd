@@ -51,10 +51,10 @@ by mechanism key even when several labels apply.
 \seealso{
 \code{\link[=sensitivity_catalog]{sensitivity_catalog()}}, \code{\link[=sensitivity_info]{sensitivity_info()}}
 
-Other sensitivity analyses: 
-\code{\link{pmed_probability_sensitivity}()},
-\code{\link{pmed_sensitivity}()},
-\code{\link{sensitivity_catalog}()},
-\code{\link{sensitivity_info}()}
+Other sensitivity analyses:
+\code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}},
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}},
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}},
+\code{\link[=sensitivity_info]{sensitivity_info()}}
 }
 \concept{sensitivity analyses}

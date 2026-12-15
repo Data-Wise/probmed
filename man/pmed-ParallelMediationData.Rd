@@ -3,6 +3,19 @@
 \name{pmed-ParallelMediationData}
 \alias{pmed-ParallelMediationData}
 \title{Compute parallel (joint) P_med from a ParallelMediationData object}
+\usage{
+## S7 method for class <medfit::ParallelMediationData>
+\special{pmed(
+  object,
+  x_ref = 0,
+  x_value = 1,
+  method = c("parametric_bootstrap", "nonparametric_bootstrap", "plugin", "mbco"),
+  n_boot = 1000,
+  ci_level = 0.95,
+  seed = NULL,
+  ...
+)}
+}
 \description{
 Computes the joint P_med for k parallel mediators (all moved together from
 their control to their treated levels). Gaussian outcome and mediators only.

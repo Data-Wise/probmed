@@ -126,10 +126,10 @@ s2@range_class_a
 s2@range_attainable
 }
 \seealso{
-Other sensitivity analyses: 
-\code{\link{pmed_sensitivity}()},
+Other sensitivity analyses:
+\code{\link[=pmed_sensitivity]{pmed_sensitivity()}},
 \code{\link{probmed-sensitivity}},
-\code{\link{sensitivity_catalog}()},
-\code{\link{sensitivity_info}()}
+\code{\link[=sensitivity_catalog]{sensitivity_catalog()}},
+\code{\link[=sensitivity_info]{sensitivity_info()}}
 }
 \concept{sensitivity analyses}
