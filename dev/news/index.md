@@ -1,5 +1,9 @@
 # Changelog
 
+## probmed (development version)
+
+- No user-visible changes yet since 0.5.0.
+
 ## probmed 0.5.0
 
 - **Breaking:** probmed 0.5.0 is core-only. It exports
