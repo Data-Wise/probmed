@@ -29,7 +29,7 @@ pmed(object, ...)
   - A `formula` for the outcome model (most common)
 
   - A
-    [`medfit::MediationData`](https://rdrr.io/pkg/medfit/man/MediationData.html)
+    [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
     object from
     [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
 
