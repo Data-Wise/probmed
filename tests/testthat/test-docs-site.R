@@ -526,6 +526,10 @@ testthat::test_that("the release deploy cleans stale pages, keeps dev/ and check
   testthat::expect_match(planted(function(s) s[-(release + 1L)]), "after the deploy")
   testthat::expect_match(planted(function(s) s[-(release + 2L)]), "after the deploy")
   testthat::expect_match(planted(function(s) s[-release]), "exactly one release deploy")
+  pre <- which(vapply(steps, function(x) grepl("docs/index.html", if (is.null(x$run)) "" else x$run, fixed = TRUE), logical(1)))
+  testthat::expect_length(pre, 1L)
+  testthat::expect_true(pre < release)
+  testthat::expect_match(planted(function(s) s[-pre]), "before the release deploy")
   # The dev deploy still cleans only its own folder.
   dev <- which(vapply(steps, function(x) identical(x$with$folder, "docs/dev"), logical(1)))
   testthat::expect_identical(steps[[dev]]$with[["target-folder"]], "dev")
