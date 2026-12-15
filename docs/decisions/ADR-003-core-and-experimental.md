@@ -139,7 +139,12 @@ the other extension estimators, which stay in the local research repository.
 
 ## Second amendment 2026-12-15: release scope
 
-ADR-004 decides what the next `main` release contains. Decision 3 above
-(per-method author approval before a method is publicly runnable) is met for the
-six restored items by the author's 2026-12-15 decision, and for no other
-extension estimator. `main` is core-only until that release merges.
+ADR-004 decides what the next `main` release contains. Decision 3 above has two
+parts. The author-approval part is met for the six restored items by the
+author's 2026-12-15 decision, and for no other extension estimator. The
+journal-publication part is not met, and this amendment does not waive it.
+Before the release pull request merges, the author must record publication
+evidence or an explicit exception that names the six items and the channels
+(the `main` branch, the Release site and GitHub releases); CRAN is not covered
+and needs its own authorization (ADR-004 gate G0). `main` is core-only until
+that release merges.
