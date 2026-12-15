@@ -19,7 +19,9 @@ A data frame, one row per analysis, with columns \code{id}, \code{fun},
 \code{null_value}, \code{null_returns}, \code{outputs} (including \code{class_a_range} for
 \code{gaussian_cross_world}), \code{evidence_kind} (\code{"scenario"} or
 \code{"bounds"}) and \code{offset_model} (\code{TRUE} when the analysis is an additive offset
-with no explicit confounding model).
+with no explicit confounding model). The result also carries the class
+\code{probmed_sensitivity_catalog}, which only changes how the full table prints;
+it is still a data frame.
 }
 \description{
 A table of the sensitivity analyses of the mediationverse, one row each, that

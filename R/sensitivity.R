@@ -77,8 +77,7 @@ PmedSensitivity <- S7::new_class(
   tot <- get_one(object, c("total", "OE", "oe", "te", "TE"))
   if (is.null(ind) || is.null(tot)) {
     stop("Cannot extract indirect/total components. Pass `indirect=` and `total=` ",
-         "directly, or supply an object exposing them. To explore the probability ",
-         "P_med, use `pmed_probability_sensitivity()`.", call. = FALSE)
+         "directly, or supply an object exposing them.", call. = FALSE)
   }
   c(indirect = ind, total = tot)
 }

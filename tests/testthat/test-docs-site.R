@@ -658,6 +658,7 @@ testthat::test_that("the tracked sources carry no Dev-only wording", {
 
 testthat::test_that("the reference index lists every documented topic", {
   testthat::skip_if_not_installed("pkgdown")
+  testthat::skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on PATH")
   root <- .site_path()
   testthat::expect_no_error(suppressWarnings(pkgdown::check_pkgdown(pkg = root)))
 })

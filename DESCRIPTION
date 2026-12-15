@@ -25,6 +25,7 @@ Suggests:
     MASS,
     mediation,
     nloptr,
+    pkgdown,
     rmarkdown,
     testthat (>= 3.2.2),
     quarto,

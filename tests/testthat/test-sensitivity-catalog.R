@@ -285,6 +285,16 @@ test_that("sensitivity_catalog() prints a compact table and stays a data frame",
   expect_no_match(out, "offset_model", fixed = TRUE)
   expect_match(out, "as.data.frame", fixed = TRUE)
   expect_identical(names(as.data.frame(cat)), names(cat))
+  # a column or row subset prints as the user chose it
+  sub <- paste(utils::capture.output(print(cat[, c("fun", "method")])), collapse = "\n")
+  expect_match(sub, "method", fixed = TRUE)
+  expect_no_match(sub, "Showing", fixed = TRUE)
+})
+
+test_that("the bundled labels keep a source file for the anchor check and a display name", {
+  refs <- probmed:::.sens_crosswalk()
+  expect_true(all(refs$source == "pmed.qmd"))
+  expect_true(all(refs$source_name == "P_med paper"))
 })
 
 test_that("an unknown relaxes or estimand key says which keys exist", {
