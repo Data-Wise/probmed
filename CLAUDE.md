@@ -4,7 +4,7 @@ Guidance for Claude Code in this repo. Current state, research lines and holds l
 
 ## What this is
 
-R package computing **P_med**, a scale-free probabilistic effect size for causal mediation (P_med in [0, 1]); S7 classes; GLM/lavaan models via **medfit**; Gaussian and binary outcomes.
+R package computing **P_med**, a scale-free probabilistic effect size for causal mediation (P_med in [0, 1]); S7 classes; GLM/lavaan models via **medfit**; Gaussian and binary outcomes. Since ADR-003 (2026-12-14) `dev` and `main` are core-only: they export `pmed()`, `PmedResult` and `extract_mediation()` and nothing else. The extension estimators (gauge, incremental, Sobol, Wasserstein, rg-flow, sensitivity catalog, parallel mediation) exist only in the GitHub releases v0.3.0 to v0.4.2 and in the local research repository `~/projects/research/probmed-research` (no remote; never push from it).
 
 For treatment X (treated `x`, control `x*`), mediator M, outcome Y:
 
@@ -36,16 +36,13 @@ Run covr with `NOT_CRAN=true`; otherwise `skip_on_cran()` tests are skipped and 
 ```text
 R/
 ├── aaa-imports.R, probmed-package.R, zzz.R, utils.R   # imports, docs, .onLoad, helpers
-├── classes.R, generics.R, data.R                      # PmedResult, pmed() generic, datasets
+├── classes.R, generics.R                              # PmedResult, pmed() generic
 ├── methods-pmed.R, methods-print.R                    # pmed() methods; print/summary/plot
 ├── compute-core.R                                     # core P_med
-├── compute-bootstrap.R, compute-parallel.R            # parametric + nonparametric bootstrap
+├── compute-bootstrap.R                                # parametric + nonparametric bootstrap
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
-├── compute-mbco.R, compute-mbco-verified.R, compute-parallel-mbco.R  # MBCO intervals
-├── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization
-├── corner.R                                           # shared corner-EIF engine
-├── gauge-pmed.R, incremental-pmed.R, incremental-sensitivity.R
-└── sobol-pmed.R, wasserstein-pmed.R, rg-flow.R, sensitivity.R
+├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals
+└── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization
 ```
 
 Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns `medfit::MediationData`). probmed's bootstrap is its own (`R/compute-bootstrap.R`), not `medfit::bootstrap_mediation()`. Requires medfit >= 0.21.3 (on CRAN; CRAN 0.3.2 fails to install under S7 1.0.0).
@@ -53,12 +50,6 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 | Generic | Returns | Notes |
 |---------|---------|-------|
 | `pmed()` | `PmedResult` | `estimate`, `ci_lower`, `ci_upper`, `boot_estimates`, `ie_estimate` |
-| `ward_residual()` | `GaugePmedResult` | gauge-calibrated P_med |
-| `incr_pmed()` | `IncrPmedResult` | incremental P_med^delta |
-| `sobol_pmed()` | `SobolPmedResult` | Sobol variance-scale |
-| `wasserstein_pmed()` | `WassersteinPmedResult` | Wasserstein proportion mediated |
-| `rg_flow_contrast()` | `RgFlowResult` | scale-indexed NIE/TE; cluster-robust EIF |
-| `pmed_sensitivity()` | `PmedSensitivity` | M-Y sensitivity |
 
 ## Computation methods (`pmed(method = )`)
 
@@ -73,7 +64,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (24 files, 5 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (17 test files, 3 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 
 ## Ecosystem
 
@@ -87,7 +78,7 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **`production` branch (2026-11-30):** CRAN-bound core only (`pmed()`, version 0.5.0). Regenerated from the current tree by `scripts/make-cran-core.sh`, never hand-edited, never merged back into `dev` or `main`, and **not** the pkgdown deploy branch (`main` drives the site). `tests/testthat/test-core-only.R` fails if any modern-estimand or parallel-mediation file, name or article link exists on it. Worktree: `~/.git-worktrees/probmed/production`. Plan: `tasks/plan-cran-production.md`.
 - **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`). v0.4.0, v0.4.1 and v0.4.2 are GitHub releases only: no CRAN or manuscript submission is authorized until the author says so at the time.
 
-**Version**: 0.4.2. The latest published GitHub release is 0.4.2 (not on CRAN). The modern estimands are experimental; a core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+**Version**: `main` is 0.5.0 (core-only, merged 2026-12-14, not tagged or released); `dev` still reads 0.4.2 in `DESCRIPTION` until its next bump. The latest published GitHub release is 0.4.2 (not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
 
 ## Harness: probmed development
 
