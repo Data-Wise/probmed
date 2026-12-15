@@ -80,6 +80,25 @@ Order matters: R1 and R2 come before any removal.
   - The cutover is its own reviewed PR per branch and starts only after R1 and R2.
 - [ ] **R5. Public docs.** Update the README, project `CLAUDE.md` and `scripts/cran-core/NEWS.md`, which still describe the extensions or point CRAN users to releases that contain them. Acceptance gate: after R3 and R4, a repo-wide `grep` for every dropped function name in the README, `CLAUDE.md`, `NEWS.md`, the site source and `scripts/cran-core/NEWS.md` finds only the intended historical-release statement (C15b).
 
+#### R3 design: deploy lock (drafted 2026-12-14; settings are applied by the author)
+
+State observed read-only on 2026-12-14. `pkgdown.yaml` pushes to `gh-pages` as `GITHUB_TOKEN` with job-level `contents: write`, and the v0.3.0, v0.4.0, v0.4.1 and v0.4.2 tags carry workflows that do the same. `gh-pages` has no protection; the only ruleset is `protect-dev-from-deletion`; the `github-pages` environment has a custom branch policy, but the deploy job does not reference it, so it gates nothing; the repository default for workflow permissions is read, which a job-level `permissions` block overrides. A guard inside any workflow file cannot stop an old-ref run, because that run uses the old file. The lock therefore sits on the receiving branch.
+
+- **Ruleset on `gh-pages`.** Block updates to `gh-pages`, with a bypass for one deploy key only. `GITHUB_TOKEN` pushes, which every old workflow file uses, are rejected. Confirm in the ruleset UI that a deploy key is accepted as a bypass actor before relying on it.
+- **Protected environment.** Store the deploy key as an environment secret whose deployment policy allows only `dev` and `main`. An old workflow file does not reference the environment, so it cannot read the key.
+- **Current workflow.** After the author applies the settings, change the two deploy steps in `pkgdown.yaml` to use the environment and the key. Land that change before any page is removed.
+- **Page removal.** A separate reviewed change removes the extension pages from `gh-pages` (root and `dev/`), with a guard on current branches that fails a build whose source still has them.
+- **Limits.** Repository admins can always bypass a ruleset, so this protects against old refs and accidents, not against the maintainer. Applying the ruleset and environment is the author's action, never a session's: use a dry-run script first, as for any branch-protection change.
+
+Safe test (no production write):
+
+1. Create a throwaway branch `gh-pages-lock-test` and give it the same ruleset.
+2. From a throwaway tag ref, run a minimal workflow with `permissions: contents: write` that tries `git push origin HEAD:refs/heads/gh-pages-lock-test` as `GITHUB_TOKEN`. Expected: rejected by the ruleset.
+3. Repeat from the `dev` ref with the environment key. Expected: accepted.
+4. Record both transcripts, then delete the throwaway branch, tag and workflow. Do not dispatch a real v0.4.2 deploy as the test, because it would publish to production.
+
+This tests the identity every old workflow uses. A real old-ref dispatch is the final check only after the removal, and only if the author chooses to run it.
+
 ### Verify the core
 
 - [ ] **C2. Estimand gate.** `test-pmed-estimand.R` (closed form, c'-invariance, IE = a*b) and the core test files pass on the built tree. Core coverage stays above 90%, with 100% for the P_med core; run `covr` with `NOT_CRAN=true`.
