@@ -66,24 +66,12 @@ navbar:
     methods:
       text: Methods
       menu:
-      - text: "Parallel Mediation: joint P_med"
-        href: articles/parallel-mediation.html
-      - text: "Gauge residual: when P_med is unreliable"
-        href: articles/gauge-residual.html
-      - text: "Incremental P_med"
-        href: articles/incremental-pmed.html
-      - text: "Modern estimands and boundary behavior"
-        href: articles/modern-estimands.html
       - text: "Choosing a confidence interval"
         href: articles/confidence-intervals.html
-      - text: "Sensitivity analysis"
-        href: articles/sensitivity-analysis.html
       - text: "─────────────"
       - text: "Technical notes"
       - text: "The P_med estimand"
         href: articles/technical-note-estimand.html
-      - text: "Validation record"
-        href: articles/technical-note-validation.html
     integrate:
       text: Integrate
       menu:
@@ -123,45 +111,12 @@ reference:
       - pmed-MediationData
       - extract_mediation
 
-  - title: "Modern estimands"
-    desc: >
-      Cross-fitted, influence-function-based estimators beyond the core P_med:
-      the gauge residual (W = R/OE, with weak-identification gates), incremental
-      P_med, the Sobol variance-scale and Wasserstein versions, and the
-      scale-indexed rg-flow proportion mediated with cluster-robust inference.
-    contents:
-      - ward_residual
-      - incr_pmed
-      - incr_sensitivity
-      - sobol_pmed
-      - sobol_from_theta
-      - wasserstein_pmed
-      - pmedW_dr
-      - pmedW_md
-      - sinkhorn_div
-      - rg_flow_contrast
-      - rg_coarse_grain
-      - g_hat_eif
-
-  - title: "Sensitivity analysis"
-    desc: >
-      Unmeasured mediator-outcome confounding: tipping-point analysis shared
-      across the estimands.
-    contents:
-      - pmed_sensitivity
-
   - title: "S7 Class Definitions"
     desc: >
       Formal class structures for mediation analysis objects.
       These classes define the object-oriented architecture of the package.
     contents:
       - PmedResult
-      - GaugePmedResult
-      - IncrPmedResult
-      - SobolPmedResult
-      - WassersteinPmedResult
-      - RgFlowResult
-      - PmedSensitivity
 
   - title: "Methods and Utilities"
     desc: >
@@ -172,12 +127,6 @@ reference:
       - starts_with("print")
       - starts_with("summary")
       - starts_with("plot")
-
-  - title: "Datasets"
-    desc: >
-      Reference data shipped with the package.
-    contents:
-      - multilevel_designs
 
   - title: "Internal Functions"
     desc: >
@@ -196,12 +145,7 @@ articles:
   - title: "Methods"
     navbar: ~
     contents:
-      - parallel-mediation
-      - gauge-residual
-      - incremental-pmed
-      - modern-estimands
       - confidence-intervals
-      - sensitivity-analysis
   - title: "Cookbook"
     navbar: ~
     contents:
@@ -210,7 +154,6 @@ articles:
     navbar: ~
     contents:
       - technical-note-estimand
-      - technical-note-validation
   - title: "Integration Guides"
     navbar: ~
     contents:

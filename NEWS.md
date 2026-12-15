@@ -1,3 +1,93 @@
+# probmed 0.5.0
+
+* **Breaking:** the development version of probmed is now core-only. It exports `pmed()`, `PmedResult`
+  and the `extract_mediation()` re-export, and no longer includes the extension estimators and tools
+  (`ward_residual()`, `incr_pmed()`, `incr_sensitivity()`, `sobol_pmed()`, `wasserstein_pmed()`, `pmedW_dr()`,
+  `pmedW_md()`, `rg_flow_contrast()`, `rg_coarse_grain()`, `sinkhorn_div()`, `sobol_from_theta()`, `g_hat_eif()`,
+  `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`),
+  the parallel-mediation method, or the `multilevel_designs` data. The earlier GitHub releases v0.3.0 to
+  v0.4.2 still contain them. Unpublished extensions are developed outside this repository (ADR-003).
+
+* Formula fits use their fitted design matrices so unused columns cannot
+  mask factor indicators or transformed predictors. Cached designs detect
+  analysis data changed by reference. Extracted models reject ambiguous columns.
+  Qualify stats transformations in formulas for fits you plan to extract.
+  Use the formula interface for custom or locally redefined transformations.
+* Bootstrap intervals require at least two requested draws. Nonparametric
+  and model bootstraps withhold intervals below 99% valid draws and check
+  binary fits for separation with lpSolve on a column-scaled design.
+* The binary recipe specifies a binomial outcome. Help distinguishes the
+  path product from response-scale effects and covers all five methods.
+
+* Package help now includes half the probability of a tie in the formula
+  for `P_med`. The calculation is unchanged.
+
+* The Dev homepage sidebar links to R-universe, R requirements, the MIT
+  license and the latest Dev website builds. A CRAN badge appears only
+  when the build verifies a published version in the CRAN index.
+
+* The Dev site follows the system color scheme. Choose Light, Dark or Auto
+  in the navigation menu to change the theme.
+
+* The Dev homepage pairs a copyable example with its score and interval.
+  The new Yazd logo appears alongside the introduction. Two badges link
+  to validation of the stable core and the status of experimental methods.
+
+* Gaussian cross-world sensitivity scenarios now agree exactly with the
+  attainable endpoint at correlations (-1, -1). Rounding near that endpoint
+  could previously put a scenario just outside the reported range.
+
+* `print()` and `summary()` now describe how `P_med` counts ties. Estimates are unchanged.
+
+* `sensitivity_info()` now lists each source and label once in
+  `relaxes_display` and `held_display`. Multiple labels appear together
+  in parentheses. The residual correlation heading now names unmeasured
+  mediator-outcome confounding. For `pmed_sensitivity()`, the estimate,
+  tipping target and bias grid now say “ratio” instead of “P_med”. The grid
+  identifies the bias units. Scripts that parse printed output should read
+  the unchanged `p_med` and `p_med_bias` slots. Catalog keys are unchanged (#84).
+
+* The sensitivity guide now compares the three ranges on one
+  reproducible example and explains how to interpret each threshold.
+
+* `pmed_probability_sensitivity()` now reports `range_class_a` alongside the
+  Gaussian range for `gaussian_cross_world`. The range plot shows which endpoints
+  are attainable. Tiny nonzero coefficients now retain their direction at
+  perfectly correlated scenarios. Log widths preserve very narrow ranges when
+  endpoints round together. Previously saved objects can still be printed and
+  plotted. Rerun the sensitivity analysis before modifying or validating older
+  objects or accessing the new range.
+
+* New `pmed_probability_sensitivity()` for scenario analyses of the tie-adjusted probability of mediated
+  shift in additive Gaussian single-mediator fits (#75). `method = "residual_correlation"` varies the
+  residual correlation between the mediator and outcome equations and evaluates the two-draw probability
+  under A5; `method = "gaussian_cross_world"` relaxes A5 with Gaussian cross-world couplings. Both
+  reproduce the manuscript's formulas and return a `PmedProbabilitySensitivity` object with the scenario
+  grid, reference value, closed-form crossings, and attainable and evaluated ranges. `plot()` draws
+  traces, contours and ranges in base graphics. The results are scenario analyses, not identified
+  estimates, and the ranges are sensitivity ranges, not sampling uncertainty. Weighted fits, interactions
+  and binary models are not supported yet. An independent review hardened it before release: fits with
+  case weights, offsets or transformed terms such as `I(C^2)` are checked by refitting and rejected unless
+  they are plain unweighted least squares; level roots are never reported at a correlation of exactly +/-1
+  and tangent roots are told apart from two close real roots; lower-tail probabilities stay positive at
+  extreme contrasts; and results reject missing range flags and matrix-valued scenario columns.
+  The calculations in `pmed_sensitivity()` are unchanged. `grDevices` and `graphics`
+  are now declared in `Imports`.
+
+* New `sensitivity_catalog()` and `sensitivity_info()` tell the sensitivity analyses apart by what each
+  varies, what it holds, its estimand, parameter and kind of evidence. Keys are mechanism names
+  (`residual_correlation`, `cross_world_outcome`, ...), not assumption numbers, which collide across
+  papers; numbers appear only as paper-scoped aliases. The description is looked up from the result's
+  class, so nothing new is stored on a result. `incr_sensitivity()` now returns a data frame with the
+  extra class `probmed_incr_sensitivity`. The `pmed_sensitivity()` print and help no longer label the
+  numerator offset "A4" (positivity in the probability manuscript). See `?probmed-sensitivity`.
+
+* Sensitivity vignette, cookbook, start page and README now cover `pmed_probability_sensitivity()`,
+  `sensitivity_catalog()` and `sensitivity_info()`, with a table of which analysis answers which
+  question. No code changes.
+
+* The site navbar keeps the Version menu and uses the probmed name as the home link.
+
 # probmed 0.4.2
 
 GitHub-only bug-fix release. Not on CRAN.
@@ -375,7 +465,7 @@ the Fieller interval is the supported uncertainty statement there.
 * The **#11 validation grid ran** (48,000 reps, 24 cells,
   `inst/sim/hopper/run_weakid_validation.R`; results in `inst/sim/results/`,
   adversarially re-verified from the raw reps) and settled the two gates'
-  division of labour — differently from what the docs had anticipated:
+  division of labor — differently from what the docs had anticipated:
   - `weak_id` (percentile/Wald width ratio ≥ 3): flagged draws do have worse
     Wald coverage in **all 24 cells**, but that separation is **almost entirely
     explained by the Wald interval's own width** (the flag's effect collapses

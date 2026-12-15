@@ -184,25 +184,69 @@
   problems
 }
 
-# Workflow: the meta step must run after the build and before the deploy.
-.workflow_meta_problems <- function(lines) {
-  at <- function(pattern) grep(pattern, lines)[1]
-  build <- at("Build site")
-  meta <- at("add-article-meta[.]R")
-  deploy <- at("Deploy to GitHub pages")
-  if (is.na(meta)) return("the workflow never runs scripts/add-article-meta.R")
-  if (is.na(build) || is.na(deploy) || !(build < meta && meta < deploy)) {
-    return("add-article-meta.R must run after 'Build site' and before the deploy step")
+# Match the commands and actions so renaming a workflow step is harmless.
+.pages_deploy_steps <- function(steps) {
+  which(vapply(steps, function(step) {
+    isTRUE(grepl("^JamesIves/github-pages-deploy-action@", step$uses, ignore.case = TRUE))
+  }, logical(1)))
+}
+
+.workflow_meta_problems <- function(steps) {
+  runs <- vapply(steps, function(step) if (is.null(step$run)) "" else step$run, character(1))
+  build <- grep("^[[:space:]]*pkgdown::build_site_github_pages[(]", runs)
+  meta <- grep("^[[:space:]]*Rscript[[:space:]]+scripts/add-article-meta[.]R([[:space:]]|$)", runs)
+  deploy <- .pages_deploy_steps(steps)
+  if (!length(meta)) return("the workflow never runs scripts/add-article-meta.R")
+  if (length(build) != 1L || length(meta) != 1L || !length(deploy) ||
+        build >= meta || any(deploy <= meta)) {
+    return("add-article-meta.R must run after the build and before every Pages deployment")
   }
   character()
 }
 
-# Claims: the package-wide "stable" lifecycle badge overstates unverified estimators.
+# Claims: an unqualified package-wide "stable" lifecycle badge overstates what is verified.
+# The core-only package has no experimental estimators, so no experimental badge is required.
 .lifecycle_problems <- function(lines) {
   stable <- grepl("lifecycle-stable|Lifecycle: stable", lines)
-  experimental <- any(grepl("experimental", lines[grepl("badge", lines)], ignore.case = TRUE))
   problems <- character()
   if (any(stable)) problems <- c(problems, "an unqualified lifecycle 'stable' badge is present")
-  if (!experimental) problems <- c(problems, "no 'experimental' badge for the unverified estimators")
+  problems
+}
+
+# The website and repository README have different entry points.
+.home_problems <- function(lines) {
+  problems <- character()
+  require_text <- function(section, tokens) {
+    text <- paste(section, collapse = "\n")
+    for (token in tokens) {
+      if (!grepl(token, text, fixed = TRUE)) {
+        problems <<- c(problems, paste("Missing homepage text", token))
+      }
+    }
+  }
+  require_text(lines, c(
+    "#status-and-known-limitations", "a tie ½", "0.5 neutral",
+    "pmed() core · stable",
+    "articles/technical-note-estimand.html", "articles/start-here.html",
+    "articles/cookbook.html", "articles/confidence-intervals.html",
+    sprintf('id="%s"', c("features", "learn-more", "what-is-p_med"))
+  ))
+  require_text(grep("install_github", lines, value = TRUE), 'install_github("Data-Wise/probmed")')
+  fences <- which(startsWith(lines, "```"))
+  if (length(fences) != 4L) {
+    problems <- c(problems, "Expected separate install and example blocks")
+  } else {
+    require_text(lines[fences[1]:fences[2]], c("library(probmed)", "set.seed(123)", "pmed(", "print(result)"))
+  }
+  values <- c("0.550", "0.530 to 0.572")
+  require_text(lines[startsWith(lines, "<p><strong>")], values)
+  require_text(grep('class="pm-scale"', lines, value = TRUE), c(values, "--point:55%;--low:53%;--high:57.2%"))
+  blanket <- paste0(
+    "lifecycle-stable|probmed is stable|(always|guaranteed|fully) (stable|validated)|",
+    "all (methods|estimands) (are )?stable"
+  )
+  if (any(grepl(blanket, lines, ignore.case = TRUE))) {
+    problems <- c(problems, "blanket stability claim")
+  }
   problems
 }

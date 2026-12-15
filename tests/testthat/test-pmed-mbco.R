@@ -94,7 +94,7 @@ test_that("constrained P_med log-lik handles the null (p*=0.5, b=0) submodel", {
   expect_lt(ll_null, prep$ll_free)
 })
 
-test_that("mbco P_med interval brackets the estimate, lies in (0,1), and is deterministic", {
+test_that("mbco intervals bracket the estimate, repeat exactly and reflect on reversal", {
   data <- generate_mediation_data(n = 1200, a = 0.5, b = 0.5, c_prime = 0.3, seed = 51)
   r1 <- pmed(Y ~ X + M,
     formula_m = M ~ X, data = data,
@@ -112,6 +112,16 @@ test_that("mbco P_med interval brackets the estimate, lies in (0,1), and is dete
   # Seed-free: identical across calls.
   expect_identical(r1@ci_lower, r2@ci_lower)
   expect_identical(r1@ci_upper, r2@ci_upper)
+
+  # Reversing the contrast reflects [L, U] to [1 - U, 1 - L].
+  rev <- pmed(Y ~ X + M,
+    formula_m = M ~ X, data = data,
+    treatment = "X", mediator = "M", method = "mbco",
+    x_ref = 1, x_value = 0
+  )
+  expect_equal(rev@estimate, 1 - r1@estimate, tolerance = 1e-6)
+  expect_equal(rev@ci_lower, 1 - r1@ci_upper, tolerance = 1e-3)
+  expect_equal(rev@ci_upper, 1 - r1@ci_lower, tolerance = 1e-3)
 })
 
 test_that("profiled mbco interval matches the independent oracle (no covariates)", {
@@ -193,25 +203,6 @@ test_that("mbco IE constrained log-lik finds the global optimum on the bimodal t
 
   est <- .mbco_ll_constrained_ie(prep, ie0)
   expect_equal(est, brute, tolerance = 1e-3)
-})
-
-test_that("mbco P_med interval reflects correctly under a reversed treatment contrast", {
-  # Reversing the contrast (delta -> -delta) maps P_med -> 1 - P_med, so the
-  # whole interval should reflect: [L, U] at delta=+1 becomes [1-U, 1-L] at delta=-1.
-  data <- generate_mediation_data(n = 1200, a = 0.5, b = 0.5, c_prime = 0.3, seed = 51)
-  fwd <- pmed(Y ~ X + M,
-    formula_m = M ~ X, data = data,
-    treatment = "X", mediator = "M", method = "mbco",
-    x_ref = 0, x_value = 1
-  )
-  rev <- pmed(Y ~ X + M,
-    formula_m = M ~ X, data = data,
-    treatment = "X", mediator = "M", method = "mbco",
-    x_ref = 1, x_value = 0
-  )
-  expect_equal(rev@estimate, 1 - fwd@estimate, tolerance = 1e-6)
-  expect_equal(rev@ci_lower, 1 - fwd@ci_upper, tolerance = 1e-3)
-  expect_equal(rev@ci_upper, 1 - fwd@ci_lower, tolerance = 1e-3)
 })
 
 test_that("mbco errors when x_ref equals x_value (degenerate contrast)", {

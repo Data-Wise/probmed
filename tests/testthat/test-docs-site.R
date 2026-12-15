@@ -414,17 +414,28 @@ testthat::test_that("the real stylesheet declares and uses the fallback faces", 
 
 testthat::test_that("the workflow guard flags a missing or misplaced meta step", {
   g <- .load_guards()
-  good <- c("- name: Build site", "- name: Add meta", "  run: Rscript scripts/add-article-meta.R", "- name: Deploy to GitHub pages")
+  deploy <- "JamesIves/github-pages-deploy-action@v4"
+  good <- list(
+    list(run = "pkgdown::build_site_github_pages()"),
+    list(run = "Rscript scripts/add-article-meta.R docs vignettes"),
+    list(name = "Publish release", uses = deploy),
+    list(name = "Publish development", uses = deploy)
+  )
   testthat::expect_length(g$.workflow_meta_problems(good), 0L)
-  testthat::expect_match(g$.workflow_meta_problems(good[-c(2, 3)]), "never runs", all = FALSE)
-  testthat::expect_match(g$.workflow_meta_problems(good[c(1, 4, 2, 3)]), "after 'Build site'", all = FALSE)
-  testthat::expect_match(g$.workflow_meta_problems(good[c(2, 3, 1, 4)]), "after 'Build site'", all = FALSE)
+  testthat::expect_match(g$.workflow_meta_problems(good[-2]), "never runs")
+  for (order in list(c(1, 3, 2, 4), c(1, 4, 2, 3), c(2, 1, 3, 4), c(1, 2), c(2, 3, 4))) {
+    testthat::expect_match(g$.workflow_meta_problems(good[order]), "after the build")
+  }
+  good[[2]]$run <- "# Rscript scripts/add-article-meta.R"
+  testthat::expect_match(g$.workflow_meta_problems(good), "never runs")
 })
 
-testthat::test_that("the real pkgdown workflow runs the meta step between build and deploy", {
+testthat::test_that("the real workflow adds metadata before both Pages deployments", {
   g <- .load_guards()
-  wf <- .site_path(".github", "workflows", "pkgdown.yaml")
-  testthat::expect_equal(g$.workflow_meta_problems(readLines(wf, warn = FALSE)), character())
+  wf <- yaml::read_yaml(.site_path(".github", "workflows", "pkgdown.yaml"))
+  steps <- wf$jobs$pkgdown$steps
+  testthat::expect_equal(g$.workflow_meta_problems(steps), character())
+  testthat::expect_length(g$.pages_deploy_steps(steps), 2L)
 })
 
 testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative paths in vignette HTML)", {
@@ -436,16 +447,16 @@ testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative 
 
 # --- Claims: lifecycle badges -----------------------------------------------------------
 
-testthat::test_that("the lifecycle guard flags a stable badge and a missing experimental badge", {
+testthat::test_that("the lifecycle guard flags an unqualified stable badge", {
   g <- .load_guards()
   stable <- "[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](x)"
-  exper <- "[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](x)"
+  core <- "[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](x)"
   testthat::expect_match(g$.lifecycle_problems(stable), "stable", all = FALSE)
-  testthat::expect_match(g$.lifecycle_problems(character()), "experimental", all = FALSE)
-  testthat::expect_length(g$.lifecycle_problems(exper), 0L)
+  testthat::expect_length(g$.lifecycle_problems(core), 0L)
+  testthat::expect_length(g$.lifecycle_problems(character()), 0L)
 })
 
-testthat::test_that("the real README has no unqualified stable badge and names the experimental estimands", {
+testthat::test_that("the real README has no unqualified lifecycle stable badge", {
   g <- .load_guards()
   testthat::expect_equal(g$.lifecycle_problems(readLines(.site_path("README.qmd"), warn = FALSE)), character())
 })
@@ -481,6 +492,9 @@ testthat::test_that("both documentation sites are reachable outside the collapse
   testthat::expect_equal(xml2::xml_attr(links, "href"),
                          paste0("https://data-wise.github.io/probmed/", c("", "dev/")))
   testthat::expect_false("versions" %in% cfg$navbar$structure$right)
+  # pkgdown assigns an invalid absolute src to inline scripts in 404.html.
+  testthat::expect_length(xml2::xml_find_all(nav, "//script[not(@src)]"), 0L)
+  testthat::expect_true(file.exists(.site_path("pkgdown", "extra.js")))
 })
 
 testthat::test_that("release uploads exclude the tracked development site", {
@@ -516,14 +530,32 @@ testthat::test_that("only the separately deployed dev homepage can be absent", {
 })
 
 testthat::test_that("home and installation guidance match the documented version", {
-  for (file in c("README.qmd", "README.md", "vignettes/introduction.qmd", "pkgdown/index.md")) {
+  for (file in c("README.qmd", "README.md", "vignettes/introduction.qmd")) {
     lines <- readLines(.site_path(file), warn = FALSE)
     install <- grep("install_github", lines, value = TRUE)
     testthat::expect_length(install, 1L)
-    testthat::expect_match(install, 'ref = "v0.4.2"', fixed = TRUE)
+    testthat::expect_match(install, 'install_github("Data-Wise/probmed")', fixed = TRUE)
+    testthat::expect_false(grepl("ref = ", install, fixed = TRUE))
     testthat::expect_false(any(grepl("medfit 0[.]3[.]2|0[.]5 meaning no mediation effect", lines)))
-
+    testthat::expect_false(any(grepl("github[.]io/probmed/dev/", lines)))
   }
+})
+
+testthat::test_that("Release homepage guards reject individual regressions", {
+  check <- .load_guards()$.home_problems
+  page <- readLines(.site_path("pkgdown", "index.md"), warn = FALSE)
+  testthat::expect_equal(check(page), character())
+  testthat::expect_length(.cran_claim_problems(page), 0L)
+  defects <- c(
+    "set.seed(123)", 'install_github("Data-Wise/probmed")', "#status-and-known-limitations",
+    "0.550", "0.530", "0.572", "--high:57.2%", "a tie ½",
+    "0.5 neutral", "id=\"features\"", "pmed() core · stable"
+  )
+  for (defect in defects) {
+    broken <- sub(defect, "changed", page, fixed = TRUE)
+    testthat::expect_true(length(check(broken)) > 0L, info = defect)
+  }
+  testthat::expect_match(check(c(page, "All estimands are stable.")), "stability")
 })
 
 testthat::test_that("the homepage sidebar links to four package details", {

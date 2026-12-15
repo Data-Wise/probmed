@@ -12,6 +12,180 @@ Verified desktop and mobile layouts locally. CRAN submission remains on hold.
 2026-12-13 Added a Release / Dev switch to the site header. Deployment pending.
 Sonnet reviewed the switch. Standalone dev previews now check their homepage.
 
+2026-12-14 ADR-003 R4 done on dev (#128, 3cf19bf): dev is core-only. NAMESPACE exports pmed, PmedResult and extract_mediation (was 26);
+14 R files, the multilevel data, inst/sim (264 files), the matching tests and six articles are gone; the README, _pkgdown.yml and homepage
+guards are core-only; test-core-exports.R pins the export set. Final tip 49abc06 before the badge commit: 17 test files, 171 tests,
+612 assertions, 0 failed; coverage 96.51% (compute-core.R 100%); R CMD check --as-cran 0 errors, 0 warnings, 1 note (New submission).
+The first deploy after the merge (run 49453027837) succeeded through the gh-pages lock: /dev/ has no extension page. Decision 5 amended:
+CALIBRATION and MBCO-NULL-T5-FEASIBILITY stay in docs/reports/; the pmed() core badge links to the confidence-interval article.
+Docs/ move (this PR) removes 599 tracked files under docs/ (research reports, specs, superpowers, loose research files and the stale built
+site), all byte-identical in the local research repository; docs/pkgdown.yml stays because pkgdown::clean_site() refuses a non-empty docs/
+without it. The root site still serves the old extension pages, reports and specs until the R3 removal. Open: the main cutover (same cut as
+dev, its own PR), R3 page removal from gh-pages (root), R5 (CLAUDE.md still describes the removed code), research scripts under scripts/ and
+tasks/ plans (scope undecided), the 58 other branches (review after R4), the version bump, and Hopper path/backup checks for the research repo.
+
+2026-12-14 Local research repository built from the encrypted archive (P1 to P6); the R4 cut is no longer blocked on a research home.
+Cloned the archive mirror into a standalone repo outside this checkout: 52 local branches, all 158 refs kept under refs/archive,
+the stash restored (2f72e60d), a research branch and local tag pre-r4-2026-12-14 at the public dev tip a4fe44c, and the 423 ignored
+files restored. It has no origin; public is a fetch-only remote with a disabled push URL, and a pre-push hook refuses every push.
+Verified read-only: 0 changed files, 423 of 423 file checksums and 158 of 158 refs match the manifests, a push dry run fails,
+inst/sim (264 files), docs/ (604 files) and the three mbco-null tests are present, and from that repo test-pmed-estimand (8),
+test-mbco-null-score (1), test-mbco-null-t5-baseline (5) and test-sobol-pmed (17) pass with 0 failures. The temporary plaintext
+restore directory was deleted. Open: check Hopper/SLURM scripts for the old repo path before moving simulation work, and make sure
+the research repo is covered by a backup. R4 (dev, then main), the docs/ move, the site page removal and the 58-branch review
+are not started; each needs its own go-ahead.
+
+2026-12-14 ADR-003 R3 prod lock applied. Pre-lock: pkgdown.yaml merged (#123) and a dev deploy through the pages-deploy
+environment key succeeded (run 49441357890, push to gh-pages 8fde558 via the deploy key). Lock: ruleset r3-lock-gh-pages
+(id 29538718) on gh-pages blocks update, deletion and non-fast-forward, with a DeployKey bypass; environment pages-deploy
+allows dev and main only. The release trigger was removed from pkgdown.yaml. Open: the first deploy after the lock (the deploy
+action force-pushes, and check C only tested a fast-forward push, so confirm the bypass covers it; if it fails, fix the
+ruleset and leave the lock), and the main deploy path, which only a push to main exercises. Remaining R3 work: remove the
+extension pages from gh-pages (root and dev/) with a guard against redeploying them. R4 and R5 not started; each needs its own go-ahead.
+
+2026-12-14 ADR-003 R3 lock test passed on the throwaway branch gh-pages-lock-test (ruleset r3-lock-test with a DeployKey
+bypass; environment pages-deploy allowing only dev and main). Check A: a GITHUB_TOKEN push from a tag ref was rejected
+(run 49439845505, GH013 "Cannot update this protected ref"). Check B: a branch outside the environment policy was refused the
+environment before any step ran (run 49440324919). Check C: a deploy-key push from an allowed branch bypassed the ruleset
+and was accepted (run 49440573118). The test workflow, ruleset, branches and tag are removed; the environment, DEPLOY_KEY
+secret and deploy key remain for production. gh-pages is still unlocked and pkgdown.yaml is unchanged, so a retained tag
+workflow can still publish until the prod lock and the workflow change land together (workflow first). Site removal (R3),
+source cutover (R4) and public docs (R5) are not started; each needs its own go-ahead.
+
+2026-12-14 ADR-003 steps R1 and R2 done. R1: a standalone no-remote mirror (158 refs: 52 branches, 6 tags,
+46 refs/codex, 53 origin snapshot refs, 1 stash 2f72e60d) plus 423 ignored research files (3 Wasserstein tarballs,
+planning/, .remember/, .superpowers/) was packed into one age-encrypted archive, SHA-256
+ba6dbd2193dcec8b974004623f22cd40297788409254ad7198af309835c34405 (110,025,110 bytes). The passphrase is in the
+author's password manager. The archive and its unencrypted source folder are local only; the off-machine copy to
+an external drive is still to do. R2: restored from the encrypted archive into an empty directory; the 158 refs match
+the manifest, all 423 file checksums are OK, branch tips of dev, main, production and feature/boundary-point-risk
+match the source, fsck is clean (only dangling objects), inst/sim restores 264 files, and the estimand gate
+(test-pmed-estimand.R) passes on a clone of the restored dev (8 tests, 0 failed). Public removal (R3 to R5) is
+unblocked but not started; each step needs its own go-ahead. The archive stays frozen and the win-builder and
+submission holds remain in effect.
+
+2026-12-14 ADR-003 (accepted 2026-12-14) sets core-only public distribution and local research
+preservation. Decisions: keep releases v0.3.0 to v0.4.2 and the repo public,
+keep r-universe until after R2, remove site pages after R2. The extensions are still
+public today (repo, releases v0.3.0 to v0.4.2, r-universe, sites). No backup
+exists yet; creating one and verifying an independent restore (plan steps R1
+and R2) must precede any public removal. Public cleanup, ref retirement,
+and archive regeneration are pending. The archive stays frozen. The
+win-builder and submission holds remain in effect.
+
+2026-12-14 PR #116 merged to dev at 33140d3. All five hosted checks passed
+on the reviewed PR head. The frozen CRAN archive predates these fixes.
+
+2026-12-14 Fixed two design issues for PR #116. Cached design matrices
+reject analysis data edited by reference. Bare extracts reject collisions
+between raw columns and transformed predictors. Formula fits retain their
+fitted designs. Local checks passed with 445 tests, 5,593 assertions,
+96.39% coverage (100% in compute-core.R), a clean R CMD check, and a pkgdown
+build. This local checkpoint preceded the hosted verification above.
+
+2026-12-13 Fixed design-column collisions, bootstrap validity and reporting,
+method descriptions and binary examples. Local candidate under review.
+Win-builder uploads and CRAN submission remain on hold.
+
+2026-12-13 Enabled MathJax for pkgdown and contained long reference equations.
+Verified desktop and mobile layouts locally. CRAN submission remains on hold.
+
+2026-12-13 Package help gives half credit for ties and explains 0.5.
+Neon review passed. R CMD check passed with 5,212 expectations and
+72 skips. Frozen production archive unchanged. Submission on hold.
+
+2026-12-13 Dev sidebar includes four badges and checks CRAN at build time. CRAN on hold.
+
+2026-12-13 Added automatic, light and dark themes to the Dev homepage pilot.
+
+2026-12-13 Dev homepage pilot includes the Yazd logo and two linked status badges.
+See tasks/todo-homepage-pilot.md for local checks.
+Release 404 still needs a separate deployment of the switch fix. CRAN on hold.
+
+2026-12-13 Fixed rounding at the Gaussian sensitivity range boundary. CRAN on hold.
+
+2026-12-13 Removed duplicate sidebar links and an unexpanded footer placeholder.
+
+2026-12-13 Refreshed the dev homepage, installation and validation guidance.
+
+2026-12-13 Added a Release / Dev switch to the site header. Deployment pending.
+Sonnet reviewed the switch. Standalone dev previews now check their homepage.
+
+2026-12-13 Removed an unverified citation, corrected the testthat minimum
+and reused MBCO fits across assertions. No estimator changes.
+
+2026-12-13 Print and summary now count ties explicitly. Numerical estimates are unchanged.
+
+2026-12-13 Draft PR #100 follow-up clarifies structural correlation and incremental tipping units. Catalog tests also check optional source labels.
+
+2026-12-13 #84 on codex/catalog-labels updates sensitivity labels and threshold guidance. Computations and catalog keys are unchanged.
+
+2026-12-13 Catalog maintenance notes now focus on package interfaces and tests. No runtime changes.
+
+2026-12-13 PRs #93, #95 and #94 merged into dev. Updated the development sensitivity guide and its links. The sensitivity front door and release remain on hold.
+
+2026-12-12 development site live at https://data-wise.github.io/probmed/dev/ (pkgdown builds on every push to dev and replaces only gh-pages/dev; PR #90). The Version switcher (Release/Development) reaches the release site only after the next main deploy. Sensitivity vignette, cookbook, start page and README now cover pmed_probability_sensitivity() and the catalog (PR #89); NEWS moved those entries under a development-version heading because the v0.4.2 tag does not contain them.
+
+2026-12-12 Site navigation and metadata checks updated on codex/site-guards. Deployment workflow unchanged.
+
+2026-12-12 sensitivity front door (`sensitivity_run()`) is ON HOLD for the author's study; nothing built. Catalog built (PR #82); proposal, specs, ADR-001/002 and open items are in dev (PRs #85, #86). Entry point: docs/specs/PROPOSAL-sensitivity-front-door-2026-12-12.md. Blocked on a statistical review of docs/specs/SPEC-pmed-coupling-methods-2026-12-12.md. Catalog code still uses the old key names and the `relaxes` argument until the build renames them.
+
+2026-12-12 production gap (pre-regeneration blocker): scripts/make-cran-core.sh and tests/testthat/test-core-only.R on `production` do not list R/sensitivity-probability.R or pmed_probability_sensitivity, so regenerating production would ship the new function into the CRAN core. Not fixed (different branch, needs the author's go-ahead). See docs/specs/SPEC-sensitivity-catalog-2026-12-12.md (production gap).
+
+2026-11-30 medfit PR Data-Wise/medfit#595 (test-only locale-collation fix for #594) squash-merged into medfit dev as bb8aa5f0 at the author's
+instruction; only lint and risk-tier ran and passed. Supersedes the "open, not merged" wording in the 2693357 entry below. It clears CRAN's macOS ERRORs
+only after a medfit patch release is submitted and accepted (not started). The medfit worktree and branch
+fix/sem-product-token-locale-test (~/.git-worktrees/medfit/fix-sem-product-token-locale-test) are not deleted. probmed still waits on CRAN's Windows
+binary of medfit 0.21.3, then win-builder on the current tarball; no CRAN submission authorized.
+
+2026-11-30 production 2693357: build marker moved out of the shipped DESCRIPTION into the ignored root file .cran-core; hosted R-CMD-check run
+46555587055 passed 5/5 on draft PR #74; local R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE; current tarball SHA-256 a2e0a54d...8bb8
+(supersedes bacf0981 and 762fa82b). cran-comments.md and the C12 review pack cite these. medfit fix PR Data-Wise/medfit#595 (test-only, fixes #594,
+open, not merged; worktree ~/.git-worktrees/medfit/fix-sem-product-token-locale-test on branch fix/sem-product-token-locale-test). Still open: medfit
+Windows binary 0.21.3 on CRAN, win-builder re-run on the new tarball, arXiv reference (C11), author approval and go (C12, C13). No CRAN submission authorized.
+
+2026-11-30 medfit dependency for the CRAN core: issue Data-Wise/medfit#594 filed. medfit 0.21.3 (CRAN, published 2026-11-28) shows ERROR on
+r-release-macos-x86_64, r-oldrel-macos-arm64 and r-oldrel-macos-x86_64 from one failing test (test-sem-product-token.R:162, a locale-collation
+planted-defect test; cause inferred from the test source, not reproduced; same test is on medfit dev 0.22.1.9000). CRAN's Windows binary index for
+R 4.6 still listed medfit 0.3.2 when last checked, so win-builder R-release fails the dependency check until 0.21.3 is built. How CRAN treats a
+dependent submission while its dependency has ERRORs is unverified. Next: re-check the Windows binary index and the medfit check page, then re-run
+win-builder (release and devel) on the exact tarball. C12 review pack (scratchpad, may be cleared): C12-review-pack.md; tarball SHA-256
+bacf0981...f96e from production 9a1ba8a, production pushed at b5bd4e5. No CRAN submission authorized.
+
+2026-11-30 win-builder R-release on probmed_0.5.0 (upload 01:06Z, reply 01:10Z from ligges@statistik.tu-dortmund.de): 1 ERROR, 1 NOTE.
+ERROR is dependency timing, not a probmed defect: package dependencies check says medfit has an unsuitable version because
+CRAN's Windows binary index for R 4.6 still lists medfit 0.3.2 (0.21.3 source published 2026-11-28; CRAN's own medfit check
+page shows a partial rollout, with 0.21.3 ERRORs on r-release-macos-x86_64 and r-oldrel-macos-arm64, causes not read).
+Re-upload only after the Windows binary index lists medfit 0.21.3. NOTE: dead relative links to lavaan-integration.html and
+mediation-integration.html in inst/doc/cookbook.html (fixed on production 9a1ba8a; tarball SHA-256 bacf0981...f96e, local
+check 0 errors, 0 warnings, 1 NOTE; matrix not yet rerun on 9a1ba8a). R-devel reply not yet received. CORRECTION: earlier
+entries saying win-builder never replied for 0.4.2 are wrong; that reply arrived from ligges@statistik.tu-dortmund.de and
+was missed by a search on win-builder.r-project.org. Search the sender ligges@statistik.tu-dortmund.de.
+
+2026-11-30 production f0e222a: hosted R-CMD-check run 46537103719 passed on all five jobs (macOS, Windows, Ubuntu release/devel/oldrel-1)
+on draft PR #74 (never to be merged); local R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE (New submission), tarball
+SHA-256 762fa82b...f38f. Description (CRAN style, MBCO DOI 10.1037/met0000259), core NEWS and cran-comments drafted via
+scripts/make-cran-core.sh. Open: win-builder (C7), arXiv reference (C11), site note (C4b). No CRAN submission authorized.
+
+2026-11-30 `production` branch built locally (76633b0, not pushed; worktree ~/.git-worktrees/probmed/production, from main 7e6b574, version
+0.5.0) by scripts/make-cran-core.sh: pmed() only, no modern estimands or parallel mediation; exports pmed, PmedResult,
+extract_mediation. Guard test tests/testthat/test-core-only.R (planted-defect control) is green. Results on the built
+core: estimand gate and all core tests pass; coverage 98.09% (P_med core compute-core.R 100%, run with NOT_CRAN=true);
+R CMD check --as-cran 0 errors, 0 warnings, 1 NOTE (New submission); tarball SHA-256 931d9252...ba1b (local, macOS, one R
+version). C8 decided: keep quarto vignettes (check skips the rebuild when quarto is absent; with quarto a planted defect is
+caught). Open: hosted matrix (C6), win-builder (C7), Description/cran-comments (C9-C10), site "GitHub only" note (C4b).
+No CRAN submission is authorized; the author's go-ahead is needed at C12 and C13.
+
+2026-11-30 v0.4.2 GitHub release published (https://github.com/Data-Wise/probmed/releases/tag/v0.4.2, Latest,
+tag on main 7e6b574). Sequence: PR #72 (site, experimental labels, FIML wording) squash-merged into dev as f20d8b5;
+PR #73 (dev to main) merge-committed as 7e6b574 after all five hosted R-CMD-check jobs passed on head 2bd9bc0; the
+main pkgdown deploy (run 46516750604) succeeded and the live site shows start-here, the verification-status table,
+the corrected FIML wording and version 0.4.2. A clean install from the tag with CRAN medfit 0.21.3 loads 0.4.2 and a
+plug-in pmed() call runs. Release notes state the sobol_pmed() Procedure-B interval change. Not done: CRAN. The core-only
+CRAN plan is tasks/plan-cran-production.md (branch `production`, version 0.5.0 proposed); win-builder never replied (no
+email after about 4 hours; resubmit from the final tarball). Phase 8 remains NO-GO; I7, #47 and the CRAN and pmed
+submission holds remain.
+
 2026-11-30 v0.4.2 GitHub release authorized by the author ("I authorize release"), interpreted as the GitHub
 release only; CRAN, the manuscript and any "verified" claim for the modern estimands stay out. Plan:
 tasks/plan-release-0.4.2.md (steps R1 to R11). PR #72 (site redesign, experimental labels, FIML wording fix)
@@ -691,7 +865,7 @@ cran-comments + bump version).
    valid everywhere (0.952-0.996); the near-null "0.8x se / fold-split 80% / bootstrap
    remedy" doc story was the weight bug -> needs a worktree (doc + boundary message).
    pmedW_dr: weight fix cut empSD ~25%, no bias, dr bootstrap calibrated (0.93-1.00)
-   -> nothing to change. Item 3 handoff written (HANDOFF-2026-08-22-gauge-manuscript-postfix.md); tracked as
+   -> nothing to change. Item 3 handoff written (docs/specs/HANDOFF-2026-08-22-gauge-manuscript-postfix.md); tracked as
    issue #38 (gauge Table 1 rerun + sobol near-null story; pmed-modern edits are the author's).
    🚀 #38 gauge Table 1 RERUN LAUNCHED on hopper 2026-08-22 21:53 MDT: jobs 4311422 (pilot,
    tasks 1+33, kept) + 4311424 (tasks 2-32,34-64), account 2016507, all 64 RUNNING at

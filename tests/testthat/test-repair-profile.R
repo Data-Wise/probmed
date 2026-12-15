@@ -154,7 +154,7 @@ test_that("MBCO exposes honest failure diagnostics", {
 
 test_that("near-null P_med profiles reach the b ~ 0 branch of each sign basin", {
   skip_if_not_installed("nloptr")
-  # Regression (inst/sim/mbco_na_rate.R, cell strong/n=100/covariate, seed 18):
+  # Regression (research-repository NA-rate run, cell strong/n=100/covariate, seed 18):
   # without a start aimed at the b ~ 0 branch, the optimizer stayed on the a ~ 0
   # branch for p just above 0.5, the profile jumped by ~6.7 between adjacent
   # points, root verification failed, and the interval came back NA.

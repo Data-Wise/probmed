@@ -7,6 +7,12 @@
   .check_supported_extract(extract, method = method)
   # A separated binary fit has no MLE; stop rather than simulate from it.
   separation <- .check_original_separation(extract)
+  if (method %in% c("nonparametric_bootstrap", "model_bootstrap") &&
+      (!.is_gaussian(extract@family_m) || !.is_gaussian(extract@family_y)) &&
+      (!length(separation) || any(separation != "ok"))) {
+    stop("Binary refit bootstraps require a completed separation check. ",
+         "Supply the original data and ensure lpSolve is available.", call. = FALSE)
+  }
   result <- switch(method,
     parametric_bootstrap = .pmed_parametric_boot(
       extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, ...
@@ -107,8 +113,9 @@
 #' Computes the mediation estimand
 #' \eqn{P_{med} = P(Y(x, M(x)) > Y(x, M(x^*))) + \tfrac12 P(Y(x, M(x)) = Y(x, M(x^*)))}:
 #' the mediator is drawn under BOTH treatment levels independently while the
-#' treatment is held at `x_value` for both outcomes, so the direct effect
-#' `c_prime` cancels and the result reflects mediation only. The intercepts and
+#' treatment is held at `x_value` for both outcomes, so only the mediator input varies.
+#' The common treatment term cancels for an additive Gaussian outcome.
+#' For a binary outcome it can shift both risks and change their difference. The intercepts and
 #' families matter only for non-Gaussian models (they cancel in the Gaussian
 #' linear contrast); their defaults keep Gaussian behaviour unchanged.
 #' `lp_m0` / `lp_y0`, when given, are per-row covariate linear predictors
@@ -165,7 +172,7 @@
     m_c <- stats::rbinom(n_sim, 1, family_m$linkinv(mu_m_c))
   }
 
-  # --- Outcomes with treatment held at x_value for BOTH (c' cancels) ---
+  # --- Outcomes with treatment held at x_value for both scenarios ---
   eta_t <- i_y + b * m_t + c_prime * x_value # outcome lin. predictor, treated mediator
   eta_c <- i_y + b * m_c + c_prime * x_value # outcome lin. predictor, control mediator
   if (!is.null(u)) {

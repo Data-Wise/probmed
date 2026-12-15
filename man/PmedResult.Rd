@@ -39,13 +39,16 @@ PmedResult(
 
 \item{boot_estimates}{Numeric vector: bootstrap distribution (empty if not bootstrap)}
 
-\item{ie_estimate}{Numeric: Indirect Effect (NIE) point estimate}
+\item{ie_estimate}{Numeric: coefficient product a\emph{b on the fitted models' scales.
+In additive linear models the indirect effect for the specified contrast
+is a}b times (x_value - x_ref). With nonlinear links the product generally
+differs from the natural indirect effect on the response scale.}
 
-\item{ie_ci_lower}{Numeric: lower bound of NIE confidence interval}
+\item{ie_ci_lower}{Numeric: lower bound of the product's confidence interval}
 
-\item{ie_ci_upper}{Numeric: upper bound of NIE confidence interval}
+\item{ie_ci_upper}{Numeric: upper bound of the product's confidence interval}
 
-\item{ie_boot_estimates}{Numeric vector: bootstrap distribution of NIE}
+\item{ie_boot_estimates}{Numeric vector: bootstrap distribution of the coefficient product}
 
 \item{x_ref}{Numeric: reference treatment value}
 

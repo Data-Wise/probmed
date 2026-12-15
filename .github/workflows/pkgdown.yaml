@@ -2,9 +2,7 @@
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 on:
   push:
-    branches: [main, master]
-  release:
-    types: [published]
+    branches: [main, master, dev]
   workflow_dispatch:
 
 name: pkgdown
@@ -14,14 +12,21 @@ permissions: read-all
 jobs:
   pkgdown:
     runs-on: ubuntu-latest
+    # ADR-003 R3: only refs allowed by the pages-deploy environment (dev and main) can read
+    # the deploy key, and gh-pages accepts pushes from that key alone. A published release
+    # no longer redeploys: a tag ref is not allowed by the environment, and a push to main
+    # already builds the release site.
+    environment: pages-deploy
     concurrency:
       group: pkgdown-deploy
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -49,7 +54,21 @@ jobs:
           # tracked files are untouched.
           rm -f CLAUDE.md AGENTS.md
 
+      - name: Build the development site from dev
+        # A push to dev builds the development site. pkgdown writes it to docs/dev
+        # when development mode is "devel"; this checkout is a disposable CI copy,
+        # so switching the mode here leaves the tracked _pkgdown.yml untouched.
+        if: github.ref_name == 'dev'
+        run: |
+          sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
+          grep -n '^  mode: devel$' _pkgdown.yml
+          Rscript scripts/add-cran-badge.R
+          # Keep article breadcrumbs and the status link within the dev preview.
+          sed -i -E 's@https://data-wise[.]github[.]io/probmed/([)]|#status-)@https://data-wise.github.io/probmed/dev/\1@g' vignettes/*.qmd
+        shell: bash
+
       - name: Check the CRAN index for the release sidebar
+        if: github.ref_name != 'dev'
         run: Rscript scripts/add-cran-badge.R
 
       - name: Build site
@@ -58,7 +77,7 @@ jobs:
 
       - name: Add article meta descriptions
         # pkgdown 2.2.1 passes no description to the page head for Quarto articles.
-        run: Rscript scripts/add-article-meta.R docs vignettes
+        run: Rscript scripts/add-article-meta.R ${{ github.ref_name == 'dev' && 'docs/dev' || 'docs' }} vignettes
 
       - name: Keep the development site out of the release upload
         # pkgdown preserves tracked docs/dev when cleaning a release build.
@@ -68,9 +87,22 @@ jobs:
           if [ -d docs/dev ]; then mv docs/dev "$RUNNER_TEMP/docs-dev-stale"; fi
           test ! -e docs/dev
 
-      - name: Deploy to GitHub pages 🚀
+      - name: Deploy the release site to GitHub pages 🚀
+        if: github.ref_name != 'dev'
         uses: JamesIves/github-pages-deploy-action@v4.8.0
         with:
           clean: false
           branch: gh-pages
           folder: docs
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Deploy the development site to gh-pages/dev 🚀
+        # Replaces only dev/ on gh-pages; the release site at the root is untouched.
+        if: github.ref_name == 'dev'
+        uses: JamesIves/github-pages-deploy-action@v4.8.0
+        with:
+          clean: true
+          branch: gh-pages
+          folder: docs/dev
+          target-folder: dev
+          ssh-key: ${{ secrets.DEPLOY_KEY }}

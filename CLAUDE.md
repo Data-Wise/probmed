@@ -84,6 +84,18 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - `main` protected (PR required, no force-push/deletion; required check `ubuntu-latest (release)`; admin override available). `dev` = integration. `gh-pages` = pkgdown. `feature/*` = worktrees.
 - **CI policy (2026-10-21):** hosted R-CMD-check (macOS, Windows, Ubuntu release/devel/oldrel-1) runs on PRs to `main` and stays the required gate. The local gates (`scripts/check-full-local.sh`, `scripts/check-container-local.sh`) are optional pre-flight tools, not required checks; the author judged them too slow to replace hosted CI. Branch protection is unchanged.
 - **Local Linux gate (optional):** `scripts/check-container-local.sh [--pr N]` runs `R CMD check` in Docker for R release, oldrel-1 and devel on the exact `HEAD` export. It is not required; hosted CI is. Needs Docker running.
-- **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`). v0.4.0 and v0.4.1 are GitHub releases only: no CRAN or manuscript submission is authorized.
+- **`production` branch (2026-11-30):** CRAN-bound core only (`pmed()`, version 0.5.0). Regenerated from the current tree by `scripts/make-cran-core.sh`, never hand-edited, never merged back into `dev` or `main`, and **not** the pkgdown deploy branch (`main` drives the site). `tests/testthat/test-core-only.R` fails if any modern-estimand or parallel-mediation file, name or article link exists on it. Worktree: `~/.git-worktrees/probmed/production`. Plan: `tasks/plan-cran-production.md`.
+- **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`). v0.4.0, v0.4.1 and v0.4.2 are GitHub releases only: no CRAN or manuscript submission is authorized until the author says so at the time.
 
-**Version**: 0.4.2 candidate. The latest published GitHub release is 0.4.1.
+**Version**: 0.4.2. The latest published GitHub release is 0.4.2 (not on CRAN). The modern estimands are experimental; a core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+
+## Harness: probmed development
+
+**Goal:** a spec -> plan -> test-first build -> local checks -> adversarial review loop for probmed's estimators, sensitivity analyses and tests.
+
+**Orchestrator:** `probmed-orchestrator` (agents `probmed-builder`, `probmed-tester`, `probmed-reviewer`; skills `probmed-local-checks`, `probmed-math-review`; all under `.claude/`). Use it for spec, plan, build, check and review work; answer trivial questions directly.
+
+**Change history:**
+| Date | Change | Target | Reason |
+|------|--------|--------|--------|
+| 2026-12-11 | Initial setup | All | Codify the workflow used for #75 (spec, review, tests first, mutation checks, local checks) |

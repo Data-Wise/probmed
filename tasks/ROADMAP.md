@@ -1,14 +1,18 @@
 # probmed roadmap
 
-**Reviewed 2026-11-25.** This roadmap records the package's current priorities.
+**Updated 2026-12-14.** This roadmap records the package's current priorities.
 [.STATUS](../.STATUS) owns the current state, and the [task checklist](todo.md)
 links to the acceptance rules and evidence for each phase.
 
 ## Current position
 
+- **Public distribution.** [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) sets a core-only policy for CRAN and
+  current public channels, with the author's decisions recorded. The
+  extensions remain public today. Creating a local research backup and
+  verifying an independent restore come first. Public cleanup remains pending.
 - **Package.** `dev` integrates through `main` for releases. Version
-  [0.4.1](https://github.com/Data-Wise/probmed/releases/tag/v0.4.1) is the
-  latest GitHub release. The integrated 0.4.2 candidate (`898ffe1` on `dev`)
+  [0.4.2](https://github.com/Data-Wise/probmed/releases/tag/v0.4.2) is the
+  latest GitHub release (2026-11-30). The 0.4.2 release candidate (`898ffe1` on `dev`)
   passed all five hosted R-CMD-check jobs with `medfit v0.20.0` and `S7 1.0.0`.
   Each job reported 914 passing test expectations, 4 skips, and zero
   failures or warnings. medfit provides model extraction, and probmed owns
@@ -33,6 +37,39 @@ links to the acceptance rules and evidence for each phase.
   before paired-width verification.
   [Saved coverage replay](../docs/reports/phase8-gaussian-benchmark/frozen-widening-screen.md)
 
+## Since the 2026-11-25 review
+
+| Date | Item | Status |
+| --- | --- | --- |
+| 2026-11-30 | v0.4.2 GitHub release | Published. Not on CRAN. |
+| 2026-11-30 | `production` branch: core-only CRAN build (`pmed()` only, version 0.5.0) from `scripts/make-cran-core.sh` | Built and checked locally and on hosted CI. **No CRAN submission is authorized.** Waiting on CRAN's Windows binary of medfit 0.21.3 and a win-builder re-run, the arXiv reference, and the author's approval. See `tasks/plan-cran-production.md`. |
+| 2026-12-11 | `pmed_probability_sensitivity()` ([#75](https://github.com/Data-Wise/probmed/issues/75)) and the review fixes | Merged to `dev` (#76, #79, #80). |
+| 2026-12-12 | `sensitivity_catalog()` and `sensitivity_info()` | Merged to `dev` ([#82](https://github.com/Data-Wise/probmed/pull/82)); decision record `docs/decisions/ADR-001-sensitivity-catalog.md`. |
+| 2026-12-12 | `sensitivity_run()` front door | **On hold for the author's study; nothing built.** Proposal, specs, review records and [ADR-002](../docs/decisions/ADR-002-sensitivity-front-door.md) are in `dev`. Entry point: [the proposal](../docs/specs/PROPOSAL-sensitivity-front-door-2026-12-12.md). |
+
+The following sensitivity work remains subject to the existing research
+holds. Public development distribution of unpublished extensions is
+superseded by the core-only policy.
+
+1. Statistical review of the two one-coupling analyses in the
+   [coupling-methods spec](../docs/specs/SPEC-pmed-coupling-methods-2026-12-12.md).
+   The front door waits on it.
+2. Production strip list: `scripts/make-cran-core.sh` and `test-core-only.R` on
+   `production` do not list `R/sensitivity-probability.R` or
+   `R/sensitivity-catalog.R`, so regenerating production would ship them into
+   the CRAN core. Not fixed; needs the author's go-ahead (different branch).
+3. [Issue #84](https://github.com/Data-Wise/probmed/issues/84): align catalog
+   names and docs with the pmed and JRSS-B manuscripts (crosswalk aliases,
+   description, tipping note, `range_attainable` wording).
+4. Rename the catalog keys and the `relaxes` argument to the plain-word names
+   and `mechanism` when the front door is built (code still uses the old
+   names).
+5. A later JRSS-B bounds analysis would add a `method` argument and a
+   `bounds` evidence kind.
+
+Open probmed issues: #84 and [#47](https://github.com/Data-Wise/probmed/issues/47)
+(held with I7). Phase 7 and Phase 8 holds below are unchanged.
+
 ## Recent closeouts
 
 | Item | Disposition |
@@ -42,6 +79,12 @@ links to the acceptance rules and evidence for each phase.
 | [mediationverse compatibility T6](todo-mediationverse-compat.md) | Closed using the saved test evidence. The README records the existing medfit floor and the missing-value guard's release. |
 
 ## Next work and holds
+
+Verify a restore of the standalone local research repository before
+preparing the public core cleanup. Carry the reviewed core fixes from
+[PR #116](https://github.com/Data-Wise/probmed/pull/116) into the candidate
+and verify its archive and public surfaces. Keep the CRAN archive frozen
+and retain the win-builder and submission holds.
 
 The integration at `786060a` passed a clean install and deterministic checks
 on R 4.1.3 and R 4.6.2. Its hosted matrix found a stale Procedure B assertion.

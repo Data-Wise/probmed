@@ -80,7 +80,7 @@
 #'
 #' `-2 * (ll_constrained - ll_free)`; the quantity the interval inverts.
 #' `NA` when the constrained profile fails. Used by the composite-null
-#' calibration harness (`inst/sim/calibration/calib_mbco_null.R`).
+#' calibration harness, which is kept in the research repository.
 #' @keywords internal
 .mbco_lr_at <- function(prep, p) {
   a_sign <- if (sign(prep$a_hat) == 0) 1 else sign(prep$a_hat)
@@ -128,6 +128,9 @@
 #'
 #' @keywords internal
 .pmed_mbco <- function(extract, x_ref, x_value, ci_level = 0.95, ...) {
+  if (!requireNamespace("nloptr", quietly = TRUE)) {
+    stop("MBCO requires the nloptr package. Install nloptr before fitting.", call. = FALSE)
+  }
   prep <- .mbco_prep(extract, x_ref, x_value)
 
   # Use prep's own refit (a_hat, b_hat, Vm_hat, Vy_hat) for the point estimate,

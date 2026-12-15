@@ -13,15 +13,21 @@
 #' near 0/1 or glm warnings are not used: they are not proof either way.
 #'
 #' @param X Numeric design matrix (including any intercept column).
+#'   Nonzero columns are scaled to unit maximum absolute value before solving.
 #' @param y 0/1 response.
-#' @param tol Optimum above `tol * max(1, sum(abs(X)))` counts as separation.
+#' @param tol Optimum above `tol * max(1, sum(abs(X)))` for the scaled design
+#'   counts as separation.
 #' @return `"separated"`, `"ok"`, or `"unchecked"` when `lpSolve` is not
 #'   installed or the LP fails.
 #' @keywords internal
 .detect_separation <- function(X, y, tol = 1e-9) {
   if (!requireNamespace("lpSolve", quietly = TRUE)) return("unchecked")
   X <- as.matrix(X)
-  if (length(unique(y)) < 2L) return("separated")
+  if (any(!is.finite(X))) return("unchecked")
+  # Positive column rescaling preserves the set of attainable margins.
+  column_scale <- apply(abs(X), 2L, max)
+  column_scale[column_scale == 0] <- 1
+  X <- sweep(X, 2L, column_scale, "/")
   s <- 2 * as.numeric(y) - 1
   A <- X * s
   p <- ncol(X)

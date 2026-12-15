@@ -63,6 +63,9 @@
     )
   }
 
+  if (any(!is.finite(boot_estimates)) || any(!is.finite(a_s * b_s))) {
+    stop("Parametric bootstrap produced a non-finite draw.", call. = FALSE)
+  }
   # Compute confidence interval
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2), na.rm = TRUE)
@@ -92,15 +95,22 @@
 
 #' Nonparametric Bootstrap for P_med
 #'
+#' Resamples rows and refits both equations. A draw is valid only when both
+#' refits run without error, converge, keep full rank, and give finite
+#' coefficients, scales and estimate; binary draws also need a completed,
+#' negative separation check. Incomplete runs use the original plug-in estimate;
+#' the interval is reported only when at least 99% of the requested draws are
+#' valid (otherwise `NA` bounds, `converged = FALSE`).
+#'
 #' @keywords internal
 .pmed_nonparametric_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
                                      n_sim = 10000, ...) {
-  if (!is.null(seed)) set.seed(seed)
-
   data <- extract@data
   if (is.null(data)) {
-    stop("Data is required for nonparametric bootstrap.")
+    stop("Data is required for nonparametric bootstrap (and, for binary ",
+         "models, the 'lpSolve' package to check separation).")
   }
+  if (!is.null(seed)) set.seed(seed)
   n <- nrow(data)
 
   # Preserve the original model families so refits use the correct link
@@ -118,26 +128,54 @@
   binary <- !(.is_gaussian(family_m) && .is_gaussian(family_y))
   separated_draws <- 0L
 
-  boot_estimates <- numeric(n_boot)
-  ie_boot_estimates <- numeric(n_boot)
+  boot_estimates <- rep(NA_real_, n_boot)
+  ie_boot_estimates <- rep(NA_real_, n_boot)
+  reasons <- character(n_boot)
+  fit_glm <- function(x, y, family) {
+    tryCatch(suppressWarnings(stats::glm.fit(x, y, family = family)),
+             error = function(e) NULL)
+  }
 
   for (i in seq_len(n_boot)) {
     # Resample data
     boot_indices <- sample(1:n, size = n, replace = TRUE)
     if (binary) {
-      # Recorded only: the legacy estimate/aggregation policy is unchanged.
       sep <- .extract_separation(extract, design, boot_indices)
-      separated_draws <- separated_draws + as.integer(any(sep == "separated"))
+      if (any(sep == "separated")) {
+        separated_draws <- separated_draws + 1L
+        reasons[i] <- "separated"
+        next
+      }
+      if (any(sep != "ok")) {
+        reasons[i] <- "unchecked"
+        next
+      }
     }
 
     # Refit models on the correct family/link
-    fit_m_boot <- stats::glm.fit(design$m[boot_indices, , drop = FALSE],
-                                 m_resp[boot_indices], family = family_m)
-    fit_y_boot <- stats::glm.fit(design$y[boot_indices, , drop = FALSE],
-                                 y_resp[boot_indices], family = family_y)
+    dm <- design$m[boot_indices, , drop = FALSE]
+    dy <- design$y[boot_indices, , drop = FALSE]
+    fit_m_boot <- fit_glm(dm, m_resp[boot_indices], family_m)
+    fit_y_boot <- fit_glm(dy, y_resp[boot_indices], family_y)
+    if (is.null(fit_m_boot) || is.null(fit_y_boot)) {
+      reasons[i] <- "fit_error"
+      next
+    }
+    if (!isTRUE(fit_m_boot$converged) || !isTRUE(fit_y_boot$converged)) {
+      reasons[i] <- "nonconvergence"
+      next
+    }
+    if (fit_m_boot$rank < ncol(dm) || fit_y_boot$rank < ncol(dy)) {
+      reasons[i] <- "rank_loss"
+      next
+    }
 
     cm <- fit_m_boot$coefficients
     cy <- fit_y_boot$coefficients
+    if (!all(is.finite(cm)) || !all(is.finite(cy))) {
+      reasons[i] <- "nonfinite"
+      next
+    }
 
     # Extract parameters (residual SD only meaningful for Gaussian)
     a_boot <- cm[extract@treatment]
@@ -151,6 +189,11 @@
     sigma_y_boot <- if (.is_gaussian(family_y)) {
       sqrt(fit_y_boot$deviance / fit_y_boot$df.residual)
     } else NA_real_
+    if ((.is_gaussian(family_m) && !is.finite(sigma_m_boot)) ||
+        (.is_gaussian(family_y) && !is.finite(sigma_y_boot))) {
+      reasons[i] <- "nonfinite"
+      next
+    }
     # Standardize over the ORIGINAL analysis rows (fixed target), with the
     # refitted coefficients.
     std <- if (needs_std) {
@@ -158,7 +201,7 @@
     } else list(m = NULL, y = NULL)
 
     # Compute P_med
-    boot_estimates[i] <- .pmed_core_simple(
+    est <- tryCatch(.pmed_core_simple(
       a = a_boot,
       b = b_boot,
       c_prime = c_boot,
@@ -173,35 +216,73 @@
       n_sim = n_sim,
       lp_m0 = std$m,
       lp_y0 = std$y
-    )
-
-    # Compute IE
-    ie_boot_estimates[i] <- a_boot * b_boot
+    ), error = function(e) NA_real_)
+    ie <- unname(a_boot * b_boot)
+    if (length(est) != 1L || !is.finite(est) || !is.finite(ie)) {
+      reasons[i] <- "nonfinite"
+      next
+    }
+    boot_estimates[i] <- est
+    ie_boot_estimates[i] <- ie
+    reasons[i] <- "ok"
   }
 
-  # Compute confidence interval
+  valid <- reasons == "ok"
+  n_valid <- sum(valid)
+  if (n_valid == 0L) {
+    stop("nonparametric_bootstrap produced no valid draws out of ", n_boot,
+         " (failures: ", paste(names(table(reasons)), table(reasons),
+                               sep = " = ", collapse = ", "),
+         "); the design cannot be bootstrapped.", call. = FALSE)
+  }
+  complete <- n_valid >= ceiling(0.99 * n_boot)
   alpha <- 1 - ci_level
-  ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2), na.rm = TRUE)
-
-  # Compute IE CI
-  ie_ci <- stats::quantile(ie_boot_estimates, probs = c(alpha / 2, 1 - alpha / 2), na.rm = TRUE)
+  probs <- c(alpha / 2, 1 - alpha / 2)
+  if (complete) {
+    ci <- stats::quantile(boot_estimates[valid], probs, names = FALSE)
+    ie_ci <- stats::quantile(ie_boot_estimates[valid], probs, names = FALSE)
+    status <- "ok"
+    endpoint_status <- c(lower = "percentile", upper = "percentile")
+  } else {
+    ci <- ie_ci <- c(NA_real_, NA_real_)
+    status <- "bootstrap_incomplete"
+    endpoint_status <- c(lower = "failed", upper = "failed")
+  }
+  failures <- table(factor(reasons[!valid],
+    levels = c("separated", "unchecked", "nonconvergence", "rank_loss",
+               "nonfinite", "fit_error")))
+  diagnostics <- list(
+    interval_status = status,
+    endpoint_status = endpoint_status,
+    n_requested = as.integer(n_boot),
+    n_valid = as.integer(n_valid),
+    completion_rule = 0.99,
+    failures = stats::setNames(as.integer(failures), names(failures)),
+    n_sim = as.integer(n_sim)
+  )
+  if (binary) diagnostics$separated_draws <- separated_draws
+  # Failed resamples can select a biased subset of the original draws.
+  if (!complete) {
+    original <- .pmed_plugin(extract, x_ref, x_value, n_sim, seed)
+    diagnostics$point_method <- "plugin"
+  }
 
   PmedResult(
-    estimate = mean(boot_estimates, na.rm = TRUE),
+    estimate = if (complete) mean(boot_estimates[valid]) else original@estimate,
     ci_lower = ci[1],
     ci_upper = ci[2],
     ci_level = ci_level,
     method = "nonparametric_bootstrap",
     n_boot = as.integer(n_boot),
     boot_estimates = boot_estimates,
-    ie_estimate = mean(ie_boot_estimates, na.rm = TRUE),
+    ie_estimate = if (complete) mean(ie_boot_estimates[valid]) else original@ie_estimate,
     ie_ci_lower = ie_ci[1],
     ie_ci_upper = ie_ci[2],
     ie_boot_estimates = ie_boot_estimates,
     x_ref = x_ref,
     x_value = x_value,
     source_extract = extract,
-    converged = TRUE,
-    diagnostics = if (binary) list(separated_draws = separated_draws) else list()
+    converged = complete,
+    diagnostics = diagnostics
   )
 }

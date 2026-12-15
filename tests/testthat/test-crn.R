@@ -81,6 +81,7 @@ test_that("model_bootstrap interval narrows to the exact-evaluation width", {
 })
 
 test_that("draws are centered on the point estimate (control variate)", {
+  skip_if_not_installed("lpSolve")
   # Positive control for the T22 pilot failure (coverage 0.79 with an
   # uncentered shared u). Deliberately biased uniforms make P_u far from
   # P_med; the anchor P_u(fit) must absorb that bias so the interval still

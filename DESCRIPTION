@@ -1,6 +1,6 @@
 Package: probmed
 Title: Probabilistic Effect Sizes for Causal Mediation Analysis
-Version: 0.4.2
+Version: 0.5.0
 Authors@R: person(given = "Davood", family = "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -15,10 +15,8 @@ Depends:
 Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
-LazyData: true
 Suggests:
-    alabama,
-    EValue (>= 4.1.0),
+    data.table,
     knitr,
     lavaan,
     lpSolve,
@@ -26,7 +24,7 @@ Suggests:
     mediation,
     nloptr,
     rmarkdown,
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.2),
     quarto,
     xml2,
     yaml

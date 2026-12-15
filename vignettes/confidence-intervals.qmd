@@ -33,6 +33,10 @@ calibration study supports. The numbers come from the frozen calibration run of 
 | Gaussian with covariates, want a deterministic interval | `"mbco"` | Likelihood-ratio inversion; evaluated on a finite calibration design |
 | Binary M or Y with covariates | `"model_bootstrap"` | Re-estimates residual scales on simulated data |
 
+The nonparametric and model bootstraps require at least 99% valid draws for intervals.
+For binary models install `lpSolve` to check separation. Separated or unchecked draws
+are excluded. Compare `result@diagnostics$n_valid` with `result@n_boot`.
+
 ## MBCO
 
 MBCO (model-based constrained optimization; Tofighi and Kelley, 2020) inverts a

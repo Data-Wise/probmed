@@ -1,3 +1,0 @@
-# Print PmedResult
-
-Print PmedResult
