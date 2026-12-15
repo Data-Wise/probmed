@@ -1,0 +1,5 @@
+id|estimand|relaxes|held|parameter|domain|null_value
+pmed_sensitivity|ratio_share|unmodeled_offset|NA|b|real (numerator units)|0
+pmed_probability_sensitivity:residual_correlation|pmed_def1|residual_correlation|cross_world_mediator;cross_world_outcome|rho|(-1, 1)|0
+pmed_probability_sensitivity:gaussian_cross_world|pmed_def1|cross_world_mediator;cross_world_outcome|residual_correlation|rho_m;rho_y|[-1, 1]^2|0;0
+medrobust::bound_ne|nie_nde|measurement|NA|sn0;sp0;psi_sn;psi_sp|[0, 1];[0, 1];(0, Inf);(0, Inf)|NA

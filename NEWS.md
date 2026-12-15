@@ -1,6 +1,22 @@
 # probmed (development version)
 
-* No user-visible changes yet since 0.5.0.
+* Restored on `dev` after the 0.5.0 core-only cut (ADR-003 amendment, 2026-12-15):
+  `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
+  `sensitivity_info()`, the parallel-mediation method of `pmed()` and the
+  `multilevel_designs` data, with the articles "Sensitivity analysis" and
+  "Parallel mediation". `pmed_sensitivity()` no longer reads a `GaugePmedResult`:
+  pass `indirect` and `total`, or any object that exposes them. The catalog lists
+  only the analyses that ship. The other extension estimators stay out.
+* Parallel mediation: the bootstraps now count valid draws and withhold the
+  interval (`converged = FALSE`, plugin point estimate, `@diagnostics`) when fewer
+  than 99% of the requested draws are valid, as the single-mediator bootstraps do.
+  A resample that loses the treated rows no longer shrinks the draw set silently.
+  The joint MBCO interval no longer reads a failed constrained fit as a rejection:
+  that endpoint, and with it the whole interval, is `NA` with a diagnostic; the
+  feasibility floors scale with the data; a start that does not converge is no
+  longer accepted; and each endpoint must be a sign change near zero, so a jump in
+  the profile is rejected. The parallel bootstraps also count any aliased
+  coefficient, covariates included, as a failed draw.
 
 # probmed 0.5.0
 

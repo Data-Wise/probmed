@@ -4,7 +4,7 @@ Guidance for Claude Code in this repo. Current state, research lines and holds l
 
 ## What this is
 
-R package computing **P_med**, a scale-free probabilistic effect size for causal mediation (P_med in [0, 1]); S7 classes; GLM/lavaan models via **medfit**; Gaussian and binary outcomes. Since ADR-003 (2026-12-14) `dev` and `main` are core-only: they export `pmed()`, `PmedResult` and `extract_mediation()` and nothing else. The extension estimators (gauge, incremental, Sobol, Wasserstein, rg-flow, sensitivity catalog, parallel mediation) exist only in the GitHub releases v0.3.0 to v0.4.2 and in the local research repository `~/projects/research/probmed-research` (no remote; never push from it).
+R package computing **P_med**, a scale-free probabilistic effect size for causal mediation (P_med in [0, 1]); S7 classes; GLM/lavaan models via **medfit**; Gaussian and binary outcomes. Since ADR-003 (2026-12-14) `main` is core-only: it exports `pmed()`, `PmedResult` and `extract_mediation()` and nothing else. `dev` also carries the sensitivity tools (`pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`), parallel mediation and `multilevel_designs`, restored by the 2026-12-15 amendment. The other extension estimators (gauge, incremental, Sobol, Wasserstein, rg-flow) exist only in the GitHub releases v0.3.0 to v0.4.2 and in the local research repository `~/projects/research/probmed-research` (no remote; never push from it).
 
 For treatment X (treated `x`, control `x*`), mediator M, outcome Y:
 
@@ -36,10 +36,13 @@ Run covr with `NOT_CRAN=true`; otherwise `skip_on_cran()` tests are skipped and 
 ```text
 R/
 ├── aaa-imports.R, probmed-package.R, zzz.R, utils.R   # imports, docs, .onLoad, helpers
-├── classes.R, generics.R                              # PmedResult, pmed() generic
+├── classes.R, generics.R, data.R                      # PmedResult, pmed() generic, multilevel_designs
 ├── methods-pmed.R, methods-print.R                    # pmed() methods; print/summary/plot
 ├── compute-core.R                                     # core P_med
 ├── compute-bootstrap.R                                # parametric + nonparametric bootstrap
+├── compute-parallel.R, compute-parallel-mbco.R        # parallel mediation (joint P_med)
+├── sensitivity.R, sensitivity-probability.R           # pmed_sensitivity(), pmed_probability_sensitivity()
+├── sensitivity-catalog.R                              # sensitivity_catalog(), sensitivity_info()
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
 ├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals
 └── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization
@@ -50,6 +53,8 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 | Generic | Returns | Notes |
 |---------|---------|-------|
 | `pmed()` | `PmedResult` | `estimate`, `ci_lower`, `ci_upper`, `boot_estimates`, `ie_estimate` |
+| `pmed_sensitivity()` | `PmedSensitivity` | additive bias on an indirect/total ratio |
+| `pmed_probability_sensitivity()` | `PmedProbabilitySensitivity` | residual-correlation and cross-world scenarios |
 
 ## Computation methods (`pmed(method = )`)
 
@@ -64,7 +69,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (17 test files, 3 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (24 test files, 4 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 
 ## Ecosystem
 
@@ -81,7 +86,7 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **Site flavors (2026-12-14):** `dev` and `main` carry identical site sources with the release wording (home page, README, `_pkgdown.yml`, `pkgdown/extra.js`, `vignettes/introduction.qmd`). The Dev site build rewrites the dev wording (install from `ref = "dev"`, dev build link) in its disposable CI checkout with `scripts/apply-dev-flavor.R`, so a `dev` to `main` sync no longer conflicts on those files. Change a flavored sentence in the release wording and update the rule in that script if it moves.
 - **Versions (2026-12-14):** `main` carries a release version; `dev` may carry a development version such as `0.5.0.9000` after a release. `tests/testthat/test-release-version.R` fails a pull request into `main` whose `DESCRIPTION` has a fourth version component, because pkgdown's `auto` mode would write the release site to `docs/dev`. Take the release version from `.STATUS` and set it before the release pull request.
 
-**Version**: `main` is 0.5.0 and `dev` is 0.5.0.9000 (pmed() only since 2026-12-14). The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+**Version**: `main` is 0.5.0 and `dev` is 0.5.0.9000 (core plus the restored sensitivity tools, parallel mediation and `multilevel_designs` since 2026-12-15). The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
 
 ## Harness: probmed development
 

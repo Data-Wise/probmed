@@ -15,8 +15,10 @@ Depends:
 Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
+LazyData: true
 Suggests:
     data.table,
+    EValue (>= 4.1.0),
     knitr,
     lavaan,
     lpSolve,
@@ -30,10 +32,12 @@ Suggests:
     yaml
 Config/testthat/edition: 3
 Imports:
+    grDevices,
+    graphics,
     medfit (>= 0.21.3),
     methods,
     S7 (>= 0.2.1),
     stats,
     utils
 VignetteBuilder: knitr, quarto
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.2

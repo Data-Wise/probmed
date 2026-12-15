@@ -114,3 +114,24 @@ releases contain the extensions (step C15b). Ref retirement and public
 rollout each require explicit approval. The
 [CRAN production plan](../../tasks/plan-cran-production.md) tracks the
 separate archive and submission gates.
+
+## Amendment 2026-12-15: six items restored on `dev`
+
+Decided by the author on 2026-12-15, who said the R4 cut (#128) retired six items
+by mistake: `pmed_sensitivity()`,
+`pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`,
+the parallel-mediation method of `pmed()` and the `multilevel_designs` data.
+They return to `dev`, with their tests and the articles "Sensitivity analysis"
+and "Parallel mediation", restored from `3cf19bf^`. This is a narrow exception to
+decisions 1 to 4 and to the per-method approval rule above; it does not change
+the other extension estimators, which stay in the local research repository.
+
+- `main` and the v0.5.0 tag stay core-only. The restored items reach `main` and
+  any CRAN candidate only through a later reviewed release.
+- `pmed_sensitivity()` no longer reads a `GaugePmedResult`. The catalog drops its
+  rows for `incr_sensitivity` and for the estimands without a sensitivity
+  analysis; `_sens_ids.txt` follows.
+- `test-core-exports.R` pins the new export set (core plus the four tools and the
+  two result classes).
+- Re-documented with roxygen2 8.1.2, which wraps S7 method usage in `\special{}`;
+  `Config/roxygen2/version` replaces `RoxygenNote`.

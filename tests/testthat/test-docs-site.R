@@ -621,7 +621,7 @@ testthat::test_that("the Dev flavor rewrites the release wording for the Dev sit
   index <- paste(readLines(file.path(root, "pkgdown", "index.md"), warn = FALSE), collapse = "\n")
   testthat::expect_match(index, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
   testthat::expect_match(index, "## Install the Dev version {#installation}", fixed = TRUE)
-  testthat::expect_match(index, "The development version contains `pmed()` only.", fixed = TRUE)
+  testthat::expect_match(index, "The development version contains `pmed()`, the sensitivity tools, parallel mediation and the `multilevel_designs` data.", fixed = TRUE)
   testthat::expect_no_match(index, "Version 0.5.0 contains", fixed = TRUE)
   js <- paste(readLines(file.path(root, "pkgdown", "extra.js"), warn = FALSE), collapse = "\n")
   testthat::expect_match(js, "runs?branch=dev&per_page=1", fixed = TRUE)

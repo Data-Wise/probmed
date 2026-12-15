@@ -1,3 +1,10 @@
+2026-12-15 Six items restored on dev (branch feature/restore-six-extensions, not merged): pmed_sensitivity(), pmed_probability_sensitivity(),
+sensitivity_catalog(), sensitivity_info(), the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the
+Sensitivity analysis and Parallel mediation articles. The author said #128 retired them by mistake; the amendment is at the end of ADR-003.
+The catalog lost its incr_sensitivity and none_yet rows; pmed_sensitivity() no longer reads a GaugePmedResult. main and the v0.5.0 tag stay
+core-only. Re-documented with roxygen2 8.1.2 (isolated library ~/.git-worktrees/probmed/rlib-latest). Open: rcmdcheck and review results,
+the PR to dev, and the next release version for main.
+
 2026-12-15 v0.5.0 released. The annotated tag v0.5.0 (2bd4772) and the GitHub release are published; main is at f1f6249 (0.5.0) and dev at
 a81852b (0.5.0.9000, #150). The Troubleshooting article, the rewritten home page and the GitHub-only badge are live on both sites (#145 to #148).
 #151 made the flavored site sources identical on dev and main; scripts/apply-dev-flavor.R rewrites the Dev wording in the CI checkout (first run:
