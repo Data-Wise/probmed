@@ -1,3 +1,15 @@
+2026-12-14 ADR-003 R4 done on dev (#128, 3cf19bf): dev is core-only. NAMESPACE exports pmed, PmedResult and extract_mediation (was 26);
+14 R files, the multilevel data, inst/sim (264 files), the matching tests and six articles are gone; the README, _pkgdown.yml and homepage
+guards are core-only; test-core-exports.R pins the export set. Final tip 49abc06 before the badge commit: 17 test files, 171 tests,
+612 assertions, 0 failed; coverage 96.51% (compute-core.R 100%); R CMD check --as-cran 0 errors, 0 warnings, 1 note (New submission).
+The first deploy after the merge (run 49453027837) succeeded through the gh-pages lock: /dev/ has no extension page. Decision 5 amended:
+CALIBRATION and MBCO-NULL-T5-FEASIBILITY stay in docs/reports/; the pmed() core badge links to the confidence-interval article.
+Docs/ move (this PR) removes 599 tracked files under docs/ (research reports, specs, superpowers, loose research files and the stale built
+site), all byte-identical in the local research repository; docs/pkgdown.yml stays because pkgdown::clean_site() refuses a non-empty docs/
+without it. The root site still serves the old extension pages, reports and specs until the R3 removal. Open: the main cutover (same cut as
+dev, its own PR), R3 page removal from gh-pages (root), R5 (CLAUDE.md still describes the removed code), research scripts under scripts/ and
+tasks/ plans (scope undecided), the 58 other branches (review after R4), the version bump, and Hopper path/backup checks for the research repo.
+
 2026-12-14 Local research repository built from the encrypted archive (P1 to P6); the R4 cut is no longer blocked on a research home.
 Cloned the archive mirror into a standalone repo outside this checkout: 52 local branches, all 158 refs kept under refs/archive,
 the stash restored (2f72e60d), a research branch and local tag pre-r4-2026-12-14 at the public dev tip a4fe44c, and the 423 ignored
