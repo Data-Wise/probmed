@@ -60,13 +60,11 @@ jobs:
         # so switching the mode here leaves the tracked _pkgdown.yml untouched.
         if: github.ref_name == 'dev'
         run: |
-          sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
-          grep -n '^  mode: devel$' _pkgdown.yml
           Rscript scripts/add-cran-badge.R
-          # The tracked sources carry the release wording; rewrite it for the Dev site.
-          Rscript scripts/apply-dev-flavor.R .
-          # Keep article breadcrumbs and the status link within the dev preview.
-          sed -i -E 's@https://data-wise[.]github[.]io/probmed/([)]|#status-)@https://data-wise.github.io/probmed/dev/\1@g' vignettes/*.qmd
+          # The tracked sources carry the release wording. The shared script switches the
+          # mode, rewrites the wording and keeps breadcrumbs within the dev preview; the
+          # release gate (ADR-004 G9) calls the same script.
+          Rscript scripts/prepare-site-flavor.R dev .
         shell: bash
 
       - name: Check the CRAN index for the release sidebar

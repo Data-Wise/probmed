@@ -69,7 +69,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (24 test files, 4 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (26 test files, 4 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 
 ## Ecosystem
 
@@ -84,6 +84,7 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `REPORT-boundary-point-risk-2026-10-21.md` in the research repository). v0.4.0, v0.4.1 and v0.4.2 are GitHub releases only: no CRAN or manuscript submission is authorized until the author says so at the time.
 
 - **Site flavors (2026-12-14):** `dev` and `main` carry identical site sources with the release wording (home page, README, `_pkgdown.yml`, `pkgdown/extra.js`, `vignettes/introduction.qmd`). The Dev site build rewrites the dev wording (install from `ref = "dev"`, dev build link) in its disposable CI checkout with `scripts/apply-dev-flavor.R`, so a `dev` to `main` sync no longer conflicts on those files. Change a flavored sentence in the release wording and update the rule in that script if it moves.
+- **Release gate (ADR-004, proposed):** `.github/workflows/release-gate.yaml` runs `scripts/release-gate.R` (G0, G1, G2, G4, G5, G10), builds both site flavors with `scripts/build-flavor-sites.sh` and checks them with `scripts/check-built-site.R` (G9), and fails on any skipped test (`scripts/run-tests-no-skip.R`). The pkgdown workflow and the gate share `scripts/prepare-site-flavor.R`. It is not a required check until the author adds it to branch protection after a rehearsal run.
 - **Versions (2026-12-14):** `main` carries a release version; `dev` may carry a development version such as `0.5.0.9000` after a release. `tests/testthat/test-release-version.R` fails a pull request into `main` whose `DESCRIPTION` has a fourth version component, because pkgdown's `auto` mode would write the release site to `docs/dev`. Take the release version from `.STATUS` and set it before the release pull request.
 
 **Version**: `main` is 0.5.0 and `dev` is 0.5.0.9000 (core plus the restored sensitivity tools, parallel mediation and `multilevel_designs` since 2026-12-15). The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.

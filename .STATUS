@@ -1,3 +1,11 @@
+2026-12-15 ADR-004 and the release gate. #155 (664d33e) routed start-here and the cookbook to the restored articles, repointed dead references and added
+ADR-004 (release scope after the restore; Proposed; Codex and a fresh-context review folded in), plus a second amendment to ADR-003. #156 (bbe7b9f)
+added the release-gate workflow and scripts/release-gate.R (G0, G1, G2, G4, G5, G10) and scripts/run-tests-no-skip.R. The G9 slice (branch
+feature/release-gate-g9, unmerged) adds scripts/prepare-site-flavor.R (the pkgdown dev step and the gate share it), scripts/build-flavor-sites.sh and
+scripts/check-built-site.R. Not done: the rehearsal run on a throwaway release-version branch, adding release-gate to main protection (the author does that),
+G0 (publication evidence or an exception that names r-universe), the release version (0.6.0 proposed), the stale-page policy, the wording rewrite for the release.
+Main checkout and the dev worktree are at bbe7b9f.
+
 2026-12-15 Six items restored on dev and merged: pmed_sensitivity(), pmed_probability_sensitivity(), sensitivity_catalog(), sensitivity_info(),
 the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the Sensitivity analysis and Parallel mediation articles
 (#153, 744a4c9; the author said #128 retired them by mistake; amendment at the end of ADR-003). Two review rounds hardened parallel inference:
