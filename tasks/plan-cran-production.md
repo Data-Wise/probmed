@@ -102,6 +102,21 @@ Result (2026-12-14): all three checks passed. A: token push rejected (run 494398
 
 This tests the identity every old workflow uses. A real old-ref dispatch is the final check only after the removal, and only if the author chooses to run it.
 
+#### R4 allowlist (proposed, 2026-12-14; review before any cut)
+
+The production generator (`scripts/make-cran-core.sh` on `production`) is the reference for the CRAN tarball, but it targets that tarball and refuses to run outside a scratch fixture. `dev` and `main` need their own reviewed allowlist, because they also keep the pkgdown site, the site guards and the research tooling. Proposed:
+
+- **Exports:** `NAMESPACE` has exactly `pmed`, `PmedResult` and `extract_mediation`. Today it has 26 exports.
+- **Remove `R/`:** `sobol-pmed.R`, `gauge-pmed.R`, `wasserstein-pmed.R`, `wasserstein-observed.R`, `rg-flow.R`, `incremental-pmed.R`, `incremental-sensitivity.R`, `corner.R`, `sensitivity.R`, `sensitivity-catalog.R`, `sensitivity-probability.R`, `compute-parallel.R`, `compute-parallel-mbco.R`, `data.R`. Keep the other 16 files, remove the `ParallelMediationData` method from `methods-pmed.R`, and rewrite `.onLoad` in `zzz.R`.
+- **Remove data:** `data/multilevel_designs.rda` and `data-raw/multilevel_designs.R`.
+- **Remove tests:** the helper and test files for the dropped code (`helper-parallel.R`, `helper-rg.R`, and the `test-` files for gauge, incremental, parallel, rg-flow, sensitivity, sobol, wasserstein, sensitivity-catalog, sensitivity-probability and the multilevel data). Keep the estimand gate and the core tests.
+- **Remove vignettes:** `gauge-residual`, `incremental-pmed`, `modern-estimands`, `parallel-mediation`, `sensitivity-analysis`. Review `start-here`, `package-comparison` and `technical-note-validation`, which the CRAN generator drops for CRAN-specific reasons.
+- **Regenerate** `man/` and `NAMESPACE` with roxygen2 7.3.3, and clean `DESCRIPTION` (`Collate`, `Imports`, `Suggests` and `LazyData` used only by the removed code).
+- **Rewrite** `README.qmd` and `README.md`, and replace `_pkgdown.yml` with a core-only reference index and navbar. Keep the site machinery (`scripts/site-guards.R`, `check-site-links.R`, `test-docs-site.R`) but update it for the core-only site.
+- **Open (ADR-003 decisions 5 to 7):** the research documents under `docs/`, the 58 other branches with extension code, and `inst/sim`.
+
+Acceptance gates for each of `dev` and `main`, from the exact revision: the namespace has the three exports; a fresh install loads and runs `pmed()` with no extension function; `R CMD check` passes on that revision; the estimand gate passes; a repo-wide `grep` for every dropped function name finds only the intended historical-release statement; and the site build contains no extension reference page. Each branch is its own reviewed PR, `dev` first, and starts only after the author's go-ahead.
+
 ### Verify the core
 
 - [ ] **C2. Estimand gate.** `test-pmed-estimand.R` (closed form, c'-invariance, IE = a*b) and the core test files pass on the built tree. Core coverage stays above 90%, with 100% for the P_med core; run `covr` with `NOT_CRAN=true`.
