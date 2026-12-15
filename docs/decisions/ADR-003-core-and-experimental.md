@@ -80,6 +80,12 @@ Author decisions (2026-12-14), each applied by its own step:
 - **Decision 6, other public refs.** Leave the 58 topic branches that carry extension code until after R4. Then list each branch with its PR state and review them in one batch; each retirement needs its own approval.
 - **Decision 7, `inst/sim`.** Move the 264 tracked simulation files to the local research repository and remove them from `dev` and `main` in the R4 cut. Two core tests read them (`test-mbco-null-score.R` and `test-mbco-null-t5-baseline.R`), so they move with them.
 
+### Correction to the branch counts (2026-12-14, after R4)
+
+The "58 of 63 `origin` branches" figure in the inventory above, and the "58 topic branches" in decision 6, counted stale local remote-tracking refs, not branches on GitHub. GitHub deletes a pull request's branch after it merges, and its activity log shows those deletions spread from June to December 2026. `git ls-remote --heads origin` after R4 listed 8 topic branches, and 7 of the 8 carried `R/sobol-pmed.R`; `codex/cran-eight-core` did not. Each tip is also present in the local research repository.
+
+The batch review of decision 6 then ran on those 8. On the author's approval, five branches whose pull requests were merged or closed were deleted from `origin` on 2026-12-14: `feature/rg-pmed`, `feature/review-fixes`, `claude/frosty-heisenberg-afec75`, `docs/sensitivity-catalog-report` and `codex/r-compat-latent`. Three remain, pending the author's decision: `codex/cran-eight-core` (core work, no pull request), `codex/release-0.4.2` (the 0.4.2 release path) and `codex/i6-width-investigation` (simulation notes). The tags v0.3.0 to v0.4.2 are unchanged.
+
 ## Alternatives considered
 
 - A public experimental catalog would advertise work ahead of the
