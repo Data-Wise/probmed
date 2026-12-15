@@ -136,3 +136,10 @@ the other extension estimators, which stay in the local research repository.
   two result classes).
 - Re-documented with roxygen2 8.1.2, which wraps S7 method usage in `\special{}`;
   `Config/roxygen2/version` replaces `RoxygenNote`.
+
+## Second amendment 2026-12-15: release scope
+
+ADR-004 decides what the next `main` release contains. Decision 3 above
+(per-method author approval before a method is publicly runnable) is met for the
+six restored items by the author's 2026-12-15 decision, and for no other
+extension estimator. `main` is core-only until that release merges.
