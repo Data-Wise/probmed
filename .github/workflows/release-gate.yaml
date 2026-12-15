@@ -44,16 +44,19 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # G1 compares tags only when the pull request changes Version.
+          # G1 compares tags only when the pull request changes Version. The public surface
+          # (NAMESPACE exports and data/) is compared with the base branch, or with main on a
+          # manual run, so a PR cannot restore the API and keep a tagged version.
           base=""
           if [ -n "$BASE_REF" ]; then
             base=$(git show "origin/$BASE_REF:DESCRIPTION" | sed -n 's/^Version: *//p')
           fi
-          if [ -n "$base" ]; then
-            Rscript scripts/release-gate.R . --base-version "$base"
-          else
-            Rscript scripts/release-gate.R .
-          fi
+          target="${BASE_REF:-main}"
+          git show "origin/$target:NAMESPACE" > "$RUNNER_TEMP/base-NAMESPACE"
+          { git ls-tree --name-only "origin/$target" data/ || true; } | sed 's|^data/||' > "$RUNNER_TEMP/base-data"
+          args=(. --base-namespace "$RUNNER_TEMP/base-NAMESPACE" --base-data "$RUNNER_TEMP/base-data")
+          if [ -n "$base" ]; then args+=(--base-version "$base"); fi
+          Rscript scripts/release-gate.R "${args[@]}"
 
       - name: Build both site flavors (G9)
         # Each flavor is built from its own copy with scripts/prepare-site-flavor.R, the

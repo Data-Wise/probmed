@@ -35,6 +35,13 @@
   if (is.null(out)) data.frame(page = character(), href = character()) else out
 }
 
+# Hrefs of anchors whose text contains `label`.
+.labeled_hrefs <- function(pages, label) {
+  unlist(lapply(pages, function(doc) {
+    xml2::xml_attr(xml2::xml_find_all(doc, sprintf("//a[contains(normalize-space(.), '%s')]", label)), "href")
+  }), use.names = FALSE)
+}
+
 assert_release_site <- function(dir) {
   pages <- .site_pages(dir)
   if (!"index.html" %in% names(pages)) return("G9 release: no index.html")
@@ -56,8 +63,14 @@ assert_release_site <- function(dir) {
   for (i in seq_len(nrow(deeper))) {
     out <- c(out, sprintf("G9 release: %s links into the Dev site (%s)", deeper$page[i], deeper$href[i]))
   }
-  if (!any(startsWith(rest, "articles/") | startsWith(rest, "#status-"))) {
-    out <- c(out, "G9 release: no article or status link under the release root")
+  if (!any(startsWith(rest, "#status-"))) {
+    out <- c(out, "G9 release: no status link under the release root")
+  }
+  builds <- .labeled_hrefs(pages, "Release build")
+  if (!length(builds)) {
+    out <- c(out, "G9 release: no Release build link")
+  } else if (!all(grepl("branch%3Amain", builds, fixed = TRUE))) {
+    out <- c(out, "G9 release: a Release build link does not point at the main branch workflow")
   }
   unique(out)
 }
@@ -83,8 +96,12 @@ assert_dev_site <- function(dir) {
   for (i in seq_len(nrow(leaks))) {
     out <- c(out, sprintf("G9 dev: %s links to the Release site (%s)", leaks$page[i], leaks$href[i]))
   }
-  if (!any(startsWith(rest, "dev/") & nchar(rest) > nchar("dev/"))) {
-    out <- c(out, "G9 dev: no article or status link under /dev/")
+  if (!any(startsWith(rest, "dev/#status-"))) {
+    out <- c(out, "G9 dev: no status link under /dev/")
+  }
+  builds <- .labeled_hrefs(pages, "Dev build")
+  if (length(builds) && !all(grepl("branch%3Adev", builds, fixed = TRUE))) {
+    out <- c(out, "G9 dev: a Dev build link does not point at the dev branch workflow")
   }
   unique(out)
 }

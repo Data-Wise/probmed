@@ -153,7 +153,15 @@ the author's branch-protection step. #156 added `scripts/release-gate.R` (G0, G1
 G2, G4, G5, G10), `scripts/run-tests-no-skip.R` and the `release-gate` workflow.
 The G9 slice adds `scripts/prepare-site-flavor.R` (shared by the `pkgdown`
 workflow and the gate), `scripts/build-flavor-sites.sh` and
-`scripts/check-built-site.R`. Items 2 to 6 are not started.
+`scripts/check-built-site.R`. Work item 2 is implemented (#158). A Codex adversarial review of the release
+branch on 2026-12-15 found four gate gaps, fixed in the gate-review change:
+G0 and G1 now compare the candidate's exports and data with the base branch
+(`--base-namespace`, `--base-data`), so a PR cannot restore the API and keep a
+tagged version; the Release deploy has a pre-deploy check for a complete
+`docs/`; G9 requires the exact status anchor and the build links' branch
+queries. The same review raised four statistical findings about the restored
+parallel inference and the E-value, which are tracked separately and must be
+resolved before the release. Items 3 to 6 are not started.
 
 1. Add the `release-gate` workflow, the no-skip reporter check, the shared
    flavor-transformation script, and the G0 record, G1 tag, G2, G4, G5, G9 and

@@ -52,6 +52,29 @@ testthat::test_that("G1 skips the tag comparison when the pull request leaves Ve
   testthat::expect_gt(length(g$gate_g1("0.6.0.9000", "v0.6.0", "0.6.0.9000")), 0L)
 })
 
+testthat::test_that("restoring public surface on a tagged, unchanged version cannot pass G0 or G1", {
+  g <- .gate_env()
+  base <- c("pmed", "PmedResult", "extract_mediation")
+  surface <- g$new_surface(.exports, "multilevel_designs.rda", base, character())
+  testthat::expect_match(surface, "export pmed_sensitivity", all = FALSE)
+  testthat::expect_match(surface, "data multilevel_designs.rda", all = FALSE)
+  # Base and candidate both at tagged 0.5.0: no record, same version.
+  testthat::expect_match(g$gate_g0(c("## Decision"), "0.5.0", "v0.5.0", surface), "no 'G0 record'")
+  testthat::expect_match(g$gate_g1("0.5.0", "v0.5.0", "0.5.0", surface), "adds public surface", all = FALSE)
+  # No new surface: a tagged version and an unchanged version stay green.
+  none <- g$new_surface(base, character(), base, character())
+  testthat::expect_length(none, 0L)
+  testthat::expect_length(g$gate_g0(c("## Decision"), "0.5.0", "v0.5.0", none), 0L)
+  testthat::expect_length(g$gate_g1("0.5.0", "v0.5.0", "0.5.0", none), 0L)
+  # Without a base NAMESPACE the surface check is skipped, as in a manual run.
+  testthat::expect_length(g$new_surface(.exports, "x.rda", NULL, NULL), 0L)
+  # A new version with a record passes.
+  rec <- c("## G0 record", "2026-12-20 pmed_sensitivity pmed_probability_sensitivity sensitivity_catalog",
+           "sensitivity_info parallel multilevel_designs main Release site GitHub releases r-universe")
+  testthat::expect_length(g$gate_g0(rec, "0.6.0", "v0.5.0", surface), 0L)
+  testthat::expect_length(g$gate_g1("0.6.0", "v0.5.0", "0.5.0", surface), 0L)
+})
+
 testthat::test_that("tags are read from a git checkout that has a file starting with v", {
   g <- .gate_env()
   testthat::skip_if_not(nzchar(Sys.which("git")), "git is not on PATH")
