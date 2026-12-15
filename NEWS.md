@@ -6,7 +6,9 @@
   `pmedW_md()`, `rg_flow_contrast()`, `rg_coarse_grain()`, `sinkhorn_div()`, `sobol_from_theta()`, `g_hat_eif()`,
   `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`),
   the parallel-mediation method, or the `multilevel_designs` data. The earlier GitHub releases v0.3.0 to
-  v0.4.2 still contain them. Unpublished extensions are developed outside this repository (ADR-003).
+  v0.4.2 still contain them; to keep using them, run `devtools::install_github("Data-Wise/probmed@v0.4.2")`.
+  The entries for 0.4.2 and earlier below describe those removed functions. Unpublished extensions are
+  developed outside this repository (ADR-003).
 
 * Formula fits use their fitted design matrices so unused columns cannot
   mask factor indicators or transformed predictors. Cached designs detect
