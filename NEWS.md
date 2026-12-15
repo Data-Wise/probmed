@@ -1,6 +1,12 @@
 # probmed (development version)
 
-* No user-visible changes yet since 0.5.0.
+* Restored on `dev` after the 0.5.0 core-only cut (ADR-003 amendment, 2026-12-15):
+  `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
+  `sensitivity_info()`, the parallel-mediation method of `pmed()` and the
+  `multilevel_designs` data, with the articles "Sensitivity analysis" and
+  "Parallel mediation". `pmed_sensitivity()` no longer reads a `GaugePmedResult`:
+  pass `indirect` and `total`, or any object that exposes them. The catalog lists
+  only the analyses that ship. The other extension estimators stay out.
 
 # probmed 0.5.0
 
