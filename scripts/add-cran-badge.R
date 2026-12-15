@@ -1,4 +1,4 @@
-# Run in the disposable Release site checkout before pkgdown reads its configuration.
+# Run in the disposable site checkout before pkgdown reads its configuration.
 fetch_cran_index <- function(url = "https://cran.r-project.org/src/contrib/PACKAGES.gz") {
   old <- options(timeout = 15)
   on.exit(options(old))
