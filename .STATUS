@@ -8,7 +8,7 @@ Docs/ move (this PR) removes 599 tracked files under docs/ (research reports, sp
 site), all byte-identical in the local research repository; docs/pkgdown.yml stays because pkgdown::clean_site() refuses a non-empty docs/
 without it. The root site still serves the old extension pages, reports and specs until the R3 removal. Open: the main cutover (same cut as
 dev, its own PR), R3 page removal from gh-pages (root), R5 (CLAUDE.md still describes the removed code), research scripts under scripts/ and
-tasks/ plans (scope undecided), the 58 other branches (review after R4), the version bump, and Hopper path/backup checks for the research repo.
+tasks/ plans (scope undecided), the three topic branches still on origin (`codex/cran-eight-core`, `codex/release-0.4.2`, `codex/i6-width-investigation`; see the ADR-003 correction), the version bump, and Hopper path/backup checks for the research repo.
 
 2026-12-14 Local research repository built from the encrypted archive (P1 to P6); the R4 cut is no longer blocked on a research home.
 Cloned the archive mirror into a standalone repo outside this checkout: 52 local branches, all 158 refs kept under refs/archive,

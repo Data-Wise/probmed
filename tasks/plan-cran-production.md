@@ -117,7 +117,7 @@ The production generator (`scripts/make-cran-core.sh` on `production`) is the re
 - **Decided (ADR-003 decisions 5 to 7):**
   - Move the research documents under `docs/` (`reports/`, `specs/`, `superpowers/`, `CLAUDE.html`, the cascade plan, the exact-Gaussian proposal) to the local research repository, with a deploy that no longer carries them. Keep the ADRs. Land this before or with the cutover, and remove the pages from `gh-pages` afterwards.
   - Move `inst/sim` (264 files) to the local research repository. The two tests that read it, `test-mbco-null-score.R` and `test-mbco-null-t5-baseline.R`, move with it. Two comments in `R/compute-mbco.R` and `tests/testthat/test-repair-profile.R` mention it and need rewording.
-  - Leave the 58 other branches until after R4, then review them in one batch.
+  - Leave the other topic branches until after R4, then review them in one batch. (Corrected 2026-12-14: origin had 8, not 58; see ADR-003.)
 
 Acceptance gates for each of `dev` and `main`, from the exact revision: the namespace has the three exports; a fresh install loads and runs `pmed()` with no extension function; `R CMD check` passes on that revision; the estimand gate passes; a repo-wide `grep` for every dropped function name finds only the intended historical-release statement; and the site build contains no extension reference page. Each branch is its own reviewed PR, `dev` first, and starts only after the author's go-ahead.
 
