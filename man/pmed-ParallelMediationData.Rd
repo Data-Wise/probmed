@@ -16,8 +16,47 @@
   ...
 )}
 }
+\arguments{
+\item{object}{A \code{medfit::ParallelMediationData} from
+\code{medfit::extract_mediation(..., structure = "parallel")}.}
+
+\item{x_ref, x_value}{Treatment control and treated values.}
+
+\item{method}{\code{"parametric_bootstrap"} (default), \code{"nonparametric_bootstrap"},
+\code{"plugin"} or \code{"mbco"}.}
+
+\item{n_boot}{Number of bootstrap draws.}
+
+\item{ci_level}{Confidence level.}
+
+\item{seed}{Optional integer seed.}
+
+\item{...}{Passed to the method.}
+}
 \description{
 Computes the joint P_med for k parallel mediators (all moved together from
 their control to their treated levels). Gaussian outcome and mediators only.
 See \code{vignette("parallel-mediation", package = "probmed")} for the estimand.
+}
+\details{
+The bootstraps report an interval only when at least 99\% of the requested
+draws are valid, as the single-mediator bootstraps do; the counts are in
+\verb{@diagnostics}. MBCO returns missing bounds when a constrained fit fails.
+}
+\examples{
+set.seed(1)
+n <- 200
+d <- data.frame(X = rnorm(n))
+d$M1 <- 0.5 * d$X + rnorm(n)
+d$M2 <- 0.4 * d$X + rnorm(n)
+d$Y <- 0.3 * d$X + 0.5 * d$M1 + 0.4 * d$M2 + rnorm(n)
+ex <- extract_mediation(
+  lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X",
+  mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X, d)),
+  structure = "parallel", data = d
+)
+pmed(ex, method = "plugin")
+\donttest{
+pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
+}
 }

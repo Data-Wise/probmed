@@ -109,6 +109,11 @@ When `fit@diagnostics$pmed$near_double_null` is `TRUE` the fit is near the doubl
 to zero; the interval is then conservative, as the [confidence-interval guide](confidence-intervals.html)
 explains.
 
+**Parallel mediation.** The parallel bootstraps and MBCO follow the same rules. A bootstrap with fewer than
+99% valid draws returns `converged = FALSE` and `interval_status = "bootstrap_incomplete"`; an aliased
+coefficient in a resample counts under `rank_loss`. A failed MBCO profile returns missing bounds, with the
+reason in `fit@diagnostics$pmed$endpoint_status`. See [Parallel mediation](parallel-mediation.html).
+
 ## An argument is out of range
 
 > `n_boot` must be a single whole number of at least 2 for bootstrap methods.

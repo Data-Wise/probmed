@@ -22,6 +22,8 @@ Find the question closest to yours. Each row names one place to start.
 | Which confidence interval should I use? | [Choosing a confidence interval for P_med](confidence-intervals.html) |
 | `pmed()` stopped with an error or the interval is missing | [Troubleshooting](troubleshooting.html) |
 | I want a short recipe for a common task | [Cookbook: common tasks](cookbook.html) |
+| How robust is $P_{med}$ to unmeasured confounding or cross-world dependence? | [Sensitivity analysis](sensitivity-analysis.html) |
+| Treatment acts through several mediators at once | [Parallel mediation](parallel-mediation.html) |
 | Where is the definition? | [the estimand](technical-note-estimand.html) |
 
 For what the package does not support, and what its confidence intervals do and do not guarantee, read [Status and known limitations](https://data-wise.github.io/probmed/#status-and-known-limitations) on the home page.
@@ -35,7 +37,7 @@ probmed is part of the mediationverse for mediation analysis in R.
 | [medfit](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit 0.21.3 or later) |
 | probmed (this package) | Probabilistic effect size (P_med) | Application |
 | [RMediation](https://github.com/data-wise/rmediation) | Confidence intervals (DOP, MBCO) | Application |
-| [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis | Application |
+| [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis for measurement error (bounds) | Application |
 | [medsim](https://github.com/data-wise/medsim) | Simulation infrastructure | Support |
 
 ## References

@@ -162,6 +162,32 @@ grid-resolution-independent.
 pmed(ex, method = "mbco")
 ```
 
+## When an interval is withheld
+
+The parallel methods follow the same completeness rule as the single-mediator bootstraps, and the result
+records what happened in `@diagnostics`.
+
+**Bootstraps.** A draw is valid when every refit is finite, no treatment, mediator or covariate coefficient is
+aliased, and the residual SDs are positive. The percentile interval is reported only when at least 99% of
+the requested draws are valid. Otherwise the bounds are `NA`, `converged` is `FALSE`, and the point
+estimate is the plug-in value, because failed resamples can select a biased subset of draws. If no draw is
+valid, `pmed()` stops.
+
+```{r}
+#| label: diagnostics
+fit_np <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
+fit_np@converged
+fit_np@diagnostics[c("interval_status", "n_requested", "n_valid", "failures")]
+```
+
+A large count under `rank_loss` means resamples lost the variation the estimand needs, for example a
+treatment or covariate with very few non-zero rows. Simplify the model or collect more data.
+
+**MBCO.** `converged` is `TRUE` only when both endpoints are sign changes of the likelihood-ratio
+statistic. A failed constrained fit is never read as a rejection: that endpoint, and with it the interval,
+is `NA`. The status is in `fit@diagnostics$pmed$status` (`"ok"`, `"truncated"` or `"failed"`) and the
+reason per endpoint is in `fit@diagnostics$pmed$endpoint_status`.
+
 ## Scope and limitations
 
 - **Gaussian only.** Parallel $P_{med}$ requires continuous mediators and a

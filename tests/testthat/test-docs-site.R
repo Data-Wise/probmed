@@ -603,9 +603,14 @@ testthat::test_that("only a verified CRAN listing adds a version badge", {
 
 .dev_flavor_files <- c("_pkgdown.yml", "pkgdown/extra.js", "pkgdown/index.md", "vignettes/introduction.qmd")
 
+.all_vignettes <- function() {
+  files <- list.files(.site_path("vignettes"), pattern = "[.]qmd$")
+  file.path("vignettes", files)
+}
+
 .copy_flavor_sources <- function() {
   root <- tempfile("flavor")
-  for (f in .dev_flavor_files) {
+  for (f in unique(c(.dev_flavor_files, .all_vignettes()))) {
     dir.create(dirname(file.path(root, f)), recursive = TRUE, showWarnings = FALSE)
     file.copy(.site_path(f), file.path(root, f))
   }
@@ -631,6 +636,12 @@ testthat::test_that("the Dev flavor rewrites the release wording for the Dev sit
   testthat::expect_no_match(cfg, "Release build", fixed = TRUE)
   intro <- paste(readLines(file.path(root, "vignettes", "introduction.qmd"), warn = FALSE), collapse = "\n")
   testthat::expect_match(intro, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
+  # The Home breadcrumb of every article stays on the Dev site.
+  for (f in .all_vignettes()) {
+    text <- paste(readLines(file.path(root, f), warn = FALSE), collapse = "\n")
+    testthat::expect_match(text, "[Home](https://data-wise.github.io/probmed/dev/)", fixed = TRUE, info = f)
+    testthat::expect_no_match(text, "[Home](https://data-wise.github.io/probmed/)", fixed = TRUE, info = f)
+  }
 })
 
 testthat::test_that("the Dev flavor stops when a source drifted from its rules", {
@@ -654,6 +665,10 @@ testthat::test_that("the tracked sources carry no Dev-only wording", {
     testthat::expect_false(grepl('ref = "dev"', text, fixed = TRUE), info = f)
     testthat::expect_false(grepl("Dev build", text, fixed = TRUE), info = f)
   }
+  for (f in .all_vignettes()) {
+    text <- paste(readLines(.site_path(f), warn = FALSE), collapse = "\n")
+    testthat::expect_false(grepl("probmed/dev/", text, fixed = TRUE), info = f)
+  }
 })
 
 testthat::test_that("the reference index lists every documented topic", {
@@ -661,4 +676,14 @@ testthat::test_that("the reference index lists every documented topic", {
   testthat::skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on PATH")
   root <- .site_path()
   testthat::expect_no_error(suppressWarnings(pkgdown::check_pkgdown(pkg = root)))
+})
+
+testthat::test_that("the entry pages route to the sensitivity and parallel-mediation articles", {
+  start <- paste(readLines(.site_path("vignettes", "start-here.qmd"), warn = FALSE), collapse = "\n")
+  cook <- paste(readLines(.site_path("vignettes", "cookbook.qmd"), warn = FALSE), collapse = "\n")
+  for (article in c("sensitivity-analysis", "parallel-mediation")) {
+    if (!file.exists(file.path(dirname(.site_path("vignettes", "start-here.qmd")), paste0(article, ".qmd")))) next
+    testthat::expect_match(start, paste0(article, ".html"), fixed = TRUE, info = paste("start-here:", article))
+    testthat::expect_match(cook, paste0(article, ".html"), fixed = TRUE, info = paste("cookbook:", article))
+  }
 })

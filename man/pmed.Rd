@@ -83,5 +83,7 @@ plot(result)
 
 }
 \seealso{
-\code{\link{extract_mediation}} for extracting from fitted models
+\code{\link{extract_mediation}} for extracting from fitted models,
+\code{\link{pmed-ParallelMediationData}} for several mediators acting together, and
+\code{\link{pmed_probability_sensitivity}} for sensitivity analyses of the result
 }

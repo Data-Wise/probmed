@@ -3,7 +3,8 @@
 ## Status
 
 Accepted 2026-12-14 by the author. All four author decisions are recorded.
-Implementation and public rollout are pending.
+Implemented 2026-12-14 to 2026-12-15 (steps R1 to R5, the core-only cut of `dev`
+and `main`, and the 0.5.0 release); amended 2026-12-15 (see the end of this file).
 
 ## Date
 
