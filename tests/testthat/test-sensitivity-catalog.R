@@ -30,7 +30,7 @@ test_that("filtering by mechanism returns exactly the matching analysis", {
   expect_equal(r$id, "pmed_probability_sensitivity:gaussian_cross_world")
   r2 <- sensitivity_catalog(relaxes = "residual_correlation")
   expect_equal(r2$id, "pmed_probability_sensitivity:residual_correlation")
-  expect_equal(nrow(sensitivity_catalog(relaxes = "no_such_mechanism")), 0L)
+  expect_equal(nrow(suppressMessages(sensitivity_catalog(relaxes = "no_such_mechanism"))), 0L)
   expect_equal(sensitivity_catalog(estimand = "pmed_def1")$fun,
                rep("pmed_probability_sensitivity", 2L))
   expect_error(sensitivity_catalog(relaxes = c("a", "b")), "single")
@@ -182,15 +182,15 @@ test_that("source labels are bundled and never expand the catalog", {
   fit <- .cat_fit()
   trace <- pmed_probability_sensitivity(fit)
   coupled <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
-  label <- "residual_correlation (pmed.qmd A1(ii), pmed.qmd A2)"
+  label <- "residual_correlation (P_med paper A1(ii), P_med paper A2)"
   info <- sensitivity_info(trace)
   expect_identical(info$relaxes_display, label)
   expect_identical(sensitivity_info(coupled)$held_display, label)
-  expect_identical(info$held_display, paste0("cross_world_mediator (pmed.qmd A5(i)), ",
-                                             "cross_world_outcome (pmed.qmd A5(ii))"))
+  expect_identical(info$held_display, paste0("cross_world_mediator (P_med paper A5(i)), ",
+                                             "cross_world_outcome (P_med paper A5(ii))"))
   expect_identical(info[names(sensitivity_catalog())],
-                   sensitivity_catalog(relaxes = "residual_correlation", estimand = "pmed_def1"))
-  expect_equal(nrow(sensitivity_catalog(relaxes = "A2")), 0L)
+                   as.data.frame(sensitivity_catalog(relaxes = "residual_correlation", estimand = "pmed_def1")))
+  expect_equal(nrow(suppressMessages(sensitivity_catalog(relaxes = "A2"))), 0L)
   expect_output(print(trace), label, fixed = TRUE)
   expect_output(print(trace), "unmeasured mediator-outcome confounding")
   expect_output(print(coupled), "Evaluated range over")
@@ -238,4 +238,68 @@ test_that("the help distinguishes the probability ranges and crossing scales", {
   expect_match(text, "range_class_a.{1,25}class A")
   expect_match(text, "numerator units")
   expect_match(text, "unitless correlation")
+})
+
+# ---- Usability (interface review, 2026-12-15) ----
+
+test_that("printed sensitivity output never cites a source file the user does not have", {
+  fit <- .cat_fit()
+  for (x in list(pmed_probability_sensitivity(fit),
+                 pmed_probability_sensitivity(fit, method = "gaussian_cross_world"))) {
+    out <- paste(utils::capture.output(print(x)), collapse = "\n")
+    expect_false(grepl("pmed.qmd", out, fixed = TRUE))
+    expect_true(grepl("P_med paper A", out, fixed = TRUE))
+  }
+})
+
+test_that("pmed_sensitivity() on a PmedResult points to pmed_probability_sensitivity()", {
+  res <- pmed(.cat_fit(), method = "plugin")
+  expect_error(pmed_sensitivity(res), "pmed_probability_sensitivity")
+  expect_error(pmed_sensitivity(res), "indirect")
+  expect_error(pmed_sensitivity(), "indirect")
+})
+
+test_that("a misspelled argument is reported against the function's own arguments", {
+  fit <- .cat_fit()
+  err <- tryCatch(pmed_probability_sensitivity(fit, methd = "residual_correlation"),
+                  error = function(e) conditionMessage(e))
+  expect_match(err, "`methd`", fixed = TRUE)
+  expect_match(err, "`method`", fixed = TRUE)
+  expect_match(err, "`threshold`", fixed = TRUE)
+  expect_no_match(err, "Only `x_ref` and `x_value`", fixed = TRUE)
+})
+
+test_that("sensitivity_catalog() prints a compact table and stays a data frame", {
+  cat <- sensitivity_catalog()
+  expect_s3_class(cat, "data.frame")
+  expect_equal(ncol(cat), 16L)
+  expect_s3_class(cat[cat$status == "available", ], "probmed_sensitivity_catalog")
+  # Print from a user-like environment (parent = globalenv), so dispatch must use
+  # the S3 registry and not the package namespace.
+  env <- new.env(parent = globalenv())
+  env$cat <- cat
+  out <- paste(evalq(utils::capture.output(print(cat)), env), collapse = "\n")
+  expect_match(out, "pmed_probability_sensitivity:gaussian_cross_world", fixed = TRUE)
+  expect_match(out, "relaxes", fixed = TRUE)
+  expect_no_match(out, "null_returns", fixed = TRUE)
+  expect_no_match(out, "offset_model", fixed = TRUE)
+  expect_match(out, "as.data.frame", fixed = TRUE)
+  expect_identical(names(as.data.frame(cat)), names(cat))
+  # a column or row subset prints as the user chose it
+  sub <- paste(utils::capture.output(print(cat[, c("fun", "method")])), collapse = "\n")
+  expect_match(sub, "method", fixed = TRUE)
+  expect_no_match(sub, "Showing", fixed = TRUE)
+})
+
+test_that("the bundled labels keep a source file for the anchor check and a display name", {
+  refs <- probmed:::.sens_crosswalk()
+  expect_true(all(refs$source == "pmed.qmd"))
+  expect_true(all(refs$source_name == "P_med paper"))
+})
+
+test_that("an unknown relaxes or estimand key says which keys exist", {
+  expect_message(r <- sensitivity_catalog(relaxes = "no_such_mechanism"), "residual_correlation")
+  expect_equal(nrow(r), 0L)
+  expect_message(sensitivity_catalog(estimand = "nope"), "pmed_def1")
+  expect_no_message(sensitivity_catalog(relaxes = "residual_correlation"))
 })

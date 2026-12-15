@@ -830,8 +830,11 @@ pmed_probability_sensitivity <- function(fit,
     }
     bad <- setdiff(nm, c("x_ref", "x_value"))
     if (length(bad)) {
+      own <- setdiff(names(formals(pmed_probability_sensitivity)), "...")
       stop("Unused argument(s): ", paste0("`", bad, "`", collapse = ", "),
-           ". Only `x_ref` and `x_value` are accepted.", call. = FALSE)
+           ". Accepted arguments: ", paste0("`", own, "`", collapse = ", "),
+           ", and `x_ref` and `x_value` when `fit` is not a `PmedResult`.",
+           call. = FALSE)
     }
     if (S7::S7_inherits(fit, PmedResult)) {
       stop("`x_ref` and `x_value` come from the PmedResult; do not supply them.",

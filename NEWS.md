@@ -7,6 +7,12 @@
   "Parallel mediation". `pmed_sensitivity()` no longer reads a `GaugePmedResult`:
   pass `indirect` and `total`, or any object that exposes them. The catalog lists
   only the analyses that ship. The other extension estimators stay out.
+* Sensitivity tools are easier to use: `pmed_sensitivity()` given a `PmedResult` now
+  points to `pmed_probability_sensitivity()`; a misspelled argument lists the
+  accepted ones; printed output cites "P_med paper A1(ii)" instead of a source file
+  name; `sensitivity_catalog()` prints a compact table (it is still a data frame) and
+  names the valid keys when a filter matches nothing. The Dev site build no longer
+  fails on the parallel-mediation help topic.
 * Parallel mediation: the bootstraps now count valid draws and withhold the
   interval (`converged = FALSE`, plugin point estimate, `@diagnostics`) when fewer
   than 99% of the requested draws are valid, as the single-mediator bootstraps do.

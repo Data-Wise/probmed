@@ -40,7 +40,8 @@
   data.frame(
     mechanism = c("residual_correlation", "residual_correlation",
                   "cross_world_mediator", "cross_world_outcome", "positivity"),
-    source = "pmed.qmd",
+    source = "pmed.qmd", # manuscript file the anchors are checked against
+    source_name = "P_med paper", # what users see
     label = c("A1(ii)", "A2", "A5(i)", "A5(ii)", "A4"),
     anchor = c("asm-a1", "asm-a2", "asm-a5", "asm-a5", "asm-a4"),
     revised = "2026-12-13",
@@ -135,7 +136,9 @@
 #'   `null_value`, `null_returns`, `outputs` (including `class_a_range` for
 #'   `gaussian_cross_world`), `evidence_kind` (`"scenario"` or
 #'   `"bounds"`) and `offset_model` (`TRUE` when the analysis is an additive offset
-#'   with no explicit confounding model).
+#'   with no explicit confounding model). The result also carries the class
+#'   `probmed_sensitivity_catalog`, which only changes how the full table prints;
+#'   it is still a data frame.
 #'
 #' @seealso [sensitivity_info()], [probmed-sensitivity]
 #' @family sensitivity analyses
@@ -154,6 +157,15 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
   one(relaxes, "relaxes")
   one(estimand, "estimand")
   cat <- .sens_catalog()
+  # An unknown key returns zero rows, as before, and says which keys exist.
+  if (!is.null(relaxes) && !(relaxes %in% .sens_vocab()$mechanism)) {
+    message("No sensitivity analysis varies `", relaxes, "`. Mechanism keys: ",
+            paste(.sens_vocab()$mechanism, collapse = ", "), ".")
+  }
+  if (!is.null(estimand) && !(estimand %in% cat$estimand)) {
+    message("No sensitivity analysis targets `", estimand, "`. Estimand keys: ",
+            paste(unique(stats::na.omit(cat$estimand)), collapse = ", "), ".")
+  }
   keep <- rep(TRUE, nrow(cat))
   if (!is.null(relaxes)) {
     keep <- keep & vapply(strsplit(cat$relaxes, ";", fixed = TRUE),
@@ -162,7 +174,29 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
   if (!is.null(estimand)) keep <- keep & (cat$estimand %in% estimand)
   out <- cat[keep, , drop = FALSE]
   rownames(out) <- NULL
+  class(out) <- c("probmed_sensitivity_catalog", class(out))
   out
+}
+
+#' Print the sensitivity catalog compactly
+#'
+#' The catalog has 16 columns, which wrap badly in a console. The print method
+#' shows the columns that identify an analysis; the object is still a data frame
+#' with every column.
+#' @param x A [sensitivity_catalog()] result.
+#' @param ... Unused.
+#' @keywords internal
+#' @noRd
+#' @export
+print.probmed_sensitivity_catalog <- function(x, ...) {
+  # Compact view only for the full catalog; a column or row subset prints as chosen.
+  if (!identical(names(x), names(.sens_catalog()))) return(NextMethod())
+  cols <- intersect(c("id", "estimand", "relaxes", "parameter", "status"), names(x))
+  plain <- as.data.frame(x)
+  print(plain[, cols, drop = FALSE], row.names = FALSE, right = FALSE)
+  cat("Showing ", length(cols), " of ", ncol(plain), " columns; use as.data.frame(x) ",
+      "or names(x) for all of them.\n", sep = "")
+  invisible(x)
 }
 
 #' The catalog id of a sensitivity result, from its class (and `@method`)
@@ -182,15 +216,15 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
 .sens_display <- function(keys, refs = .sens_crosswalk()) {
   if (is.na(keys)) return(NA_character_)
   parts <- strsplit(keys, ";", fixed = TRUE)[[1L]]
-  refs$source <- trimws(refs$source)
+  refs$shown <- trimws(if (is.null(refs$source_name)) refs$source else refs$source_name)
   refs$label <- trimws(refs$label)
-  valid <- nzchar(refs$source, keepNA = TRUE) & nzchar(refs$label, keepNA = TRUE)
+  valid <- nzchar(refs$shown, keepNA = TRUE) & nzchar(refs$label, keepNA = TRUE)
   paste(vapply(parts, function(k) {
     i <- which(valid & refs$mechanism == k)
     if (!length(i)) return(k)
-    pairs <- unique(refs[i, c("source", "label"), drop = FALSE])
-    labels <- paste(pairs$source, pairs$label)
-    if (anyDuplicated(labels)) labels <- paste(pairs$source, pairs$label, sep = ": ")
+    pairs <- unique(refs[i, c("shown", "label"), drop = FALSE])
+    labels <- paste(pairs$shown, pairs$label)
+    if (anyDuplicated(labels)) labels <- paste(pairs$shown, pairs$label, sep = ": ")
     paste0(k, " (", paste(labels, collapse = ", "), ")")
   }, character(1)), collapse = ", ")
 }
