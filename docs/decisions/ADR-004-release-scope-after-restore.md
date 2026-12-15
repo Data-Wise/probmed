@@ -61,9 +61,13 @@ State after those merges. Revisions are pinned separately:
    no evidence of it exists. Gate G0 therefore requires the author, before the
    release pull request merges, to record either publication evidence or an
    explicit exception for the named items and the named channels. The channels
-   an exception can cover are the `main` branch, the Release site and GitHub
-   releases. It cannot cover CRAN: CRAN needs its own authorization at the
-   time. No other extension estimator is covered by anything here.
+   an exception can cover are the `main` branch, the Release site, GitHub
+   releases and the r-universe registry entry (`data-wise.r-universe.dev`),
+   which follows `main` and serves `install.packages()` binaries from it, so a
+   merge to `main` publishes there with no further step. It cannot cover CRAN:
+   CRAN needs its own authorization at the time. The first amendment's
+   exception covers `dev` and the Dev site only, where the restored pages are
+   already public. No other extension estimator is covered by anything here.
 3. **A written release gate, enforced by a dedicated job, guards the release
    PR.** The gate is below. The site-source checks cannot run inside hosted
    `R CMD check` (see "Where each gate runs"), so a checkout-based job runs them
@@ -74,25 +78,47 @@ State after those merges. Revisions are pinned separately:
 
 ## Where each gate runs
 
-The required check for a pull request into `main` is `R-CMD-check`, which runs
-on `pull_request` to `main` only (not on push) and runs the tests on the built
-package. `.Rbuildignore` excludes `_pkgdown.yml`, `pkgdown/`, `README.qmd` and
-`scripts/`, so `test-docs-site.R` skips its source checks there. A green matrix
-can therefore coexist with broken site sources. `pkgdown` runs on a push to
-`main`, so the site gates also fire at deploy time, which is too late to stop a
-merge. The existing link crawler `scripts/check-site-links.R` is not called by
-any workflow.
+The `R-CMD-check` workflow runs on `pull_request` to `main` only (not on push)
+and runs the tests on the built package. Branch protection on `main` (read with
+`gh api` on 2026-12-15) requires one context, `ubuntu-latest (release)`, with
+`strict: true` and `enforce_admins: false`; the macOS, Windows, devel and
+oldrel legs are not required. `.Rbuildignore` excludes `_pkgdown.yml`,
+`pkgdown/`, `README.qmd` and `scripts/`, so `test-docs-site.R` skips its source
+checks there. A green required check can therefore coexist with broken site
+sources. The `pkgdown` workflow runs on a push to `main`, but it has no test
+step: it builds, runs `add-cran-badge.R` and deploys, which is too late to stop
+a merge. The existing link crawler `scripts/check-site-links.R` is not called
+by any workflow.
 
 The release gate therefore has two runners:
 
 - **`R-CMD-check` matrix (exists):** version and export checks that read the
-  installed package (G1 version form, G3).
+  installed package (G1 version form, G3). Only the `ubuntu-latest (release)`
+  leg blocks a merge, so G8 means that leg, not the whole matrix.
 - **`release-gate` job (new):** a workflow that checks out the repository on a
-  pull request into `main` and on a push to `main`, builds both site flavors
-  into a scratch directory, and runs G1 to G7 and G9 against the checkout and
-  the built sites. A skipped test or a missing dependency fails the job
-  (`PROBMED_REQUIRE_SITE_TESTS=true` turns the `.site_path()` skip into an error).
-  It becomes a required check on `main`.
+  pull request into `main` and builds both site flavors from two separate
+  checkouts, because `apply-dev-flavor.R` rewrites sources in place. It runs
+  G1 to G7 and G9 against the checkouts and the built sites with `NOT_CRAN=true`,
+  and installs `xml2`, `yaml`, `pkgdown` and Quarto. Skips are not trusted:
+  the job runs the files with a results reporter and fails when
+  `test-docs-site.R` reports any skipped test, because
+  `PROBMED_REQUIRE_SITE_TESTS=true` converts only the file-exists skip in
+  `.site_path()`, not the `skip_on_cran()`, `xml2`, `yaml`, `pkgdown` or Quarto
+  skips. The job is added to branch protection by the author, who applies
+  protection, after the rehearsal below.
+
+Two limits stay, and the ADR does not claim otherwise:
+
+- **Administrator override.** With `enforce_admins: false` every gate falls to
+  `gh pr merge --admin`. For the release pull request that override is not
+  used; a check that is red or stuck pending is fixed or reported, and the
+  author decides. The author may also set `enforce_admins` on `main`.
+- **The gate lives in the branch it gates.** A `pull_request` run uses the
+  workflow and tests from the merge ref, so the release branch could weaken
+  them. Compensation is a review step, not a gate: the release PR diff for
+  `.github/workflows/release-gate.yaml`, `tests/testthat/test-docs-site.R`,
+  `test-release-version.R`, `test-core-exports.R` and the flavor script is read
+  by the author before merge.
 
 ## Release gate for the `dev` to `main` pull request
 
@@ -101,48 +127,75 @@ planted-defect control that shows it fails.
 
 | # | Gate | Enforced by |
 |---|------|-------------|
-| G0 | The author has recorded publication evidence or an explicit exception for the six items and the named channels (decision 2) | Human gate: a third ADR-003 amendment or a dated section in this ADR, linked from the release PR; the PR description must quote it |
-| G1 | The version is a release version (no fourth component), is newer than the highest published `v*` tag, and that tag is unused | `test-release-version.R` for the first part (exists); new test for the tag comparison, run in `release-gate` with full tag history; explicit test that reusing `0.5.0` fails |
-| G2 | No user-facing source makes a stale scope or availability claim: `README.qmd`, `README.md`, `pkgdown/index.md` and every `vignettes/*.qmd` are scanned for "`pmed()` only", "development version", "does not include them", "need the development version" and `ref = "dev"`, and for the restored functions being described as absent, checked against the `NAMESPACE` exports | New test in `release-gate`; negative control plants a development-only sentence in the cookbook |
+| G0 | The author has recorded publication evidence or an explicit exception for the six items and the named channels, including r-universe (decision 2) | Human gate, with a cheap check: a dated "G0 record" section in this ADR (or a third ADR-003 amendment) names the six items and every channel; `release-gate` greps for that section when the `DESCRIPTION` version is not yet tagged. The check proves the record exists, not that the author wrote it; the PR description quotes it |
+| G1 | The version is a release version (no fourth component) and differs from the highest published `v*` tag | `test-release-version.R` for the version form (exists). New test for the tag comparison, run in `release-gate` with full tag history and **only when the pull request changes `Version` relative to its base** (a release PR). Pushes to `main` and later non-release PRs skip the tag check, so it does not go red once `v0.6.0` exists. A planted case where the version equals `0.5.0` must fail |
+| G2 | No user-facing source makes a stale scope or availability claim: `README.qmd`, `README.md`, `pkgdown/index.md`, `_pkgdown.yml` and every `vignettes/**/*.qmd` are scanned for "`pmed()` only", "development version", "does not include them", "need the development version", `ref = "dev"` and a hard-coded version string older than `DESCRIPTION` (the cookbook says "version 0.5.0"), and for the restored functions being described as absent, checked against the `NAMESPACE` exports | New test in `release-gate`; negative control plants a development-only sentence in the cookbook |
 | G3 | `test-core-exports.R` pins the exact export set of the release | exists; update the pinned set if the release scope changes |
-| G4 | `NEWS.md` has a first section headed by the `DESCRIPTION` version, that section is not the existing `0.5.0` section, no "(development version)" header is above it, and it describes the restored scope | New test in `release-gate` |
-| G5 | Source links resolve: every `*.html` article link in `start-here`, the cookbook and the other articles is parsed and resolves to an article that exists; both restored articles are required to exist when `NAMESPACE` exports the restored functions; no article link points at `/dev/` | New parsed-link test replacing the filename-substring routing test |
-| G6 | `pkgdown::check_pkgdown()` passes | `test-docs-site.R` (exists), run in `release-gate` |
+| G4 | `NEWS.md` has a first section headed by the `DESCRIPTION` version, no "(development version)" header is above it, and that section names each restored export | New test in `release-gate` (the "not the 0.5.0 section" clause is G1's job) |
+| G5 | Source links resolve: every `*.html` article link in `start-here`, the cookbook, the other articles and the `_pkgdown.yml` navbar and menus is parsed and resolves to an article that exists; both restored articles are required to exist when `NAMESPACE` exports the restored functions; no article link points at `/dev/` | New parsed-link test replacing the filename-substring routing test (which skips absent articles by design, so it passes on core-only `main`) |
+| G6 | `pkgdown::check_pkgdown()` passes | `test-docs-site.R` (exists), run in `release-gate` with pkgdown and Quarto installed so it cannot skip |
 | G7 | The flavor rules still match the release wording; the Dev wording names the right scope | `test-docs-site.R` flavor tests (exist); update rules and tests together |
-| G8 | Hosted R-CMD-check is green on the required matrix | Required check on `main` (exists); runs on the pull request only |
-| G9 | Built-site assertions after running the real workflow transformations for each flavor: the Release site shows the plain install command and no `ref = "dev"`, no "Dev build", and article breadcrumbs and status links under the release root; the Dev site shows the dev install command, the Dev build link and breadcrumbs under `/dev/`; `scripts/check-site-links.R` passes on each built site; the Release deploy leaves no stale page outside `dev/` | New steps in `release-gate` and `pkgdown.yaml`; the deploy-inventory rule is a work item (see below) |
+| G8 | The required check `ubuntu-latest (release)` is green | Required check on `main` (exists); runs on the pull request only. The other legs are read by the author but do not block |
+| G9 | Built-site assertions after applying the deployed transformations for each flavor: the Release site shows the plain install command and no `ref = "dev"`, no "Dev build", and article breadcrumbs and status links under the release root; the Dev site shows the dev install command, the Dev build link and breadcrumbs under `/dev/`; `scripts/check-site-links.R` passes on each built site, with the Dev site in a directory named `dev` (the crawler infers its base URL from that name) | New steps in `release-gate`. The transformations now live as inline `sed` and `if:` steps in `pkgdown.yaml`; they move into one shared script that both workflows call, so the gate cannot drift from the deploy. `add-cran-badge.R` is skipped in the gate build, because it reads the CRAN index over the network |
+| G10 | The `multilevel_designs` help page and reference entry carry the planning-metadata status sentence (decision 4) | New test in `release-gate` reads `man/multilevel_designs.Rd` and `_pkgdown.yml` |
+
+The CRAN hold has no test. Nothing in the repository can block a person from
+preparing a CRAN submission; the hold is the author's authorization, which
+stays outside the code. The stale-page question for the Release deploy
+(`clean: false`) is not a merge gate: it is decided in work item 2 as a
+post-deploy check, because the deploy runs after the merge on a protected
+environment that a pull-request job cannot exercise.
 
 ## Work items (not started)
 
-1. Add the `release-gate` workflow, `PROBMED_REQUIRE_SITE_TESTS`, and the G1
-   tag, G2, G4, G5 and G9 checks, each with a planted-defect control. Make it a
-   required check on `main` only after it has run green on a rehearsal pull request.
+1. Add the `release-gate` workflow, the no-skip reporter check, the shared
+   flavor-transformation script, and the G0 record, G1 tag, G2, G4, G5, G9 and
+   G10 checks, each with a planted-defect control. Rehearse on a throwaway
+   branch cut from `dev` with a release version, run by `workflow_dispatch`
+   (a real pull request from `dev` fails G1 by design while `dev` is
+   `0.5.0.9000`). The author makes it a required check on `main` only after
+   that run is green and every planted defect fails.
 2. Decide the stale-page policy for the Release deploy, which uses
-   `clean: false`: either `clean: true` with the deploy action's exclusion for
-   `dev/`, or a post-build inventory comparison. The R3 lock on `gh-pages`
-   constrains the choice.
-3. Rewrite the release wording in `README.qmd`, `README.md`, `pkgdown/index.md`,
-   `vignettes/introduction.qmd`, the cookbook (line 24 to 25) and
+   `clean: false` and is asserted by the existing test `release uploads exclude
+   the tracked development site` (`expect_false(steps[[release]]$with$clean)`).
+   Options: keep `clean: false` and add a post-deploy inventory comparison
+   against an allowlist of intended removals; or `clean: true` with the deploy
+   action's exclusion for `dev/`, which changes that test and needs the R3 lock
+   on `gh-pages` checked first. Either way the check is detective, after the
+   deploy, not a merge gate.
+3. Rewrite the release wording in `README.qmd`, `README.md`, `pkgdown/index.md`
+   (including its hard-coded "0.5.0"), `vignettes/introduction.qmd`, the
+   cookbook (line 24 to 25, which also says the code ran against 0.5.0) and
    `sensitivity-analysis.qmd` (line 17), and update the flavor script and its
    tests in the same change.
 4. Add the `multilevel_designs` status sentence to `R/data.R` and its
    reference entry, then regenerate the man page.
 5. Re-scope `tasks/plan-cran-production.md` (header note added with this ADR;
    the body still describes the retired `production` branch).
-6. Release pull request: resolve the `.STATUS` conflict, review the resolved
-   merge tree before applying the gates, set the version (0.6.0 proposed
-   because the release adds exported functions; the author confirms the
-   number), then follow the existing release order.
+6. Release pull request. The last five syncs came from `release/main-sync-*`
+   branches, and `strict: true` requires the pull request branch to contain
+   `main`. Cut `release/main-sync-<date>` from `dev`, merge `origin/main` into
+   it, resolve the `.STATUS` conflict there (the only conflict in the dry run),
+   review the resolved tree against `dev` before applying the gates, set the
+   version (0.6.0 proposed because the release adds exported functions; the
+   author confirms the number), open the pull request into `main`, and use a
+   merge commit. After the release, bump `dev` to `0.6.0.9000`, as the earlier
+   releases did. Then follow the existing release order.
 
 ## Consequences
 
-- One merge-commit flow between `dev` and `main` continues, and `dev` and
-  `main` stop diverging in code once the release merges.
+- The release uses the `release/main-sync-*` merge-commit flow of the earlier
+  syncs, and `dev` and `main` stop diverging in code once it merges.
+- The release reaches r-universe automatically, because the registry entry
+  follows `main`. G0 therefore names that channel.
 - Until the release merges, `dev` documentation describes features `main`
   lacks. That is intended; G2 and G5 stop the development-only wording and
   missing links reaching `main`.
-- The CRAN candidate, when authorized, would include sensitivity and parallel
-  mediation. Before any CRAN step it needs a readiness pass:
+- The CRAN scope is not decided here. If a CRAN candidate is authorized and
+  built from `main` after this release, it would carry whatever `main` carries,
+  which then includes the restored items; whether to submit that scope is the
+  author's call and needs the publication condition of ADR-003. Before any CRAN
+  step it needs a readiness pass:
   - the dependency delta against `main` (Suggests `EValue` and `pkgdown`,
     Imports `graphics` and `grDevices`, `LazyData`), checked with each optional
     dependency absent as well as installed;
