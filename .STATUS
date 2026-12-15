@@ -1,3 +1,10 @@
+2026-12-14 ADR-003 follow-ups done. main is core-only 0.5.0 (#130) and carries the later docs and removals through #138 once merged; the gh-pages root
+prune ran (401 files, run 49462597627) and the prune workflow is removed (#132); CLAUDE.md and cran-comments.md describe the core (#133); dev reads
+0.5.0 (#134); 45 research scripts, extension planning files and research plans moved out (#137, each byte-identical in the research repository).
+Five merged or closed topic branches, then codex/release-0.4.2, codex/i6-width-investigation, codex/cran-eight-core and the production branch were
+deleted from origin on the author's approval (every tip is in ~/projects/research/probmed-research). origin now has dev, main, gh-pages and release
+branches only. Still open and not authorized: tag and release 0.5.0, any CRAN or win-builder step, the r-universe registry decision, the back-up of
+the research repository, Hopper path checks, Dropbox sync confirmation. A CRAN candidate would be built from reviewed main.
 2026-12-14 ADR-003 R4 done on dev (#128, 3cf19bf): dev is core-only. NAMESPACE exports pmed, PmedResult and extract_mediation (was 26);
 14 R files, the multilevel data, inst/sim (264 files), the matching tests and six articles are gone; the README, _pkgdown.yml and homepage
 guards are core-only; test-core-exports.R pins the export set. Final tip 49abc06 before the badge commit: 17 test files, 171 tests,
