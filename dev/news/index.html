@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.4.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.5.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -72,7 +72,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.5.0" id="probmed-050">probmed 0.5.0<a class="anchor" aria-label="anchor" href="#probmed-050"></a></h2>
 <ul><li><p><strong>Breaking:</strong> the development version of probmed is now core-only. It exports <code><a href="../reference/pmed.html">pmed()</a></code>, <code>PmedResult</code> and the <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> re-export, and no longer includes the extension estimators and tools (<code>ward_residual()</code>, <code>incr_pmed()</code>, <code>incr_sensitivity()</code>, <code>sobol_pmed()</code>, <code>wasserstein_pmed()</code>, <code>pmedW_dr()</code>, <code>pmedW_md()</code>, <code>rg_flow_contrast()</code>, <code>rg_coarse_grain()</code>, <code>sinkhorn_div()</code>, <code>sobol_from_theta()</code>, <code>g_hat_eif()</code>, <code>pmed_sensitivity()</code>, <code>pmed_probability_sensitivity()</code>, <code>sensitivity_catalog()</code>, <code>sensitivity_info()</code>), the parallel-mediation method, or the <code>multilevel_designs</code> data. The earlier GitHub releases v0.3.0 to v0.4.2 still contain them. Unpublished extensions are developed outside this repository (ADR-003).</p></li>
 <li><p>Formula fits use their fitted design matrices so unused columns cannot mask factor indicators or transformed predictors. Cached designs detect analysis data changed by reference. Extracted models reject ambiguous columns. Qualify stats transformations in formulas for fits you plan to extract. Use the formula interface for custom or locally redefined transformations.</p></li>
 <li><p>Bootstrap intervals require at least two requested draws. Nonparametric and model bootstraps withhold intervals below 99% valid draws and check binary fits for separation with lpSolve on a column-scaled design.</p></li>
@@ -94,7 +94,8 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.2" id="probmed-042">probmed 0.4.2<a class="anchor" aria-label="anchor" href="#probmed-042"></a></h2>
 <p>GitHub-only bug-fix release. Not on CRAN.</p>
-<ul><li><p>Require <code>medfit</code> 0.21.3 or later and drop the <code>Remotes</code> pin to its v0.20.0 tag. CRAN <code>medfit</code> 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is the CRAN version verified to install and pass the checks.</p></li>
+<ul><li><p>Package help now includes half the probability of a tie in the formula for <code>P_med</code>. The calculation is unchanged.</p></li>
+<li><p>Require <code>medfit</code> 0.21.3 or later and drop the <code>Remotes</code> pin to its v0.20.0 tag. CRAN <code>medfit</code> 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is the CRAN version verified to install and pass the checks.</p></li>
 <li><p>Clarify the fixed-treatment, tie-adjusted comparison in two <code><a href="../reference/pmed.html">pmed()</a></code> vignettes and explain the mean-based ratio targeted by <code>pmed_sensitivity()</code>.</p></li>
 <li><p>The website labels the modern estimands (<code>ward_residual()</code>, <code>incr_pmed()</code>, <code>sobol_pmed()</code>, <code>wasserstein_pmed()</code>, <code>rg_flow_contrast()</code> and their helpers) as experimental and lists what the repository records for each; the <code><a href="../reference/pmed.html">pmed()</a></code> core keeps its stable label. The “handles FIML” wording is corrected: <code><a href="../reference/pmed.html">pmed()</a></code> stops if the model variables have missing values, even after a FIML fit. A new “Where to start” page and a regrouped navbar replace the single flat article menu. No estimator, interval or default changes.</p></li>
 <li><p>Limit the website and confidence-interval guide’s MBCO coverage statement to the reported finite calibration design. The study’s absence of an undercoverage failure is not a uniform coverage guarantee; <code>near_double_null</code> flags only the core of the conservative region. No computation or calibration result changes.</p></li>
