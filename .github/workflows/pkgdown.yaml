@@ -3,8 +3,6 @@
 on:
   push:
     branches: [main, master, dev]
-  release:
-    types: [published]
   workflow_dispatch:
 
 name: pkgdown
@@ -14,14 +12,21 @@ permissions: read-all
 jobs:
   pkgdown:
     runs-on: ubuntu-latest
+    # ADR-003 R3: only refs allowed by the pages-deploy environment (dev and main) can read
+    # the deploy key, and gh-pages accepts pushes from that key alone. A published release
+    # no longer redeploys: a tag ref is not allowed by the environment, and a push to main
+    # already builds the release site.
+    environment: pages-deploy
     concurrency:
       group: pkgdown-deploy
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -85,6 +90,7 @@ jobs:
           clean: false
           branch: gh-pages
           folder: docs
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
 
       - name: Deploy the development site to gh-pages/dev 🚀
         # Replaces only dev/ on gh-pages; the release site at the root is untouched.
@@ -95,3 +101,4 @@ jobs:
           branch: gh-pages
           folder: docs/dev
           target-folder: dev
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
