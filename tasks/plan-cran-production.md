@@ -1,5 +1,7 @@
 # CRAN release plan: core-only probmed from a `production` branch
 
+> **Update 2026-12-14:** `main` is now core-only, and the `production` branch and `codex/cran-eight-core` were deleted from `origin` (both tips are in the local research repository). Build any CRAN candidate from reviewed `main`. The steps below that mention `production` or `scripts/make-cran-core.sh` are historical and need rewording when a candidate is planned. The submission and win-builder holds are unchanged.
+
 [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) governs new public distribution. This plan covers the
 CRAN archive and its separate verification and submission gates. Archive
 regeneration, win-builder uploads, and CRAN submission remain on hold.
