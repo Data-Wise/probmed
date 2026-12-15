@@ -9,7 +9,9 @@ and model-bootstrap methods.
 `pmed(method = )` offers five inference modes. This article states what
 each does and what the calibration study supports. The numbers come from
 the frozen calibration run of 2026-10-14 (36 cells, 2000 replications
-each; `docs/reports/CALIBRATION-2026-10-14.md` in the repository).
+each; [the calibration
+report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md)
+is in the repository).
 
 ## Decision guide
 
@@ -46,7 +48,8 @@ the conservative region, not all of it.
   `@diagnostics$pmed$near_double_null` marks this region.
 - **A calibrated cutoff was rejected.** The conservativeness is not
   confined to the null test, and the candidate recalibrations failed
-  (`MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`).
+  ([the feasibility
+  report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md)).
 - **Numerical status.** Only verified endpoints set `converged = TRUE`.
   A disconnected confidence set or a failed profile returns missing
   bounds.

@@ -122,7 +122,7 @@
 
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Choosing a confidence interval for P_med</p>
 <p><strong>Use this when:</strong> you are choosing among the plugin, bootstrap, MBCO and model-bootstrap methods.</p>
-<p><code>pmed(method = )</code> offers five inference modes. This article states what each does and what the calibration study supports. The numbers come from the frozen calibration run of 2026-10-14 (36 cells, 2000 replications each; <code>docs/reports/CALIBRATION-2026-10-14.md</code> in the repository).</p>
+<p><code>pmed(method = )</code> offers five inference modes. This article states what each does and what the calibration study supports. The numbers come from the frozen calibration run of 2026-10-14 (36 cells, 2000 replications each; <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md" class="external-link">the calibration report</a> is in the repository).</p>
 <section class="level2"><h2 id="decision-guide">Decision guide<a class="anchor" aria-label="anchor" href="#decision-guide"></a>
 </h2>
 <table class="table caption-top">
@@ -175,7 +175,7 @@
 <li>
 <strong>Conservative at the double null.</strong> At a = b = 0 coverage is about .997, and next to it (a = b = 0.05) about .994 at N = 50 and 250. Every failure in the study is over-coverage. The flag <code>@diagnostics$pmed$near_double_null</code> marks this region.</li>
 <li>
-<strong>A calibrated cutoff was rejected.</strong> The conservativeness is not confined to the null test, and the candidate recalibrations failed (<code>MBCO-NULL-T5-FEASIBILITY-2026-10-14.md</code>).</li>
+<strong>A calibrated cutoff was rejected.</strong> The conservativeness is not confined to the null test, and the candidate recalibrations failed (<a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md" class="external-link">the feasibility report</a>).</li>
 <li>
 <strong>Numerical status.</strong> Only verified endpoints set <code>converged = TRUE</code>. A disconnected confidence set or a failed profile returns missing bounds.</li>
 </ul></section><section class="level2"><h2 id="model-bootstrap">Model bootstrap<a class="anchor" aria-label="anchor" href="#model-bootstrap"></a>
