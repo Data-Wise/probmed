@@ -1,4 +1,4 @@
-# probmed (development version)
+# probmed 0.5.0
 
 * **Breaking:** the development version of probmed is now core-only. It exports `pmed()`, `PmedResult`
   and the `extract_mediation()` re-export, and no longer includes the extension estimators and tools
@@ -91,6 +91,9 @@
 # probmed 0.4.2
 
 GitHub-only bug-fix release. Not on CRAN.
+
+* Package help now includes half the probability of a tie in the formula
+  for `P_med`. The calculation is unchanged.
 
 * Require `medfit` 0.21.3 or later and drop the `Remotes` pin to its v0.20.0
   tag. CRAN `medfit` 0.3.2 fails to install under S7 1.0.0, and 0.21.3 is
