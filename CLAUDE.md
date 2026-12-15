@@ -86,7 +86,7 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **Site flavors (2026-12-14):** `dev` and `main` carry identical site sources with the release wording (home page, README, `_pkgdown.yml`, `pkgdown/extra.js`, `vignettes/introduction.qmd`). The Dev site build rewrites the dev wording (install from `ref = "dev"`, dev build link) in its disposable CI checkout with `scripts/apply-dev-flavor.R`, so a `dev` to `main` sync no longer conflicts on those files. Change a flavored sentence in the release wording and update the rule in that script if it moves.
 - **Versions (2026-12-14):** `main` carries a release version; `dev` may carry a development version such as `0.5.0.9000` after a release. `tests/testthat/test-release-version.R` fails a pull request into `main` whose `DESCRIPTION` has a fourth version component, because pkgdown's `auto` mode would write the release site to `docs/dev`. Take the release version from `.STATUS` and set it before the release pull request.
 
-**Version**: `main` is 0.5.0 and `dev` is 0.5.0.9000 (pmed() only since 2026-12-14). The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+**Version**: `main` is 0.5.0 and `dev` is 0.5.0.9000 (core plus the restored sensitivity tools, parallel mediation and `multilevel_designs` since 2026-12-15). The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
 
 ## Harness: probmed development
 

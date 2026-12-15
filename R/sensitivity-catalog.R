@@ -1,6 +1,6 @@
 # Sensitivity catalog: one table that says, for every sensitivity analysis, what it
 # varies, what it holds, which estimand it targets, which parameter it uses and what
-# kind of evidence it gives. Spec: docs/specs/SPEC-sensitivity-catalog-2026-12-12.md.
+# kind of evidence it gives. The spec lives in the research repository.
 #
 # Keys are mechanism names, never bare assumption numbers: the numbers are
 # paper-scoped and collide (the gauge paper's A4 is "no exposure-induced M-Y
@@ -173,9 +173,7 @@ sensitivity_catalog <- function(relaxes = NULL, estimand = NULL) {
     return(paste0("pmed_probability_sensitivity:", x@method))
   }
   if (S7::S7_inherits(x, PmedSensitivity)) return("pmed_sensitivity")
-  stop("`x` carries no sensitivity metadata: it is not a probmed sensitivity ",
-       "result, or its class was lost (merge(), transform() and ",
-       "as.data.frame() drop it). Re-run the analysis.", call. = FALSE)
+  stop("`x` carries no sensitivity metadata: it is not a probmed sensitivity result.", call. = FALSE)
 }
 
 #' Display text of a `;`-separated mechanism list with paper-scoped aliases

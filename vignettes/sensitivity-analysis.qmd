@@ -14,7 +14,7 @@ vignette: >
 or how confounding and cross-world dependence affect the probability of
 mediated shift in separate scenarios.
 
-**Status:** experimental. `pmed_sensitivity()` and `incr_sensitivity()` are in the 0.4.2 GitHub release. `pmed_probability_sensitivity()`, `sensitivity_catalog()` and `sensitivity_info()` are in the development version on `dev` and are not in 0.4.2. See the [verification status](modern-estimands.html#verification-status) table.
+**Status:** experimental. These sensitivity tools are in the development version on `dev`; the 0.5.0 release does not include them.
 
 
 ```{r}
@@ -167,8 +167,8 @@ For cross-world dependence, name the range you used and say whether it
 includes values on both sides of the threshold.
 
 Neither approach corrects for treatment-mediator confounding or measurement
-error. For boundary behavior, see [Modern estimands](modern-estimands.html#boundary-behavior).
+error.
 
 ::: {.next-action}
-**Next:** read [Modern estimands](modern-estimands.html).
+**Next:** read [Choosing a confidence interval](confidence-intervals.html).
 :::
