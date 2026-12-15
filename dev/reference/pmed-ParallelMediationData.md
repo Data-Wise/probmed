@@ -57,6 +57,16 @@ pmed(
 
 ## Details
 
+The closed form assumes independent mediator residuals. When
+`extract@data` is present, the residual correlation is measured: a
+difference of more than 0.01 between the independent and the
+full-covariance plugin probability raises a warning, and both values are
+recorded in `@diagnostics$parallel`. The nonparametric bootstrap and
+`"mbco"` refit unweighted least-squares models from `extract@data`; they
+stop when that refit does not reproduce the supplied a and b paths
+(weights, no intercept, another estimator) or, for MBCO, when the
+outcome model has no treatment term.
+
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
 counts are in `@diagnostics`. MBCO returns missing bounds when a

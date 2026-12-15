@@ -134,15 +134,20 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fl">0.30</span>, total <span class="op">=</span> <span class="fl">0.50</span>, threshold <span class="op">=</span> <span class="fl">0.50</span>, evalue <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fl">0.30</span>, total <span class="op">=</span> <span class="fl">0.50</span>, threshold <span class="op">=</span> <span class="fl">0.50</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The initial share is 0.30 / 0.50 = 0.60. A bias of -0.30 makes the indirect effect zero. A bias of -0.05 reduces it to 0.25, so the share reaches the target of 0.50. Both biases have the same units as the indirect effect.</p>
-<p>With <code>evalue = TRUE</code> the function adds a coarse E-value, which needs the suggested package EValue; <code>se</code> (the standard error of <code>indirect</code>) is used only for the E-value’s interval bound.</p>
+<p>With <code>evalue = TRUE</code> the function adds an E-value, but only for components that are log risk ratios. Pass log risk ratios and <code>scale = "log_rr"</code>; the suggested package EValue is needed, and <code>se</code> (the standard error of <code>indirect</code> on the log scale) gives the interval bound. A mean difference such as the example above has no E-value, because the figure changes when only the measurement units change, so the call stops.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1.5</span><span class="op">)</span>, total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span>, evalue <span class="op">=</span> <span class="cn">TRUE</span>, se <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>                 scale <span class="op">=</span> <span class="st">"log_rr"</span><span class="op">)</span></span></code></pre></div>
+</div>
 </section><section class="level2"><h2 id="from-an-object">From an object<a class="anchor" aria-label="anchor" href="#from-an-object"></a>
 </h2>
 <p>Any list or object that exposes <code>indirect</code> and <code>total</code> (or <code>IIE</code> and <code>OE</code>) works:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fl">0.30</span>, total <span class="op">=</span> <span class="fl">0.50</span><span class="op">)</span>, threshold <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The default grid spans plus and minus the absolute indirect effect in 11 points; pass <code>bias_grid</code> to change it. A ratio outside [0, 1] on the grid cannot be interpreted as a fraction of the total.</p>
@@ -174,7 +179,7 @@
 </tbody>
 </table>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Reproduce the example below, or use your own data with columns X, M and Y.</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -267,7 +272,7 @@
 </tbody>
 </table>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sensitivity_catalog.html">sensitivity_catalog</a></span><span class="op">(</span><span class="op">)</span>   <span class="co"># one row per analysis, including those not built yet</span></span>
 <span><span class="fu"><a href="../reference/sensitivity_info.html">sensitivity_info</a></span><span class="op">(</span><span class="va">s1</span><span class="op">)</span>    <span class="co"># the row for the analysis that produced a result</span></span></code></pre></div>
 </div>

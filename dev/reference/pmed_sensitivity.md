@@ -47,7 +47,8 @@ pmed_sensitivity(
 - evalue:
 
   Logical: also compute an EValue E-value summary if the package is
-  installed (default `FALSE`).
+  installed (default `FALSE`). Requires log risk-ratio components and
+  `scale = "log_rr"`.
 
 - se:
 
@@ -56,7 +57,9 @@ pmed_sensitivity(
 
 - scale:
 
-  Character: label for the `P_med` scale (free text).
+  Character: label for the `P_med` scale (free text), except that
+  `"log_rr"` declares log risk-ratio components, which `evalue = TRUE`
+  requires.
 
 - ...:
 
@@ -88,9 +91,11 @@ unitless residual correlation `rho` at which the probability reaches its
 target. See
 [probmed-sensitivity](https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.md).
 
-The optional E-value summary (`evalue = TRUE`) is a coarse RR-oriented
-robustness number; it is reported only as a familiar single figure and
-is guarded behind the EValue package (Suggests).
+The optional E-value summary (`evalue = TRUE`) applies only when
+`indirect` is a log risk ratio: pass log risk ratios and
+`scale = "log_rr"`. A mean difference has no E-value, because the figure
+changes with the measurement units, so the call stops otherwise. It
+needs the EValue package (Suggests).
 
 ## See also
 

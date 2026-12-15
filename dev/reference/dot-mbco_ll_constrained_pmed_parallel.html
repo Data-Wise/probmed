@@ -6,14 +6,26 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Maximized log-likelihood under the constraint joint P_med = pnorm(qstar). — .mbco_ll_constrained_pmed_parallel"><meta name="description" content="Returns NA_real_ when no start reaches a feasible fit; callers treat that
-as a failed profile, never as a statistical rejection. The constraint fixes Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm) with
-S = sum(a*b), and requires sign(delta*S) = sign(qstar). Optimizes over
-(a_1..a_k, log Vm_1..k, b_1..k) (3k coords) with intercepts / direct effect
-/ covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall)."><meta property="og:description" content="Returns NA_real_ when no start reaches a feasible fit; callers treat that
-as a failed profile, never as a statistical rejection. The constraint fixes Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm) with
-S = sum(a*b), and requires sign(delta*S) = sign(qstar). Optimizes over
-(a_1..a_k, log Vm_1..k, b_1..k) (3k coords) with intercepts / direct effect
-/ covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+as a failed profile, never as a statistical rejection. The constraint
+delta * S / sqrt(2 sum(b^2 Vm) + 2 Vy) = qstar, S = sum(a*b), is solved
+exactly for one path: the mediator k with the largest fitted |b| has
+a_k = (S_target - sum_{j != k} a_j b_j) / b_k, where
+S_target = qstar * sqrt(2 sum(b^2 Vm) + 2 Vy) / delta. The optimizer works over
+(a_j for j != k, log Vm_1..k, b_1..k, log Vy) (3k coords) with intercepts / direct
+effect / covariates OLS-profiled. There is no penalty wall and no special case at
+qstar = 0 (S_target = 0), so the profile is smooth through the null, for any
+treatment contrast. Pinning the path with the largest |b| keeps b_k away from zero
+near the optimum; a start with |b_k| below 1e-9 is infeasible."><meta property="og:description" content="Returns NA_real_ when no start reaches a feasible fit; callers treat that
+as a failed profile, never as a statistical rejection. The constraint
+delta * S / sqrt(2 sum(b^2 Vm) + 2 Vy) = qstar, S = sum(a*b), is solved
+exactly for one path: the mediator k with the largest fitted |b| has
+a_k = (S_target - sum_{j != k} a_j b_j) / b_k, where
+S_target = qstar * sqrt(2 sum(b^2 Vm) + 2 Vy) / delta. The optimizer works over
+(a_j for j != k, log Vm_1..k, b_1..k, log Vy) (3k coords) with intercepts / direct
+effect / covariates OLS-profiled. There is no penalty wall and no special case at
+qstar = 0 (S_target = 0), so the profile is smooth through the null, for any
+treatment contrast. Pinning the path with the largest |b| keeps b_k away from zero
+near the optimum; a start with |b_k| below 1e-9 is infeasible."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -85,10 +97,16 @@ S = sum(a*b), and requires sign(delta*S) = sign(qstar). Optimizes over
 
     <div class="ref-description section level2">
     <p>Returns <code>NA_real_</code> when no start reaches a feasible fit; callers treat that
-as a failed profile, never as a statistical rejection. The constraint fixes <code>Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)</code> with
-<code>S = sum(a*b)</code>, and requires <code>sign(delta*S) = sign(qstar)</code>. Optimizes over
-<code>(a_1..a_k, log Vm_1..k, b_1..k)</code> (3k coords) with intercepts / direct effect
-/ covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall).</p>
+as a failed profile, never as a statistical rejection. The constraint
+<code>delta * S / sqrt(2 sum(b^2 Vm) + 2 Vy) = qstar</code>, <code>S = sum(a*b)</code>, is solved
+exactly for one path: the mediator <code>k</code> with the largest fitted <code>|b|</code> has
+<code>a_k = (S_target - sum_{j != k} a_j b_j) / b_k</code>, where
+<code>S_target = qstar * sqrt(2 sum(b^2 Vm) + 2 Vy) / delta</code>. The optimizer works over
+<code>(a_j for j != k, log Vm_1..k, b_1..k, log Vy)</code> (3k coords) with intercepts / direct
+effect / covariates OLS-profiled. There is no penalty wall and no special case at
+<code>qstar = 0</code> (<code>S_target = 0</code>), so the profile is smooth through the null, for any
+treatment contrast. Pinning the path with the largest <code>|b|</code> keeps <code>b_k</code> away from zero
+near the optimum; a start with <code>|b_k|</code> below <code>1e-9</code> is infeasible.</p>
     </div>
 
     <div class="section level2">

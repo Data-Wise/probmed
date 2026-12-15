@@ -56,6 +56,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_prep.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_prep_parallel.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_quadratic.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_scan_offsets.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_sse.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-named_or.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-needs_standardization.html</loc></url>
@@ -74,7 +75,10 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_nonparametric_boot.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_parametric_boot.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_plugin.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_refit.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_require_gaussian.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_require_reproducible.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parallel_residual_check.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_parametric_boot.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pmed_plugin.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_assemble_m1.html</loc></url>

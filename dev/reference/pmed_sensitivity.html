@@ -130,7 +130,8 @@ report (e.g. <code>0</code> to ask "how much bias makes the share vanish"). Defa
 
 <dt id="arg-evalue">evalue<a class="anchor" aria-label="anchor" href="#arg-evalue"></a></dt>
 <dd><p>Logical: also compute an <span class="pkg">EValue</span> E-value summary if the
-package is installed (default <code>FALSE</code>).</p></dd>
+package is installed (default <code>FALSE</code>). Requires log risk-ratio components
+and <code>scale = "log_rr"</code>.</p></dd>
 
 
 <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
@@ -139,7 +140,8 @@ E-value CI bound when <code>evalue = TRUE</code>.</p></dd>
 
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
-<dd><p>Character: label for the <code>P_med</code> scale (free text).</p></dd>
+<dd><p>Character: label for the <code>P_med</code> scale (free text), except that
+<code>"log_rr"</code> declares log risk-ratio components, which <code>evalue = TRUE</code> requires.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -164,9 +166,10 @@ probability from <code><a href="pmed.html">pmed()</a></code>, use <code><a href=
 <code>method = "residual_correlation"</code>. A crossing there gives the unitless
 residual correlation <code>rho</code> at which the probability reaches its target.
 See <a href="probmed-sensitivity.html">probmed-sensitivity</a>.</p>
-<p>The optional E-value summary (<code>evalue = TRUE</code>) is a coarse RR-oriented
-robustness number; it is reported only as a familiar single figure and is
-guarded behind the <span class="pkg">EValue</span> package (Suggests).</p>
+<p>The optional E-value summary (<code>evalue = TRUE</code>) applies only when <code>indirect</code> is a
+log risk ratio: pass log risk ratios and <code>scale = "log_rr"</code>. A mean difference has
+no E-value, because the figure changes with the measurement units, so the call
+stops otherwise. It needs the <span class="pkg">EValue</span> package (Suggests).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
