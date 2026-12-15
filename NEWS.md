@@ -7,6 +7,14 @@
   "Parallel mediation". `pmed_sensitivity()` no longer reads a `GaugePmedResult`:
   pass `indirect` and `total`, or any object that exposes them. The catalog lists
   only the analyses that ship. The other extension estimators stay out.
+* Parallel mediation: the bootstraps now count valid draws and withhold the
+  interval (`converged = FALSE`, plugin point estimate, `@diagnostics`) when fewer
+  than 99% of the requested draws are valid, as the single-mediator bootstraps do.
+  A resample that loses the treated rows no longer shrinks the draw set silently.
+  The joint MBCO interval no longer reads a failed constrained fit as a rejection:
+  that endpoint is `NA` with a diagnostic, the feasibility floors scale with the
+  outcome variance, and each reported endpoint is checked against the
+  likelihood-ratio cutoff.
 
 # probmed 0.5.0
 

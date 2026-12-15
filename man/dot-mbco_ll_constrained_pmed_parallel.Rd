@@ -7,7 +7,8 @@
 .mbco_ll_constrained_pmed_parallel(prep, qstar)
 }
 \description{
-The constraint fixes \verb{Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)} with
+Returns \code{NA_real_} when no start reaches a feasible fit; callers treat that
+as a failed profile, never as a statistical rejection. The constraint fixes \verb{Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)} with
 \code{S = sum(a*b)}, and requires \code{sign(delta*S) = sign(qstar)}. Optimizes over
 \verb{(a_1..a_k, log Vm_1..k, b_1..k)} (3k coords) with intercepts / direct effect
 / covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall).

@@ -282,3 +282,100 @@ test_that("Gaussian guard fires on a non-Gaussian mediator and on non-plugin ent
   expect_error(pmed(ex, method = "parametric_bootstrap"), "Gaussian")
   expect_error(pmed(ex, method = "mbco"), "Gaussian")
 })
+
+# ---- Failed draws and failed profile fits (Codex adversarial review, 2026-12-15) ----
+
+.rare_treatment_extract <- function() {
+  data <- generate_parallel_data(n = 80, seed = 301)
+  data$X <- c(1, rep(0, nrow(data) - 1L)) # a single treated row
+  extract_parallel(data)
+}
+
+test_that("nonparametric bootstrap withholds the interval when too many draws lose the treated row", {
+  ex <- .rare_treatment_extract()
+  r <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 5)
+  d <- r@diagnostics
+  expect_false(r@converged)
+  expect_true(is.na(r@ci_lower) && is.na(r@ci_upper))
+  expect_equal(d$n_requested, 300L)
+  expect_lt(d$n_valid, ceiling(0.99 * 300))
+  expect_gt(d$failures[["rank_loss"]], 0L)
+  expect_equal(d$n_valid + sum(d$failures), 300L)
+  expect_identical(d$interval_status, "bootstrap_incomplete")
+  # the point estimate falls back to the plugin value, not the selected draws
+  expect_equal(r@estimate, pmed(ex, method = "plugin")@estimate)
+})
+
+test_that("a complete parallel bootstrap reports every draw as valid", {
+  ex <- extract_parallel(generate_parallel_data(n = 600, seed = 302))
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap")) {
+    r <- pmed(ex, method = m, n_boot = 200, seed = 6)
+    expect_true(r@converged, info = m)
+    expect_equal(r@diagnostics$n_valid, 200L, info = m)
+    expect_equal(sum(r@diagnostics$failures), 0L, info = m)
+    expect_false(anyNA(r@boot_estimates), info = m)
+  }
+})
+
+test_that("a parallel bootstrap with no valid draw errors", {
+  testthat::local_mocked_bindings(
+    .pmed_parallel_closed = function(...) NaN
+  )
+  ex <- extract_parallel(generate_parallel_data(n = 300, seed = 303))
+  expect_error(pmed(ex, method = "parametric_bootstrap", n_boot = 50, seed = 1),
+               "no valid draws")
+})
+
+test_that("mbco joint interval is invariant to the outcome units", {
+  skip_if_not_installed("nloptr")
+  data <- generate_parallel_data(n = 800, seed = 304)
+  small <- data
+  small$Y <- small$Y * 1e-5 # outcome variance far below the old absolute floor
+  r1 <- pmed(extract_parallel(data), method = "mbco")
+  r2 <- pmed(extract_parallel(small), method = "mbco")
+  expect_true(r1@converged)
+  expect_true(r2@converged)
+  expect_equal(r2@ci_lower, r1@ci_lower, tolerance = 5e-3)
+  expect_equal(r2@ci_upper, r1@ci_upper, tolerance = 5e-3)
+  big <- data
+  big$Y <- big$Y * 1e5
+  r3 <- pmed(extract_parallel(big), method = "mbco")
+  expect_equal(r3@ci_lower, r1@ci_lower, tolerance = 5e-3)
+  expect_equal(r3@ci_upper, r1@ci_upper, tolerance = 5e-3)
+})
+
+test_that("mbco treats a failed constrained fit as a failure, not a rejection", {
+  skip_if_not_installed("nloptr")
+  testthat::local_mocked_bindings(
+    .mbco_ll_constrained_pmed_parallel = function(prep, qstar) NA_real_
+  )
+  ex <- extract_parallel(generate_parallel_data(n = 500, seed = 305))
+  r <- pmed(ex, method = "mbco")
+  expect_false(r@converged)
+  expect_true(is.na(r@ci_lower) && is.na(r@ci_upper))
+  expect_identical(r@diagnostics$pmed$status, "failed")
+  expect_true(all(r@diagnostics$pmed$endpoint_status == "profile_failure"))
+})
+
+test_that("mbco checks each joint endpoint against the likelihood-ratio cutoff", {
+  skip_if_not_installed("nloptr")
+  r <- pmed(extract_parallel(generate_parallel_data(n = 1500, seed = 113)), method = "mbco")
+  expect_identical(r@diagnostics$pmed$status, "ok")
+  expect_true(r@diagnostics$pmed$verified)
+  expect_true(r@converged)
+})
+
+test_that(".mbco_invert_checked rejects an endpoint set by a failed fit, not by the statistic", {
+  # excess crosses zero at 0.7, but the profile "fails" (NA) from 0.6 upward:
+  # the old invert-as-rejection logic would have reported ~0.6 as the endpoint.
+  f <- function(x) if (x >= 0.6) NA_real_ else x - 0.7
+  r <- probmed:::.mbco_invert_checked(0.3, f, domain = c(1e-4, 1 - 1e-4), step = 0.05)
+  expect_identical(r$status, "failed")
+  expect_identical(unname(r$endpoint_status["upper"]), "profile_failure")
+  expect_true(is.na(r$bounds[["upper"]]))
+  # a clean crossing is accepted and reported at its root
+  g <- function(x) abs(x - 0.4) - 0.2
+  ok <- probmed:::.mbco_invert_checked(0.4, g, domain = c(1e-4, 1 - 1e-4), step = 0.05)
+  expect_identical(ok$status, "ok")
+  expect_equal(unname(ok$bounds), c(0.2, 0.6), tolerance = 1e-3)
+})

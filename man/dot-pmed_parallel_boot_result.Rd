@@ -7,6 +7,7 @@
 .pmed_parallel_boot_result(
   boot_estimates,
   ie_boot_estimates,
+  reasons,
   ci_level,
   n_boot,
   method,
@@ -16,6 +17,11 @@
 )
 }
 \description{
-Assemble a bootstrap \code{PmedResult} (shared by both parallel bootstraps).
+Follows the single-mediator completion rule: a draw is valid when its fits
+and estimates are finite, and the percentile interval is reported only when
+at least 99\% of the requested draws are valid. Otherwise the bounds are \code{NA},
+\code{converged} is \code{FALSE}, and the point estimate is the plugin value, because
+failed resamples can select a biased subset of the draws. \code{reasons} holds
+one of \code{"ok"}, \code{"fit_error"}, \code{"rank_loss"} or \code{"nonfinite"} per draw.
 }
 \keyword{internal}

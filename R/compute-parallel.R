@@ -153,17 +153,24 @@
   sy <- extract@sigma_y
   delta <- x_value - x_ref
 
-  boot_estimates <- numeric(n_boot)
-  ie_boot_estimates <- numeric(n_boot)
+  boot_estimates <- rep(NA_real_, n_boot)
+  ie_boot_estimates <- rep(NA_real_, n_boot)
+  reasons <- rep("ok", n_boot)
   for (i in seq_len(n_boot)) {
     a_vec <- theta[i, nm$a]
     b_vec <- theta[i, nm$b]
-    boot_estimates[i] <- .pmed_parallel_closed(a_vec, b_vec, sm, sy, delta)
-    ie_boot_estimates[i] <- sum(a_vec * b_vec)
+    est <- .pmed_parallel_closed(a_vec, b_vec, sm, sy, delta)
+    ie <- sum(a_vec * b_vec)
+    if (!is.finite(est) || !is.finite(ie)) {
+      reasons[i] <- "nonfinite"
+      next
+    }
+    boot_estimates[i] <- est
+    ie_boot_estimates[i] <- ie
   }
 
   .pmed_parallel_boot_result(
-    boot_estimates, ie_boot_estimates, ci_level, n_boot,
+    boot_estimates, ie_boot_estimates, reasons, ci_level, n_boot,
     "parametric_bootstrap", x_ref, x_value, extract
   )
 }
@@ -199,54 +206,111 @@
   form_y <- stats::reformulate(preds_y, response = out)
 
   delta <- x_value - x_ref
-  boot_estimates <- numeric(n_boot)
-  ie_boot_estimates <- numeric(n_boot)
+  boot_estimates <- rep(NA_real_, n_boot)
+  ie_boot_estimates <- rep(NA_real_, n_boot)
+  reasons <- rep("ok", n_boot)
   for (i in seq_len(n_boot)) {
     idx <- sample.int(n, n, replace = TRUE)
     bd <- data[idx, , drop = FALSE]
-    fits_m <- lapply(med_forms, function(f) stats::lm(f, bd))
-    fy <- stats::lm(form_y, bd)
-    cy <- stats::coef(fy)
-    a_vec <- vapply(fits_m, function(fm) unname(stats::coef(fm)[tx]), numeric(1))
+    fits <- tryCatch(
+      list(m = lapply(med_forms, function(f) stats::lm(f, bd)),
+           y = stats::lm(form_y, bd)),
+      error = function(e) NULL
+    )
+    if (is.null(fits)) {
+      reasons[i] <- "fit_error"
+      next
+    }
+    cy <- stats::coef(fits$y)
+    a_vec <- vapply(fits$m, function(fm) unname(stats::coef(fm)[tx]), numeric(1))
     b_vec <- vapply(meds, function(m) unname(cy[m]), numeric(1))
-    sm_vec <- vapply(fits_m, function(fm) stats::sigma(fm), numeric(1))
-    sy <- stats::sigma(fy)
-    boot_estimates[i] <- .pmed_parallel_closed(a_vec, b_vec, sm_vec, sy, delta)
-    ie_boot_estimates[i] <- sum(a_vec * b_vec)
+    # An aliased treatment or mediator coefficient is NA: the resample lost the
+    # variation the estimand needs (for example, no treated row survived).
+    if (anyNA(c(a_vec, b_vec))) {
+      reasons[i] <- "rank_loss"
+      next
+    }
+    sm_vec <- vapply(fits$m, function(fm) stats::sigma(fm), numeric(1))
+    est <- .pmed_parallel_closed(a_vec, b_vec, sm_vec, stats::sigma(fits$y), delta)
+    ie <- sum(a_vec * b_vec)
+    if (!is.finite(est) || !is.finite(ie)) {
+      reasons[i] <- "nonfinite"
+      next
+    }
+    boot_estimates[i] <- est
+    ie_boot_estimates[i] <- ie
   }
 
   .pmed_parallel_boot_result(
-    boot_estimates, ie_boot_estimates, ci_level, n_boot,
+    boot_estimates, ie_boot_estimates, reasons, ci_level, n_boot,
     "nonparametric_bootstrap", x_ref, x_value, extract
   )
 }
 
 #' Assemble a bootstrap `PmedResult` (shared by both parallel bootstraps).
 #'
+#' Follows the single-mediator completion rule: a draw is valid when its fits
+#' and estimates are finite, and the percentile interval is reported only when
+#' at least 99% of the requested draws are valid. Otherwise the bounds are `NA`,
+#' `converged` is `FALSE`, and the point estimate is the plugin value, because
+#' failed resamples can select a biased subset of the draws. `reasons` holds
+#' one of `"ok"`, `"fit_error"`, `"rank_loss"` or `"nonfinite"` per draw.
+#'
 #' @keywords internal
 .pmed_parallel_boot_result <- function(boot_estimates, ie_boot_estimates,
-                                       ci_level, n_boot, method,
+                                       reasons, ci_level, n_boot, method,
                                        x_ref, x_value, extract) {
+  valid <- reasons == "ok"
+  n_valid <- sum(valid)
+  if (n_valid == 0L) {
+    stop(method, " produced no valid draws out of ", n_boot, " (failures: ",
+         paste(names(table(reasons)), table(reasons), sep = " = ", collapse = ", "),
+         "); the design cannot be bootstrapped.", call. = FALSE)
+  }
+  complete <- n_valid >= ceiling(0.99 * n_boot)
   alpha <- 1 - ci_level
   probs <- c(alpha / 2, 1 - alpha / 2)
-  ci <- stats::quantile(boot_estimates, probs = probs, na.rm = TRUE)
-  ie_ci <- stats::quantile(ie_boot_estimates, probs = probs, na.rm = TRUE)
+  if (complete) {
+    ci <- stats::quantile(boot_estimates[valid], probs = probs, names = FALSE)
+    ie_ci <- stats::quantile(ie_boot_estimates[valid], probs = probs, names = FALSE)
+    estimate <- mean(boot_estimates[valid])
+    ie_estimate <- mean(ie_boot_estimates[valid])
+    status <- "ok"
+    endpoint_status <- c(lower = "percentile", upper = "percentile")
+  } else {
+    ci <- ie_ci <- c(NA_real_, NA_real_)
+    plug <- .pmed_parallel_plugin(extract, x_ref, x_value)
+    estimate <- plug@estimate
+    ie_estimate <- plug@ie_estimate
+    status <- "bootstrap_incomplete"
+    endpoint_status <- c(lower = "failed", upper = "failed")
+  }
+  failures <- table(factor(reasons[!valid],
+    levels = c("fit_error", "rank_loss", "nonfinite")))
 
   PmedResult(
-    estimate = mean(boot_estimates, na.rm = TRUE),
-    ci_lower = unname(ci[1]),
-    ci_upper = unname(ci[2]),
+    estimate = estimate,
+    ci_lower = ci[1],
+    ci_upper = ci[2],
     ci_level = ci_level,
     method = method,
     n_boot = as.integer(n_boot),
     boot_estimates = boot_estimates,
-    ie_estimate = mean(ie_boot_estimates, na.rm = TRUE),
-    ie_ci_lower = unname(ie_ci[1]),
-    ie_ci_upper = unname(ie_ci[2]),
+    ie_estimate = ie_estimate,
+    ie_ci_lower = ie_ci[1],
+    ie_ci_upper = ie_ci[2],
     ie_boot_estimates = ie_boot_estimates,
     x_ref = x_ref,
     x_value = x_value,
     source_extract = extract,
-    converged = TRUE
+    converged = complete,
+    diagnostics = list(
+      interval_status = status,
+      endpoint_status = endpoint_status,
+      n_requested = as.integer(n_boot),
+      n_valid = as.integer(n_valid),
+      completion_rule = 0.99,
+      failures = stats::setNames(as.integer(failures), names(failures))
+    )
   )
 }

@@ -158,7 +158,8 @@
 
 #' Maximized log-likelihood under the constraint joint P_med = pnorm(qstar).
 #'
-#' The constraint fixes `Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)` with
+#' Returns `NA_real_` when no start reaches a feasible fit; callers treat that
+#' as a failed profile, never as a statistical rejection. The constraint fixes `Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)` with
 #' `S = sum(a*b)`, and requires `sign(delta*S) = sign(qstar)`. Optimizes over
 #' `(a_1..a_k, log Vm_1..k, b_1..k)` (3k coords) with intercepts / direct effect
 #' / covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall).
@@ -180,16 +181,20 @@
   }
 
   s_target <- sign(qstar) * sign(delta) # required sign of S = sum(a*b)
+  # Feasibility floors scale with the outcome, so a change of outcome units
+  # cannot turn a valid variance into a rejected one.
+  vy_floor <- 1e-8 * prep$Vy_hat
+  s_floor <- 1e-10 * sqrt(prep$Vy_hat) / abs(delta)
   nll <- function(p) {
     a <- p[seq_len(k)]
     Vm <- exp(p[k + seq_len(k)])
     b <- p[2 * k + seq_len(k)]
     S <- sum(a * b)
-    if (abs(S) > 1e-10 && sign(S) != s_target) {
+    if (abs(S) > s_floor && sign(S) != s_target) {
       return(1e10)
     }
     Vy <- (delta * S)^2 / (2 * qstar^2) - sum(b^2 * Vm)
-    if (!is.finite(Vy) || Vy <= 1e-8) {
+    if (!is.finite(Vy) || Vy <= vy_floor) {
       return(1e10)
     }
     -.mbco_parallel_ll(prep, a, Vm, b, Vy)
@@ -241,6 +246,61 @@
   .mbco_parallel_optim_best(nll, starts)
 }
 
+#' Likelihood-ratio inversion for the parallel MBCO interval, with failure handling.
+#'
+#' Walks outward from `est` in steps of `step` until `excess` (the LR statistic
+#' minus the cutoff) turns positive, then refines the crossing with `uniroot`.
+#' Unlike `.mbco_invert()`, an `NA` from `excess` (a failed constrained fit) is
+#' never read as a rejection: that endpoint is `NA` with status
+#' `"profile_failure"`. A refined root is accepted only when the statistic is
+#' within `check_tol` of the cutoff on both sides of it (`"root_check_failed"`
+#' otherwise), so an endpoint set by the optimizer instead of the likelihood
+#' ratio cannot pass. An endpoint at the domain edge has status `"truncated"`.
+#'
+#' @return A list with `bounds` (named `lower`, `upper`), `endpoint_status`,
+#'   `status` (`"ok"`, `"truncated"` or `"failed"`) and `verified`.
+#' @keywords internal
+.mbco_invert_checked <- function(est, excess, domain, step, check_tol = 1e-2) {
+  lo <- domain[1]
+  hi <- domain[2]
+  max_k <- as.integer(ceiling((hi - lo) / step)) + 1L
+  eps <- step / 10
+  endpoint <- function(dir) {
+    inner <- est
+    for (k in seq_len(max_k)) {
+      outer <- min(max(est + dir * step * k, lo), hi)
+      v <- excess(outer)
+      if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
+      if (v > 0) {
+        root <- tryCatch(
+          stats::uniroot(excess, sort(c(inner, outer)), tol = step / 100)$root,
+          error = function(e) NA_real_
+        )
+        if (!is.finite(root)) return(list(value = NA_real_, status = "profile_failure"))
+        v_in <- excess(root - dir * eps)
+        v_out <- excess(root + dir * eps)
+        if (!is.finite(v_in) || !is.finite(v_out) || v_in > check_tol || v_out < -check_tol) {
+          return(list(value = NA_real_, status = "root_check_failed"))
+        }
+        return(list(value = root, status = "root"))
+      }
+      inner <- outer
+      if (outer <= lo || outer >= hi) return(list(value = outer, status = "truncated"))
+    }
+    list(value = outer, status = "truncated")
+  }
+  low <- endpoint(-1)
+  up <- endpoint(+1)
+  endpoint_status <- c(lower = low$status, upper = up$status)
+  ok <- !any(endpoint_status %in% c("profile_failure", "root_check_failed"))
+  list(
+    bounds = c(lower = low$value, upper = up$value),
+    endpoint_status = endpoint_status,
+    status = if (!ok) "failed" else if (any(endpoint_status == "truncated")) "truncated" else "ok",
+    verified = ok && all(endpoint_status == "root")
+  )
+}
+
 #' MBCO confidence interval for parallel joint P_med (Gaussian).
 #'
 #' Deterministic likelihood-ratio inversion (Tofighi & Kelley, 2020) for the
@@ -260,35 +320,41 @@
   ie_est <- s_hat
 
   crit <- stats::qchisq(ci_level, df = 1)
+  # A failed constrained fit is not statistical rejection: it returns NA, and
+  # the verified inversion then withholds the interval instead of reporting an
+  # endpoint that the optimizer, not the likelihood ratio, determined.
   excess_pmed <- function(ps) {
     ps <- min(max(ps, 1e-5), 1 - 1e-5)
     ll0 <- .mbco_ll_constrained_pmed_parallel(prep, stats::qnorm(ps))
     if (is.na(ll0)) {
-      return(crit + 1e3)
+      return(NA_real_)
     }
     -2 * (ll0 - prep$ll_free) - crit
   }
-  ci <- .mbco_invert(est, excess_pmed, domain = c(1e-4, 1 - 1e-4), step = 0.01)
+  pmed_scan <- .mbco_invert_checked(est, excess_pmed,
+    domain = c(1e-4, 1 - 1e-4), step = 0.01)
+  ci <- pmed_scan$bounds
 
   if (is.finite(prep$sd_ie) && prep$sd_ie > 0) {
     excess_ie <- function(ie0) {
       ll0 <- .mbco_ll_constrained_ie_parallel(prep, ie0)
       if (is.na(ll0)) {
-        return(crit + 1e3)
+        return(NA_real_)
       }
       -2 * (ll0 - prep$ll_free) - crit
     }
     # Coarser than the single-mediator step: it only needs to bracket the
     # crossing (uniroot refines to step/100), and each constrained fit here is
-    # a multistart optim, so fewer outward steps is a large saving.
-    ie_step <- prep$sd_ie / 6
-    ie_ci <- .mbco_invert(
+    # a multistart optimization, so fewer outward steps is a large saving.
+    ie_scan <- .mbco_invert_checked(
       ie_est, excess_ie,
       domain = c(ie_est - 12 * prep$sd_ie, ie_est + 12 * prep$sd_ie),
-      step = ie_step
+      step = prep$sd_ie / 6
     )
+    ie_ci <- ie_scan$bounds
   } else {
     ie_ci <- c(lower = NA_real_, upper = NA_real_)
+    ie_scan <- list(status = "failed", verified = FALSE)
   }
 
   PmedResult(
@@ -308,6 +374,7 @@
     source_extract = extract,
     # converged tracks the P_med interval only; the IE interval is reported
     # separately and may be NA on a degenerate design.
-    converged = !is.na(ci["lower"]) && !is.na(ci["upper"])
+    converged = pmed_scan$status %in% c("ok", "truncated"),
+    diagnostics = list(pmed = pmed_scan, ie = ie_scan)
   )
 }
