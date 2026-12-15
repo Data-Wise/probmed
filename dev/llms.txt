@@ -16,8 +16,7 @@ start](https://data-wise.github.io/probmed/dev/articles/start-here.md)
 functions](https://data-wise.github.io/probmed/dev/reference/index.md)
 [Install](#installation)
 
-[pmed() core ·
-stable](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md)
+[GitHub-only · not on CRAN](#installation)
 
 ## Why P_(med)
 
@@ -98,18 +97,17 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
 
 ## Status and known limitations
 
-The core
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-function supports Gaussian and binary models. Check for missing values
-before fitting. See the guides for
+supports Gaussian and binary models. Check for missing values before
+fitting. See the guides for
 [lavaan](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md)
 and
 [mediation](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md).
 
-The development version contains the core
+The development version contains
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-function only. Earlier GitHub releases (v0.3.0 to v0.4.2) include
-additional experimental estimators that are not developed here.
+only. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
+experimental estimators that are not developed here.
 
 # Package index
 
