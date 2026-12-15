@@ -39,9 +39,9 @@ PmedResult(
 
 \item{boot_estimates}{Numeric vector: bootstrap distribution (empty if not bootstrap)}
 
-\item{ie_estimate}{Numeric: coefficient product a\emph{b on the fitted models' scales.
+\item{ie_estimate}{Numeric: coefficient product \code{a * b} on the fitted models' scales.
 In additive linear models the indirect effect for the specified contrast
-is a}b times (x_value - x_ref). With nonlinear links the product generally
+is \code{a * b} times \code{(x_value - x_ref)}. With nonlinear links the product generally
 differs from the natural indirect effect on the response scale.}
 
 \item{ie_ci_lower}{Numeric: lower bound of the product's confidence interval}
