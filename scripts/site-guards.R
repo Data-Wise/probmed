@@ -231,7 +231,7 @@
     "articles/cookbook.html", "articles/confidence-intervals.html",
     sprintf('id="%s"', c("features", "learn-more", "what-is-p_med"))
   ))
-  require_text(grep("install_github", lines, value = TRUE), 'ref = "dev"')
+  require_text(grep("install_github", lines, value = TRUE), 'install_github("Data-Wise/probmed")')
   fences <- which(startsWith(lines, "```"))
   if (length(fences) != 4L) {
     problems <- c(problems, "Expected separate install and example blocks")

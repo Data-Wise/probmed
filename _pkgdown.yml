@@ -37,7 +37,7 @@ home:
           <a href="https://data-wise.r-universe.dev/probmed"><span>R-universe</span> <span id="pm-version">Version</span></a>
           <a href="#installation"><span>R</span> <span>≥ 4.1</span></a>
           <a href="LICENSE.html"><span>License</span> <span>MIT</span></a>
-          <a href="https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Adev"><span>Dev build</span> <span id="pm-build">View runs</span></a>
+          <a href="https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"><span>Release build</span> <span id="pm-build">View runs</span></a>
           </div>
 
   links:

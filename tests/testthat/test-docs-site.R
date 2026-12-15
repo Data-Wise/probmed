@@ -534,19 +534,20 @@ testthat::test_that("home and installation guidance match the documented version
     lines <- readLines(.site_path(file), warn = FALSE)
     install <- grep("install_github", lines, value = TRUE)
     testthat::expect_length(install, 1L)
-    testthat::expect_match(install, 'ref = "dev"', fixed = TRUE)
+    testthat::expect_match(install, 'install_github("Data-Wise/probmed")', fixed = TRUE)
+    testthat::expect_false(grepl("ref = ", install, fixed = TRUE))
     testthat::expect_false(any(grepl("medfit 0[.]3[.]2|0[.]5 meaning no mediation effect", lines)))
-    testthat::expect_false(any(grepl("github[.]io/probmed/(articles|reference)/", lines)))
+    testthat::expect_false(any(grepl("github[.]io/probmed/dev/", lines)))
   }
 })
 
-testthat::test_that("Dev homepage guards reject individual regressions", {
+testthat::test_that("Release homepage guards reject individual regressions", {
   check <- .load_guards()$.home_problems
   page <- readLines(.site_path("pkgdown", "index.md"), warn = FALSE)
   testthat::expect_equal(check(page), character())
   testthat::expect_length(.cran_claim_problems(page), 0L)
   defects <- c(
-    "set.seed(123)", 'ref = "dev"', "#status-and-known-limitations",
+    "set.seed(123)", 'install_github("Data-Wise/probmed")', "#status-and-known-limitations",
     "0.550", "0.530", "0.572", "--high:57.2%", "a tie ½",
     "0.5 neutral", "id=\"features\"", "pmed() core · stable"
   )
@@ -570,7 +571,7 @@ testthat::test_that("the homepage sidebar links to four package details", {
     testthat::expect_length(links, 4L)
     testthat::expect_setequal(xml2::xml_attr(links, "href"), c(
       "https://data-wise.r-universe.dev/probmed", "#installation", "LICENSE.html",
-      "https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Adev"
+      "https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"
     ))
   }
 })

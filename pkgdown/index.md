@@ -62,11 +62,11 @@ print(result)
 
 </div>
 
-## Install the Dev version {#installation}
+## Install from GitHub {#installation}
 
 ```r
 # install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "dev")
+devtools::install_github("Data-Wise/probmed")
 ```
 
 probmed needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.
@@ -87,6 +87,6 @@ The core `pmed()` function supports Gaussian and binary models. Check for missin
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
-The development version contains the core `pmed()` function only. Earlier GitHub
+Version 0.5.0 contains the core `pmed()` function only. Earlier GitHub
 releases (v0.3.0 to v0.4.2) include additional experimental estimators that are
 not developed here.

@@ -67,6 +67,10 @@ jobs:
           sed -i -E 's@https://data-wise[.]github[.]io/probmed/([)]|#status-)@https://data-wise.github.io/probmed/dev/\1@g' vignettes/*.qmd
         shell: bash
 
+      - name: Check the CRAN index for the release sidebar
+        if: github.ref_name != 'dev'
+        run: Rscript scripts/add-cran-badge.R
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
