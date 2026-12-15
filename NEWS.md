@@ -7,6 +7,18 @@
   "Parallel mediation". `pmed_sensitivity()` no longer reads a `GaugePmedResult`:
   pass `indirect` and `total`, or any object that exposes them. The catalog lists
   only the analyses that ship. The other extension estimators stay out.
+* Parallel inference and the E-value were hardened after an adversarial review.
+  The MBCO profile for the parallel method now solves the P_med constraint exactly for
+  one path, so it is smooth through the null and valid for a small treatment contrast
+  (the old exact-null band made a fitted value reject itself, and a near-null fit could
+  be reported as verified). The nonparametric bootstrap and MBCO stop when refitting
+  unweighted least squares from `extract@data` does not reproduce the supplied paths
+  (weights, no intercept, another estimator), and MBCO needs the treatment in the outcome
+  model. When the data allow, `pmed()` warns if mediator residuals are correlated, which
+  the closed form assumes away, and records the full-covariance probability in
+  `@diagnostics$parallel`. `pmed_sensitivity(evalue = TRUE)` now needs log risk-ratio
+  components and `scale = "log_rr"`: a mean difference has no E-value, because the figure
+  changes with the measurement units.
 * Sensitivity tools are easier to use: `pmed_sensitivity()` given a `PmedResult` now
   points to `pmed_probability_sensitivity()`; a misspelled argument lists the
   accepted ones; printed output cites "P_med paper A1(ii)" instead of a source file

@@ -464,3 +464,163 @@ test_that("mbco is invariant to the mediator and treatment units", {
   expect_equal(r@ci_upper, base@ci_upper, tolerance = 5e-3)
   expect_false(anyNA(c(r@ie_ci_lower / 1e-9, r@ie_ci_upper / 1e-9)))
 })
+
+
+# --- Review findings (2026-12-15): refit eligibility, residual correlation, small contrast ---
+
+test_that("mbco profile at the fitted value is ~0 for a small treatment contrast", {
+  d <- generate_parallel_data(n = 800, seed = 3)
+  ex <- extract_parallel(d)
+  # delta = 0.004 puts the fitted probit inside the old |qstar| < 1e-3 band although the
+  # indirect effect is far from zero; the band must not replace the target by S = 0.
+  for (delta in c(1, 0.01, 0.004, 0.002)) {
+    prep <- .mbco_prep_parallel(ex, 0, delta)
+    est <- .pmed_parallel_closed(prep$a_hat, prep$b_hat, sqrt(prep$Vm_hat), sqrt(prep$Vy_hat), delta)
+    lr <- 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, stats::qnorm(est)))
+    expect_lt(lr, 0.05, label = paste("LR at the fitted value, delta =", delta))
+  }
+})
+
+test_that("mbco returns a verified interval for a small treatment contrast", {
+  d <- generate_parallel_data(n = 800, seed = 3)
+  ex <- extract_parallel(d)
+  for (delta in c(0.1, 0.01)) {
+    r <- pmed(ex, method = "mbco", x_ref = 0, x_value = delta)
+    expect_true(r@converged, info = paste("delta =", delta))
+    expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = paste("delta =", delta))
+    # The interval is about the delta-method scale of P_med (within a factor of two).
+    prep <- .mbco_prep_parallel(ex, 0, delta)
+    den <- sqrt(2 * sum(prep$b_hat^2 * prep$Vm_hat) + 2 * prep$Vy_hat)
+    wald <- 2 * 1.96 * stats::dnorm(stats::qnorm(r@estimate)) * delta * prep$sd_ie / den
+    expect_gt(r@ci_upper - r@ci_lower, 0.5 * wald)
+    expect_lt(r@ci_upper - r@ci_lower, 2 * wald)
+  }
+})
+
+test_that("parallel inference refuses a fit that the refit cannot reproduce", {
+  d <- generate_parallel_data(n = 400, seed = 5)
+  ex <- extract_parallel(d)
+  # Data that no longer match the supplied fit (as with weights or a changed estimator).
+  bad <- ex
+  bad@data$Y <- bad@data$Y + 2 * bad@data$M1
+  expect_error(pmed(bad, method = "nonparametric_bootstrap", n_boot = 20, seed = 1),
+               "reproduce")
+  expect_error(pmed(bad, method = "mbco"), "reproduce")
+  # The same eligibility message names the reason for a missing treatment term.
+  no_tx <- ex
+  no_tx@outcome_predictors <- setdiff(no_tx@outcome_predictors, no_tx@treatment)
+  expect_error(pmed(no_tx, method = "mbco"), "treatment")
+  # A faithful fit still runs.
+  expect_no_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1))
+})
+
+test_that("correlated mediator residuals warn and record both probabilities", {
+  set.seed(1)
+  n <- 3000
+  rho <- 0.8
+  X <- stats::rnorm(n)
+  e <- cbind(stats::rnorm(n), 0)
+  e[, 2] <- rho * e[, 1] + sqrt(1 - rho^2) * stats::rnorm(n)
+  d <- data.frame(X = X, M1 = 0.5 * X + e[, 1], M2 = 0.4 * X + e[, 2])
+  d$Y <- 0.3 * X + d$M1 + d$M2 + stats::rnorm(n)
+  ex <- extract_parallel(d)
+  expect_warning(res <- pmed(ex, method = "plugin"), class = "probmed_parallel_correlated_residuals")
+  diag <- res@diagnostics$parallel
+  expect_gt(diag$max_abs_residual_correlation, 0.7)
+  # The full-covariance probability is the simulated truth (0.617), not the independent kernel's.
+  expect_equal(diag$estimate_with_residual_correlation, 0.617, tolerance = 0.01)
+  expect_gt(res@estimate - diag$estimate_with_residual_correlation, 0.02)
+  # Independent residuals stay silent and record the diagnostic.
+  ex0 <- extract_parallel(generate_parallel_data(n = 3000, seed = 2))
+  expect_no_warning(res0 <- pmed(ex0, method = "plugin"))
+  expect_lt(res0@diagnostics$parallel$max_abs_residual_correlation, 0.1)
+})
+
+
+test_that("mbco profile is smooth through the null and the two intervals agree on it", {
+  # Near-null data (S_hat about 1.4 sd from 0): the profile at q = 0 is the S = 0 fit, and
+  # moving q a hair away must not jump, in either direction.
+  d <- generate_parallel_data(n = 800, a_vec = c(0.02, 0.01), b_vec = c(0.5, 0.6), seed = 1)
+  ex <- extract_parallel(d)
+  prep <- .mbco_prep_parallel(ex, 0, 1)
+  lr <- function(q) 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, q))
+  lr0 <- 2 * (prep$ll_free - .mbco_ll_constrained_ie_parallel(prep, 0))
+  expect_equal(lr(0), lr0, tolerance = 1e-3)
+  for (q in c(1e-4, 7.6e-4, 8e-4, 3e-3)) {
+    expect_equal(lr(q), lr0, tolerance = 0.5, info = paste("q =", q))
+    expect_equal(lr(-q), lr0, tolerance = 0.8, info = paste("q =", -q))
+  }
+  expect_false(anyNA(c(lr(1e-3), lr(-1e-3), lr(2e-3), lr(-2e-3))))
+  # P_med = 0.5 and an indirect effect of 0 are the same null, so a verified P_med interval
+  # holds 0.5 exactly when the verified indirect-effect interval holds 0.
+  res <- pmed(ex, method = "mbco")
+  expect_true(res@converged)
+  expect_equal(res@ci_lower < 0.5 && 0.5 < res@ci_upper,
+               res@ie_ci_lower < 0 && 0 < res@ie_ci_upper)
+})
+
+test_that("the reproducibility check does not depend on measurement units", {
+  d <- generate_parallel_data(n = 500, seed = 6)
+  d$M1 <- d$M1 * 1e-3  # a_1 about 5e-4, b_1 about 5e2
+  ex <- extract_parallel(d)
+  expect_no_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1))
+  bad <- ex
+  bad@a_paths[1] <- bad@a_paths[1] * 1.4
+  expect_error(pmed(bad, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
+})
+
+test_that("an unchecked residual correlation is recorded, not silent", {
+  d <- generate_parallel_data(n = 400, seed = 7)
+  d$G <- factor(sample(c("a", "b", "c"), nrow(d), replace = TRUE))
+  ex <- extract_parallel(d, covariates = "G")
+  res <- suppressWarnings(pmed(ex, method = "plugin"))
+  expect_false(res@diagnostics$parallel$residual_correlation_checked)
+  expect_match(res@diagnostics$parallel$reason, "rebuilt")
+})
+
+
+test_that("the outward scan stays bounded when the profile never crosses", {
+  n <- 0L
+  flat <- function(x) {
+    n <<- n + 1L
+    -1
+  }
+  r <- probmed:::.mbco_invert_checked(0.5, flat, domain = c(1e-4, 1 - 1e-4), step = 1e-12)
+  expect_identical(unname(r$endpoint_status), c("truncated", "truncated"))
+  expect_lt(n, 200L)
+  # A crossing is still found and bracketed after the step has grown.
+  g <- function(x) (x - 0.5)^2 / 1e-6 - 3.84
+  ok <- probmed:::.mbco_invert_checked(0.5, g, domain = c(1e-4, 1 - 1e-4), step = 1e-9)
+  expect_true(ok$verified)
+  expect_equal(unname(ok$bounds), 0.5 + c(-1, 1) * sqrt(3.84 * 1e-6), tolerance = 1e-5)
+})
+
+test_that("mbco returns a verified interval for a contrast of 1e-5", {
+  ex <- extract_parallel(generate_parallel_data(n = 800, seed = 3))
+  r <- pmed(ex, method = "mbco", x_ref = 0, x_value = 1e-5)
+  expect_true(r@converged)
+  expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper)
+  expect_lt(r@ci_upper - r@ci_lower, 1e-5)
+})
+
+test_that("print and summary show the parallel diagnostics only when they matter", {
+  set.seed(1)
+  n <- 3000
+  X <- stats::rnorm(n)
+  e1 <- stats::rnorm(n)
+  e2 <- 0.8 * e1 + 0.6 * stats::rnorm(n)
+  d <- data.frame(X = X, M1 = 0.5 * X + e1, M2 = 0.4 * X + e2)
+  d$Y <- 0.3 * X + d$M1 + d$M2 + stats::rnorm(n)
+  res <- suppressWarnings(pmed(extract_parallel(d), method = "plugin"))
+  expect_output(print(res), "residual correlation: largest \\|r\\| = 0\\.[0-9]+")
+  expect_output(print(res), "P_med with it = 0\\.6[0-9]{2}")
+  expect_output(summary(res), "residual correlation: largest")
+  # Independent residuals: nothing extra is printed.
+  ok <- pmed(extract_parallel(generate_parallel_data(n = 3000, seed = 2)), method = "plugin")
+  out <- paste(utils::capture.output(print(ok)), collapse = "\n")
+  expect_false(grepl("residual correlation", out))
+  # A check that could not run says so.
+  d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
+  un <- suppressWarnings(pmed(extract_parallel(d, covariates = "G"), method = "plugin"))
+  expect_output(print(un), "residual correlation not checked")
+})

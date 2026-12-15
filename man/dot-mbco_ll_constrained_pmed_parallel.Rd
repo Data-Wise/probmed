@@ -8,9 +8,15 @@
 }
 \description{
 Returns \code{NA_real_} when no start reaches a feasible fit; callers treat that
-as a failed profile, never as a statistical rejection. The constraint fixes \verb{Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)} with
-\code{S = sum(a*b)}, and requires \code{sign(delta*S) = sign(qstar)}. Optimizes over
-\verb{(a_1..a_k, log Vm_1..k, b_1..k)} (3k coords) with intercepts / direct effect
-/ covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall).
+as a failed profile, never as a statistical rejection. The constraint
+\verb{delta * S / sqrt(2 sum(b^2 Vm) + 2 Vy) = qstar}, \code{S = sum(a*b)}, is solved
+exactly for one path: the mediator \code{k} with the largest fitted \verb{|b|} has
+\verb{a_k = (S_target - sum_\{j != k\} a_j b_j) / b_k}, where
+\verb{S_target = qstar * sqrt(2 sum(b^2 Vm) + 2 Vy) / delta}. The optimizer works over
+\verb{(a_j for j != k, log Vm_1..k, b_1..k, log Vy)} (3k coords) with intercepts / direct
+effect / covariates OLS-profiled. There is no penalty wall and no special case at
+\code{qstar = 0} (\code{S_target = 0}), so the profile is smooth through the null, for any
+treatment contrast. Pinning the path with the largest \verb{|b|} keeps \code{b_k} away from zero
+near the optimum; a start with \verb{|b_k|} below \code{1e-9} is infeasible.
 }
 \keyword{internal}

@@ -50,7 +50,10 @@
 #' @keywords internal
 .pmed_compute_parallel <- function(extract, x_ref, x_value, method,
                                    n_boot, ci_level, seed, ...) {
-  switch(method,
+  if (method %in% c("nonparametric_bootstrap", "mbco")) {
+    .pmed_parallel_require_reproducible(extract, method)
+  }
+  res <- switch(method,
     plugin = .pmed_parallel_plugin(
       extract, x_ref, x_value, ...
     ),
@@ -64,6 +67,132 @@
       extract, x_ref, x_value, ci_level = ci_level, ...
     )
   )
+  .pmed_parallel_residual_check(res, extract, x_ref, x_value)
+}
+
+#' Refit the parallel models from `extract@data` as the bootstrap and MBCO do.
+#'
+#' @return A list with `m` (mediator fits) and `y` (outcome fit), or an error string.
+#' @keywords internal
+.pmed_parallel_refit <- function(extract) {
+  data <- extract@data
+  meds <- extract@mediators
+  k <- length(meds)
+  tryCatch({
+    m <- lapply(seq_len(k), function(j) {
+      preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
+      if (length(preds) == 0L) preds <- "1"
+      stats::lm(stats::reformulate(preds, response = meds[j]), data)
+    })
+    preds_y <- setdiff(extract@outcome_predictors, "(Intercept)")
+    if (length(preds_y) == 0L) preds_y <- "1"
+    list(m = m, y = stats::lm(stats::reformulate(preds_y, response = extract@outcome), data))
+  }, error = function(e) conditionMessage(e))
+}
+
+#' Require that refitting from `extract@data` reproduces the supplied fit.
+#'
+#' The nonparametric bootstrap and MBCO rebuild unweighted least-squares models with
+#' intercepts from the data. A fit that used weights, no intercept, another estimator, or
+#' predictors that cannot be rebuilt from the data would otherwise get intervals for a
+#' different model. MBCO always puts the treatment in the outcome model, so it also needs
+#' the treatment among the supplied outcome predictors.
+#'
+#' @keywords internal
+.pmed_parallel_require_reproducible <- function(extract, method) {
+  if (is.null(extract@data)) return(invisible(NULL))  # the caller reports missing data
+  tx <- extract@treatment
+  what <- if (method == "mbco") "MBCO" else "the nonparametric bootstrap"
+  if (method == "mbco" && !tx %in% extract@outcome_predictors) {
+    stop("MBCO fits the treatment in the outcome model, but the supplied outcome model has no ",
+         "treatment term (`", tx, "`), so it would refit a different model. Use another method.",
+         call. = FALSE)
+  }
+  fits <- .pmed_parallel_refit(extract)
+  if (is.character(fits)) {
+    stop("Cannot rebuild the parallel models from `extract@data` for ", what, " (", fits,
+         "). The fit's predictors must be columns of the data.", call. = FALSE)
+  }
+  meds <- extract@mediators
+  a_re <- vapply(fits$m, function(fm) unname(stats::coef(fm)[tx]), numeric(1))
+  b_re <- vapply(meds, function(m) unname(stats::coef(fits$y)[m]), numeric(1))
+  given <- c(extract@a_paths, extract@b_paths)
+  refit <- c(a_re, b_re)
+  # Per-path relative tolerance with a floor at 1e-3 of the path's natural scale (outcome
+  # units per mediator unit for b, mediator units per treatment unit for a), so the check
+  # does not depend on the measurement units of any variable.
+  data <- extract@data
+  sd_col <- function(v) stats::sd(data[[v]], na.rm = TRUE)
+  scale <- c(vapply(meds, function(m) sd_col(m) / sd_col(tx), numeric(1)),
+             vapply(meds, function(m) sd_col(extract@outcome) / sd_col(m), numeric(1)))
+  tol <- 1e-4 * pmax(abs(given), abs(refit), 1e-3 * scale, na.rm = TRUE)
+  if (anyNA(refit) || any(abs(refit - given) > tol)) {
+    stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
+         "supplied a and b paths, so ", what, " would give intervals for a different model ",
+         "(for example the fit used weights, no intercept or another estimator). Use ",
+         "method = \"plugin\" or \"parametric_bootstrap\" for this fit.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Check the independence of the mediator residuals that the parallel kernel assumes.
+#'
+#' The closed form uses only the marginal mediator SDs, so correlated mediator residuals
+#' make it describe a different joint distribution. When `extract@data` can be refit, the
+#' residual correlation is measured, the full-covariance plugin probability is computed, and
+#' a warning is raised if the two differ by more than 0.01. The result is recorded in
+#' `@diagnostics$parallel`. Without data, or when the mediator models cannot be rebuilt from
+#' the data (a factor covariate, `poly()`), the check cannot run: the diagnostics then say
+#' `residual_correlation_checked = FALSE` with the reason.
+#'
+#' @keywords internal
+.pmed_parallel_residual_check <- function(res, extract, x_ref, x_value) {
+  k <- length(extract@mediators)
+  if (k < 2L) return(res)
+  unchecked <- function(reason) {
+    res@diagnostics <- c(res@diagnostics, list(parallel = list(
+      residual_correlation_checked = FALSE, reason = reason
+    )))
+    res
+  }
+  if (is.null(extract@data)) return(unchecked("no data in the extract"))
+  fits <- .pmed_parallel_refit(extract)
+  if (is.character(fits)) {
+    return(unchecked("the mediator models could not be rebuilt from the data"))
+  }
+  resid_m <- vapply(fits$m, stats::residuals, numeric(nrow(extract@data)))
+  r <- stats::cor(resid_m)
+  max_r <- max(abs(r[upper.tri(r)]))
+  a <- extract@a_paths
+  b <- extract@b_paths
+  sm <- extract@sigma_mediators
+  sigma <- outer(sm, sm) * r
+  delta <- x_value - x_ref
+  p_full <- as.numeric(stats::pnorm(
+    delta * sum(a * b) / sqrt(2 * as.numeric(t(b) %*% sigma %*% b) + 2 * extract@sigma_y^2)
+  ))
+  p_indep <- .pmed_parallel_closed(a, b, sm, extract@sigma_y, delta)
+  res@diagnostics <- c(res@diagnostics, list(parallel = list(
+    residual_correlation_checked = TRUE,
+    max_abs_residual_correlation = max_r,
+    estimate_with_residual_correlation = p_full,
+    estimate_independent_residuals = p_indep
+  )))
+  if (abs(p_full - p_indep) > 0.01) {
+    cond <- structure(
+      class = c("probmed_parallel_correlated_residuals", "warning", "condition"),
+      list(
+        message = sprintf(paste0(
+          "Mediator residuals are correlated (largest |r| = %.2f). The parallel estimate ",
+          "assumes independent mediator residuals; with the observed correlation the plugin ",
+          "P_med would be %.3f instead of %.3f. See `@diagnostics$parallel`."
+        ), max_r, p_full, p_indep),
+        call = NULL
+      )
+    )
+    warning(cond)
+  }
+  res
 }
 
 #' Plugin (point estimate only) for parallel joint P_med.

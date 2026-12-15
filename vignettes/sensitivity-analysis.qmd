@@ -38,16 +38,24 @@ If you have an indirect and a total effect from any source:
 
 ```{r}
 library(probmed)
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50, evalue = TRUE)
+pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0.50)
 ```
 
 The initial share is 0.30 / 0.50 = 0.60. A bias of -0.30 makes the indirect
 effect zero. A bias of -0.05 reduces it to 0.25, so the share reaches the
 target of 0.50. Both biases have the same units as the indirect effect.
 
-With `evalue = TRUE` the function adds a coarse E-value, which needs the
-suggested package EValue; `se` (the standard error of `indirect`) is used only for the E-value's
-interval bound.
+With `evalue = TRUE` the function adds an E-value, but only for components that are
+log risk ratios. Pass log risk ratios and `scale = "log_rr"`; the suggested package
+EValue is needed, and `se` (the standard error of `indirect` on the log scale) gives
+the interval bound. A mean difference such as the example above has no E-value,
+because the figure changes when only the measurement units change, so the call stops.
+
+```{r}
+#| eval: false
+pmed_sensitivity(indirect = log(1.5), total = log(2), evalue = TRUE, se = 0.1,
+                 scale = "log_rr")
+```
 
 ## From an object
 

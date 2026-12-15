@@ -105,9 +105,10 @@ PmedSensitivity <- S7::new_class(
 #' residual correlation `rho` at which the probability reaches its target.
 #' See [probmed-sensitivity].
 #'
-#' The optional E-value summary (`evalue = TRUE`) is a coarse RR-oriented
-#' robustness number; it is reported only as a familiar single figure and is
-#' guarded behind the \pkg{EValue} package (Suggests).
+#' The optional E-value summary (`evalue = TRUE`) applies only when `indirect` is a
+#' log risk ratio: pass log risk ratios and `scale = "log_rr"`. A mean difference has
+#' no E-value, because the figure changes with the measurement units, so the call
+#' stops otherwise. It needs the \pkg{EValue} package (Suggests).
 #'
 #' @param object An object exposing indirect and total effect components. Ignored if both `indirect` and `total`
 #'   are supplied directly.
@@ -119,10 +120,12 @@ PmedSensitivity <- S7::new_class(
 #'   report (e.g. `0` to ask "how much bias makes the share vanish"). Default
 #'   `NA` (skip).
 #' @param evalue Logical: also compute an \pkg{EValue} E-value summary if the
-#'   package is installed (default `FALSE`).
+#'   package is installed (default `FALSE`). Requires log risk-ratio components
+#'   and `scale = "log_rr"`.
 #' @param se Numeric or `NA`: standard error of `indirect`, used only for the
 #'   E-value CI bound when `evalue = TRUE`.
-#' @param scale Character: label for the `P_med` scale (free text).
+#' @param scale Character: label for the `P_med` scale (free text), except that
+#'   `"log_rr"` declares log risk-ratio components, which `evalue = TRUE` requires.
 #' @param ... Unused.
 #'
 #' @return A [PmedSensitivity] object.
@@ -169,25 +172,38 @@ pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
 
   ev <- numeric(0)
   if (isTRUE(evalue)) {
+    ## An E-value is defined for a risk ratio. A mean difference has no E-value: its figure
+    ## changes when only the measurement units change (0.3/0.5 versus 30/50). Require the
+    ## caller to declare a log risk-ratio indirect effect.
+    if (!identical(tolower(gsub("[^A-Za-z0-9]", "", as.character(scale))), "logrr")) {
+      stop("`evalue = TRUE` needs `indirect` on the log risk-ratio scale: pass log risk ratios ",
+           "and `scale = \"log_rr\"`. A mean difference has no E-value, because its value ",
+           "changes with the measurement units.", call. = FALSE)
+    }
+    if (!is.finite(indirect) || abs(indirect) > log(1000)) {
+      stop("`indirect` = ", format(indirect), " is not a plausible log risk ratio (exp() = ",
+           format(exp(indirect), digits = 3), "). It looks like a mean difference; an E-value ",
+           "needs a log risk ratio.", call. = FALSE)
+    }
     if (!requireNamespace("EValue", quietly = TRUE)) {
       warning("Package 'EValue' not installed; skipping E-value summary.",
               call. = FALSE)
     } else {
-      ## Treat the standardized indirect component as an RR-like estimate.
-      ## Coarse, single-number robustness figure only.
       est <- exp(indirect)
-      lo <- if (is.finite(se)) exp(indirect - 1.96 * se) else NA_real_
-      ev_est <- tryCatch(
-        EValue::evalues.RR(est = est,
-                           lo = if (is.finite(lo)) lo else NA,
-                           hi = NA)["E-values", "point"],
-        error = function(e) NA_real_)
-      ev_ci <- tryCatch(
-        EValue::evalues.RR(est = est,
-                           lo = if (is.finite(lo)) lo else NA,
-                           hi = NA)["E-values", "lower"],
-        error = function(e) NA_real_)
-      ev <- c(point = unname(ev_est), lower = unname(ev_ci))
+      lo <- if (is.finite(se)) exp(indirect - 1.96 * se) else NA
+      hi <- if (is.finite(se)) exp(indirect + 1.96 * se) else NA
+      tab <- tryCatch(
+        EValue::evalues.RR(est = est, lo = lo, hi = hi),
+        error = function(e) {
+          warning("E-value calculation failed: ", conditionMessage(e), call. = FALSE)
+          NULL
+        })
+      if (!is.null(tab)) {
+        # The bound that matters is the interval limit closer to the null (RR = 1): the lower
+        # limit for a harmful effect, the upper limit for a protective one.
+        bound <- if (est >= 1) "lower" else "upper"
+        ev <- c(point = unname(tab["E-values", "point"]), lower = unname(tab["E-values", bound]))
+      }
     }
   }
 
@@ -218,7 +234,12 @@ S7::method(print, PmedSensitivity) <- function(x, ...) {
   cat(sprintf("  Ratio over bias grid (b in numerator units) [%.3f, %.3f]: [%.3f, %.3f]\n",
               min(x@bias_grid), max(x@bias_grid), rng[1], rng[2]))
   if (length(x@evalue)) {
-    cat(sprintf("  E-value (point) = %.3f\n", x@evalue[["point"]]))
+    cat(sprintf("  E-value for RR = exp(indirect) = %.3f (declared log_rr): point = %.3f",
+                exp(x@indirect), x@evalue[["point"]]))
+    if ("lower" %in% names(x@evalue) && is.finite(x@evalue[["lower"]])) {
+      cat(sprintf(", CI bound = %.3f", x@evalue[["lower"]]))
+    }
+    cat("\n")
   }
   invisible(x)
 }

@@ -1,3 +1,18 @@
+# Parallel-mediation diagnostics: silent when the residual-correlation check ran and the
+# independent kernel agrees with the full-covariance probability within 0.01.
+.print_parallel_diagnostics <- function(pd) {
+  if (is.null(pd)) return(invisible(NULL))
+  if (isFALSE(pd$residual_correlation_checked)) {
+    cat("Mediator residual correlation not checked:", pd$reason, "\n")
+  } else if (abs(pd$estimate_with_residual_correlation - pd$estimate_independent_residuals) > 0.01) {
+    cat(sprintf(paste0("Mediator residual correlation: largest |r| = %.2f; P_med with it = %.3f ",
+                       "(independent residuals assumed: %.3f).\n"),
+                pd$max_abs_residual_correlation, pd$estimate_with_residual_correlation,
+                pd$estimate_independent_residuals))
+  }
+  invisible(NULL)
+}
+
 #' Print PmedResult
 #'
 #' @name print-PmedResult
@@ -38,6 +53,7 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
           "the MBCO interval is conservative here (coverage near 1 - alpha^2).\n")
     }
   }
+  .print_parallel_diagnostics(x@diagnostics$parallel)
   if (!is.na(x@n_boot)) {
     cat("Bootstrap samples:", x@n_boot, "\n")
   }
