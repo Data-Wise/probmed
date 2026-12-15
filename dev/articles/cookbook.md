@@ -93,51 +93,6 @@ integration](https://data-wise.github.io/probmed/dev/articles/lavaan-integration
 and [mediation
 integration](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md).
 
-## Two mediators
-
-For parallel mediators use the joint P_med; see [Parallel
-mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
-
-## Tipping bias for a mean-based share
-
-``` r
-
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)
-```
-
-More in [Sensitivity
-analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).
-
-## Scenario analysis for \\P\_{med}\\ itself
-
-``` r
-
-# fit: an extract_mediation() result from lm fits with a Gaussian mediator and outcome
-s <- pmed_probability_sensitivity(fit)   # residual mediator-outcome correlation
-s@crossings                              # rho at which P_med reaches 0.5
-coupling <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
-coupling@range_class_a
-coupling@range_attainable  # Gaussian dependence family
-sensitivity_catalog()                    # which analysis answers which question
-```
-
-A scenario analysis, not an estimate: no confidence interval. Available
-in the development version; not in the 0.4.2 release. Details in
-[Sensitivity
-analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.html#the-probability-of-mediated-shift).
-
-## Weak identification check
-
-``` r
-
-ward_residual(data.frame(A = as.integer(d$X > 0), M = d$M, Y = d$Y, C = d$C))
-```
-
-[`ward_residual()`](https://data-wise.github.io/probmed/dev/reference/ward_residual.md)
-expects a binary 0/1 treatment `A` and covariates named in `covars`
-(default `"C"`). It reports gates for weak identification; see [Gauge
-residual](https://data-wise.github.io/probmed/dev/articles/gauge-residual.md).
-
 ## Missing values
 
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)

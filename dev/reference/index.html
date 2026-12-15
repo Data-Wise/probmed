@@ -33,16 +33,10 @@
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-methods" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Methods</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-methods"><li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/gauge-residual.html">Gauge residual: when P_med is unreliable</a></li>
-    <li><a class="dropdown-item" href="../articles/incremental-pmed.html">Incremental P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/modern-estimands.html">Modern estimands and boundary behavior</a></li>
-    <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
-    <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-methods"><li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/technical-note-validation.html">Validation record</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
@@ -114,143 +108,6 @@
         </dt>
         <dd>Re-export extract_mediation from medfit</dd>
       </dl></div><div class="section level2">
-      <h2 id="modern-estimands">Modern estimands<a class="anchor" aria-label="anchor" href="#modern-estimands"></a></h2>
-
-      <div class="section-desc"><p>Cross-fitted, influence-function-based estimators beyond the core P_med: the gauge residual (W = R/OE, with weak-identification gates), incremental P_med, the Sobol variance-scale and Wasserstein versions, and the scale-indexed rg-flow proportion mediated with cluster-robust inference.</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="ward_residual.html">ward_residual()</a></code>
-
-        </dt>
-        <dd>Gauge-Calibrated Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="incr_pmed.html">incr_pmed()</a></code>
-
-        </dt>
-        <dd>Incremental Mediated Elasticity Curve</dd>
-
-        <dt>
-
-          <code><a href="incr_sensitivity.html">incr_sensitivity()</a></code>
-
-        </dt>
-        <dd>Additive Bias Sensitivity for the Incremental Mediated Elasticity</dd>
-
-        <dt>
-
-          <code><a href="sobol_pmed.html">sobol_pmed()</a></code>
-
-        </dt>
-        <dd>Sobol / Variance-Scale Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="sobol_from_theta.html">sobol_from_theta()</a></code>
-
-        </dt>
-        <dd>Map corner means to the Sobol variance decomposition</dd>
-
-        <dt>
-
-          <code><a href="wasserstein_pmed.html">wasserstein_pmed()</a></code>
-
-        </dt>
-        <dd>Wasserstein / Transport-Scale Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="pmedW_dr.html">pmedW_dr()</a></code>
-
-        </dt>
-        <dd>Doubly-Robust Wasserstein Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="pmedW_md.html">pmedW_md()</a></code>
-
-        </dt>
-        <dd>Multivariate Wasserstein Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="sinkhorn_div.html">sinkhorn_div()</a></code>
-
-        </dt>
-        <dd>Debiased Sinkhorn Divergence</dd>
-
-        <dt>
-
-          <code><a href="rg_flow_contrast.html">rg_flow_contrast()</a></code>
-
-        </dt>
-        <dd>Paired contrast of the proportion mediated between two scales</dd>
-
-        <dt>
-
-          <code><a href="rg_coarse_grain.html">rg_coarse_grain()</a></code>
-
-        </dt>
-        <dd>Coarse-grain multilevel data to aggregation scale <code>m</code></dd>
-
-        <dt>
-
-          <code><a href="g_hat_eif.html">g_hat_eif()</a></code>
-
-        </dt>
-        <dd>Efficient-influence-function estimator of the scale-indexed proportion mediated</dd>
-      </dl></div><div class="section level2">
-      <h2 id="sensitivity-analysis">Sensitivity analysis<a class="anchor" aria-label="anchor" href="#sensitivity-analysis"></a></h2>
-
-      <div class="section-desc"><p>Additive bias thresholds for mean-based shares and scenario analyses for the probability of mediated shift under residual correlation or cross-world coupling.</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="probmed-sensitivity.html">probmed-sensitivity</a></code>
-
-        </dt>
-        <dd>Sensitivity Analyses in probmed</dd>
-
-        <dt>
-
-          <code><a href="sensitivity_catalog.html">sensitivity_catalog()</a></code>
-
-        </dt>
-        <dd>Catalog of Sensitivity Analyses</dd>
-
-        <dt>
-
-          <code><a href="sensitivity_info.html">sensitivity_info()</a></code>
-
-        </dt>
-        <dd>Describe a Sensitivity Result</dd>
-
-        <dt>
-
-          <code><a href="pmed_sensitivity.html">pmed_sensitivity()</a></code>
-
-        </dt>
-        <dd>Additive Bias Sensitivity for an Indirect-to-Total Ratio</dd>
-
-        <dt>
-
-          <code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>
-
-        </dt>
-        <dd>Sensitivity of the Probability of Mediated Shift</dd>
-      </dl></div><div class="section level2">
       <h2 id="s-class-definitions">S7 Class Definitions<a class="anchor" aria-label="anchor" href="#s-class-definitions"></a></h2>
 
       <div class="section-desc"><p>Formal class structures for mediation analysis objects. These classes define the object-oriented architecture of the package.</p></div>
@@ -266,55 +123,6 @@
 
         </dt>
         <dd>P_med Result Class</dd>
-
-        <dt>
-
-          <code><a href="GaugePmedResult.html">GaugePmedResult()</a></code>
-
-        </dt>
-        <dd>Gauge-Calibrated Proportion Mediated Result</dd>
-
-        <dt>
-
-          <code><a href="IncrPmedResult.html">IncrPmedResult()</a></code>
-
-        </dt>
-        <dd>Incremental Mediated Elasticity Result</dd>
-
-        <dt>
-
-          <code><a href="SobolPmedResult.html">SobolPmedResult()</a></code>
-
-        </dt>
-        <dd>Sobol / Variance-Scale Proportion Mediated Result</dd>
-
-        <dt>
-
-          <code><a href="WassersteinPmedResult.html">WassersteinPmedResult()</a></code>
-
-        </dt>
-        <dd>Wasserstein / Transport-Scale Proportion Mediated Result</dd>
-
-        <dt>
-
-          <code><a href="RgFlowResult.html">RgFlowResult()</a></code>
-
-        </dt>
-        <dd>Renormalization-Group Flow of the Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="PmedSensitivity.html">PmedSensitivity()</a></code>
-
-        </dt>
-        <dd>Sensitivity Result for an Indirect-to-Total Ratio</dd>
-
-        <dt>
-
-          <code><a href="PmedProbabilitySensitivity.html">PmedProbabilitySensitivity()</a></code>
-
-        </dt>
-        <dd>Result class for probability-of-mediated-shift sensitivity</dd>
       </dl></div><div class="section level2">
       <h2 id="methods-and-utilities">Methods and Utilities<a class="anchor" aria-label="anchor" href="#methods-and-utilities"></a></h2>
 
@@ -341,33 +149,10 @@
 
         <dt>
 
-          <code><a href="plot-PmedProbabilitySensitivity.html">plot()</a></code>
-
-        </dt>
-        <dd>Plot a probability-sensitivity result</dd>
-
-        <dt>
-
           <code><a href="plot-PmedResult.html">plot-PmedResult</a></code>
 
         </dt>
         <dd>Plot Bootstrap Distribution</dd>
-      </dl></div><div class="section level2">
-      <h2 id="datasets">Datasets<a class="anchor" aria-label="anchor" href="#datasets"></a></h2>
-
-      <div class="section-desc"><p>Reference data shipped with the package.</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="multilevel_designs.html">multilevel_designs</a></code>
-
-        </dt>
-        <dd>Design metadata for candidate multilevel studies</dd>
       </dl></div><div class="section level2">
       <h2 id="internal-functions">Internal Functions<a class="anchor" aria-label="anchor" href="#internal-functions"></a></h2>
 
@@ -380,27 +165,6 @@
 
       <dl><dt>
 
-          <code><a href="GaugePmedResult.html">GaugePmedResult()</a></code>
-
-        </dt>
-        <dd>Gauge-Calibrated Proportion Mediated Result</dd>
-
-        <dt>
-
-          <code><a href="IncrPmedResult.html">IncrPmedResult()</a></code>
-
-        </dt>
-        <dd>Incremental Mediated Elasticity Result</dd>
-
-        <dt>
-
-          <code><a href="PmedProbabilitySensitivity.html">PmedProbabilitySensitivity()</a></code>
-
-        </dt>
-        <dd>Result class for probability-of-mediated-shift sensitivity</dd>
-
-        <dt>
-
           <code><a href="PmedResult.html">PmedResult()</a></code>
 
         </dt>
@@ -408,73 +172,10 @@
 
         <dt>
 
-          <code><a href="PmedSensitivity.html">PmedSensitivity()</a></code>
-
-        </dt>
-        <dd>Sensitivity Result for an Indirect-to-Total Ratio</dd>
-
-        <dt>
-
-          <code><a href="RgFlowResult.html">RgFlowResult()</a></code>
-
-        </dt>
-        <dd>Renormalization-Group Flow of the Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="SobolPmedResult.html">SobolPmedResult()</a></code>
-
-        </dt>
-        <dd>Sobol / Variance-Scale Proportion Mediated Result</dd>
-
-        <dt>
-
-          <code><a href="WassersteinPmedResult.html">WassersteinPmedResult()</a></code>
-
-        </dt>
-        <dd>Wasserstein / Transport-Scale Proportion Mediated Result</dd>
-
-        <dt>
-
           <code><a href="extract_mediation.html">extract_mediation</a></code>
 
         </dt>
         <dd>Re-export extract_mediation from medfit</dd>
-
-        <dt>
-
-          <code><a href="g_hat_eif.html">g_hat_eif()</a></code>
-
-        </dt>
-        <dd>Efficient-influence-function estimator of the scale-indexed proportion mediated</dd>
-
-        <dt>
-
-          <code><a href="incr_pmed.html">incr_pmed()</a></code>
-
-        </dt>
-        <dd>Incremental Mediated Elasticity Curve</dd>
-
-        <dt>
-
-          <code><a href="incr_sensitivity.html">incr_sensitivity()</a></code>
-
-        </dt>
-        <dd>Additive Bias Sensitivity for the Incremental Mediated Elasticity</dd>
-
-        <dt>
-
-          <code><a href="multilevel_designs.html">multilevel_designs</a></code>
-
-        </dt>
-        <dd>Design metadata for candidate multilevel studies</dd>
-
-        <dt>
-
-          <code><a href="plot-PmedProbabilitySensitivity.html">plot()</a></code>
-
-        </dt>
-        <dd>Plot a probability-sensitivity result</dd>
 
         <dt>
 
@@ -492,13 +193,6 @@
 
         <dt>
 
-          <code><a href="pmed-ParallelMediationData.html">pmed-ParallelMediationData</a></code>
-
-        </dt>
-        <dd>Compute parallel (joint) P_med from a ParallelMediationData object</dd>
-
-        <dt>
-
           <code><a href="pmed-formula.html">pmed-formula</a></code>
 
         </dt>
@@ -513,34 +207,6 @@
 
         <dt>
 
-          <code><a href="pmedW_dr.html">pmedW_dr()</a></code>
-
-        </dt>
-        <dd>Doubly-Robust Wasserstein Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="pmedW_md.html">pmedW_md()</a></code>
-
-        </dt>
-        <dd>Multivariate Wasserstein Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>
-
-        </dt>
-        <dd>Sensitivity of the Probability of Mediated Shift</dd>
-
-        <dt>
-
-          <code><a href="pmed_sensitivity.html">pmed_sensitivity()</a></code>
-
-        </dt>
-        <dd>Additive Bias Sensitivity for an Indirect-to-Total Ratio</dd>
-
-        <dt>
-
           <code><a href="print-PmedResult.html">print-PmedResult</a></code>
 
         </dt>
@@ -548,80 +214,10 @@
 
         <dt>
 
-          <code><a href="probmed-sensitivity.html">probmed-sensitivity</a></code>
-
-        </dt>
-        <dd>Sensitivity Analyses in probmed</dd>
-
-        <dt>
-
-          <code><a href="rg_coarse_grain.html">rg_coarse_grain()</a></code>
-
-        </dt>
-        <dd>Coarse-grain multilevel data to aggregation scale <code>m</code></dd>
-
-        <dt>
-
-          <code><a href="rg_flow_contrast.html">rg_flow_contrast()</a></code>
-
-        </dt>
-        <dd>Paired contrast of the proportion mediated between two scales</dd>
-
-        <dt>
-
-          <code><a href="sensitivity_catalog.html">sensitivity_catalog()</a></code>
-
-        </dt>
-        <dd>Catalog of Sensitivity Analyses</dd>
-
-        <dt>
-
-          <code><a href="sensitivity_info.html">sensitivity_info()</a></code>
-
-        </dt>
-        <dd>Describe a Sensitivity Result</dd>
-
-        <dt>
-
-          <code><a href="sinkhorn_div.html">sinkhorn_div()</a></code>
-
-        </dt>
-        <dd>Debiased Sinkhorn Divergence</dd>
-
-        <dt>
-
-          <code><a href="sobol_from_theta.html">sobol_from_theta()</a></code>
-
-        </dt>
-        <dd>Map corner means to the Sobol variance decomposition</dd>
-
-        <dt>
-
-          <code><a href="sobol_pmed.html">sobol_pmed()</a></code>
-
-        </dt>
-        <dd>Sobol / Variance-Scale Proportion Mediated</dd>
-
-        <dt>
-
           <code><a href="summary-PmedResult.html">summary-PmedResult</a></code>
 
         </dt>
         <dd>Summary Method</dd>
-
-        <dt>
-
-          <code><a href="ward_residual.html">ward_residual()</a></code>
-
-        </dt>
-        <dd>Gauge-Calibrated Proportion Mediated</dd>
-
-        <dt>
-
-          <code><a href="wasserstein_pmed.html">wasserstein_pmed()</a></code>
-
-        </dt>
-        <dd>Wasserstein / Transport-Scale Proportion Mediated</dd>
 
         <dt>
 
@@ -779,24 +375,10 @@
 
         <dt>
 
-          <code><a href="dot-mbco_ll_constrained_ie_parallel.html">.mbco_ll_constrained_ie_parallel()</a></code>
-
-        </dt>
-        <dd>Maximized log-likelihood under the constraint sum(a*b) = ie0 (parallel).</dd>
-
-        <dt>
-
           <code><a href="dot-mbco_ll_constrained_pmed.html">.mbco_ll_constrained_pmed()</a></code>
 
         </dt>
         <dd>Maximized log-likelihood under the constraint P_med = pnorm(qstar).</dd>
-
-        <dt>
-
-          <code><a href="dot-mbco_ll_constrained_pmed_parallel.html">.mbco_ll_constrained_pmed_parallel()</a></code>
-
-        </dt>
-        <dd>Maximized log-likelihood under the constraint joint P_med = pnorm(qstar).</dd>
 
         <dt>
 
@@ -828,38 +410,10 @@
 
         <dt>
 
-          <code><a href="dot-mbco_parallel_ll.html">.mbco_parallel_ll()</a></code>
-
-        </dt>
-        <dd>Joint Gaussian log-likelihood for the parallel free model at given params.</dd>
-
-        <dt>
-
-          <code><a href="dot-mbco_parallel_optim_best.html">.mbco_parallel_optim_best()</a></code>
-
-        </dt>
-        <dd>Run Nelder-Mead from several starts, returning the best maximized log-likelihood (<code>-min value</code>), or NA if every start fails / is penalized.</dd>
-
-        <dt>
-
-          <code><a href="dot-mbco_parallel_starts.html">.mbco_parallel_starts()</a></code>
-
-        </dt>
-        <dd>Deterministic perturbed warm starts for the parallel MBCO optimizers.</dd>
-
-        <dt>
-
           <code><a href="dot-mbco_prep.html">.mbco_prep()</a></code>
 
         </dt>
         <dd>Build design matrices and free-fit summaries for the MBCO optimization.</dd>
-
-        <dt>
-
-          <code><a href="dot-mbco_prep_parallel.html">.mbco_prep_parallel()</a></code>
-
-        </dt>
-        <dd>Build design matrices and free-fit summaries for the parallel MBCO fit.</dd>
 
         <dt>
 
@@ -912,13 +466,6 @@
 
         <dt>
 
-          <code><a href="dot-pmed_compute_parallel.html">.pmed_compute_parallel()</a></code>
-
-        </dt>
-        <dd>Dispatch parallel (joint) P_med by inference method.</dd>
-
-        <dt>
-
           <code><a href="dot-pmed_core_simple.html">.pmed_core_simple()</a></code>
 
         </dt>
@@ -947,62 +494,6 @@
 
         <dt>
 
-          <code><a href="dot-pmed_parallel_boot_result.html">.pmed_parallel_boot_result()</a></code>
-
-        </dt>
-        <dd>Assemble a bootstrap <code>PmedResult</code> (shared by both parallel bootstraps).</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_closed.html">.pmed_parallel_closed()</a></code>
-
-        </dt>
-        <dd>Closed-form joint P_med for parallel mediators (Gaussian).</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_coef_names.html">.pmed_parallel_coef_names()</a></code>
-
-        </dt>
-        <dd>Names of the structural coefficients (a_j, b_j) in the parallel estimates vector / vcov. Uses the structural aliases <code>a{j}</code> / <code>b{j}</code>, which BOTH the lm/glm and lavaan medfit extractors expose (with full vcov rows) – unlike the source-specific <code>m{j}_&lt;tx&gt;</code> / <code>y_&lt;mediator_j&gt;</code> names, which exist only in the lm/glm extractor and would break the parametric bootstrap on a lavaan extract.</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_mbco.html">.pmed_parallel_mbco()</a></code>
-
-        </dt>
-        <dd>MBCO confidence interval for parallel joint P_med (Gaussian).</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_nonparametric_boot.html">.pmed_parallel_nonparametric_boot()</a></code>
-
-        </dt>
-        <dd>Nonparametric bootstrap for parallel joint P_med.</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_parametric_boot.html">.pmed_parallel_parametric_boot()</a></code>
-
-        </dt>
-        <dd>Parametric bootstrap for parallel joint P_med.</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_plugin.html">.pmed_parallel_plugin()</a></code>
-
-        </dt>
-        <dd>Plugin (point estimate only) for parallel joint P_med.</dd>
-
-        <dt>
-
-          <code><a href="dot-pmed_parallel_require_gaussian.html">.pmed_parallel_require_gaussian()</a></code>
-
-        </dt>
-        <dd>Require a Gaussian parallel extract (finite residual SDs present).</dd>
-
-        <dt>
-
           <code><a href="dot-pmed_parametric_boot.html">.pmed_parametric_boot()</a></code>
 
         </dt>
@@ -1014,216 +505,6 @@
 
         </dt>
         <dd>Plugin Estimator (Point Estimate Only)</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_assemble_m1.html">.pps_assemble_m1()</a></code>
-
-        </dt>
-        <dd>Assemble Method 1 results</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_assemble_m2.html">.pps_assemble_m2()</a></code>
-
-        </dt>
-        <dd>Assemble Method 2 results</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_check_eligible.html">.pps_check_eligible()</a></code>
-
-        </dt>
-        <dd>Eligibility checks (spec "Eligibility"); errors before any computation</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_check_params.html">.pps_check_params()</a></code>
-
-        </dt>
-        <dd>Validate the fitted parameters used by the Method 1 / 2 formulas</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_choice.html">.pps_choice()</a></code>
-
-        </dt>
-        <dd>Resolve a choice argument whose default is the full choice vector</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_default_scenarios.html">.pps_default_scenarios()</a></code>
-
-        </dt>
-        <dd>Default Method 2 scenario grid: 21 x 21 points on <code>[-1, 1]^2</code></dd>
-
-        <dt>
-
-          <code><a href="dot-pps_draw.html">.pps_draw()</a></code>
-
-        </dt>
-        <dd>Draw a plot specification with base graphics</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_fmt_range.html">.pps_fmt_range()</a></code>
-
-        </dt>
-        <dd>Format an interval with endpoint-inclusion brackets</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_gaussian_identity.html">.pps_gaussian_identity()</a></code>
-
-        </dt>
-        <dd>Is a family absent, empty or Gaussian with identity link?</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_held_value.html">.pps_held_value()</a></code>
-
-        </dt>
-        <dd>Treatment value held fixed under <code>held_arm</code></dd>
-
-        <dt>
-
-          <code><a href="dot-pps_limits.html">.pps_limits()</a></code>
-
-        </dt>
-        <dd>Padded y or x limits that never collapse to a point</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m1_p.html">.pps_m1_p()</a></code>
-
-        </dt>
-        <dd>Method 1 probability <code>P(rho)</code> (<code>lower = TRUE</code> returns <code>1 - P</code>)</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m1_p0.html">.pps_m1_p0()</a></code>
-
-        </dt>
-        <dd>Independence reference <code>P0</code> (<code>lower = TRUE</code> returns <code>1 - P0</code> without cancellation)</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m1_range.html">.pps_m1_range()</a></code>
-
-        </dt>
-        <dd>Attainable range of Method 1 on the probability scale</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m1_roots.html">.pps_m1_roots()</a></code>
-
-        </dt>
-        <dd>Roots of <code>P(rho) = t</code> (data frame with <code>rho</code>, <code>crosses</code>)</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m1_z.html">.pps_m1_z()</a></code>
-
-        </dt>
-        <dd>Method 1 z-score as a function of <code>rho</code> in (-1, 1)</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m1_zu.html">.pps_m1_zu()</a></code>
-
-        </dt>
-        <dd>Method 1 z-score on the <code>u = rho / sqrt(1 - rho^2)</code> scale</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m2_check_rho.html">.pps_m2_check_rho()</a></code>
-
-        </dt>
-        <dd>Validate and recycle a pair of Method 2 correlation vectors</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m2_curve.html">.pps_m2_curve()</a></code>
-
-        </dt>
-        <dd>Level-<code>t</code> curve of Method 2: <code>rho_y</code> as a function of <code>rho_m</code></dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m2_degenerate.html">.pps_m2_degenerate()</a></code>
-
-        </dt>
-        <dd>Where is the Method 2 variance exactly zero?</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m2_p.html">.pps_m2_p()</a></code>
-
-        </dt>
-        <dd>Method 2 probability over paired <code>(rho_m, rho_y)</code> (<code>lower = TRUE</code>: <code>1 - P</code>)</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m2_range.html">.pps_m2_range()</a></code>
-
-        </dt>
-        <dd>Attainable range of Method 2 on the probability scale</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_m2_v.html">.pps_m2_v()</a></code>
-
-        </dt>
-        <dd>Variance of the mediated shift under Method 2</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_plot_spec.html">.pps_plot_spec()</a></code>
-
-        </dt>
-        <dd>Plot specification: everything <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws, as data</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_prepare.html">.pps_prepare()</a></code>
-
-        </dt>
-        <dd>Fitted parameters and contrast for the sensitivity analysis</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_regular_grid.html">.pps_regular_grid()</a></code>
-
-        </dt>
-        <dd>Complete rectangular grid of Method 2 scenarios for <code>contour</code></dd>
-
-        <dt>
-
-          <code><a href="dot-pps_unweighted_check.html">.pps_unweighted_check()</a></code>
-
-        </dt>
-        <dd>Does the extract reproduce an unweighted OLS fit of its stored data?</dd>
-
-        <dt>
-
-          <code><a href="dot-pps_validate_args.html">.pps_validate_args()</a></code>
-
-        </dt>
-        <dd>Validate the user-facing controls of <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code></dd>
-
-        <dt>
-
-          <code><a href="dot-pps_validate_slots.html">.pps_validate_slots()</a></code>
-
-        </dt>
-        <dd>Structural checks of the stored results (used by the S7 validator)</dd>
-
-        <dt>
-
-          <code><a href="dot-qr_sse.html">.qr_sse()</a></code>
-
-        </dt>
-        <dd>Residual sum of squares against a precomputed QR decomposition.</dd>
 
         <dt>
 

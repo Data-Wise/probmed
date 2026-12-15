@@ -52,15 +52,7 @@ Sequential ignorability alone does not determine that distribution.
 
 Identification of the mediated shift requires the usual sequential
 ignorability conditions, including no unmeasured mediator-outcome
-confounding. That assumption is not testable; use [sensitivity
-analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).
+confounding. That assumption is not testable.
 
-## Relation to other estimands
-
-The modern estimands (gauge, incremental, Sobol, Wasserstein, rg-flow)
-change the scale or the functional, not the identification conditions.
-See [Modern
-estimands](https://data-wise.github.io/probmed/dev/articles/modern-estimands.md).
-
-**Next:** read [Technical note: validation
-record](https://data-wise.github.io/probmed/dev/articles/technical-note-validation.md).
+**Next:** read [Choosing a confidence
+interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).

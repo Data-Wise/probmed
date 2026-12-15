@@ -13,9 +13,7 @@ functions](https://data-wise.github.io/probmed/dev/reference/index.md)
 [Install](#installation)
 
 [pmed() core ·
-stable](https://data-wise.github.io/probmed/dev/articles/technical-note-validation.md)
-[Modern estimands ·
-experimental](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#verification-status)
+stable](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md)
 
 ## Quick example
 
@@ -70,13 +68,9 @@ or later.
 - [Choose an
   interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md)
   for your model.
-- [Check
-  sensitivity](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md)
-  for tipping bias in mean-based shares or explore probability scenarios
-  on Dev.
-- [Explore modern
-  estimands](https://data-wise.github.io/probmed/dev/articles/modern-estimands.md)
-  and their assumptions.
+- [Read the
+  estimand](https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.md)
+  and its assumptions.
 
 ## Status and known limitations
 
@@ -88,6 +82,7 @@ before fitting. See the guides for
 and
 [mediation](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md).
 
-For binary outcomes, the experimental Wasserstein proportion can be
-unstable near a zero mediation path. Read the [boundary
-guidance](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#boundary-behavior).
+The development version contains the core
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+function only. Earlier GitHub releases (v0.3.0 to v0.4.2) include
+additional experimental estimators that are not developed here.
