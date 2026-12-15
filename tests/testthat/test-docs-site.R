@@ -505,7 +505,30 @@ testthat::test_that("release uploads exclude the tracked development site", {
   guard <- steps[[release - 1L]]
   testthat::expect_identical(guard[["if"]], "github.ref_name != 'dev'")
   testthat::expect_match(guard$run, "test ! -e docs/dev", fixed = TRUE)
-  testthat::expect_false(steps[[release]]$with$clean)
+})
+
+# ADR-004 work item 2: the release deploy removes pages the new build no longer produces
+# (clean: true), keeps the separately deployed dev/ tree, and checks gh-pages afterwards.
+testthat::test_that("the release deploy cleans stale pages, keeps dev/ and checks gh-pages", {
+  g <- .load_guards()
+  steps <- yaml::read_yaml(.site_path(".github", "workflows", "pkgdown.yaml"))$jobs$pkgdown$steps
+  testthat::expect_equal(g$.release_deploy_problems(steps), character())
+  release <- which(vapply(steps, function(x) identical(x$with$folder, "docs"), logical(1)))
+  planted <- function(edit) {
+    s <- steps
+    s <- edit(s)
+    paste(g$.release_deploy_problems(s), collapse = " | ")
+  }
+  testthat::expect_match(planted(function(s) { s[[release]]$with$clean <- FALSE; s }), "clean: true")
+  testthat::expect_match(planted(function(s) { s[[release]]$with[["clean-exclude"]] <- NULL; s }), "exclude /dev/")
+  testthat::expect_match(planted(function(s) { s[[release]]$with[["clean-exclude"]] <- "dev"; s }), "exclude /dev/")
+  testthat::expect_match(planted(function(s) { s[[release]]$with[["target-folder"]] <- "x"; s }), "target-folder")
+  testthat::expect_match(planted(function(s) s[-(release + 1L)]), "after the deploy")
+  testthat::expect_match(planted(function(s) s[-(release + 2L)]), "after the deploy")
+  testthat::expect_match(planted(function(s) s[-release]), "exactly one release deploy")
+  # The dev deploy still cleans only its own folder.
+  dev <- which(vapply(steps, function(x) identical(x$with$folder, "docs/dev"), logical(1)))
+  testthat::expect_identical(steps[[dev]]$with[["target-folder"]], "dev")
 })
 
 testthat::test_that("only the separately deployed dev homepage can be absent", {
