@@ -1,3 +1,14 @@
+2026-12-14 Local research repository built from the encrypted archive (P1 to P6); the R4 cut is no longer blocked on a research home.
+Cloned the archive mirror into a standalone repo outside this checkout: 52 local branches, all 158 refs kept under refs/archive,
+the stash restored (2f72e60d), a research branch and local tag pre-r4-2026-12-14 at the public dev tip a4fe44c, and the 423 ignored
+files restored. It has no origin; public is a fetch-only remote with a disabled push URL, and a pre-push hook refuses every push.
+Verified read-only: 0 changed files, 423 of 423 file checksums and 158 of 158 refs match the manifests, a push dry run fails,
+inst/sim (264 files), docs/ (604 files) and the three mbco-null tests are present, and from that repo test-pmed-estimand (8),
+test-mbco-null-score (1), test-mbco-null-t5-baseline (5) and test-sobol-pmed (17) pass with 0 failures. The temporary plaintext
+restore directory was deleted. Open: check Hopper/SLURM scripts for the old repo path before moving simulation work, and make sure
+the research repo is covered by a backup. R4 (dev, then main), the docs/ move, the site page removal and the 58-branch review
+are not started; each needs its own go-ahead.
+
 2026-12-14 ADR-003 R3 prod lock applied. Pre-lock: pkgdown.yaml merged (#123) and a dev deploy through the pages-deploy
 environment key succeeded (run 49441357890, push to gh-pages 8fde558 via the deploy key). Lock: ruleset r3-lock-gh-pages
 (id 29538718) on gh-pages blocks update, deletion and non-fast-forward, with a DeployKey bypass; environment pages-deploy
