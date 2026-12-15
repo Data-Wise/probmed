@@ -1,0 +1,201 @@
+# Troubleshooting: common errors and what to do
+
+[Home](https://data-wise.github.io/probmed/) › Troubleshooting: common
+errors and what to do
+
+**Use this when:**
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+stopped with an error, or returned an estimate with missing interval
+bounds.
+
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) checks
+the model and the data before it simulates anything, so most problems
+stop with a message that names the cause. Each section gives the
+message, the cause and the fix. The examples use the simulated data from
+the [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.md)
+(`d`, with treatment `X`, mediator `M`, outcome `Y` and covariate `C`).
+Chunks are not evaluated when the site is built.
+
+## Missing values
+
+> pmed() found missing values in the model variables (`M`). Use complete
+> cases before fitting; the bootstrap would otherwise resample rows the
+> fit dropped.
+
+**Cause:** a variable in either model has `NA`. **Fix:** drop the
+incomplete rows yourself, then fit.
+
+``` r
+
+d_complete <- d[stats::complete.cases(d[, c("X", "M", "Y", "C")]), ]
+```
+
+Columns that neither model uses may contain missing values.
+
+## The model structure is not supported
+
+> pmed() supports additive single-mediator models only: the treatment
+> `X` and mediator `M` must enter as main effects. Unsupported term(s):
+> `X:M`. Interactions and transformed treatment/mediator terms are not
+> implemented.
+
+**Cause:** the formula has an interaction involving the treatment or
+mediator, or a transformed treatment or mediator such as `I(M^2)`.
+**Fix:** fit the additive model `Y ~ X + M + C` with `M ~ X + C`.
+Covariates may be transformed (for example `stats::poly(C, 2)`); the
+treatment and mediator may not.
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+handles one mediator. A formula with
+[`offset()`](https://rdrr.io/r/stats/offset.html) stops for a similar
+reason:
+
+> pmed() does not support
+> [`offset()`](https://rdrr.io/r/stats/offset.html) terms: the
+> simulation core would ignore them.
+
+## The outcome or mediator family is not supported
+
+> pmed() cannot simulate a poisson(log) outcome. Supported:
+> gaussian(identity), binomial(logit), binomial(probit). Count, ordinal
+> and other families are not implemented.
+
+**Cause:** the outcome or mediator uses another family. **Fix:** none
+within
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md). The
+supported models are Gaussian and binary with a logit or probit link.
+
+## A binary variable is not coded 0/1
+
+> Binary responses must be numeric or logical and coded 0/1. Convert
+> factor labels explicitly before fitting.
+
+**Cause:** the binary outcome or mediator is a factor or character, or
+uses other codes. **Fix:** recode it before fitting.
+
+``` r
+
+d$Y_bin <- as.integer(d$Y_label == "yes")
+```
+
+Proportions and successes-and-failures responses are not supported; a
+binomial variable must be 0 or 1.
+
+## Separation
+
+> pmed() detected complete or quasi-complete separation in the outcome
+> model; its maximum-likelihood estimates do not exist, so P_med cannot
+> be estimated from this fit.
+
+**Cause:** a predictor (or a combination of predictors) perfectly
+predicts a binary variable, so the maximum-likelihood estimates are
+infinite. **Fix:** find the predictor that separates the outcome, then
+collapse its categories, drop it, or collect more data.
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
+rather than report an estimate built on estimates that do not exist.
+
+## The interval is missing
+
+A missing `ci_lower` and `ci_upper` means the method could not report a
+trustworthy interval. The estimate is still returned.
+
+**Bootstrap methods.** The nonparametric and model bootstraps report an
+interval only when at least 99% of the requested draws are valid.
+Otherwise the bounds are missing and the diagnostics say why.
+
+``` r
+
+# Y_bin is the 0/1 outcome coded as in the previous section
+fit <- pmed(Y_bin ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
+            mediator = "M", family_y = binomial(),
+            method = "nonparametric_bootstrap", n_boot = 1000, seed = 1)
+fit@diagnostics$interval_status   # "ok" or "bootstrap_incomplete"
+fit@diagnostics$n_valid           # valid draws out of n_requested
+fit@diagnostics$failures          # separated, unchecked, nonconvergence, rank_loss, nonfinite, fit_error
+```
+
+A large count under `separated` or `nonconvergence` points to a small
+sample or a sparse category. Simplify the model, merge sparse categories
+or collect more data. If no draw is valid,
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
+with “produced no valid draws”.
+
+**MBCO.** Only verified endpoints set `converged = TRUE`.
+`method = "mbco"` returns missing bounds when a profile fails or the
+confidence set is disconnected. The interval status is in
+`fit@diagnostics$pmed$status`. When
+`fit@diagnostics$pmed$near_double_null` is `TRUE` the fit is near the
+double null, with both paths close to zero; the interval is then
+conservative, as the [confidence-interval
+guide](https://data-wise.github.io/probmed/articles/confidence-intervals.md)
+explains.
+
+## An argument is out of range
+
+> `n_boot` must be a single whole number of at least 2 for bootstrap
+> methods.
+
+Bootstrap methods need `n_boot` of at least 2; the examples in this
+guide use 500 to 1000. The other arguments have similar checks:
+`ci_level` must be strictly between 0 and 1, `n_sim` a positive whole
+number, `seed` `NULL` or one finite number, and `x_ref` and `x_value`
+single finite numbers.
+
+## MBCO has extra requirements
+
+> method = “mbco” requires a Gaussian outcome and mediator. Use method =
+> “parametric_bootstrap” or “nonparametric_bootstrap” for non-Gaussian
+> models.
+
+> method = “mbco” requires x_ref != x_value (a non-degenerate treatment
+> contrast).
+
+> MBCO requires the nloptr package. Install nloptr before fitting.
+
+MBCO needs Gaussian models, a treatment contrast with different
+reference and treated values, and the `nloptr` package. It also needs
+the source data to refit constrained models:
+
+> method = “mbco” needs the source data to refit constrained models, but
+> extract@data is NULL.
+
+Fit from a formula with `data =`, or extract the model with its data
+attached. The same applies to `method = "model_bootstrap"` and to the
+nonparametric bootstrap.
+
+## The design or the data changed
+
+> The fitted design has duplicate column names. Rename the conflicting
+> variables.
+
+Two variables produce the same design column. Rename one of them.
+
+> The data have changed since the design was fitted. Refit with the
+> formula interface.
+
+The data frame was modified after the model was fitted, so the stored
+design no longer matches. Refit with `pmed(formula, data = ...)`.
+Messages that begin “pmed() cannot tell whether the model column” or
+“pmed() cannot rebuild the model column” appear when the model is passed
+as an extracted object and
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) cannot
+trace a column back to the data. Use the formula interface, which keeps
+the fitted design, or rename the data column.
+
+## A warning that the score left \[0, 1\]
+
+> P_med outside \[0,1\]. Check model specification.
+
+P_(med) is a probability, so a value outside 0 to 1 signals a problem in
+the fitted models. Check the formulas, the coding of binary variables
+and the supported family.
+
+## Still stuck
+
+Open an issue with the code, the full message and
+[`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html) at
+[github.com/Data-Wise/probmed/issues](https://github.com/Data-Wise/probmed/issues).
+
+**Next:** back to the
+[Cookbook](https://data-wise.github.io/probmed/articles/cookbook.md) or
+[Choosing a confidence
+interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md).

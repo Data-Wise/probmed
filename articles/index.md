@@ -28,6 +28,12 @@
 
   Short recipes for common probmed tasks.
 
+- [Troubleshooting: common errors and what to
+  do](https://data-wise.github.io/probmed/articles/troubleshooting.md):
+
+  The errors and missing intervals pmed() can produce, what causes each,
+  and the fix.
+
 ### Technical notes
 
 - [Technical note: the P_med

@@ -4,15 +4,29 @@
 
 Hold treatment fixed and switch the mediator from its control value to
 its treated value. A higher outcome scores 1, a tie ½ and a lower
-outcome 0.
+outcome 0. P_(med) is the average score: a probability from 0 to 1 with
+no units, where 0.5 means the mediator does not shift the outcome.
+
+probmed is on GitHub and not on CRAN. Install it with
+`devtools::install_github("Data-Wise/probmed")`.
 
 [Where to
 start](https://data-wise.github.io/probmed/articles/start-here.md) [All
 functions](https://data-wise.github.io/probmed/reference/index.md)
 [Install](#installation)
 
-[pmed() core ·
-stable](https://data-wise.github.io/probmed/articles/confidence-intervals.md)
+[GitHub-only · not on CRAN](#installation)
+
+## Why P_(med)
+
+- **No units.** The score is a probability, so it does not depend on the
+  outcome’s scale.
+- **Bounded.** It runs from 0 to 1, and 0.5 means the mediator does not
+  shift the outcome.
+- **Ties count as one half.** A tie neither helps nor hurts the score.
+- **A choice of interval.** Parametric and nonparametric bootstrap, a
+  deterministic MBCO interval for Gaussian models, and a model-based
+  bootstrap for binary models.
 
 ## Quick example
 
@@ -21,6 +35,7 @@ stable](https://data-wise.github.io/probmed/articles/confidence-intervals.md)
 library(probmed)
 set.seed(123)
 n <- 300
+# Simulated data: treatment X, mediator M, outcome Y, covariate C
 d <- data.frame(X = rnorm(n), C = rnorm(n))
 d$M <- .5*d$X + .3*d$C + rnorm(n)
 d$Y <- .4*d$M + .2*d$X + .2*d$C + rnorm(n)
@@ -34,6 +49,14 @@ result <- pmed(
   n_boot = 1000, seed = 42
 )
 print(result)
+```
+
+``` pm-console
+P_med: Probability of Mediated Shift
+====================================
+
+Estimate: 0.55
+95% CI: [ 0.53 ,  0.572 ]
 ```
 
 **P_(med) 0.550**  
@@ -56,8 +79,8 @@ score](https://data-wise.github.io/probmed/articles/technical-note-estimand.md)
 devtools::install_github("Data-Wise/probmed")
 ```
 
-probmed needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2
-or later.
+probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
+1.0.0 needs R 4.2 or later.
 
 ## What would you like to do next?
 
@@ -73,18 +96,17 @@ or later.
 
 ## Status and known limitations
 
-The core
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
-function supports Gaussian and binary models. Check for missing values
-before fitting. See the guides for
+supports Gaussian and binary models. Check for missing values before
+fitting. See the guides for
 [lavaan](https://data-wise.github.io/probmed/articles/lavaan-integration.md)
 and
 [mediation](https://data-wise.github.io/probmed/articles/mediation-integration.md).
 
-Version 0.5.0 contains the core
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
-function only. Earlier GitHub releases (v0.3.0 to v0.4.2) include
-additional experimental estimators that are not developed here.
+Version 0.5.0 contains
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) only.
+Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
+experimental estimators that are not developed here.
 
 # Package index
 
@@ -151,6 +173,12 @@ summary, and visualization functions.
   tasks](https://data-wise.github.io/probmed/articles/cookbook.md):
 
   Short recipes for common probmed tasks.
+
+- [Troubleshooting: common errors and what to
+  do](https://data-wise.github.io/probmed/articles/troubleshooting.md):
+
+  The errors and missing intervals pmed() can produce, what causes each,
+  and the fix.
 
 ### Technical notes
 

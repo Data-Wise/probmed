@@ -13,6 +13,7 @@ Find the question closest to yours. Each row names one place to start.
 | I have a lavaan model | [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.md) |
 | I already ran [`mediation::mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html) | [Integration with the mediation Package](https://data-wise.github.io/probmed/articles/mediation-integration.md) |
 | Which confidence interval should I use? | [Choosing a confidence interval for P_med](https://data-wise.github.io/probmed/articles/confidence-intervals.md) |
+| [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stopped with an error or the interval is missing | [Troubleshooting](https://data-wise.github.io/probmed/articles/troubleshooting.md) |
 | I want a short recipe for a common task | [Cookbook: common tasks](https://data-wise.github.io/probmed/articles/cookbook.md) |
 | Where is the definition? | [the estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.md) |
 
