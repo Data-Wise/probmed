@@ -144,14 +144,20 @@ apply_lock() {
     ruleset_body | gh api --silent -X POST "repos/$REPO/rulesets" --input -
   fi
 
-  cat <<EOF
+  if [ "$target" = "test" ]; then
+    cat <<EOF
 
-Next (not done by this script):
-  1. Run the safe test in tasks/plan-cran-production.md against $BRANCH.
-  2. Only after it passes with --target test, repeat with --target prod and change
-     the two deploy steps in .github/workflows/pkgdown.yaml to use environment
-     $ENV_NAME and the DEPLOY_KEY secret. Land that change before removing any page.
+Next (not done by this script): run the safe test in tasks/plan-cran-production.md
+against $BRANCH, then run cleanup-test --apply.
 EOF
+  else
+    cat <<EOF
+
+Next (not done by this script): after the lock is applied, watch the first deploy from
+dev and confirm it succeeds. Page removal (R3) and the source cutover (R4) are separate steps.
+To undo the lock, delete the ruleset $RULESET in the repository settings.
+EOF
+  fi
 }
 
 cleanup_test() {

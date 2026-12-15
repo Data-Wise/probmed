@@ -1,3 +1,11 @@
+2026-12-14 ADR-003 R3 prod lock applied. Pre-lock: pkgdown.yaml merged (#123) and a dev deploy through the pages-deploy
+environment key succeeded (run 49441357890, push to gh-pages 8fde558 via the deploy key). Lock: ruleset r3-lock-gh-pages
+(id 29538718) on gh-pages blocks update, deletion and non-fast-forward, with a DeployKey bypass; environment pages-deploy
+allows dev and main only. The release trigger was removed from pkgdown.yaml. Open: the first deploy after the lock (the deploy
+action force-pushes, and check C only tested a fast-forward push, so confirm the bypass covers it; if it fails, fix the
+ruleset and leave the lock), and the main deploy path, which only a push to main exercises. Remaining R3 work: remove the
+extension pages from gh-pages (root and dev/) with a guard against redeploying them. R4 and R5 not started; each needs its own go-ahead.
+
 2026-12-14 ADR-003 R3 lock test passed on the throwaway branch gh-pages-lock-test (ruleset r3-lock-test with a DeployKey
 bypass; environment pages-deploy allowing only dev and main). Check A: a GITHUB_TOKEN push from a tag ref was rejected
 (run 49439845505, GH013 "Cannot update this protected ref"). Check B: a branch outside the environment policy was refused the
