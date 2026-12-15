@@ -103,7 +103,7 @@ async function checkThemes(browser) {
       });
       assert.equal(results.nav, 'rgb(29, 25, 70)');
       assert.equal(results.code, mode === 'dark' ? 'rgb(34, 40, 63)' : 'rgb(237, 245, 242)');
-      assert(results.ratios.length === 2 && results.ratios.every(x => x >= 4.5));
+      assert(results.ratios.length === 1 && results.ratios.every(x => x >= 4.5));
       assert(results.width <= width, mode + ' overflow at ' + width);
       if ([390, 1440].includes(width)) {
         await page.screenshot({ path: path.join(out, mode + '-' + width + '.png') });
@@ -184,11 +184,11 @@ async function audit(browser) {
       img.naturalWidth === 1024 && img.naturalHeight === 1024), 'Yazd logo size');
     const badges = page.locator('.pm-badges a');
     assert.equal(await badges.count(), 1);
-    const targets = ['confidence-intervals.html'];
-    for (const [i, name] of ['pmed() core · stable'].entries()) {
+    const targets = ['#installation'];
+    for (const [i, name] of ['GitHub-only · not on CRAN'].entries()) {
       const badge = badges.nth(i);
       assert.equal(await badge.innerText(), name);
-      assert.equal(await badge.getAttribute('href'), 'articles/' + targets[i]);
+      assert.equal(await badge.getAttribute('href'), targets[i]);
       assert(await badge.isVisible() && await badge.evaluate(a => {
         const css = getComputedStyle(a);
         return parseFloat(css.borderRadius) > 10 && css.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
