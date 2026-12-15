@@ -9,8 +9,8 @@ its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0.
 P<sub>med</sub> is the average score: a probability from 0 to 1 with no units,
 where 0.5 means the mediator does not shift the outcome.
 
-probmed is on GitHub and not on CRAN. Install the Dev version with
-`devtools::install_github("Data-Wise/probmed", ref = "dev")`.
+probmed is on GitHub and not on CRAN. Install it with
+`devtools::install_github("Data-Wise/probmed")`.
 
 <p class="pm-actions">
 <a href="articles/start-here.html">Where to start</a>
@@ -82,11 +82,11 @@ Estimate: 0.55
 
 </div>
 
-## Install the Dev version {#installation}
+## Install from GitHub {#installation}
 
 ```r
 # install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "dev")
+devtools::install_github("Data-Wise/probmed")
 ```
 
 probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.
@@ -107,6 +107,6 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 ne
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
-The development version contains `pmed()` only. Earlier GitHub
+Version 0.5.0 contains `pmed()` only. Earlier GitHub
 releases (v0.3.0 to v0.4.2) include additional experimental estimators that are
 not developed here.

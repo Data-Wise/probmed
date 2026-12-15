@@ -22,10 +22,10 @@ document.addEventListener('DOMContentLoaded', () => {
   update('pm-version', 'https://data-wise.r-universe.dev/api/packages/probmed?fields=Version',
     ({ Version }) => /^\d+(?:[.-]\d+)+$/.test(Version) ? Version : null);
   update('pm-build',
-    'https://api.github.com/repos/Data-Wise/probmed/actions/workflows/pkgdown.yaml/runs?branch=dev&per_page=1',
+    'https://api.github.com/repos/Data-Wise/probmed/actions/workflows/pkgdown.yaml/runs?branch=main&per_page=1',
     data => {
       const run = data.workflow_runs?.[0];
-      if (run?.head_branch !== 'dev') return;
+      if (run?.head_branch !== 'main') return;
       if (run.status === 'in_progress') return 'Building';
       if (run.status === 'queued') return 'Queued';
       if (run.status !== 'completed') return;
