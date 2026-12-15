@@ -88,13 +88,35 @@ jobs:
           test ! -e docs/dev
 
       - name: Deploy the release site to GitHub pages 🚀
+        # clean: true removes root pages the new build no longer produces (the old
+        # versioned deps/ directories, renamed articles). The development site lives
+        # in dev/ on the same branch and is deployed by the step below, so it is excluded.
+        # The action passes each line to rsync --delete as --exclude. The step after this
+        # one fails the job if dev/ went missing (ADR-004 work item 2).
         if: github.ref_name != 'dev'
         uses: JamesIves/github-pages-deploy-action@v4.8.0
         with:
-          clean: false
+          clean: true
+          clean-exclude: |
+            /dev/
           branch: gh-pages
           folder: docs
           ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Check gh-pages still holds the release root and dev/
+        if: github.ref_name != 'dev'
+        uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+          path: gh-pages-check
+          persist-credentials: false
+
+      - name: Assert the release deploy kept dev/
+        if: github.ref_name != 'dev'
+        shell: bash
+        run: |
+          test -f gh-pages-check/index.html
+          test -f gh-pages-check/dev/index.html
 
       - name: Deploy the development site to gh-pages/dev 🚀
         # Replaces only dev/ on gh-pages; the release site at the root is untouched.

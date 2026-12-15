@@ -141,10 +141,10 @@ planted-defect control that shows it fails.
 
 The CRAN hold has no test. Nothing in the repository can block a person from
 preparing a CRAN submission; the hold is the author's authorization, which
-stays outside the code. The stale-page question for the Release deploy
-(`clean: false`) is not a merge gate: it is decided in work item 2 as a
-post-deploy check, because the deploy runs after the merge on a protected
-environment that a pull-request job cannot exercise.
+stays outside the code. The stale-page rule for the Release deploy is not a
+merge gate: the deploy runs after the merge on a protected environment that a
+pull-request job cannot exercise. Work item 2 enforces it in the deploy itself
+and checks the result afterward.
 
 ## Work items
 
@@ -162,14 +162,22 @@ workflow and the gate), `scripts/build-flavor-sites.sh` and
    (a real pull request from `dev` fails G1 by design while `dev` is
    `0.5.0.9000`). The author makes it a required check on `main` only after
    that run is green and every planted defect fails.
-2. Decide the stale-page policy for the Release deploy, which uses
-   `clean: false` and is asserted by the existing test `release uploads exclude
-   the tracked development site` (`expect_false(steps[[release]]$with$clean)`).
-   Options: keep `clean: false` and add a post-deploy inventory comparison
-   against an allowlist of intended removals; or `clean: true` with the deploy
-   action's exclusion for `dev/`, which changes that test and needs the R3 lock
-   on `gh-pages` checked first. Either way the check is detective, after the
-   deploy, not a merge gate.
+2. Stale-page policy for the Release deploy (decided, implemented): the Release
+   deploy uses `clean: true` with `clean-exclude: /dev/`, so pages the new build
+   no longer produces are removed and the separately deployed `dev/` tree is kept.
+   The action turns each `clean-exclude` line into an rsync `--exclude`, and the
+   leading slash anchors it to the site root. A rsync dry run of a fresh Release
+   build against the live `gh-pages` tree on 2026-12-15 deleted 25 entries, all
+   old versioned font directories (`deps/*-0.5.0`), and none under `dev/`; the
+   same run without the exclude deleted 430 `dev/` files. Two checks guard the
+   setting: `.release_deploy_problems()` in `scripts/site-guards.R` (tested
+   against planted defects in `test-docs-site.R`) pins `clean`, the exclude and
+   the absence of a `target-folder`, and a step after the deploy checks out
+   `gh-pages` and fails the job if `index.html` or `dev/index.html` is missing.
+   The post-deploy check is detective: a wrong setting would delete `dev/` until
+   the next push to `dev` redeploys it. Rehearsal needs the deploy key, which only
+   `dev` and `main` refs can read, so the first real run is the next push to
+   `main`.
 3. Rewrite the release wording in `README.qmd`, `README.md`, `pkgdown/index.md`
    (including its hard-coded "0.5.0"), `vignettes/introduction.qmd`, the
    cookbook (line 24 to 25, which also says the code ran against 0.5.0) and
@@ -231,4 +239,3 @@ workflow and the gate), `scripts/build-flavor-sites.sh` and
 - The exact release version (0.6.0 proposed).
 - Whether the parallel-mediation and sensitivity methods need manuscript
   references in their help pages before the release.
-- The stale-page policy for the Release deploy (work item 2).
