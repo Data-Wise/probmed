@@ -35,14 +35,19 @@
   .g9_page(file.path(rel, "index.html"), c(
     '<pre>devtools::install_github("Data-Wise/probmed")</pre>',
     sprintf('<a href="%sdev/">Dev</a>', .g9_root),
-    sprintf('<a href="%sarticles/a.html">A</a>', .g9_root)
+    sprintf('<a href="%sarticles/a.html">A</a>', .g9_root),
+    sprintf('<a href="%s#status-and-known-limitations">Status</a>', .g9_root),
+    '<a href="https://github.com/x/actions?query=branch%3Amain"><span>Release build</span></a>',
+    '<h2 id="status-and-known-limitations">Status</h2>'
   ))
   .g9_page(file.path(rel, "articles", "a.html"), '<p>article</p>')
   .g9_page(file.path(dev, "index.html"), c(
     '<pre>devtools::install_github("Data-Wise/probmed", ref = "dev")</pre>',
     sprintf('<a href="%s">Release</a>', .g9_root),
     '<a href="https://github.com/x/actions?query=branch%3Adev"><span>Dev build</span></a>',
-    sprintf('<a href="%sdev/articles/a.html">A</a>', .g9_root)
+    sprintf('<a href="%sdev/articles/a.html">A</a>', .g9_root),
+    sprintf('<a href="%sdev/#status-and-known-limitations">Status</a>', .g9_root),
+    '<h2 id="status-and-known-limitations">Status</h2>'
   ))
   .g9_page(file.path(dev, "articles", "a.html"), '<p>article</p>')
   list(base = base, release = rel, dev = dev)
@@ -75,7 +80,25 @@ testthat::test_that("the built-site assertions pass on a clean pair and fail on 
   .g9_edit(rel, paste0(.g9_root, "articles/a.html"), paste0(.g9_root, "dev/articles/a.html"))
   out <- paste(g$assert_release_site(s$release), collapse = " ")
   testthat::expect_match(out, "links into the Dev site")
-  testthat::expect_match(out, "no article or status link under the release root")
+})
+
+testthat::test_that("the status anchors and build links are checked exactly, not by label or article links", {
+  g <- .g9_env("check-built-site.R")
+  s <- .g9_sites()
+  on.exit(unlink(s$base, recursive = TRUE))
+  rel <- file.path(s$release, "index.html")
+  dev <- file.path(s$dev, "index.html")
+  # Unrelated article links and correct labels stay; only the required anchor goes or moves.
+  .g9_edit(rel, "#status-and-known-limitations", "#elsewhere")
+  testthat::expect_match(paste(g$assert_release_site(s$release), collapse = " "), "no status link under the release root")
+  .g9_edit(rel, "#elsewhere", "#status-and-known-limitations")
+  .g9_edit(rel, "branch%3Amain", "branch%3Adev")
+  testthat::expect_match(paste(g$assert_release_site(s$release), collapse = " "), "does not point at the main branch")
+  .g9_edit(dev, "dev/#status-and-known-limitations", "dev/#elsewhere")
+  testthat::expect_match(paste(g$assert_dev_site(s$dev), collapse = " "), "no status link under /dev/")
+  .g9_edit(dev, "dev/#elsewhere", "dev/#status-and-known-limitations")
+  .g9_edit(dev, "branch%3Adev", "branch%3Amain")
+  testthat::expect_match(paste(g$assert_dev_site(s$dev), collapse = " "), "does not point at the dev branch")
 })
 
 testthat::test_that("the Dev site assertions catch release wording and release-root breadcrumbs", {
@@ -97,7 +120,6 @@ testthat::test_that("the Dev site assertions catch release wording and release-r
   .g9_edit(idx, paste0(.g9_root, "dev/articles/a.html"), paste0(.g9_root, "articles/a.html"))
   out <- paste(g$assert_dev_site(s$dev), collapse = " ")
   testthat::expect_match(out, "links to the Release site")
-  testthat::expect_match(out, "no article or status link under /dev/")
 })
 
 testthat::test_that("check_built_sites reports a broken internal link in either site", {

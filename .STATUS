@@ -3,8 +3,11 @@ ADR-004 (release scope after the restore; Proposed; Codex and a fresh-context re
 added the release-gate workflow and scripts/release-gate.R (G0, G1, G2, G4, G5, G10) and scripts/run-tests-no-skip.R. #157 (0942d68) added the G9 slice: scripts/prepare-site-flavor.R (the pkgdown dev step and the gate share it), scripts/build-flavor-sites.sh and
 scripts/check-built-site.R. Not done: the rehearsal run on a throwaway release-version branch, adding release-gate to main protection (the author does that),
 G0 (publication evidence or an exception that names r-universe), the release version (0.6.0 proposed), the wording rewrite for the release.
-The stale-page policy (branch feature/stale-page-policy, unmerged): the Release deploy now cleans with dev/ excluded and a later step asserts gh-pages still holds dev/.
-Main checkout and the dev worktree are at 0942d68.
+The stale-page policy (#158, bd221e8): the Release deploy cleans with dev/ excluded and a later step asserts gh-pages still holds dev/.
+Release prep: branch release/main-sync-2026-12-15 (worktree ~/.git-worktrees/probmed/release-main-sync-2026-12-15, local, unpushed) holds the origin/main merge
+(ff42571; only .STATUS conflicted). A Codex adversarial review found four gate gaps (fixed in feature/gate-review-fixes) and four statistical findings in the
+restored parallel inference and the E-value (small-contrast MBCO band, correlated mediator residuals, refit eligibility, E-value units); the author chose
+to fix the gates now and the statistics before the release. Decided: version 0.6.0, G0 by a recorded exception (record not yet written).
 
 2026-12-15 Six items restored on dev and merged: pmed_sensitivity(), pmed_probability_sensitivity(), sensitivity_catalog(), sensitivity_info(),
 the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the Sensitivity analysis and Parallel mediation articles

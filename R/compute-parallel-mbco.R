@@ -162,53 +162,49 @@
 #' Maximized log-likelihood under the constraint joint P_med = pnorm(qstar).
 #'
 #' Returns `NA_real_` when no start reaches a feasible fit; callers treat that
-#' as a failed profile, never as a statistical rejection. The constraint fixes `Vy = (delta*S)^2 / (2 qstar^2) - sum(b^2 Vm)` with
-#' `S = sum(a*b)`, and requires `sign(delta*S) = sign(qstar)`. Optimizes over
-#' `(a_1..a_k, log Vm_1..k, b_1..k)` (3k coords) with intercepts / direct effect
-#' / covariates OLS-profiled. Nelder-Mead (infeasible Vy is a penalty wall).
+#' as a failed profile, never as a statistical rejection. The constraint
+#' `delta * S / sqrt(2 sum(b^2 Vm) + 2 Vy) = qstar`, `S = sum(a*b)`, is solved
+#' exactly for one path: the mediator `k` with the largest fitted `|b|` has
+#' `a_k = (S_target - sum_{j != k} a_j b_j) / b_k`, where
+#' `S_target = qstar * sqrt(2 sum(b^2 Vm) + 2 Vy) / delta`. The optimizer works over
+#' `(a_j for j != k, log Vm_1..k, b_1..k, log Vy)` (3k coords) with intercepts / direct
+#' effect / covariates OLS-profiled. There is no penalty wall and no special case at
+#' `qstar = 0` (`S_target = 0`), so the profile is smooth through the null, for any
+#' treatment contrast. Pinning the path with the largest `|b|` keeps `b_k` away from zero
+#' near the optimum; a start with `|b_k|` below `1e-9` is infeasible.
 #'
 #' @keywords internal
 .mbco_ll_constrained_pmed_parallel <- function(prep, qstar) {
-  n <- prep$n
   k <- prep$k
   delta <- prep$delta
+  pin <- which.max(abs(prep$b_hat))
+  free_a <- setdiff(seq_len(k), pin)
+  b_floor <- 1e-9 * max(abs(prep$b_hat), 1e-300)
 
-  # p* = 0.5  <=>  S = sum(a*b) = 0. For k = 1 this forces b = 0, but for k >= 2
-  # the mediators can cancel (e.g. a1*b1 = -a2*b2) with all b_j != 0, which fits
-  # the outcome strictly better -- a naive b = 0 fit understates the constrained
-  # log-likelihood and inflates the LR statistic near P_med = 0.5. The constraint
-  # S = 0 is exactly the ie0 = 0 case of the IE-constrained fit (b_k = (0 - ...) /
-  # a_k collapses to b = 0 at k = 1), so reuse it.
-  # Below |qstar| = 1e-3 (P_med within about 4e-4 of 0.5) the constrained surface
-  # is nearly degenerate and the penalty-wall fit stops converging, so use the
-  # exact q -> 0 limit instead of accepting an unconverged value.
-  if (abs(qstar) < 1e-3) {
-    return(.mbco_ll_constrained_ie_parallel(prep, 0))
-  }
+  # Optimize in unit-free coordinates: a_j / (sd M_j / sd X) and b_j / (sd Y / sd M_j), so the
+  # fit does not depend on the measurement units of any variable.
+  sd_m <- apply(prep$M, 2L, stats::sd)
+  sa <- sd_m / stats::sd(prep$X)
+  sb <- stats::sd(prep$Y) / sd_m
 
-  s_target <- sign(qstar) * sign(delta) # required sign of S = sum(a*b)
-  # Feasibility floors scale with the outcome, so a change of outcome units
-  # cannot turn a valid variance into a rejected one.
-  vy_floor <- 1e-8 * prep$Vy_hat
-  s_floor <- 1e-10 * sqrt(prep$Vy_hat) / abs(delta)
   nll <- function(p) {
-    a <- p[seq_len(k)]
-    Vm <- exp(p[k + seq_len(k)])
-    b <- p[2 * k + seq_len(k)]
-    S <- sum(a * b)
-    if (abs(S) > s_floor && sign(S) != s_target) {
+    a <- numeric(k)
+    a[free_a] <- p[seq_along(free_a)] * sa[free_a]
+    Vm <- exp(p[(k - 1L) + seq_len(k)])
+    b <- p[(2L * k - 1L) + seq_len(k)] * sb
+    Vy <- exp(p[3L * k])
+    if (abs(b[pin]) < b_floor) {
       return(1e10)
     }
-    Vy <- (delta * S)^2 / (2 * qstar^2) - sum(b^2 * Vm)
-    if (!is.finite(Vy) || Vy <= vy_floor) {
-      return(1e10)
-    }
-    -.mbco_parallel_ll(prep, a, Vm, b, Vy)
+    S <- qstar * sqrt(2 * sum(b^2 * Vm) + 2 * Vy) / delta
+    a[pin] <- (S - sum(a[free_a] * b[free_a])) / b[pin]
+    val <- -.mbco_parallel_ll(prep, a, Vm, b, Vy)
+    if (!is.finite(val)) 1e10 else val
   }
 
-  # 3k coupled coordinates behind a Vy penalty wall: a single start can stick
-  # below the constrained MLE (inflating the LR statistic). Multistart.
-  base <- c(prep$a_hat, log(prep$Vm_hat), prep$b_hat)
+  # 3k coupled coordinates: a single start can stick below the constrained MLE
+  # (inflating the LR statistic). Multistart.
+  base <- c(prep$a_hat[free_a] / sa[free_a], log(prep$Vm_hat), prep$b_hat / sb, log(prep$Vy_hat))
   .mbco_parallel_optim_best(nll, .mbco_parallel_starts(base, n_extra = 3L))
 }
 
@@ -255,6 +251,24 @@
   .mbco_parallel_optim_best(nll, starts)
 }
 
+#' Outward scan offsets: `linear` steps of `step`, then steps that double.
+#'
+#' The doubling bounds the number of constrained fits to about
+#' `linear + log2(range / step)` however small `step` is, so a profile that never crosses
+#' (a weakly identified fit) cannot run for `range / step` iterations. A crossing found in
+#' the doubling zone is bracketed by a wider interval, which `uniroot()` then refines.
+#'
+#' @keywords internal
+.mbco_scan_offsets <- function(step, range, linear = 8L) {
+  offsets <- step * seq_len(linear)
+  width <- step
+  while (utils::tail(offsets, 1L) < range) {
+    width <- width * 2
+    offsets <- c(offsets, utils::tail(offsets, 1L) + width)
+  }
+  offsets
+}
+
 #' Likelihood-ratio inversion for the parallel MBCO interval, with failure handling.
 #'
 #' Walks outward from `est` in steps of `step` until `excess` (the LR statistic
@@ -274,12 +288,12 @@
 .mbco_invert_checked <- function(est, excess, domain, step, check_tol = 1e-2) {
   lo <- domain[1]
   hi <- domain[2]
-  max_k <- as.integer(ceiling((hi - lo) / step)) + 1L
+  offsets <- .mbco_scan_offsets(step, hi - lo)
   eps <- step / 10
   endpoint <- function(dir) {
     inner <- est
-    for (k in seq_len(max_k)) {
-      outer <- min(max(est + dir * step * k, lo), hi)
+    for (off in offsets) {
+      outer <- min(max(est + dir * off, lo), hi)
       v <- excess(outer)
       if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
       if (v > 0) {
@@ -353,8 +367,14 @@
     }
     -2 * (ll0 - prep$ll_free) - crit
   }
+  # The outward step is 0.01 on the P_med scale, or one delta-method SD of P_med when that is
+  # smaller (the doubling scan keeps a tiny step cheap): with a small treatment contrast the whole interval is narrower than 0.01, and a
+  # fixed step would probe targets far outside the likelihood's support and withhold it.
+  den_hat <- sqrt(2 * sum(b^2 * prep$Vm_hat) + 2 * prep$Vy_hat)
+  sd_p <- stats::dnorm(stats::qnorm(est)) * abs(delta) * prep$sd_ie / den_hat
+  pmed_step <- if (is.finite(sd_p) && sd_p > 0) min(0.01, max(sd_p, 1e-12)) else 0.01
   pmed_scan <- .mbco_invert_checked(est, excess_pmed,
-    domain = c(1e-4, 1 - 1e-4), step = 0.01)
+    domain = c(1e-4, 1 - 1e-4), step = pmed_step)
   ci <- pmed_scan$bounds
 
   if (is.finite(prep$sd_ie) && prep$sd_ie > 0) {

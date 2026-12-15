@@ -79,6 +79,17 @@ jobs:
         # pkgdown 2.2.1 passes no description to the page head for Quarto articles.
         run: Rscript scripts/add-article-meta.R ${{ github.ref_name == 'dev' && 'docs/dev' || 'docs' }} vignettes
 
+      - name: Check the release upload is complete
+        # The release deploy deletes root pages the upload lacks (clean: true). A development
+        # version, or any failed build, writes the site under docs/dev and leaves no root page,
+        # so stop here instead of deleting the live site (ADR-004 work item 2).
+        if: github.ref_name != 'dev'
+        shell: bash
+        run: |
+          test -s docs/index.html
+          test -d docs/reference
+          test -d docs/articles
+
       - name: Keep the development site out of the release upload
         # pkgdown preserves tracked docs/dev when cleaning a release build.
         if: github.ref_name != 'dev'

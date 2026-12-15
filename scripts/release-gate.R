@@ -5,6 +5,7 @@
 # and watch the gate fail. run_release_gate() reads the checkout and runs every gate.
 #
 #   Rscript scripts/release-gate.R [root] [--base-version X.Y.Z]
+#       [--base-namespace FILE] [--base-data FILE]   # base branch NAMESPACE and data/ listing
 #
 # Tags come from `git tag` in root; the workflow checks out the full tag history. Exit
 # status 1 lists every problem. The version-form rule (no fourth component) is G1 in
@@ -24,8 +25,10 @@
 
 # G0: a dated "G0 record" section in the ADR names the six items and every channel.
 # The check proves the record exists, not that the author wrote it.
-gate_g0 <- function(adr_lines, version, tags) {
-  if (paste0("v", version) %in% tags) return(character())
+gate_g0 <- function(adr_lines, version, tags, new_surface = character()) {
+  # A tag alone does not waive the record when the candidate adds public surface that the
+  # base branch lacks (a PR that keeps a tagged version and still restores the API).
+  if (paste0("v", version) %in% tags && !length(new_surface)) return(character())
   head <- grep("^#{1,4}\\s+G0 record", adr_lines)
   if (!length(head)) {
     return("G0: no 'G0 record' section in ADR-004 (publication evidence or an exception)")
@@ -45,11 +48,27 @@ gate_g0 <- function(adr_lines, version, tags) {
   out
 }
 
+# Public surface the candidate adds over the base branch: exports (NAMESPACE) and datasets.
+# The parallel method of pmed() is not an export and is not detected here.
+new_surface <- function(exports, data, base_exports, base_data) {
+  if (is.null(base_exports)) return(character())
+  new_exports <- setdiff(exports, base_exports)
+  new_data <- setdiff(data, if (is.null(base_data)) character() else base_data)
+  # paste0("x ", character(0)) is "x ", so build each part only when it is non-empty.
+  c(if (length(new_exports)) paste0("export ", new_exports),
+    if (length(new_data)) paste0("data ", new_data))
+}
+
 # G1: a release version (no fourth component) that differs from the highest published tag.
 # The tag comparison runs only when the pull request changes Version (a release pull
 # request), so pushes to main and later pull requests do not go red once the tag exists.
-gate_g1 <- function(version, tags, base_version = NULL) {
+gate_g1 <- function(version, tags, base_version = NULL, new_surface = character()) {
   out <- character()
+  if (length(new_surface) && !is.null(base_version) &&
+      identical(as.character(version), as.character(base_version))) {
+    out <- c(out, sprintf("G1: version %s is unchanged but the candidate adds public surface (%s)",
+                          version, paste(utils::head(new_surface, 3L), collapse = ", ")))
+  }
   if (.has_fourth_component(version)) {
     out <- c(out, paste0("G1: version ", version, " has a fourth component"))
   }
@@ -181,7 +200,7 @@ gate_g10 <- function(rd_lines) {
   grep("^v[0-9]", out, value = TRUE)
 }
 
-run_release_gate <- function(root = ".", base_version = NULL) {
+run_release_gate <- function(root = ".", base_version = NULL, base_exports = NULL, base_data = NULL) {
   rd <- function(...) readLines(file.path(root, ...), warn = FALSE)
   version <- as.character(read.dcf(file.path(root, "DESCRIPTION"), "Version")[1L, 1L])
   tags <- .git_tags(root)
@@ -194,9 +213,11 @@ run_release_gate <- function(root = ".", base_version = NULL) {
   top <- top[file.exists(file.path(root, top))]
   tlines <- stats::setNames(lapply(top, function(f) rd(f)), top)
   articles <- sub("[.]qmd$", "", basename(vignettes))
+  data_files <- list.files(file.path(root, "data"))
+  surface <- new_surface(exports, data_files, base_exports, base_data)
   c(
-    gate_g0(rd("docs", "decisions", "ADR-004-release-scope-after-restore.md"), version, tags),
-    gate_g1(version, tags, base_version),
+    gate_g0(rd("docs", "decisions", "ADR-004-release-scope-after-restore.md"), version, tags, surface),
+    gate_g1(version, tags, base_version, surface),
     gate_g2(c(tlines[names(tlines) != "_pkgdown.yml"], vlines), version, exports),
     gate_g4(rd("NEWS.md"), version),
     gate_g5(c(vlines, tlines["_pkgdown.yml"]), articles, exports),
@@ -206,13 +227,21 @@ run_release_gate <- function(root = ".", base_version = NULL) {
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  base <- NULL
-  if ("--base-version" %in% args) {
-    i <- match("--base-version", args)
-    base <- args[i + 1L]
-    args <- args[-c(i, i + 1L)]
+  take <- function(flag) {
+    i <- match(flag, args)
+    if (is.na(i)) return(NULL)
+    value <- args[i + 1L]
+    args <<- args[-c(i, i + 1L)]
+    value
   }
-  problems <- run_release_gate(if (length(args)) args[[1L]] else ".", base)
+  base <- take("--base-version")
+  base_ns <- take("--base-namespace")
+  base_data <- take("--base-data")
+  base_exports <- if (!is.null(base_ns)) {
+    sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", readLines(base_ns, warn = FALSE), value = TRUE))
+  }
+  base_data_names <- if (!is.null(base_data)) readLines(base_data, warn = FALSE)
+  problems <- run_release_gate(if (length(args)) args[[1L]] else ".", base, base_exports, base_data_names)
   if (length(problems)) {
     message(paste(c("Release gate failed:", paste0("  ", problems)), collapse = "\n"))
     quit(status = 1L)

@@ -224,6 +224,15 @@
   if (!is.null(with[["target-folder"]])) {
     out <- c(out, "the release deploy must write the site root, not a target-folder")
   }
+  earlier <- steps[seq_along(steps) < release]
+  complete <- vapply(earlier, function(step) {
+    run <- if (is.null(step$run)) "" else step$run
+    grepl("docs/index.html", run, fixed = TRUE) && grepl("docs/reference", run, fixed = TRUE) &&
+      grepl("docs/articles", run, fixed = TRUE)
+  }, logical(1))
+  if (!any(complete)) {
+    out <- c(out, "no step before the release deploy checks docs/index.html, docs/reference and docs/articles")
+  }
   later <- steps[seq_along(steps) > release]
   checks <- vapply(later, function(step) {
     run <- if (is.null(step$run)) "" else step$run
