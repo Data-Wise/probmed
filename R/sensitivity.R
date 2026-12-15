@@ -175,10 +175,15 @@ pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
     ## An E-value is defined for a risk ratio. A mean difference has no E-value: its figure
     ## changes when only the measurement units change (0.3/0.5 versus 30/50). Require the
     ## caller to declare a log risk-ratio indirect effect.
-    if (!identical(as.character(scale), "log_rr")) {
+    if (!identical(tolower(gsub("[^A-Za-z0-9]", "", as.character(scale))), "logrr")) {
       stop("`evalue = TRUE` needs `indirect` on the log risk-ratio scale: pass log risk ratios ",
            "and `scale = \"log_rr\"`. A mean difference has no E-value, because its value ",
            "changes with the measurement units.", call. = FALSE)
+    }
+    if (!is.finite(indirect) || abs(indirect) > log(1000)) {
+      stop("`indirect` = ", format(indirect), " is not a plausible log risk ratio (exp() = ",
+           format(exp(indirect), digits = 3), "). It looks like a mean difference; an E-value ",
+           "needs a log risk ratio.", call. = FALSE)
     }
     if (!requireNamespace("EValue", quietly = TRUE)) {
       warning("Package 'EValue' not installed; skipping E-value summary.",
@@ -229,7 +234,12 @@ S7::method(print, PmedSensitivity) <- function(x, ...) {
   cat(sprintf("  Ratio over bias grid (b in numerator units) [%.3f, %.3f]: [%.3f, %.3f]\n",
               min(x@bias_grid), max(x@bias_grid), rng[1], rng[2]))
   if (length(x@evalue)) {
-    cat(sprintf("  E-value (point) = %.3f\n", x@evalue[["point"]]))
+    cat(sprintf("  E-value for RR = exp(indirect) = %.3f (declared log_rr): point = %.3f",
+                exp(x@indirect), x@evalue[["point"]]))
+    if ("lower" %in% names(x@evalue) && is.finite(x@evalue[["lower"]])) {
+      cat(sprintf(", CI bound = %.3f", x@evalue[["lower"]]))
+    }
+    cat("\n")
   }
   invisible(x)
 }

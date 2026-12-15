@@ -251,6 +251,24 @@
   .mbco_parallel_optim_best(nll, starts)
 }
 
+#' Outward scan offsets: `linear` steps of `step`, then steps that double.
+#'
+#' The doubling bounds the number of constrained fits to about
+#' `linear + log2(range / step)` however small `step` is, so a profile that never crosses
+#' (a weakly identified fit) cannot run for `range / step` iterations. A crossing found in
+#' the doubling zone is bracketed by a wider interval, which `uniroot()` then refines.
+#'
+#' @keywords internal
+.mbco_scan_offsets <- function(step, range, linear = 8L) {
+  offsets <- step * seq_len(linear)
+  width <- step
+  while (utils::tail(offsets, 1L) < range) {
+    width <- width * 2
+    offsets <- c(offsets, utils::tail(offsets, 1L) + width)
+  }
+  offsets
+}
+
 #' Likelihood-ratio inversion for the parallel MBCO interval, with failure handling.
 #'
 #' Walks outward from `est` in steps of `step` until `excess` (the LR statistic
@@ -270,12 +288,12 @@
 .mbco_invert_checked <- function(est, excess, domain, step, check_tol = 1e-2) {
   lo <- domain[1]
   hi <- domain[2]
-  max_k <- as.integer(ceiling((hi - lo) / step)) + 1L
+  offsets <- .mbco_scan_offsets(step, hi - lo)
   eps <- step / 10
   endpoint <- function(dir) {
     inner <- est
-    for (k in seq_len(max_k)) {
-      outer <- min(max(est + dir * step * k, lo), hi)
+    for (off in offsets) {
+      outer <- min(max(est + dir * off, lo), hi)
       v <- excess(outer)
       if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
       if (v > 0) {
@@ -350,11 +368,11 @@
     -2 * (ll0 - prep$ll_free) - crit
   }
   # The outward step is 0.01 on the P_med scale, or one delta-method SD of P_med when that is
-  # smaller: with a small treatment contrast the whole interval is narrower than 0.01, and a
+  # smaller (the doubling scan keeps a tiny step cheap): with a small treatment contrast the whole interval is narrower than 0.01, and a
   # fixed step would probe targets far outside the likelihood's support and withhold it.
   den_hat <- sqrt(2 * sum(b^2 * prep$Vm_hat) + 2 * prep$Vy_hat)
   sd_p <- stats::dnorm(stats::qnorm(est)) * abs(delta) * prep$sd_ie / den_hat
-  pmed_step <- if (is.finite(sd_p) && sd_p > 0) min(0.01, max(sd_p, 1e-5)) else 0.01
+  pmed_step <- if (is.finite(sd_p) && sd_p > 0) min(0.01, max(sd_p, 1e-12)) else 0.01
   pmed_scan <- .mbco_invert_checked(est, excess_pmed,
     domain = c(1e-4, 1 - 1e-4), step = pmed_step)
   ci <- pmed_scan$bounds

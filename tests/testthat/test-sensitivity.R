@@ -64,6 +64,23 @@ test_that("print method runs without error", {
   expect_output(print(s), "Tipping")
 })
 
+test_that("the E-value scale label is normalized and the interpreted risk ratio is shown", {
+  skip_if_not_installed("EValue")
+  for (lab in c("log_rr", "LOG_RR", "log-rr", "logRR", "log RR")) {
+    expect_no_error(pmed_sensitivity(indirect = log(1.5), total = log(2), evalue = TRUE,
+                                     scale = lab))
+  }
+  expect_error(pmed_sensitivity(indirect = log(1.5), total = log(2), evalue = TRUE,
+                                scale = "log_ratio"), "log risk ratio")
+  s <- pmed_sensitivity(indirect = log(1.5), total = log(2), evalue = TRUE, se = 0.1,
+                        scale = "log_rr")
+  expect_output(print(s), "E-value for RR = exp\\(indirect\\) = 1\\.500")
+  # A value that cannot be a log risk ratio stops, whatever the label says.
+  expect_error(pmed_sensitivity(indirect = 30, total = 50, evalue = TRUE, scale = "log_rr"),
+               "mean difference")
+  expect_error(pmed_sensitivity(indirect = Inf, total = 1, evalue = TRUE, scale = "log_rr"))
+})
+
 test_that("E-value summary needs a log risk-ratio indirect effect and is unit-checked", {
   # A mean difference has no E-value: the figure changes when only the units change.
   expect_error(pmed_sensitivity(indirect = 0.3, total = 0.5, evalue = TRUE),

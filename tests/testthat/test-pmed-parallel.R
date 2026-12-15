@@ -577,3 +577,50 @@ test_that("an unchecked residual correlation is recorded, not silent", {
   expect_false(res@diagnostics$parallel$residual_correlation_checked)
   expect_match(res@diagnostics$parallel$reason, "rebuilt")
 })
+
+
+test_that("the outward scan stays bounded when the profile never crosses", {
+  n <- 0L
+  flat <- function(x) {
+    n <<- n + 1L
+    -1
+  }
+  r <- probmed:::.mbco_invert_checked(0.5, flat, domain = c(1e-4, 1 - 1e-4), step = 1e-12)
+  expect_identical(unname(r$endpoint_status), c("truncated", "truncated"))
+  expect_lt(n, 200L)
+  # A crossing is still found and bracketed after the step has grown.
+  g <- function(x) (x - 0.5)^2 / 1e-6 - 3.84
+  ok <- probmed:::.mbco_invert_checked(0.5, g, domain = c(1e-4, 1 - 1e-4), step = 1e-9)
+  expect_true(ok$verified)
+  expect_equal(unname(ok$bounds), 0.5 + c(-1, 1) * sqrt(3.84 * 1e-6), tolerance = 1e-5)
+})
+
+test_that("mbco returns a verified interval for a contrast of 1e-5", {
+  ex <- extract_parallel(generate_parallel_data(n = 800, seed = 3))
+  r <- pmed(ex, method = "mbco", x_ref = 0, x_value = 1e-5)
+  expect_true(r@converged)
+  expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper)
+  expect_lt(r@ci_upper - r@ci_lower, 1e-5)
+})
+
+test_that("print and summary show the parallel diagnostics only when they matter", {
+  set.seed(1)
+  n <- 3000
+  X <- stats::rnorm(n)
+  e1 <- stats::rnorm(n)
+  e2 <- 0.8 * e1 + 0.6 * stats::rnorm(n)
+  d <- data.frame(X = X, M1 = 0.5 * X + e1, M2 = 0.4 * X + e2)
+  d$Y <- 0.3 * X + d$M1 + d$M2 + stats::rnorm(n)
+  res <- suppressWarnings(pmed(extract_parallel(d), method = "plugin"))
+  expect_output(print(res), "residual correlation: largest \\|r\\| = 0\\.[0-9]+")
+  expect_output(print(res), "P_med with it = 0\\.6[0-9]{2}")
+  expect_output(summary(res), "residual correlation: largest")
+  # Independent residuals: nothing extra is printed.
+  ok <- pmed(extract_parallel(generate_parallel_data(n = 3000, seed = 2)), method = "plugin")
+  out <- paste(utils::capture.output(print(ok)), collapse = "\n")
+  expect_false(grepl("residual correlation", out))
+  # A check that could not run says so.
+  d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
+  un <- suppressWarnings(pmed(extract_parallel(d, covariates = "G"), method = "plugin"))
+  expect_output(print(un), "residual correlation not checked")
+})
