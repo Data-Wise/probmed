@@ -136,7 +136,7 @@ planted-defect control that shows it fails.
 | G6 | `pkgdown::check_pkgdown()` passes | `test-docs-site.R` (exists), run in `release-gate` with pkgdown and Quarto installed so it cannot skip |
 | G7 | The flavor rules still match the release wording; the Dev wording names the right scope | `test-docs-site.R` flavor tests (exist); update rules and tests together |
 | G8 | The required check `ubuntu-latest (release)` is green | Required check on `main` (exists); runs on the pull request only. The other legs are read by the author but do not block |
-| G9 | Built-site assertions after applying the deployed transformations for each flavor: the Release site shows the plain install command and no `ref = "dev"`, no "Dev build", and article breadcrumbs and status links under the release root; the Dev site shows the dev install command, the Dev build link and breadcrumbs under `/dev/`; `scripts/check-site-links.R` passes on each built site, with the Dev site in a directory named `dev` (the crawler infers its base URL from that name) | New steps in `release-gate`. The transformations now live as inline `sed` and `if:` steps in `pkgdown.yaml`; they move into one shared script that both workflows call, so the gate cannot drift from the deploy. `add-cran-badge.R` is skipped in the gate build, because it reads the CRAN index over the network |
+| G9 | Built-site assertions after applying the deployed transformations for each flavor: the Release site shows the plain install command and no `ref = "dev"`, no "Dev build", and the status link under the release root; the Dev site shows the dev install command, the Dev build link and the status link under `/dev/` (the only deep absolute link the Dev build rewrites; the other article links are relative); `scripts/check-site-links.R` passes on each built site, with the Dev site in a directory named `dev` (the crawler infers its base URL from that name) | New steps in `release-gate`. The transformations now live as inline `sed` and `if:` steps in `pkgdown.yaml`; they move into one shared script that both workflows call, so the gate cannot drift from the deploy. `add-cran-badge.R` is skipped in the gate build, because it reads the CRAN index over the network |
 | G10 | The `multilevel_designs` help page and reference entry carry the planning-metadata status sentence (decision 4) | New test in `release-gate` reads `man/multilevel_designs.Rd` and `_pkgdown.yml` |
 
 The CRAN hold has no test. Nothing in the repository can block a person from
@@ -146,7 +146,14 @@ stays outside the code. The stale-page question for the Release deploy
 post-deploy check, because the deploy runs after the merge on a protected
 environment that a pull-request job cannot exercise.
 
-## Work items (not started)
+## Work items
+
+Progress on 2026-12-15: work item 1 is implemented except the rehearsal run and
+the author's branch-protection step. #156 added `scripts/release-gate.R` (G0, G1,
+G2, G4, G5, G10), `scripts/run-tests-no-skip.R` and the `release-gate` workflow.
+The G9 slice adds `scripts/prepare-site-flavor.R` (shared by the `pkgdown`
+workflow and the gate), `scripts/build-flavor-sites.sh` and
+`scripts/check-built-site.R`. Items 2 to 6 are not started.
 
 1. Add the `release-gate` workflow, the no-skip reporter check, the shared
    flavor-transformation script, and the G0 record, G1 tag, G2, G4, G5, G9 and

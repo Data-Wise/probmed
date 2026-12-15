@@ -55,6 +55,14 @@ jobs:
             Rscript scripts/release-gate.R .
           fi
 
+      - name: Build both site flavors (G9)
+        # Each flavor is built from its own copy with scripts/prepare-site-flavor.R, the
+        # script the pkgdown workflow runs. add-cran-badge.R is skipped (network).
+        run: scripts/build-flavor-sites.sh . "$RUNNER_TEMP/sites"
+
+      - name: Built-site assertions and link crawl (G9)
+        run: Rscript scripts/check-built-site.R "$RUNNER_TEMP/sites/release" "$RUNNER_TEMP/sites/dev"
+
       - name: Site, export and version tests (a skipped test fails)
         run: >
           Rscript scripts/run-tests-no-skip.R
