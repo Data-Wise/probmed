@@ -22,7 +22,7 @@ template:
     font-size-base: 1rem
 
 home:
-  title: "probmed: Probabilistic Effect Sizes for Mediation"
+  title: "P_med: a scale-free effect size for mediation in R"
   description: >
     Compute P_med for mediation with lm, glm or lavaan models.
     Compare outcomes at fixed treatment and count ties as one half.
