@@ -21,7 +21,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 `pmed(method = )` offers five inference modes. This article states what each does and what the
 calibration study supports. The numbers come from the frozen calibration run of 2026-10-14
-(36 cells, 2000 replications each; `docs/reports/CALIBRATION-2026-10-14.md` in the repository).
+(36 cells, 2000 replications each; [the calibration report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md) is in the repository).
 
 ## Decision guide
 
@@ -53,7 +53,7 @@ the `near_double_null` flag marks the core of the conservative region, not all o
   (a = b = 0.05) about .994 at N = 50 and 250. Every failure in the study is over-coverage.
   The flag `@diagnostics$pmed$near_double_null` marks this region.
 - **A calibrated cutoff was rejected.** The conservativeness is not confined to the null
-  test, and the candidate recalibrations failed (`MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`).
+  test, and the candidate recalibrations failed ([the feasibility report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md)).
 - **Numerical status.** Only verified endpoints set `converged = TRUE`. A disconnected
   confidence set or a failed profile returns missing bounds.
 
