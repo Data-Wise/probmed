@@ -80,6 +80,12 @@ Author decisions (2026-12-14), each applied by its own step:
 - **Decision 6, other public refs.** Leave the 58 topic branches that carry extension code until after R4. Then list each branch with its PR state and review them in one batch; each retirement needs its own approval.
 - **Decision 7, `inst/sim`.** Move the 264 tracked simulation files to the local research repository and remove them from `dev` and `main` in the R4 cut. Two core tests read them (`test-mbco-null-score.R` and `test-mbco-null-t5-baseline.R`), so they move with them.
 
+### Correction to the branch counts (2026-12-14, after R4)
+
+The "58 of 63 `origin` branches" figure in the inventory above, and the "58 topic branches" in decision 6, counted stale local remote-tracking refs, not branches on GitHub. GitHub deletes a pull request's branch after it merges, and its activity log shows those deletions spread from June to December 2026. `git ls-remote --heads origin` after R4 listed 8 topic branches, and 7 of the 8 carried `R/sobol-pmed.R`; `codex/cran-eight-core` did not. Each tip is also present in the local research repository.
+
+The batch review of decision 6 then ran on those 8. On the author's approval, five branches whose pull requests were merged or closed were deleted from `origin` on 2026-12-14: `feature/rg-pmed`, `feature/review-fixes`, `claude/frosty-heisenberg-afec75`, `docs/sensitivity-catalog-report` and `codex/r-compat-latent`. Two more were deleted the same day after a read-only check against `dev`: `codex/release-0.4.2` (its fixes reached `dev` and `main` as the S7 `initialize` import and the `medfit (>= 0.21.3)` requirement without the old `Remotes` pin) and `codex/i6-width-investigation` (unpublished simulation notes that were never on `dev`). Each deleted tip is present in the local research repository. One remains, pending the author's decision: `codex/cran-eight-core`, three commits ahead of `production` (regenerated core, a generated-help and binary-recipe test, `scripts/make-cran-core.sh` changes) that are not on `dev` or `main`. Because `dev` and `main` are now core-only, whether `production` and its regeneration script are still needed is a decision for the author. The tags v0.3.0 to v0.4.2 are unchanged.
+
 ## Alternatives considered
 
 - A public experimental catalog would advertise work ahead of the
