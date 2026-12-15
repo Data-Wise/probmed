@@ -1,5 +1,129 @@
 # Changelog
 
+## probmed 0.5.0
+
+- **Breaking:** the development version of probmed is now core-only. It
+  exports
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md),
+  `PmedResult` and the
+  [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
+  re-export, and no longer includes the extension estimators and tools
+  (`ward_residual()`, `incr_pmed()`, `incr_sensitivity()`,
+  `sobol_pmed()`, `wasserstein_pmed()`, `pmedW_dr()`, `pmedW_md()`,
+  `rg_flow_contrast()`, `rg_coarse_grain()`, `sinkhorn_div()`,
+  `sobol_from_theta()`, `g_hat_eif()`, `pmed_sensitivity()`,
+  `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
+  `sensitivity_info()`), the parallel-mediation method, or the
+  `multilevel_designs` data. The earlier GitHub releases v0.3.0 to
+  v0.4.2 still contain them. Unpublished extensions are developed
+  outside this repository (ADR-003).
+
+- Formula fits use their fitted design matrices so unused columns cannot
+  mask factor indicators or transformed predictors. Cached designs
+  detect analysis data changed by reference. Extracted models reject
+  ambiguous columns. Qualify stats transformations in formulas for fits
+  you plan to extract. Use the formula interface for custom or locally
+  redefined transformations.
+
+- Bootstrap intervals require at least two requested draws.
+  Nonparametric and model bootstraps withhold intervals below 99% valid
+  draws and check binary fits for separation with lpSolve on a
+  column-scaled design.
+
+- The binary recipe specifies a binomial outcome. Help distinguishes the
+  path product from response-scale effects and covers all five methods.
+
+- Package help now includes half the probability of a tie in the formula
+  for `P_med`. The calculation is unchanged.
+
+- The Dev homepage sidebar links to R-universe, R requirements, the MIT
+  license and the latest Dev website builds. A CRAN badge appears only
+  when the build verifies a published version in the CRAN index.
+
+- The Dev site follows the system color scheme. Choose Light, Dark or
+  Auto in the navigation menu to change the theme.
+
+- The Dev homepage pairs a copyable example with its score and interval.
+  The new Yazd logo appears alongside the introduction. Two badges link
+  to validation of the stable core and the status of experimental
+  methods.
+
+- Gaussian cross-world sensitivity scenarios now agree exactly with the
+  attainable endpoint at correlations (-1, -1). Rounding near that
+  endpoint could previously put a scenario just outside the reported
+  range.
+
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) now describe how
+  `P_med` counts ties. Estimates are unchanged.
+
+- `sensitivity_info()` now lists each source and label once in
+  `relaxes_display` and `held_display`. Multiple labels appear together
+  in parentheses. The residual correlation heading now names unmeasured
+  mediator-outcome confounding. For `pmed_sensitivity()`, the estimate,
+  tipping target and bias grid now say “ratio” instead of “P_med”. The
+  grid identifies the bias units. Scripts that parse printed output
+  should read the unchanged `p_med` and `p_med_bias` slots. Catalog keys
+  are unchanged
+  ([\#84](https://github.com/data-wise/probmed/issues/84)).
+
+- The sensitivity guide now compares the three ranges on one
+  reproducible example and explains how to interpret each threshold.
+
+- `pmed_probability_sensitivity()` now reports `range_class_a` alongside
+  the Gaussian range for `gaussian_cross_world`. The range plot shows
+  which endpoints are attainable. Tiny nonzero coefficients now retain
+  their direction at perfectly correlated scenarios. Log widths preserve
+  very narrow ranges when endpoints round together. Previously saved
+  objects can still be printed and plotted. Rerun the sensitivity
+  analysis before modifying or validating older objects or accessing the
+  new range.
+
+- New `pmed_probability_sensitivity()` for scenario analyses of the
+  tie-adjusted probability of mediated shift in additive Gaussian
+  single-mediator fits
+  ([\#75](https://github.com/data-wise/probmed/issues/75)).
+  `method = "residual_correlation"` varies the residual correlation
+  between the mediator and outcome equations and evaluates the two-draw
+  probability under A5; `method = "gaussian_cross_world"` relaxes A5
+  with Gaussian cross-world couplings. Both reproduce the manuscript’s
+  formulas and return a `PmedProbabilitySensitivity` object with the
+  scenario grid, reference value, closed-form crossings, and attainable
+  and evaluated ranges.
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws traces,
+  contours and ranges in base graphics. The results are scenario
+  analyses, not identified estimates, and the ranges are sensitivity
+  ranges, not sampling uncertainty. Weighted fits, interactions and
+  binary models are not supported yet. An independent review hardened it
+  before release: fits with case weights, offsets or transformed terms
+  such as `I(C^2)` are checked by refitting and rejected unless they are
+  plain unweighted least squares; level roots are never reported at a
+  correlation of exactly +/-1 and tangent roots are told apart from two
+  close real roots; lower-tail probabilities stay positive at extreme
+  contrasts; and results reject missing range flags and matrix-valued
+  scenario columns. The calculations in `pmed_sensitivity()` are
+  unchanged. `grDevices` and `graphics` are now declared in `Imports`.
+
+- New `sensitivity_catalog()` and `sensitivity_info()` tell the
+  sensitivity analyses apart by what each varies, what it holds, its
+  estimand, parameter and kind of evidence. Keys are mechanism names
+  (`residual_correlation`, `cross_world_outcome`, …), not assumption
+  numbers, which collide across papers; numbers appear only as
+  paper-scoped aliases. The description is looked up from the result’s
+  class, so nothing new is stored on a result. `incr_sensitivity()` now
+  returns a data frame with the extra class `probmed_incr_sensitivity`.
+  The `pmed_sensitivity()` print and help no longer label the numerator
+  offset “A4” (positivity in the probability manuscript). See
+  `?probmed-sensitivity`.
+
+- Sensitivity vignette, cookbook, start page and README now cover
+  `pmed_probability_sensitivity()`, `sensitivity_catalog()` and
+  `sensitivity_info()`, with a table of which analysis answers which
+  question. No code changes.
+
+- The site navbar keeps the Version menu and uses the probmed name as
+  the home link.
+
 ## probmed 0.4.2
 
 GitHub-only bug-fix release. Not on CRAN.
@@ -14,16 +138,12 @@ GitHub-only bug-fix release. Not on CRAN.
 - Clarify the fixed-treatment, tie-adjusted comparison in two
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
   vignettes and explain the mean-based ratio targeted by
-  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md).
+  `pmed_sensitivity()`.
 
-- The website labels the modern estimands
-  ([`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md),
-  [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md),
-  [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md),
-  [`wasserstein_pmed()`](https://data-wise.github.io/probmed/reference/wasserstein_pmed.md),
-  [`rg_flow_contrast()`](https://data-wise.github.io/probmed/reference/rg_flow_contrast.md)
-  and their helpers) as experimental and lists what the repository
-  records for each; the
+- The website labels the modern estimands (`ward_residual()`,
+  `incr_pmed()`, `sobol_pmed()`, `wasserstein_pmed()`,
+  `rg_flow_contrast()` and their helpers) as experimental and lists what
+  the repository records for each; the
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) core
   keeps its stable label. The “handles FIML” wording is corrected:
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
@@ -41,29 +161,27 @@ GitHub-only bug-fix release. Not on CRAN.
   observed mediator column; nonparametric refitting still requires
   observed variables.
 
-- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md):
-  the Procedure-B interval (`ci_B1`, the default `ci`, and `ci_B2`) is
-  now Studentized by `se_B`, the standard error of the pivot
-  `Delta_m / sqrt(V_T)` on the `Delta_m` scale, instead of the `Delta_m`
-  standard error, which ignored the sampling error of `V_T`. Away from
-  the null the old interval’s coverage converged to `2 Phi(z rho) - 1`
-  with `rho = se_Dm / se_B` (0.67 at nominal 0.95 in a binary-mediator
-  example) rather than to the nominal level. `se_B` is reported in the
-  result, is carried through `reps > 1` and the bootstrap, and `ci_B1`,
-  `ci_B2` and `Pmed_upper` are capped at 1. The boundary test still uses
-  `se_Dm` ([\#67](https://github.com/data-wise/probmed/issues/67)).
-
-- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md):
-  new message when Procedure B is reported near full mediation
-  (`P_med >= 0.9`). At `Delta_d = R = 0` the pivot’s influence function
-  vanishes, and the corrected interval under-covers nearby (about 0.89
-  at nominal 0.95 in simulation). At the exact null `Delta_m = 0` the
-  corrected interval is conservative
+- `sobol_pmed()`: the Procedure-B interval (`ci_B1`, the default `ci`,
+  and `ci_B2`) is now Studentized by `se_B`, the standard error of the
+  pivot `Delta_m / sqrt(V_T)` on the `Delta_m` scale, instead of the
+  `Delta_m` standard error, which ignored the sampling error of `V_T`.
+  Away from the null the old interval’s coverage converged to
+  `2 Phi(z rho) - 1` with `rho = se_Dm / se_B` (0.67 at nominal 0.95 in
+  a binary-mediator example) rather than to the nominal level. `se_B` is
+  reported in the result, is carried through `reps > 1` and the
+  bootstrap, and `ci_B1`, `ci_B2` and `Pmed_upper` are capped at 1. The
+  boundary test still uses `se_Dm`
   ([\#67](https://github.com/data-wise/probmed/issues/67)).
 
-- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md):
-  clarify that Procedure B uses no pre-test and that its coverage can
-  vary near zero mediation.
+- `sobol_pmed()`: new message when Procedure B is reported near full
+  mediation (`P_med >= 0.9`). At `Delta_d = R = 0` the pivot’s influence
+  function vanishes, and the corrected interval under-covers nearby
+  (about 0.89 at nominal 0.95 in simulation). At the exact null
+  `Delta_m = 0` the corrected interval is conservative
+  ([\#67](https://github.com/data-wise/probmed/issues/67)).
+
+- `sobol_pmed()`: clarify that Procedure B uses no pre-test and that its
+  coverage can vary near zero mediation.
 
 ## probmed 0.4.1 (2026-10-21)
 
@@ -79,25 +197,15 @@ GitHub release (not submitted to CRAN). Bug fix release.
 ## probmed 0.4.0 (2026-10-21)
 
 GitHub release (not submitted to CRAN). Highlights since 0.3.0: the
-gauge-calibrated
-([`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)),
-incremental
-([`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md),
-[`incr_sensitivity()`](https://data-wise.github.io/probmed/reference/incr_sensitivity.md)),
-Sobol
-([`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md)),
-Wasserstein
-([`wasserstein_pmed()`](https://data-wise.github.io/probmed/reference/wasserstein_pmed.md))
-and rg-flow
-([`rg_flow_contrast()`](https://data-wise.github.io/probmed/reference/rg_flow_contrast.md))
-estimators and
-[`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md);
-the observed-data Wasserstein inference repair; MBCO diagnostics;
-`method = "model_bootstrap"`; the `multilevel_designs` dataset; and the
-website and README corrections. Known limitation: near an exactly zero
-mediation path the binary Wasserstein point estimator has no accepted
-solution (see the boundary report in `docs/reports/`); the Fieller
-interval is the supported uncertainty statement there.
+gauge-calibrated (`ward_residual()`), incremental (`incr_pmed()`,
+`incr_sensitivity()`), Sobol (`sobol_pmed()`), Wasserstein
+(`wasserstein_pmed()`) and rg-flow (`rg_flow_contrast()`) estimators and
+`pmed_sensitivity()`; the observed-data Wasserstein inference repair;
+MBCO diagnostics; `method = "model_bootstrap"`; the `multilevel_designs`
+dataset; and the website and README corrections. Known limitation: near
+an exactly zero mediation path the binary Wasserstein point estimator
+has no accepted solution (see the boundary report in `docs/reports/`);
+the Fieller interval is the supported uncertainty statement there.
 
 ### Integration review
 
@@ -314,13 +422,11 @@ interval is the supported uncertainty statement there.
     threshold from 1.2 to 3, flagged draws cover as well as unflagged
     (0.94–0.95 vs 0.94–0.97). The width ratio tracks bootstrap
     instability, which `oe_regular` already flags; beyond A1 it catches
-    2 of 98 near-null draws.
-    [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)
-    **no longer issues a warning** on `weak_id`; the field, ratio and
-    threshold (still 3) are kept and
-    [`print()`](https://rdrr.io/r/base/print.html) reports the ratio as
-    a “bootstrap/Wald width discrepancy”. Docs rewritten (`weak_id`,
-    `weak_id_ratio_threshold`, `se_method`, vignette).
+    2 of 98 near-null draws. `ward_residual()` **no longer issues a
+    warning** on `weak_id`; the field, ratio and threshold (still 3) are
+    kept and [`print()`](https://rdrr.io/r/base/print.html) reports the
+    ratio as a “bootstrap/Wald width discrepancy”. Docs rewritten
+    (`weak_id`, `weak_id_ratio_threshold`, `se_method`, vignette).
   - **A1 `oe_regular` stands:** flagged near-null draws over-cover (0.99
     at a median Wald width 8.7× \|W\|); near-null draws that pass it
     cover 0.90 — the local-to-zero regime no sample gate separates; use
@@ -329,22 +435,17 @@ interval is the supported uncertainty statement there.
 ### Bug fix: corner-EIF inverse-probability weights were one constant per fold
 
 - `.corner_fit()` — the cross-fit corner influence engine behind
-  [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md),
-  [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md)
-  and
-  [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md)
-  — built its weights as `pa <- function(z) ifelse(z == 1, p1, 1 - p1)`.
+  `ward_residual()`, `incr_pmed()` and `sobol_pmed()` — built its
+  weights as `pa <- function(z) ifelse(z == 1, p1, 1 - p1)`.
   [`ifelse()`](https://rdrr.io/r/base/ifelse.html) returns a result
   shaped like its **test**, and `z` is a scalar, so `pa(a)` was `p1[1]`:
   the propensity of the **first test row** of the fold, applied to every
   row. The mediator-density proxy `qa()` had the same defect. Shipped in
   `10b41aa` (PR [\#8](https://github.com/data-wise/probmed/issues/8)),
-  copied into
-  [`pmedW_dr()`](https://data-wise.github.io/probmed/reference/pmedW_dr.md)
-  (`R/wasserstein-pmed.R`) and into the HPC standalone
-  `inst/sim/gauge_coverage_standalone.R`; all three fixed. Point
-  estimates were not visibly biased (the EIF is triply robust and the
-  outcome / projection models were correctly specified) but the
+  copied into `pmedW_dr()` (`R/wasserstein-pmed.R`) and into the HPC
+  standalone `inst/sim/gauge_coverage_standalone.R`; all three fixed.
+  Point estimates were not visibly biased (the EIF is triply robust and
+  the outcome / projection models were correctly specified) but the
   influence function was not the efficient one and its variance depended
   on which row happened to land first in each fold.
 
@@ -384,28 +485,21 @@ interval is the supported uncertainty statement there.
   the old weights), pinned post-fix values, and the `reps > 1` se
   construction rebuilt by hand.
 
-- **Second fix, exposed by the first:
-  [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md)’s
-  g-score term.** Term II of the influence function multiplied
-  `A - g(C)` by the **per-row** `a_med`/`a_dir`, which carry the corner
-  EIF’s inverse-probability noise; the orthogonality correction needs
-  their conditional means given `C`. With the old constant-per-fold
-  weights this looked calibrated (se/empSD 1.07 / 1.11 / 1.14 at δ = 0.5
-  / 1 / 2, inside the test’s band); with correct weights it inflated to
-  0.97 / 1.15 / **1.40**. Now projected linearly on the covariates (the
-  same device as `eta` in `.corner_phi()`): 0.94 / 0.95 / 0.97. The
-  weight fix alone also made
-  [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md)
-  ~1.5x more efficient (empSD of `P_med^delta` 0.083 → 0.055 at n =
-  1000). Point estimates unchanged by the projection (Term II is
-  mean-zero).
+- **Second fix, exposed by the first: `incr_pmed()`’s g-score term.**
+  Term II of the influence function multiplied `A - g(C)` by the
+  **per-row** `a_med`/`a_dir`, which carry the corner EIF’s
+  inverse-probability noise; the orthogonality correction needs their
+  conditional means given `C`. With the old constant-per-fold weights
+  this looked calibrated (se/empSD 1.07 / 1.11 / 1.14 at δ = 0.5 / 1 /
+  2, inside the test’s band); with correct weights it inflated to 0.97 /
+  1.15 / **1.40**. Now projected linearly on the covariates (the same
+  device as `eta` in `.corner_phi()`): 0.94 / 0.95 / 0.97. The weight
+  fix alone also made `incr_pmed()` ~1.5x more efficient (empSD of
+  `P_med^delta` 0.083 → 0.055 at n = 1000). Point estimates unchanged by
+  the projection (Term II is mean-zero).
 
-- **[`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md)
-  docs corrected**
-  ([`?SobolPmedResult`](https://data-wise.github.io/probmed/reference/SobolPmedResult.md)
-  “Coverage near the boundary”,
-  [`?sobol_pmed`](https://data-wise.github.io/probmed/reference/sobol_pmed.md)
-  `reps` / `se_method`, the boundary
+- **`sobol_pmed()` docs corrected** (`?SobolPmedResult` “Coverage near
+  the boundary”, `?sobol_pmed` `reps` / `se_method`, the boundary
   [`message()`](https://rdrr.io/r/base/message.html)): the near-null
   story — fold-split ~80% of `Var(Delta_m_hat)`, analytic se ~0.8× so
   Procedure B covered ~0.85, refit bootstrap as the remedy — was the
@@ -417,17 +511,14 @@ interval is the supported uncertainty statement there.
   estimator is at oracle efficiency, and the default Procedure-B
   interval covers 0.952–0.996; the bootstrap se is now 0.84–1.05×
   (slightly narrower at the transition). The boundary message no longer
-  recommends `se_method = "bootstrap"`.
-  [`pmedW_dr()`](https://data-wise.github.io/probmed/reference/pmedW_dr.md)
-  re-measured too: the fix cut its sampling variance ~25% with no bias;
-  its `dr` bootstrap is calibrated (0.93–1.00); unchanged.
+  recommends `se_method = "bootstrap"`. `pmedW_dr()` re-measured too:
+  the fix cut its sampling variance ~25% with no bias; its `dr`
+  bootstrap is calibrated (0.93–1.00); unchanged.
 
 ### Simulation findings (PR [\#33](https://github.com/data-wise/probmed/issues/33)) — superseded by the weight fix above
 
-- **Where
-  [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)’s
-  variance comes from, and why its analytic se under-covers** —
-  `inst/sim/phi_decomposition.R`, results in
+- **Where `ward_residual()`’s variance comes from, and why its analytic
+  se under-covers** — `inst/sim/phi_decomposition.R`, results in
   `inst/sim/results/phi_decomp_summary.csv`, full account in
   `docs/specs/FINDINGS-2026-08-22-phi-decomposition.md`. The coverage
   grid’s `se/empSD = 0.65-0.83` was a **skewness artifact of an unstable
@@ -461,9 +552,9 @@ interval is the supported uncertainty statement there.
 
 ### Documentation
 
-- [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)
-  / `GaugePmedResult`: document what the `weak_id` flag does and does
-  **not** tell you. Two things a user needs and the docs did not say:
+- `ward_residual()` / `GaugePmedResult`: document what the `weak_id`
+  flag does and does **not** tell you. Two things a user needs and the
+  docs did not say:
   1.  **an absent flag does not buy nominal coverage** — independently
       of the flag, the Wald interval for `W` is anti-conservative
       everywhere (~0.88 across the 16,000-rep coverage grid, never
@@ -486,7 +577,7 @@ interval is the supported uncertainty statement there.
 - The **\#11 validation grid ran** (48,000 reps, 24 cells,
   `inst/sim/hopper/run_weakid_validation.R`; results in
   `inst/sim/results/`, adversarially re-verified from the raw reps) and
-  settled the two gates’ division of labour — differently from what the
+  settled the two gates’ division of labor — differently from what the
   docs had anticipated:
   - `weak_id` (percentile/Wald width ratio ≥ 3): flagged draws do have
     worse Wald coverage in **all 24 cells**, but that separation is
@@ -507,13 +598,11 @@ interval is the supported uncertainty statement there.
 
 ### New features
 
-- [`rg_flow_contrast()`](https://data-wise.github.io/probmed/reference/rg_flow_contrast.md)
-  and the `RgFlowResult` class (PR
+- `rg_flow_contrast()` and the `RgFlowResult` class (PR
   [\#30](https://github.com/data-wise/probmed/issues/30)) add a
   **scale-indexed proportion mediated** — the classical NIE/TE ratio
-  tracked across coarse-graining scales
-  ([`rg_coarse_grain()`](https://data-wise.github.io/probmed/reference/rg_coarse_grain.md)),
-  with **cluster-robust EIF inference** for clustered data. Deliberately
+  tracked across coarse-graining scales (`rg_coarse_grain()`), with
+  **cluster-robust EIF inference** for clustered data. Deliberately
   *not* a P_med variant: probmed’s first multilevel estimator. Takes raw
   clustered data plus cluster labels; whether
   [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
@@ -538,9 +627,8 @@ interval is the supported uncertainty statement there.
   with `version = 2`, so the package’s R floor is `R (>= 2.10)` rather
   than the `R (>= 3.5)` that the v3 default implies.
 
-- [`wasserstein_pmed()`](https://data-wise.github.io/probmed/reference/wasserstein_pmed.md)
-  and the `WassersteinPmedResult` class add the **Wasserstein /
-  transport-scale proportion mediated** (`P_med^W`), an
+- `wasserstein_pmed()` and the `WassersteinPmedResult` class add the
+  **Wasserstein / transport-scale proportion mediated** (`P_med^W`), an
   optimal-transport effect size decomposing the total transport cost
   into natural indirect (`NIE^W`), natural direct (`NDE^W`), and synergy
   (`G^W`) components. Supports the 1-D quantile-coupling path, an
@@ -550,10 +638,9 @@ interval is the supported uncertainty statement there.
   ([\#16](https://github.com/data-wise/probmed/issues/16),
   [\#19](https://github.com/data-wise/probmed/issues/19)).
 
-- [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)
-  gains two identification diagnostics for the gauge residual
-  `W = R/OE`, reported as new `GaugePmedResult` fields with matching
-  [`warning()`](https://rdrr.io/r/base/warning.html)s: a
+- `ward_residual()` gains two identification diagnostics for the gauge
+  residual `W = R/OE`, reported as new `GaugePmedResult` fields with
+  matching [`warning()`](https://rdrr.io/r/base/warning.html)s: a
   **weak-identification flag** (`weak_id` / `weak_id_ratio`) that fires
   when the percentile CI for `W` is \>= 3x wider than the symmetric Wald
   interval — a Wald-vs-percentile divergence diagnostic (Zhan 2026) —
@@ -574,110 +661,100 @@ interval is the supported uncertainty statement there.
   rejected. Found while closing a test-coverage gap on the core
   `PmedResult` print/summary/plot methods.
 
-- [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md):
-  [`print()`](https://rdrr.io/r/base/print.html) for the weak-ID /
-  near-singular-OE diagnostics (added above) now reports the threshold
-  actually applied to the result (`weak_id_ratio_threshold` /
-  `oe_snr_threshold`, retained as new `GaugePmedResult` fields) instead
-  of the hardcoded defaults (“3x” / “\< 2”), which misreported the gate
-  whenever a non-default threshold was passed to
-  [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md).
-  `weak_id`/`oe_regular` also now stay `NA` (rather than a
-  false-confident `FALSE`) in the degenerate case of a zero-width Wald
-  interval or zero se(OE)
+- `ward_residual()`: [`print()`](https://rdrr.io/r/base/print.html) for
+  the weak-ID / near-singular-OE diagnostics (added above) now reports
+  the threshold actually applied to the result
+  (`weak_id_ratio_threshold` / `oe_snr_threshold`, retained as new
+  `GaugePmedResult` fields) instead of the hardcoded defaults (“3x” /
+  “\< 2”), which misreported the gate whenever a non-default threshold
+  was passed to `ward_residual()`. `weak_id`/`oe_regular` also now stay
+  `NA` (rather than a false-confident `FALSE`) in the degenerate case of
+  a zero-width Wald interval or zero se(OE)
   ([\#11](https://github.com/data-wise/probmed/issues/11)).
 
-- [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md):
-  the g-score term of the efficient influence function now carries the
-  tilt-derivative (`q'`) weight, matching the point estimate. Previously
-  it used the bare corner contrasts, inflating standard errors with
-  `delta` and causing confidence intervals to over-cover (se_ratio up to
-  ~4.6). CIs are now calibrated across `delta`
-  ([\#20](https://github.com/data-wise/probmed/issues/20)).
+- `incr_pmed()`: the g-score term of the efficient influence function
+  now carries the tilt-derivative (`q'`) weight, matching the point
+  estimate. Previously it used the bare corner contrasts, inflating
+  standard errors with `delta` and causing confidence intervals to
+  over-cover (se_ratio up to ~4.6). CIs are now calibrated across
+  `delta` ([\#20](https://github.com/data-wise/probmed/issues/20)).
 
 ## probmed 0.3.0
 
 ### New features
 
-- [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)
-  and the `GaugePmedResult` class add the **gauge-calibrated proportion
-  mediated** for interventional/stochastic effects. Alongside the
-  interventional proportion mediated `P_med = IIE/OE`, it reports the
-  **gauge residual** `W = R/OE` with `R = OE - IDE - IIE`, the
-  treatment-by-mediator interaction (non-decomposability) term. A
-  nonzero `W` flags that the additive split fails and the single-number
-  `P_med` is unreliable. Cross-fitted one-step estimator built on the
-  triply-robust EIFs of the corner means `theta(a,a') = E[Y(a, M(a'))]`.
-  Inference for the skewed ratios `W` and `P_med`: analytic sqrt(n) Wald
-  intervals by default, or tail-aware **percentile** intervals via
-  `se_method = "bootstrap"`; repeated cross-fitting (`reps`) to remove
-  fold-split variance; and a **Fieller** confidence set that is honest
-  about being unbounded when the total effect is not significant. Any
-  two-level exposure coding is supported through `a0` (reference) / `a1`
-  (comparison) — a factor, `{1,2}`, `{-1,1}` — with `>2` levels rejected
-  rather than silently subsetted. General covariates; binary or
-  continuous outcome. (feature/gauge-pmed
+- `ward_residual()` and the `GaugePmedResult` class add the
+  **gauge-calibrated proportion mediated** for interventional/stochastic
+  effects. Alongside the interventional proportion mediated
+  `P_med = IIE/OE`, it reports the **gauge residual** `W = R/OE` with
+  `R = OE - IDE - IIE`, the treatment-by-mediator interaction
+  (non-decomposability) term. A nonzero `W` flags that the additive
+  split fails and the single-number `P_med` is unreliable. Cross-fitted
+  one-step estimator built on the triply-robust EIFs of the corner means
+  `theta(a,a') = E[Y(a, M(a'))]`. Inference for the skewed ratios `W`
+  and `P_med`: analytic sqrt(n) Wald intervals by default, or tail-aware
+  **percentile** intervals via `se_method = "bootstrap"`; repeated
+  cross-fitting (`reps`) to remove fold-split variance; and a
+  **Fieller** confidence set that is honest about being unbounded when
+  the total effect is not significant. Any two-level exposure coding is
+  supported through `a0` (reference) / `a1` (comparison) — a factor,
+  `{1,2}`, `{-1,1}` — with `>2` levels rejected rather than silently
+  subsetted. General covariates; binary or continuous outcome.
+  (feature/gauge-pmed
 
   - feature/gauge-bootstrap-se; companion manuscript:
     pmed-modern/01-gauge-pmed.)
 
-- [`incr_pmed()`](https://data-wise.github.io/probmed/reference/incr_pmed.md)
-  and the `IncrPmedResult` class add the **incremental mediated
-  elasticity** `P_med^delta(delta)` — the derivative-scale proportion
-  mediated as a function of the treatment-tilt factor `delta`. Unlike a
-  single number it is a *curve*; by the multivariate chain rule its
-  direct and mediated elasticities sum to the total exactly (remainder
-  zero for every `delta`), and the curve is flat at the classical
-  `P_med` when there is no treatment-by-mediator interaction. Same
-  cross-fitted one-step machinery as
-  [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md);
-  ratio-identity SEs use the full efficient influence function including
-  the g-score (propensity) term (Kennedy 2019, Cor. 2 term II) with the
-  propensity cross-fit, making the estimator Neyman-orthogonal in the
-  propensity score (efficient under all-nuisance convergence at
-  `n^{-1/4}`). (feature/incremental-pmed; companion manuscript:
-  pmed-modern/02-incremental-pmed.)
+- `incr_pmed()` and the `IncrPmedResult` class add the **incremental
+  mediated elasticity** `P_med^delta(delta)` — the derivative-scale
+  proportion mediated as a function of the treatment-tilt factor
+  `delta`. Unlike a single number it is a *curve*; by the multivariate
+  chain rule its direct and mediated elasticities sum to the total
+  exactly (remainder zero for every `delta`), and the curve is flat at
+  the classical `P_med` when there is no treatment-by-mediator
+  interaction. Same cross-fitted one-step machinery as
+  `ward_residual()`; ratio-identity SEs use the full efficient influence
+  function including the g-score (propensity) term (Kennedy 2019, Cor. 2
+  term II) with the propensity cross-fit, making the estimator
+  Neyman-orthogonal in the propensity score (efficient under
+  all-nuisance convergence at `n^{-1/4}`). (feature/incremental-pmed;
+  companion manuscript: pmed-modern/02-incremental-pmed.)
 
-- [`incr_sensitivity()`](https://data-wise.github.io/probmed/reference/incr_sensitivity.md)
-  adds per-`delta` M–Y unmeasured-confounding sensitivity for an
-  `IncrPmedResult`. For each tilt factor it reports the additive
-  numerator bias that zeroes the incremental mediated share
+- `incr_sensitivity()` adds per-`delta` M–Y unmeasured-confounding
+  sensitivity for an `IncrPmedResult`. For each tilt factor it reports
+  the additive numerator bias that zeroes the incremental mediated share
   (`tipping = -med`) and, optionally, the bias driving `P_med^delta` to
   a user `threshold` (`threshold*tot - med`). A thin wrapper over
-  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md);
-  the additive-offset model is exact for the mean-based Paper 2 share.
-  (feature/gauge-bootstrap-se; companion manuscript:
-  pmed-modern/02-incremental-pmed, issue
+  `pmed_sensitivity()`; the additive-offset model is exact for the
+  mean-based Paper 2 share. (feature/gauge-bootstrap-se; companion
+  manuscript: pmed-modern/02-incremental-pmed, issue
   [\#4](https://github.com/data-wise/probmed/issues/4).)
 
-- [`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md),
-  [`sobol_from_theta()`](https://data-wise.github.io/probmed/reference/sobol_from_theta.md)
-  and the `SobolPmedResult` class add the **Sobol / functional-ANOVA
-  variance share** `P_med^{sigma^2} = V_med / V_T` — the fraction of the
+- `sobol_pmed()`, `sobol_from_theta()` and the `SobolPmedResult` class
+  add the **Sobol / functional-ANOVA variance share**
+  `P_med^{sigma^2} = V_med / V_T` — the fraction of the
   intervention-induced outcome variance carried by the mediator pathway,
   with `V_med = c_m * Delta_m^2`. Same cross-fitted one-step corner-EIF
-  machinery as
-  [`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md).
-  At the no-mediation boundary the variance share is non-regular
-  (`V_med = c_m Delta_m^2` is degenerate at `Delta_m = 0`), so inference
-  reduces to the regular contrast `Delta_m`. Two interval procedures:
-  the default **Procedure B** (`procedure = "B"`, the image of the
-  regular `Delta_m` Wald CI under the squared map — no pre-test) and the
-  legacy gated **Procedure A** (`procedure = "A"`). Two further options
-  (A-15): **`reps`** (repeated cross-fitting — averages the corner
-  influence matrix over `reps` fold draws for a partition-reproducible
-  point estimate) and **`se_method = "bootstrap"`** (nonparametric
-  resample-and-refit se). Defaults (`reps = 1`,
-  `se_method = "analytic"`) are unchanged. *Correction (2026-08-22):*
-  the near-null rationale this entry originally gave for both options —
-  a ~80% fold-split share of `Var(Delta_m_hat)` and a ~0.8x
-  anti-conservative analytic se — was the corner-weight bug fixed in PR
+  machinery as `ward_residual()`. At the no-mediation boundary the
+  variance share is non-regular (`V_med = c_m Delta_m^2` is degenerate
+  at `Delta_m = 0`), so inference reduces to the regular contrast
+  `Delta_m`. Two interval procedures: the default **Procedure B**
+  (`procedure = "B"`, the image of the regular `Delta_m` Wald CI under
+  the squared map — no pre-test) and the legacy gated **Procedure A**
+  (`procedure = "A"`). Two further options (A-15): **`reps`** (repeated
+  cross-fitting — averages the corner influence matrix over `reps` fold
+  draws for a partition-reproducible point estimate) and
+  **`se_method = "bootstrap"`** (nonparametric resample-and-refit se).
+  Defaults (`reps = 1`, `se_method = "analytic"`) are unchanged.
+  *Correction (2026-08-22):* the near-null rationale this entry
+  originally gave for both options — a ~80% fold-split share of
+  `Var(Delta_m_hat)` and a ~0.8x anti-conservative analytic se — was the
+  corner-weight bug fixed in PR
   [\#34](https://github.com/data-wise/probmed/issues/34); see the
-  “[`sobol_pmed()`](https://data-wise.github.io/probmed/reference/sobol_pmed.md)
-  docs corrected” entry above. The Wald shape was always correct
-  (`Delta_m_hat` approximately normal at the null); see
-  [`?SobolPmedResult`](https://data-wise.github.io/probmed/reference/SobolPmedResult.md).
-  (feature/sobol-pmed; companion manuscript: pmed-modern/03-sobol-pmed.)
+  “`sobol_pmed()` docs corrected” entry above. The Wald shape was always
+  correct (`Delta_m_hat` approximately normal at the null); see
+  `?SobolPmedResult`. (feature/sobol-pmed; companion manuscript:
+  pmed-modern/03-sobol-pmed.)
 
 ## probmed 0.2.0 (2026-06-11)
 
@@ -693,8 +770,7 @@ interval is the supported uncertainty statement there.
   single-mediator formula at k = 1. All four methods are supported
   (`plugin`, `parametric_bootstrap`, `nonparametric_bootstrap`, `mbco`),
   with the total indirect effect `sum(a_j b_j)`. Gaussian outcome and
-  mediators only. See
-  [`vignette("parallel-mediation")`](https://data-wise.github.io/probmed/articles/parallel-mediation.md).
+  mediators only. See `vignette("parallel-mediation")`.
 
 - `pmed(..., method = "mbco")` adds a deterministic Model-Based
   Constrained Optimization interval (Tofighi & Kelley, 2020): a

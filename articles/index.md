@@ -15,40 +15,11 @@
 
 ### Methods
 
-- [Parallel mediation: joint
-  P_med](https://data-wise.github.io/probmed/articles/parallel-mediation.md):
-
-  Joint P_med for several mediators that enter one outcome equation.
-
-- [Gauge-calibrated proportion mediated: the residual
-  W](https://data-wise.github.io/probmed/articles/gauge-residual.md):
-
-  When a single proportion-mediated number can mislead, and the gauge
-  residual W that checks it.
-
-- [Incremental mediated elasticity: the P_med^delta
-  curve](https://data-wise.github.io/probmed/articles/incremental-pmed.md):
-
-  The P_med^delta curve, which replaces one fixed treatment contrast
-  with a curve.
-
-- [Modern estimands: gauge, incremental, Sobol, Wasserstein and
-  rg-flow](https://data-wise.github.io/probmed/articles/modern-estimands.md):
-
-  A map of the estimands beyond pmed(): gauge, incremental, Sobol,
-  Wasserstein and rg-flow.
-
 - [Choosing a confidence interval for
   P_med](https://data-wise.github.io/probmed/articles/confidence-intervals.md):
 
   What each pmed() method supports, and what the calibration study does
   and does not show.
-
-- [Sensitivity analysis for unmeasured M-Y
-  confounding](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md):
-
-  How a specified bias in the mean-based indirect effect changes the
-  share mediated.
 
 ### Cookbook
 
@@ -63,12 +34,6 @@
   estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.md):
 
   The definition of P_med and what it does and does not identify.
-
-- [Technical note: validation
-  record](https://data-wise.github.io/probmed/articles/technical-note-validation.md):
-
-  An index of the validation reports in the repository and what each
-  supports.
 
 ### Integration Guides
 

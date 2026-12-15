@@ -58,19 +58,23 @@ PmedResult(
 
 - ie_estimate:
 
-  Numeric: Indirect Effect (NIE) point estimate
+  Numeric: coefficient product a*b on the fitted models' scales. In
+  additive linear models the indirect effect for the specified contrast
+  is a*b times (x_value - x_ref). With nonlinear links the product
+  generally differs from the natural indirect effect on the response
+  scale.
 
 - ie_ci_lower:
 
-  Numeric: lower bound of NIE confidence interval
+  Numeric: lower bound of the product's confidence interval
 
 - ie_ci_upper:
 
-  Numeric: upper bound of NIE confidence interval
+  Numeric: upper bound of the product's confidence interval
 
 - ie_boot_estimates:
 
-  Numeric vector: bootstrap distribution of NIE
+  Numeric vector: bootstrap distribution of the coefficient product
 
 - x_ref:
 

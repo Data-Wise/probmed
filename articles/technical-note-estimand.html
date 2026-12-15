@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -62,16 +62,10 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-methods" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Methods</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-methods">
-<li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/gauge-residual.html">Gauge residual: when P_med is unreliable</a></li>
-    <li><a class="dropdown-item" href="../articles/incremental-pmed.html">Incremental P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/modern-estimands.html">Modern estimands and boundary behavior</a></li>
-    <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
-    <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
+<li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/technical-note-validation.html">Validation record</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -136,7 +130,7 @@
 </h2>
 <ul>
 <li>
-<strong>Mediation only.</strong> The direct effect <span class="math inline">\(c'\)</span> cancels, because <span class="math inline">\(x\)</span> is the same in both potential outcomes. A test, <code>test-pmed-estimand.R</code>, checks invariance to <span class="math inline">\(c'\)</span>.</li>
+<strong>Mediation only.</strong> Treatment stays fixed. For additive Gaussian outcomes the shared treatment term cancels. For binary outcomes it can change the risk difference and the score.</li>
 <li>
 <strong>Null value.</strong> <span class="math inline">\(P_{med} = 0.5\)</span> when the mediator shift has no effect, so values above 0.5 indicate positive mediation.</li>
 <li>
@@ -150,12 +144,10 @@
 <p>which is about 0.563 at <span class="math inline">\(a = b = 0.5\)</span>, <span class="math inline">\(\sigma_m = \sigma_y = 1\)</span>. <code>test-pmed-estimand.R</code> checks the implementation against this formula, checks invariance to <span class="math inline">\(c'\)</span>, and checks that the indirect effect equals <span class="math inline">\(a b\)</span>.</p>
 </section><section class="level2"><h2 id="identification">Identification<a class="anchor" aria-label="anchor" href="#identification"></a>
 </h2>
-<p>Identification of the mediated shift requires the usual sequential ignorability conditions, including no unmeasured mediator-outcome confounding. That assumption is not testable; use <a href="sensitivity-analysis.html">sensitivity analysis</a>.</p>
-</section><section class="level2"><h2 id="relation-to-other-estimands">Relation to other estimands<a class="anchor" aria-label="anchor" href="#relation-to-other-estimands"></a>
-</h2>
-<p>The modern estimands (gauge, incremental, Sobol, Wasserstein, rg-flow) change the scale or the functional, not the identification conditions. See <a href="modern-estimands.html">Modern estimands</a>.</p>
+<p>The independent draws specify a joint distribution across scenarios. Sequential ignorability alone does not determine that distribution.</p>
+<p>Identification of the mediated shift requires the usual sequential ignorability conditions, including no unmeasured mediator-outcome confounding. That assumption is not testable.</p>
 <div class="next-action">
-<p><strong>Next:</strong> read <a href="technical-note-validation.html">Technical note: validation record</a>.</p>
+<p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {

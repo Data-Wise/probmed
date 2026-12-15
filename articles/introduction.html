@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -62,16 +62,10 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-methods" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Methods</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-methods">
-<li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/gauge-residual.html">Gauge residual: when P_med is unreliable</a></li>
-    <li><a class="dropdown-item" href="../articles/incremental-pmed.html">Incremental P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/modern-estimands.html">Modern estimands and boundary behavior</a></li>
-    <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
-    <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
+<li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/technical-note-validation.html">Validation record</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -135,7 +129,7 @@
 <p><span class="math inline">\(P_{med}\)</span> is defined with treatment held at its treated level <span class="math inline">\(x\)</span> for both potential outcomes, so only the mediator varies. It is the probability that the outcome under the mediator’s treated level exceeds the outcome under its control level, with ties counted as one half.</p>
 <p>Mathematically, for a treatment <span class="math inline">\(X\)</span> (treated <span class="math inline">\(x\)</span>, control <span class="math inline">\(x^*\)</span>), mediator <span class="math inline">\(M\)</span>, and outcome <span class="math inline">\(Y\)</span>:</p>
 <p><span class="math display">\[ P_{med} = P(Y(x, M(x)) &gt; Y(x, M(x^*))) + \tfrac{1}{2} P(Y(x, M(x)) = Y(x, M(x^*))) \]</span></p>
-<p>The direct effect of <span class="math inline">\(X\)</span> on <span class="math inline">\(Y\)</span> cancels, because <span class="math inline">\(X\)</span> is the same in both potential outcomes, so <span class="math inline">\(P_{med}\)</span> is mediation-only.</p>
+<p>Only the mediator input varies. The shared treatment term cancels for an additive Gaussian outcome. With a binary outcome it can change the risk difference.</p>
 <p>Key advantages:</p>
 <ol type="1">
 <li>
@@ -146,10 +140,10 @@
 <strong>Robust</strong>: It works well for both linear and generalized linear models (GLMs).</li>
 </ol></section></section><section class="level2"><h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Install the tagged GitHub release to reproduce these examples.</p>
+<p>Install the package from GitHub.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span>, ref <span class="op">=</span> <span class="st">"v0.4.2"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span><span class="op">)</span></span></code></pre></div>
 <p>probmed requires <code>medfit</code> 0.21.3 or later from CRAN, which loads with S7 1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was verified with S7 0.2.2 and <code>medfit</code> 0.20.0; it has not been rechecked with <code>medfit</code> 0.21.3.</p>
 </section><section class="level2"><h2 id="basic-example-linear-mediation">Basic Example: Linear Mediation<a class="anchor" aria-label="anchor" href="#basic-example-linear-mediation"></a>
 </h2>
@@ -277,7 +271,7 @@ Bootstrap samples: 1000</code></pre>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_mbco</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>MBCO returns likelihood-ratio intervals for both P_med and the indirect effect <code>a*b</code>. It supports a Gaussian outcome and mediator (with covariates); for binary or other non-Gaussian models, use the bootstrap methods.</p>
+<p>MBCO returns likelihood-ratio intervals for both P_med and the indirect effect <code>a*b</code>. It supports a Gaussian outcome and mediator (with covariates); use bootstrap methods for binary responses with logit or probit links.</p>
 </section></section><section class="level2"><h2 id="advanced-example-binary-outcome-glm">Advanced Example: Binary Outcome (GLM)<a class="anchor" aria-label="anchor" href="#advanced-example-binary-outcome-glm"></a>
 </h2>
 <p><code>probmed</code> is particularly valuable when dealing with non-linear models where traditional coefficients are on different scales (e.g., logit scale for binary outcomes). <span class="math inline">\(P_{med}\)</span> provides a scale-free interpretation, while the Indirect Effect gives the traditional measure for comparison. Let’s look at a case with a <strong>binary outcome</strong>.</p>
@@ -317,14 +311,11 @@ Bootstrap samples: 1000</code></pre>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_bin</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The interpretation remains the same: <span class="math inline">\(P_{med}\)</span> is the probability of the outcome being “better” (higher latent utility or probability class) due to mediation.</p>
-</section></section><section class="level2"><h2 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
-</h2>
-<p>The <code>probmed</code> package makes it easy to compute interpretable, scale-free effect sizes for mediation analysis. Whether you are working with simple linear models or complex GLMs, <span class="math inline">\(P_{med}\)</span> provides a unified metric for understanding the magnitude of indirect effects.</p>
+<p>For binary outcomes, a tie means both outcomes are 0 or both are 1. The score counts each tie as one half.</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </div>
-</section><script id="quarto-html-after-body" type="application/javascript">
+</section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);

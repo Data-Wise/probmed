@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -62,16 +62,10 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-methods" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Methods</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-methods">
-<li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/gauge-residual.html">Gauge residual: when P_med is unreliable</a></li>
-    <li><a class="dropdown-item" href="../articles/incremental-pmed.html">Incremental P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/modern-estimands.html">Modern estimands and boundary behavior</a></li>
-    <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
-    <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
+<li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/technical-note-validation.html">Validation record</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -163,45 +157,30 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mbco</span><span class="op">@</span><span class="va">estimate</span>; <span class="va">mbco</span><span class="op">@</span><span class="va">ci_lower</span>; <span class="va">mbco</span><span class="op">@</span><span class="va">ci_upper</span>   <span class="co"># P_med and its interval</span></span>
-<span><span class="va">mbco</span><span class="op">@</span><span class="va">ie_estimate</span>                               <span class="co"># indirect effect a*b</span></span>
+<span><span class="va">mbco</span><span class="op">@</span><span class="va">ie_estimate</span>                               <span class="co"># coefficient product a*b on fitted scales</span></span>
 <span><span class="va">mbco</span><span class="op">@</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">pmed</span>                          <span class="co"># interval status, near_double_null flag</span></span></code></pre></div>
 </div>
 <p>For <code>method = "mbco"</code>, check that the printed interval status reads <code>ok</code>. A missing bound means a verified likelihood-ratio endpoint was not found; the method reports that instead of a guess.</p>
 </section><section class="level2"><h2 id="binary-mediator-or-outcome-with-covariates">Binary mediator or outcome with covariates<a class="anchor" aria-label="anchor" href="#binary-mediator-or-outcome-with-covariates"></a>
 </h2>
-<p>Use the model-based bootstrap, which refits both equations on simulated data.</p>
+<p>Set <code>family_y = binomial()</code> for a binary outcome or <code>family_m = binomial()</code> for a binary mediator. The model and nonparametric bootstraps need <code>lpSolve</code> to check binary fits for separation.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y_bin</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">d_bin</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">d_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">d</span>, Y_bin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">0.4</span> <span class="op">*</span> <span class="va">M</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">C</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y_bin</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">d_bin</span>,</span>
 <span>     treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
-<span>     method <span class="op">=</span> <span class="st">"model_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<span>     family_y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"model_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>A rare outcome (about 5%) at small N often returns <code>bootstrap_incomplete</code> instead of an interval. That is the method declining to report, not an error. Poisson, ordinal and other families, interactions and transformed treatment or mediator terms are rejected.</p>
 </section><section class="level2"><h2 id="from-a-fitted-lavaan-or-mediation-object">From a fitted lavaan or mediation object<a class="anchor" aria-label="anchor" href="#from-a-fitted-lavaan-or-mediation-object"></a>
 </h2>
 <p><code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returns a <code>MediationData</code> object, and <code><a href="../reference/pmed.html">pmed()</a></code> has a method for it. See <a href="lavaan-integration.html">lavaan integration</a> and <a href="mediation-integration.html">mediation integration</a>.</p>
-</section><section class="level2"><h2 id="two-mediators">Two mediators<a class="anchor" aria-label="anchor" href="#two-mediators"></a>
-</h2>
-<p>For parallel mediators use the joint P_med; see <a href="parallel-mediation.html">Parallel mediation</a>.</p>
-</section><section class="level2"><h2 id="tipping-point-for-unmeasured-m-y-confounding-mean-based-shares">Tipping point for unmeasured M-Y confounding (mean-based shares)<a class="anchor" aria-label="anchor" href="#tipping-point-for-unmeasured-m-y-confounding-mean-based-shares"></a>
-</h2>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed_sensitivity.html">pmed_sensitivity</a></span><span class="op">(</span>indirect <span class="op">=</span> <span class="fl">0.30</span>, total <span class="op">=</span> <span class="fl">0.50</span>, threshold <span class="op">=</span> <span class="fl">0</span>, evalue <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-</div>
-<p>More in <a href="sensitivity-analysis.html">Sensitivity analysis</a>.</p>
-</section><section class="level2"><h2 id="weak-identification-check">Weak identification check<a class="anchor" aria-label="anchor" href="#weak-identification-check"></a>
-</h2>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/ward_residual.html">ward_residual</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">X</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span>, M <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">M</span>, Y <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">Y</span>, C <span class="op">=</span> <span class="va">d</span><span class="op">$</span><span class="va">C</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</div>
-<p><code><a href="../reference/ward_residual.html">ward_residual()</a></code> expects a binary 0/1 treatment <code>A</code> and covariates named in <code>covars</code> (default <code>"C"</code>). It reports gates for weak identification; see <a href="gauge-residual.html">Gauge residual</a>.</p>
 </section><section class="level2"><h2 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a>
 </h2>
 <p><code><a href="../reference/pmed.html">pmed()</a></code> stops if any variable named in either formula has a missing value, before fitting anything. Drop incomplete rows first so both models use the same sample.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_complete</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">d</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X"</span>, <span class="st">"M"</span>, <span class="st">"Y"</span>, <span class="st">"C"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span></code></pre></div>
 </div>
 <p>Columns that neither formula uses may contain missing values. Since 0.4.1 this check runs on the data you pass, so it also holds with medfit 0.10 and later.</p>

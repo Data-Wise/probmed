@@ -27,8 +27,9 @@ mediator \\M\\, and outcome \\Y\\:
 \\ P\_{med} = P(Y(x, M(x)) \> Y(x, M(x^\*))) + \tfrac{1}{2} P(Y(x, M(x))
 = Y(x, M(x^\*))) \\
 
-The direct effect of \\X\\ on \\Y\\ cancels, because \\X\\ is the same
-in both potential outcomes, so \\P\_{med}\\ is mediation-only.
+Only the mediator input varies. The shared treatment term cancels for an
+additive Gaussian outcome. With a binary outcome it can change the risk
+difference.
 
 Key advantages:
 
@@ -39,12 +40,12 @@ Key advantages:
 
 ## Installation
 
-Install the tagged GitHub release to reproduce these examples.
+Install the package from GitHub.
 
 ``` r
 
 # install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "v0.4.2")
+devtools::install_github("Data-Wise/probmed")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7
@@ -227,8 +228,8 @@ print(result_mbco)
 
 MBCO returns likelihood-ratio intervals for both P_med and the indirect
 effect `a*b`. It supports a Gaussian outcome and mediator (with
-covariates); for binary or other non-Gaussian models, use the bootstrap
-methods.
+covariates); use bootstrap methods for binary responses with logit or
+probit links.
 
 ## Advanced Example: Binary Outcome (GLM)
 
@@ -278,16 +279,8 @@ result_bin <- pmed(
 print(result_bin)
 ```
 
-The interpretation remains the same: \\P\_{med}\\ is the probability of
-the outcome being “better” (higher latent utility or probability class)
-due to mediation.
-
-## Conclusion
-
-The `probmed` package makes it easy to compute interpretable, scale-free
-effect sizes for mediation analysis. Whether you are working with simple
-linear models or complex GLMs, \\P\_{med}\\ provides a unified metric
-for understanding the magnitude of indirect effects.
+For binary outcomes, a tie means both outcomes are 0 or both are 1. The
+score counts each tie as one half.
 
 **Next:** read [Choosing a confidence
 interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md).

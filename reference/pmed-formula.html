@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -33,16 +33,10 @@
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-methods" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Methods</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-methods"><li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/gauge-residual.html">Gauge residual: when P_med is unreliable</a></li>
-    <li><a class="dropdown-item" href="../articles/incremental-pmed.html">Incremental P_med</a></li>
-    <li><a class="dropdown-item" href="../articles/modern-estimands.html">Modern estimands and boundary behavior</a></li>
-    <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
-    <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-methods"><li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/technical-note-validation.html">Validation record</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
@@ -108,7 +102,7 @@
 
 
 <dt id="arg-family-y">family_y<a class="anchor" aria-label="anchor" href="#arg-family-y"></a></dt>
-<dd><p>Family for outcome model (default: gaussian())</p></dd>
+<dd><p>Outcome family (default: gaussian()). Use numeric or logical 0/1 data for binary responses.</p></dd>
 
 
 <dt id="arg-family-m">family_m<a class="anchor" aria-label="anchor" href="#arg-family-m"></a></dt>
@@ -129,7 +123,7 @@
 
 
 <dt id="arg-n-boot">n_boot<a class="anchor" aria-label="anchor" href="#arg-n-boot"></a></dt>
-<dd><p>Number of bootstrap samples (default: 1000)</p></dd>
+<dd><p>Number of bootstrap samples (minimum 2, default 1000)</p></dd>
 
 
 <dt id="arg-ci-level">ci_level<a class="anchor" aria-label="anchor" href="#arg-ci-level"></a></dt>
@@ -146,7 +140,7 @@ computation then advances it. MBCO does not use the seed.</p></dd>
 <dd><p>Number of cross-world pairs drawn per evaluation of the P_med
 core (default 10000). Used by the plug-in and bootstrap methods per
 evaluation. <code>"model_bootstrap"</code> uses <code>100 * n_sim</code> pairs for its point
-estimate. Ignored by <code>"mbco"</code>, which is closed form. Distinct from <code>n_boot</code>.</p></dd>
+estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio inversion. Distinct from <code>n_boot</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -159,7 +153,16 @@ estimate. Ignored by <code>"mbco"</code>, which is closed form. Distinct from <c
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The Gaussian MBCO exact null is the union of <code>a = 0</code> and <code>b = 0</code>;
+    <p>For single mediators the parametric bootstrap reports the draw mean and
+stops on non-finite draws. The nonparametric bootstrap reports the valid
+draw mean or, if incomplete, the original plug-in estimates. It stops
+if no draws are valid. The nonparametric and model bootstraps require at
+least 99% valid draws for both intervals. Inspect <code>@diagnostics$n_valid</code>
+and <code>@diagnostics$failures</code>. For binary responses these two methods
+need stored data and <code>lpSolve</code> to check separation. Separated or unchecked
+resamples are excluded. The plug-in and parametric methods can report
+an unchecked original fit in <code>@diagnostics$separation</code>.</p>
+<p>The Gaussian MBCO exact null is the union of <code>a = 0</code> and <code>b = 0</code>;
 both reduced-model likelihoods are fitted and their maximum is used.
 Single-mediator MBCO uses ML residual variances (SSE/n) for both its
 point estimate and likelihood. This can change the point estimate relative
@@ -187,8 +190,8 @@ it does not establish general nominal coverage.</p>
 indirect effect <code>a*b</code>, obtained by inverting the constrained-likelihood test
 rather than by resampling. It is deterministic (no <code>n_boot</code>, no <code>seed</code>) and
 supports a Gaussian outcome and mediator, with covariates, and any treatment
-contrast <code>x_ref != x_value</code>. For binary or other non-Gaussian models, use the
-bootstrap methods.</p>
+contrast <code>x_ref != x_value</code>. Use bootstrap methods for binary responses
+with logit or probit links. Other families and links are unsupported.</p>
 <p>For single-mediator <code>method = "mbco"</code>, <code>converged</code> requires two verified
 <strong>P_med</strong> LR endpoints and no detected re-entry on the scan. It does not
 establish coverage calibration. The indirect-effect interval is reported
@@ -238,7 +241,7 @@ conservative too, and the flag can be <code>FALSE</code> there.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Indirect Effect (Product of Coefficients):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.148 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: plugin </span>
@@ -246,8 +249,8 @@ conservative too, and the flag can be <code>FALSE</code> there.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Interpretation:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   P(Y(1, M(1)) &gt; Y(1, M(0))) = 0.574</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   P that the mediator shift (M(0) -&gt; M(1)) leaves a random individual better off, holding X = 1.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Compare Y(1, M(1)) with Y(1, M(0)).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   P_med = P(first outcome is higher) + 0.5 * P(tie).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
@@ -270,7 +273,7 @@ conservative too, and the flag can be <code>FALSE</code> there.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.532 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Indirect Effect (Product of Coefficients):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.147 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.0629 ,  0.249 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -280,8 +283,8 @@ conservative too, and the flag can be <code>FALSE</code> there.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Interpretation:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   P(Y(1, M(1)) &gt; Y(1, M(0))) = 0.574</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   P that the mediator shift (M(0) -&gt; M(1)) leaves a random individual better off, holding X = 1.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Compare Y(1, M(1)) with Y(1, M(0)).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   P_med = P(first outcome is higher) + 0.5 * P(tie).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

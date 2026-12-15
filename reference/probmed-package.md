@@ -22,8 +22,6 @@ equally likely.
   traditional Indirect Effect (\\a \times b\\) with bootstrap confidence
   intervals
 
-- **Multiple mediators**: Supports parallel mediation structures
-
 - **Bootstrap inference**: Parametric and nonparametric bootstrap for
   confidence intervals
 

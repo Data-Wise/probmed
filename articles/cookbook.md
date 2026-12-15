@@ -53,7 +53,7 @@ for when to use which.
 ``` r
 
 mbco@estimate; mbco@ci_lower; mbco@ci_upper   # P_med and its interval
-mbco@ie_estimate                               # indirect effect a*b
+mbco@ie_estimate                               # coefficient product a*b on fitted scales
 mbco@diagnostics$pmed                          # interval status, near_double_null flag
 ```
 
@@ -63,14 +63,18 @@ found; the method reports that instead of a guess.
 
 ## Binary mediator or outcome with covariates
 
-Use the model-based bootstrap, which refits both equations on simulated
-data.
+Set `family_y = binomial()` for a binary outcome or
+`family_m = binomial()` for a binary mediator. The model and
+nonparametric bootstraps need `lpSolve` to check binary fits for
+separation.
 
 ``` r
 
+set.seed(2)
+d_bin <- transform(d, Y_bin = rbinom(n, 1, plogis(0.4 * M + 0.2 * X + 0.2 * C)))
 pmed(Y_bin ~ X + M + C, formula_m = M ~ X + C, data = d_bin,
      treatment = "X", mediator = "M",
-     method = "model_bootstrap", n_boot = 500, seed = 1)
+     family_y = binomial(), method = "model_bootstrap", n_boot = 500, seed = 1)
 ```
 
 A rare outcome (about 5%) at small N often returns
@@ -87,33 +91,6 @@ method for it. See [lavaan
 integration](https://data-wise.github.io/probmed/articles/lavaan-integration.md)
 and [mediation
 integration](https://data-wise.github.io/probmed/articles/mediation-integration.md).
-
-## Two mediators
-
-For parallel mediators use the joint P_med; see [Parallel
-mediation](https://data-wise.github.io/probmed/articles/parallel-mediation.md).
-
-## Tipping point for unmeasured M-Y confounding (mean-based shares)
-
-``` r
-
-pmed_sensitivity(indirect = 0.30, total = 0.50, threshold = 0, evalue = TRUE)
-```
-
-More in [Sensitivity
-analysis](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md).
-
-## Weak identification check
-
-``` r
-
-ward_residual(data.frame(A = as.integer(d$X > 0), M = d$M, Y = d$Y, C = d$C))
-```
-
-[`ward_residual()`](https://data-wise.github.io/probmed/reference/ward_residual.md)
-expects a binary 0/1 treatment `A` and covariates named in `covars`
-(default `"C"`). It reports gates for weak identification; see [Gauge
-residual](https://data-wise.github.io/probmed/articles/gauge-residual.md).
 
 ## Missing values
 

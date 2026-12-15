@@ -15,7 +15,8 @@ and Anderson, 1984). This solves the linear program
 
 - X:
 
-  Numeric design matrix (including any intercept column).
+  Numeric design matrix (including any intercept column). Nonzero
+  columns are scaled to unit maximum absolute value before solving.
 
 - y:
 
@@ -23,7 +24,8 @@ and Anderson, 1984). This solves the linear program
 
 - tol:
 
-  Optimum above `tol * max(1, sum(abs(X)))` counts as separation.
+  Optimum above `tol * max(1, sum(abs(X)))` for the scaled design counts
+  as separation.
 
 ## Value
 

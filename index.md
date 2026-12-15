@@ -12,9 +12,7 @@ functions](https://data-wise.github.io/probmed/reference/index.md)
 [Install](#installation)
 
 [pmed() core ·
-stable](https://data-wise.github.io/probmed/articles/technical-note-validation.md)
-[Modern estimands ·
-experimental](https://data-wise.github.io/probmed/articles/modern-estimands.html#verification-status)
+stable](https://data-wise.github.io/probmed/articles/confidence-intervals.md)
 
 ## Quick example
 
@@ -50,17 +48,16 @@ shifts.
 [Interpret the
 score](https://data-wise.github.io/probmed/articles/technical-note-estimand.md)
 
-## Install the [v0.4.2 release](https://github.com/Data-Wise/probmed/releases/tag/v0.4.2)
+## Install from GitHub
 
 ``` r
 
 # install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "v0.4.2")
+devtools::install_github("Data-Wise/probmed")
 ```
 
 probmed needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2
-or later. Installation with this version of `medfit` has yet to be
-verified on R 4.1.3.
+or later.
 
 ## What would you like to do next?
 
@@ -70,12 +67,9 @@ verified on R 4.1.3.
 - [Choose an
   interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md)
   for your model.
-- [Check
-  sensitivity](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md)
-  for tipping bias in mean-based shares.
-- [Explore modern
-  estimands](https://data-wise.github.io/probmed/articles/modern-estimands.md)
-  and their assumptions.
+- [Read the
+  estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.md)
+  and its assumptions.
 
 ## Status and known limitations
 
@@ -87,7 +81,7 @@ before fitting. See the guides for
 and
 [mediation](https://data-wise.github.io/probmed/articles/mediation-integration.md).
 
-For binary outcomes, the experimental Wasserstein proportion can be
-unstable near a zero mediation path. Use the Fieller interval and read
-the [boundary
-guidance](https://data-wise.github.io/probmed/articles/modern-estimands.html#boundary-behavior).
+Version 0.5.0 contains the core
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+function only. Earlier GitHub releases (v0.3.0 to v0.4.2) include
+additional experimental estimators that are not developed here.
