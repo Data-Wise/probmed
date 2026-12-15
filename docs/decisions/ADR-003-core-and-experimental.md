@@ -74,11 +74,11 @@ A read-only inventory of `dev` at `490be8a` found exposure the policy above does
 - `dev` tracks `docs/` (604 files) and the deploy workflow publishes the whole folder to the `gh-pages` root. Research documents are live as files, for example `reports/AUDIT-exact-gaussian-hopper-2026-10-20.md` and `specs/AUDIT-math-boundary-point-risk-2026-10-21.md`, together with `CLAUDE.html`, `CASCADE-PLAN-2026-06-25.md` and `PROPOSAL-exact-gaussian-followup-2026-10-19.md`. Directory indexes return 404, but the files return 200.
 - 58 of the 63 `origin` branches contain `R/sobol-pmed.R`, and so do the tags v0.3.0 to v0.4.2. Cutting `dev` and `main` does not touch them.
 
-Open decisions (author), each needed before the matching step:
+Author decisions (2026-12-14), each applied by its own step:
 
-- **Decision 5, research documents under `docs/`.** Options: (a) stop publishing them but keep them in the public repository, by moving them to a path the deploy does not publish; (b) move the documents about unpublished methods and results to the local research repository and remove them from `dev` and `main`, keeping policy records such as the ADRs. The recommendation is (b) for documents of unpublished results (`reports/`, `specs/`, `superpowers/`, `CLAUDE.html`, the cascade plan and the exact-Gaussian proposal), because (a) leaves them publicly readable in the repository. Git history keeps them under decisions 1 and 2 either way.
-- **Decision 6, other public refs.** Decide whether the 58 topic branches that carry extension code stay, are retired, or are left until after R4. Ref retirement needs its own approval, as stated above.
-- **Decision 7, `inst/sim`.** 264 tracked simulation files. Decide whether they stay on `dev` and `main` (they are build-ignored in the CRAN core) or move to the local research repository.
+- **Decision 5, research documents under `docs/`.** Move the documents of unpublished results (`reports/`, `specs/`, `superpowers/`, `CLAUDE.html`, the cascade plan and the exact-Gaussian proposal) to the local research repository and remove them from `dev`, `main` and the site. Keep policy records such as the ADRs. Git history stays public under decisions 1 and 2.
+- **Decision 6, other public refs.** Leave the 58 topic branches that carry extension code until after R4. Then list each branch with its PR state and review them in one batch; each retirement needs its own approval.
+- **Decision 7, `inst/sim`.** Move the 264 tracked simulation files to the local research repository and remove them from `dev` and `main` in the R4 cut. Two core tests read them (`test-mbco-null-score.R` and `test-mbco-null-t5-baseline.R`), so they move with them.
 
 ## Alternatives considered
 

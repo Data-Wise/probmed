@@ -113,7 +113,10 @@ The production generator (`scripts/make-cran-core.sh` on `production`) is the re
 - **Remove vignettes:** `gauge-residual`, `incremental-pmed`, `modern-estimands`, `parallel-mediation`, `sensitivity-analysis`. Review `start-here`, `package-comparison` and `technical-note-validation`, which the CRAN generator drops for CRAN-specific reasons.
 - **Regenerate** `man/` and `NAMESPACE` with roxygen2 7.3.3, and clean `DESCRIPTION` (`Collate`, `Imports`, `Suggests` and `LazyData` used only by the removed code).
 - **Rewrite** `README.qmd` and `README.md`, and replace `_pkgdown.yml` with a core-only reference index and navbar. Keep the site machinery (`scripts/site-guards.R`, `check-site-links.R`, `test-docs-site.R`) but update it for the core-only site.
-- **Open (ADR-003 decisions 5 to 7):** the research documents under `docs/`, the 58 other branches with extension code, and `inst/sim`.
+- **Decided (ADR-003 decisions 5 to 7):**
+  - Move the research documents under `docs/` (`reports/`, `specs/`, `superpowers/`, `CLAUDE.html`, the cascade plan, the exact-Gaussian proposal) to the local research repository, with a deploy that no longer carries them. Keep the ADRs. Land this before or with the cutover, and remove the pages from `gh-pages` afterwards.
+  - Move `inst/sim` (264 files) to the local research repository. The two tests that read it, `test-mbco-null-score.R` and `test-mbco-null-t5-baseline.R`, move with it. Two comments in `R/compute-mbco.R` and `tests/testthat/test-repair-profile.R` mention it and need rewording.
+  - Leave the 58 other branches until after R4, then review them in one batch.
 
 Acceptance gates for each of `dev` and `main`, from the exact revision: the namespace has the three exports; a fresh install loads and runs `pmed()` with no extension function; `R CMD check` passes on that revision; the estimand gate passes; a repo-wide `grep` for every dropped function name finds only the intended historical-release statement; and the site build contains no extension reference page. Each branch is its own reviewed PR, `dev` first, and starts only after the author's go-ahead.
 
