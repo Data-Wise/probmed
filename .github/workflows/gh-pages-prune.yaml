@@ -1,0 +1,51 @@
+# ADR-003 R3: remove stale pages from the root of gh-pages, once.
+#
+# Dispatch-only, and it runs in the pages-deploy environment, so only dev and main can read the
+# deploy key and the gh-pages ruleset accepts the push. The default is a dry run: it validates
+# scripts/gh-pages-prune-list.txt and reports what would go. Set `apply` to remove the files.
+# Delete this workflow after the removal.
+name: gh-pages-prune
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Remove the listed files (leave off for a dry run)"
+        type: boolean
+        default: false
+
+permissions: read-all
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    environment: pages-deploy
+    concurrency:
+      group: pkgdown-deploy
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up the deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/pages_deploy_key)
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Prune gh-pages
+        env:
+          REPO: ${{ github.repository }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/pages_deploy_key -o IdentitiesOnly=yes"
+          git clone --single-branch --branch gh-pages "git@github.com:${REPO}.git" "$RUNNER_TEMP/ghp"
+          if [ "$APPLY" = "true" ]; then
+            bash scripts/gh-pages-prune.sh "$RUNNER_TEMP/ghp" scripts/gh-pages-prune-list.txt --apply
+          else
+            bash scripts/gh-pages-prune.sh "$RUNNER_TEMP/ghp" scripts/gh-pages-prune-list.txt
+          fi
