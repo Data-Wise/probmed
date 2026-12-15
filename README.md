@@ -6,8 +6,7 @@
 
 <!-- badges: start -->
 
-[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](https://data-wise.github.io/probmed/dev/articles/technical-note-validation.html)
-[![modern estimands: experimental](https://img.shields.io/badge/modern%20estimands-experimental-orange.svg)](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#verification-status)
+[![pmed() core: stable](https://img.shields.io/badge/pmed()%20core-stable-brightgreen.svg)](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Website Status](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml)
 [![R-hub](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml)
@@ -18,36 +17,24 @@
 while holding treatment fixed. $P_{med}$ counts a higher outcome as 1,
 a tie as 0.5 and a lower outcome as 0.
 
-**Development documentation** covers the `dev` branch, including probability sensitivity analysis. The release and development builds both report version 0.4.2. Use the branch name to distinguish them.
+**Development documentation** covers the `dev` branch, which contains the core `pmed()` function only. The release and development builds both report version 0.4.2. Use the branch name to distinguish them. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
 
 | I want to… | Go to |
 |----|----|
 | Not sure where to start | [Where to start](https://data-wise.github.io/probmed/dev/articles/start-here.html) |
 | Install and run a first example | [Install](#installation) and [Quick example](#quick-example) |
-| Do a specific task (intervals, binary models, sensitivity) | [Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.html) |
+| Do a specific task (intervals, binary models) | [Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.html) |
 | Pick a confidence interval method | [Choosing a confidence interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html) |
-| Understand the other estimands | [Modern estimands](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html) |
 | Check how much to trust a result | [Status and known limitations](#status-and-known-limitations) |
 | Look up a function | [Reference](https://data-wise.github.io/probmed/dev/reference/index.html) |
 
 ## Which function do I need?
 
-| Question | Function |
-|----|----|
-| How large is the mediated effect, as a probability? | `pmed()` |
-| Does the effect decompose additively enough to interpret one proportion? (experimental) | `ward_residual()` |
-| How does the mediated share change as the treatment-assignment odds are tilted? (experimental) | `incr_pmed()` |
-| What share of outcome variance is mediated? | `sobol_pmed()` |
-| Proportion mediated on a distance scale (binary outcome)? | `wasserstein_pmed()` |
-| Clustered or multilevel data? | `rg_flow_contrast()` |
-| What numerator bias would bring a mean-based mediated share to a threshold? | `pmed_sensitivity()` |
-| How does P_med change under residual M-Y correlation or cross-world dependence? (development version) | `pmed_probability_sensitivity()` |
+`pmed()` computes $P_{med}$ from model formulas or from a `MediationData` object returned by `extract_mediation()`. The result is a `PmedResult`, with `print()`, `summary()` and `plot()` methods.
 
 ## Status and known limitations
 
 The core `pmed()` function supports Gaussian and binary models. Check for missing values before fitting either model. The package requires `medfit` 0.21.3 or later.
-
-The additional estimators below are experimental and available on GitHub. For binary outcomes, the Wasserstein proportion can be unstable near a zero mediation path. Use the Fieller interval and read the [boundary guidance](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#boundary-behavior).
 
 ## What is $P_{med}$?
 
@@ -120,8 +107,7 @@ With treatment fixed at 1, the model favors a higher outcome under the treated m
 
 - [Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.html): short recipes for common tasks
 - [Choosing a confidence interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html): what each `method` supports, from the calibration study
-- [Sensitivity analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.html): tipping bias for mean-based shares and probability scenarios under confounding or cross-world dependence (development guide)
-- Technical notes: [the P_med estimand](https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.html) and the [validation record](https://data-wise.github.io/probmed/dev/articles/technical-note-validation.html)
+- Technical note: [the P_med estimand](https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.html)
 - [Working with lavaan Models](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.html) and [the mediation package](https://data-wise.github.io/probmed/dev/articles/mediation-integration.html): the other ways to supply fitted models
 - [Contributing](.github/CONTRIBUTING.md), including how the site and checks run
 
@@ -130,23 +116,8 @@ With treatment fixed at 1, the model favors a higher outcome under the treated m
 Single-mediator plug-in calls honor an explicit `seed`. MBCO is deterministic and
 reports numerical statuses in `result@diagnostics`; only verified likelihood-ratio
 endpoints set `converged = TRUE`, and detected disconnected sets or failed profiles
-return missing interval bounds. Parallel mediation keeps its legacy inversion path.
+return missing interval bounds.
 
 For Gaussian models, use an identity link. For binary models, use logit or probit. Estimates for binary models average over the observed covariate rows.
 
 The [interval guide](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html) compares the parametric, nonparametric and model-based bootstrap with MBCO for Gaussian models.
-
-## Modern estimands
-
-These **experimental** methods are available on GitHub. Check the [verification status](https://data-wise.github.io/probmed/dev/articles/modern-estimands.html#verification-status) before interpreting a result.
-
-| Function | Result class | What it estimates |
-|----|----|----|
-| `ward_residual()` | `GaugePmedResult` | Gauge-calibrated P_med (residual over observed effect) with weak-identification gates |
-| `incr_pmed()`, `incr_sensitivity()` | `IncrPmedResult` | Incremental P_med and its per-delta tipping analysis |
-| `sobol_pmed()` | `SobolPmedResult` | Sobol variance-scale P_med |
-| `wasserstein_pmed()` | `WassersteinPmedResult` | Wasserstein proportion mediated |
-| `rg_flow_contrast()` | `RgFlowResult` | Scale-indexed NIE/TE with cluster-robust inference |
-| `pmed_sensitivity()` | `PmedSensitivity` | Tipping bias for a mean-based indirect-to-total effect ratio |
-| `pmed_probability_sensitivity()` | `PmedProbabilitySensitivity` | Sensitivity to residual correlation or cross-world dependence, including Gaussian and class A ranges (development version) |
-| `sensitivity_catalog()`, `sensitivity_info()` | data frame | Which sensitivity analysis answers which question (development version) |

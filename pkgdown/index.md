@@ -16,8 +16,7 @@ its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0.
 </div>
 
 <p class="pm-badges">
-<a href="articles/technical-note-validation.html">pmed() core · stable</a>
-<a href="articles/modern-estimands.html#verification-status">Modern estimands · experimental</a>
+<a href="articles/confidence-intervals.html">pmed() core · stable</a>
 </p>
 
 ## Quick example
@@ -78,9 +77,7 @@ probmed needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.
 
 - [Fit a model](articles/cookbook.html) with continuous or binary outcomes.
 - [Choose an interval](articles/confidence-intervals.html) for your model.
-- [Check sensitivity](articles/sensitivity-analysis.html) for tipping bias in mean-based shares or
-  explore probability scenarios on Dev.
-- [Explore modern estimands](articles/modern-estimands.html) and their assumptions.
+- [Read the estimand](articles/technical-note-estimand.html) and its assumptions.
 
 ## Status and known limitations {#status-and-known-limitations}
 
@@ -90,8 +87,6 @@ The core `pmed()` function supports Gaussian and binary models. Check for missin
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
-<span id="modern-estimands"></span>
-
-For binary outcomes, the experimental Wasserstein proportion
-can be unstable near a zero mediation path. Read the
-[boundary guidance](articles/modern-estimands.html#boundary-behavior).
+The development version contains the core `pmed()` function only. Earlier GitHub
+releases (v0.3.0 to v0.4.2) include additional experimental estimators that are
+not developed here.

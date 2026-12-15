@@ -80,7 +80,7 @@
 #'
 #' `-2 * (ll_constrained - ll_free)`; the quantity the interval inverts.
 #' `NA` when the constrained profile fails. Used by the composite-null
-#' calibration harness (`inst/sim/calibration/calib_mbco_null.R`).
+#' calibration harness, which is kept in the research repository.
 #' @keywords internal
 .mbco_lr_at <- function(prep, p) {
   a_sign <- if (sign(prep$a_hat) == 0) 1 else sign(prep$a_hat)
