@@ -1,5 +1,5 @@
 # Sensitivity analysis for the tie-adjusted probability of mediated shift.
-# Spec: docs/specs/SPEC-pmed-probability-sensitivity-2026-12-11.md (revision 4).
+# Spec: SPEC-pmed-probability-sensitivity-2026-12-11.md (revision 4), kept in the research repository.
 # T1: result class, argument validation, eligibility and parameter extraction.
 # The Method 1 / Method 2 math, the result assembly and plots come in later tasks.
 

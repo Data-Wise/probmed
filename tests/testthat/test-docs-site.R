@@ -654,6 +654,7 @@ testthat::test_that("the tracked sources carry no Dev-only wording", {
     testthat::expect_false(grepl('ref = "dev"', text, fixed = TRUE), info = f)
     testthat::expect_false(grepl("Dev build", text, fixed = TRUE), info = f)
   }
+
 })
 
 testthat::test_that("the reference index lists every documented topic", {
@@ -661,4 +662,15 @@ testthat::test_that("the reference index lists every documented topic", {
   testthat::skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on PATH")
   root <- .site_path()
   testthat::expect_no_error(suppressWarnings(pkgdown::check_pkgdown(pkg = root)))
+})
+
+testthat::test_that("the entry pages route to the sensitivity and parallel-mediation articles", {
+  start <- paste(readLines(.site_path("vignettes", "start-here.qmd"), warn = FALSE), collapse = "\n")
+  cook <- paste(readLines(.site_path("vignettes", "cookbook.qmd"), warn = FALSE), collapse = "\n")
+  # Skips an article that is not in this checkout (a core-only main has neither).
+  for (article in c("sensitivity-analysis", "parallel-mediation")) {
+    if (!file.exists(file.path(dirname(.site_path("vignettes", "start-here.qmd")), paste0(article, ".qmd")))) next
+    testthat::expect_match(start, paste0(article, ".html"), fixed = TRUE, info = paste("start-here:", article))
+    testthat::expect_match(cook, paste0(article, ".html"), fixed = TRUE, info = paste("cookbook:", article))
+  }
 })

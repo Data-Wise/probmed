@@ -236,6 +236,36 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' their control to their treated levels). Gaussian outcome and mediators only.
 #' See `vignette("parallel-mediation", package = "probmed")` for the estimand.
 #'
+#' The bootstraps report an interval only when at least 99% of the requested
+#' draws are valid, as the single-mediator bootstraps do; the counts are in
+#' `@diagnostics`. MBCO returns missing bounds when a constrained fit fails.
+#'
+#' @param object A `medfit::ParallelMediationData` from
+#'   `medfit::extract_mediation(..., structure = "parallel")`.
+#' @param x_ref,x_value Treatment control and treated values.
+#' @param method `"parametric_bootstrap"` (default), `"nonparametric_bootstrap"`,
+#'   `"plugin"` or `"mbco"`.
+#' @param n_boot Number of bootstrap draws.
+#' @param ci_level Confidence level.
+#' @param seed Optional integer seed.
+#' @param ... Passed to the method.
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 200
+#' d <- data.frame(X = rnorm(n))
+#' d$M1 <- 0.5 * d$X + rnorm(n)
+#' d$M2 <- 0.4 * d$X + rnorm(n)
+#' d$Y <- 0.3 * d$X + 0.5 * d$M1 + 0.4 * d$M2 + rnorm(n)
+#' ex <- extract_mediation(
+#'   lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X",
+#'   mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X, d)),
+#'   structure = "parallel", data = d
+#' )
+#' pmed(ex, method = "plugin")
+#' \donttest{
+#' pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
+#' }
 #' @name pmed-ParallelMediationData
 S7::method(pmed, medfit::ParallelMediationData) <- function(
     object,

@@ -3,7 +3,8 @@
 ## Status
 
 Accepted 2026-12-14 by the author. All four author decisions are recorded.
-Implementation and public rollout are pending.
+Implemented 2026-12-14 to 2026-12-15 (steps R1 to R5, the core-only cut of `dev`
+and `main`, and the 0.5.0 release); amended 2026-12-15 (see the end of this file).
 
 ## Date
 
@@ -135,3 +136,17 @@ the other extension estimators, which stay in the local research repository.
   two result classes).
 - Re-documented with roxygen2 8.1.2, which wraps S7 method usage in `\special{}`;
   `Config/roxygen2/version` replaces `RoxygenNote`.
+
+## Second amendment 2026-12-15: release scope
+
+ADR-004 decides what the next `main` release contains. Decision 3 above has two
+parts. The author-approval part is met for the six restored items by the
+author's 2026-12-15 decision, and for no other extension estimator. The
+journal-publication part is not met, and this amendment does not waive it. The
+first amendment's exception covers `dev` and the Dev site only, where the
+restored pages are already public; it does not reach `main`.
+Before the release pull request merges, the author must record publication
+evidence or an explicit exception that names the six items and the channels
+(the `main` branch, the Release site, GitHub releases and the r-universe
+registry entry, which follows `main`); CRAN is not covered and needs its own
+authorization (ADR-004 gate G0). `main` is core-only until that release merges.

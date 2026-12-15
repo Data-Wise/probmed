@@ -1,5 +1,7 @@
 # CRAN release plan: core-only probmed from a `production` branch
 
+> **Update 2026-12-15:** ADR-004 releases the core plus the restored sensitivity tools, parallel mediation and `multilevel_designs` on `main` from `dev`. A CRAN candidate built from `main` after that release would carry them, but the CRAN scope is not decided and needs the author's go-ahead and ADR-003's publication condition. The body below still describes the retired core-only `production` track. CRAN submission stays on hold until the author says otherwise at the time.
+>
 > **Update 2026-12-14:** `main` is now core-only, and the `production` branch and `codex/cran-eight-core` were deleted from `origin` (both tips are in the local research repository). Build any CRAN candidate from reviewed `main`. The steps below that mention `production` or `scripts/make-cran-core.sh` are historical and need rewording when a candidate is planned. The submission and win-builder holds are unchanged.
 
 [ADR-003](../docs/decisions/ADR-003-core-and-experimental.md) governs new public distribution. This plan covers the
