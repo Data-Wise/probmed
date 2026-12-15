@@ -64,14 +64,27 @@ test_that("print method runs without error", {
   expect_output(print(s), "Tipping")
 })
 
-test_that("E-value summary is guarded by EValue availability", {
+test_that("E-value summary needs a log risk-ratio indirect effect and is unit-checked", {
+  # A mean difference has no E-value: the figure changes when only the units change.
+  expect_error(pmed_sensitivity(indirect = 0.3, total = 0.5, evalue = TRUE),
+               "log risk ratio")
+  expect_error(pmed_sensitivity(indirect = 30, total = 50, evalue = TRUE, scale = "Delta"),
+               "log risk ratio")
   if (requireNamespace("EValue", quietly = TRUE)) {
-    s <- pmed_sensitivity(indirect = 0.3, total = 0.5,
-                          evalue = TRUE, se = 0.1)
-    expect_true(length(s@evalue) >= 1L)
+    s <- pmed_sensitivity(indirect = log(1.5), total = log(2), evalue = TRUE, se = 0.1,
+                          scale = "log_rr")
+    expect_equal(unname(s@evalue["point"]),
+                 unname(EValue::evalues.RR(est = 1.5, lo = exp(log(1.5) - 1.96 * 0.1), hi = NA)["E-values", "point"]))
+    # A protective effect works as well.
+    p <- pmed_sensitivity(indirect = log(0.6), total = log(0.5), evalue = TRUE, scale = "log_rr")
+    expect_true(is.finite(p@evalue[["point"]]))
+    # With a standard error, the CI bound for a protective effect is also finite.
+    q <- pmed_sensitivity(indirect = log(0.6), total = log(0.5), evalue = TRUE, se = 0.1,
+                          scale = "log_rr")
+    expect_true(is.finite(q@evalue[["lower"]]))
   } else {
     expect_warning(
-      pmed_sensitivity(indirect = 0.3, total = 0.5, evalue = TRUE),
+      pmed_sensitivity(indirect = 0.3, total = 0.5, evalue = TRUE, scale = "log_rr"),
       "EValue"
     )
   }

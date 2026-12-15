@@ -31,12 +31,14 @@ report (e.g. \code{0} to ask "how much bias makes the share vanish"). Default
 \code{NA} (skip).}
 
 \item{evalue}{Logical: also compute an \pkg{EValue} E-value summary if the
-package is installed (default \code{FALSE}).}
+package is installed (default \code{FALSE}). Requires log risk-ratio components
+and \code{scale = "log_rr"}.}
 
 \item{se}{Numeric or \code{NA}: standard error of \code{indirect}, used only for the
 E-value CI bound when \code{evalue = TRUE}.}
 
-\item{scale}{Character: label for the \code{P_med} scale (free text).}
+\item{scale}{Character: label for the \code{P_med} scale (free text), except that
+\code{"log_rr"} declares log risk-ratio components, which \code{evalue = TRUE} requires.}
 
 \item{...}{Unused.}
 }
@@ -64,9 +66,10 @@ probability from \code{\link[=pmed]{pmed()}}, use \code{\link[=pmed_probability_
 residual correlation \code{rho} at which the probability reaches its target.
 See \link{probmed-sensitivity}.
 
-The optional E-value summary (\code{evalue = TRUE}) is a coarse RR-oriented
-robustness number; it is reported only as a familiar single figure and is
-guarded behind the \pkg{EValue} package (Suggests).
+The optional E-value summary (\code{evalue = TRUE}) applies only when \code{indirect} is a
+log risk ratio: pass log risk ratios and \code{scale = "log_rr"}. A mean difference has
+no E-value, because the figure changes with the measurement units, so the call
+stops otherwise. It needs the \pkg{EValue} package (Suggests).
 }
 \examples{
 ## From mean-based effect components:

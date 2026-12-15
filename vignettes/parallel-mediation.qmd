@@ -65,6 +65,12 @@ Y_t = i_y + c' x + \sum_j b_j M_j(x) + \varepsilon_t,
 Y_c = i_y + c' x + \sum_j b_j M_j(x^\ast) + \varepsilon_c .
 $$
 
+The closed form below assumes that the mediator residuals are independent across $j$.
+When the data are available, probmed measures the residual correlation, and warns with
+the probability it would report under the observed correlation if that differs from the
+independent value by more than 0.01 (`@diagnostics$parallel`). Without the data the
+assumption cannot be checked.
+
 Each mediator difference is Gaussian and independent across $j$,
 
 $$
