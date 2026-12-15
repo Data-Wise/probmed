@@ -13,7 +13,8 @@
 #   scripts/r3-deploy-lock.sh status                       # read-only report
 #   scripts/r3-deploy-lock.sh plan   [--target test|prod]  # print the calls, change nothing
 #   scripts/r3-deploy-lock.sh apply  [--target test|prod] --apply
-#   scripts/r3-deploy-lock.sh cleanup-test --apply         # remove the throwaway branch and ruleset
+#   scripts/r3-deploy-lock.sh env-branch add|remove <branch> --apply   # allow a branch in the environment
+#   scripts/r3-deploy-lock.sh cleanup-test --apply         # remove the throwaway refs and ruleset
 #
 # --target test (default) uses the throwaway branch gh-pages-lock-test and the
 # ruleset name r3-lock-test. --target prod uses gh-pages and r3-lock-gh-pages.
@@ -22,6 +23,7 @@
 # UNVERIFIED: that a ruleset accepts the DeployKey bypass actor type for this
 # branch. Confirm in the ruleset UI; the test target exists to find out.
 set -euo pipefail
+export GH_PAGER=cat
 
 REPO="${R3_REPO:-Data-Wise/probmed}"
 ENV_NAME="pages-deploy"
@@ -29,6 +31,12 @@ TEST_BRANCH="gh-pages-lock-test"
 
 cmd="${1:-status}"
 shift || true
+env_action=""
+env_branch=""
+if [ "$cmd" = "env-branch" ]; then
+  env_action="${1:-}"; env_branch="${2:-}"
+  shift 2 || true
+fi
 target="test"
 apply=0
 while [ $# -gt 0 ]; do
@@ -46,6 +54,14 @@ case "$target" in
 esac
 
 command -v gh >/dev/null || { echo "gh is required" >&2; exit 2; }
+
+# Like run, but report an already-exists style failure and carry on (safe reruns).
+soft() {
+  echo "+ $*"
+  if [ "$apply" -eq 1 ]; then
+    if ! out="$("$@" 2>&1)"; then echo "  (continuing: $(printf '%s' "$out" | head -1))"; fi
+  fi
+}
 
 # Print a mutating command; run it only with --apply.
 run() {
@@ -89,22 +105,25 @@ apply_lock() {
   if [ "$target" = "test" ]; then
     # The throwaway branch starts from the current dev tip; it holds no site content.
     sha="$(gh api "repos/$REPO/git/ref/heads/dev" --jq .object.sha)"
-    run gh api -X POST "repos/$REPO/git/refs" -f "ref=refs/heads/$BRANCH" -f "sha=$sha"
+    soft gh api --silent -X POST "repos/$REPO/git/refs" -f "ref=refs/heads/$BRANCH" -f "sha=$sha"
   fi
 
   # Environment: only dev and main may use it.
-  run gh api -X PUT "repos/$REPO/environments/$ENV_NAME" \
+  run gh api --silent -X PUT "repos/$REPO/environments/$ENV_NAME" \
     -F "deployment_branch_policy[protected_branches]=false" \
     -F "deployment_branch_policy[custom_branch_policies]=true"
   for b in dev main; do
-    run gh api -X POST "repos/$REPO/environments/$ENV_NAME/deployment-branch-policies" \
+    soft gh api --silent -X POST "repos/$REPO/environments/$ENV_NAME/deployment-branch-policies" \
       -f "name=$b" -f "type=branch"
   done
 
   # Deploy key: generated in a temp dir, added with write access, stored as an
   # environment secret, then the private key file is shredded. Not printed.
   echo "+ ssh-keygen -t ed25519 (temp dir) -> add deploy key -> gh secret set DEPLOY_KEY --env $ENV_NAME -> rm key"
-  if [ "$apply" -eq 1 ]; then
+  have_secret="$(gh api "repos/$REPO/environments/$ENV_NAME/secrets" --jq '[.secrets[]?.name] | index("DEPLOY_KEY")' 2>/dev/null || echo null)"
+  if [ "$have_secret" != "null" ] && [ -n "$have_secret" ]; then
+    echo "  (DEPLOY_KEY already set on $ENV_NAME; skipping key creation)"
+  elif [ "$apply" -eq 1 ]; then
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     ssh-keygen -q -t ed25519 -N "" -C "r3 gh-pages deploy $(date +%Y-%m-%d)" -f "$tmp/key"
@@ -118,8 +137,11 @@ apply_lock() {
   # Ruleset on the target branch.
   echo "+ gh api -X POST repos/$REPO/rulesets --input - (body below)"
   ruleset_body
-  if [ "$apply" -eq 1 ]; then
-    ruleset_body | gh api -X POST "repos/$REPO/rulesets" --input - >/dev/null
+  existing="$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name==\"$RULESET\") | .id")"
+  if [ -n "$existing" ]; then
+    echo "  (ruleset $RULESET already exists, id $existing; skipping)"
+  elif [ "$apply" -eq 1 ]; then
+    ruleset_body | gh api --silent -X POST "repos/$REPO/rulesets" --input -
   fi
 
   cat <<EOF
@@ -136,12 +158,37 @@ cleanup_test() {
   echo "== removing the test ruleset and branch ($RULESET, $TEST_BRANCH)"
   if [ "$apply" -eq 0 ]; then echo "(dry run: pass --apply to execute)"; fi
   id="$(gh api "repos/$REPO/rulesets" --jq ".[] | select(.name==\"r3-lock-test\") | .id")"
-  if [ -n "$id" ]; then run gh api -X DELETE "repos/$REPO/rulesets/$id"; fi
-  run gh api -X DELETE "repos/$REPO/git/refs/heads/$TEST_BRANCH"
+  if [ -n "$id" ]; then run gh api --silent -X DELETE "repos/$REPO/rulesets/$id"; fi
+  soft gh api --silent -X DELETE "repos/$REPO/git/refs/heads/$TEST_BRANCH"
+  for ref in $(gh api "repos/$REPO/git/matching-refs/heads/r3-lock-test-" --jq '.[].ref'; \
+               gh api "repos/$REPO/git/matching-refs/tags/r3-lock-test-" --jq '.[].ref'); do
+    soft gh api --silent -X DELETE "repos/$REPO/git/$ref"
+  done
+  echo "Also remove any temporary environment branch policy with: env-branch remove <branch> --apply"
   echo "The deploy key and the $ENV_NAME environment are shared with prod; remove them only if abandoning the lock."
 }
 
+env_branch_policy() {
+  if [ -z "$env_branch" ] || [ "$env_branch" = "dev" ] || [ "$env_branch" = "main" ]; then
+    echo "refusing: give a throwaway branch name (not dev or main)" >&2; exit 2
+  fi
+  case "$env_action" in
+    add) soft gh api --silent -X POST "repos/$REPO/environments/$ENV_NAME/deployment-branch-policies" \
+           -f "name=$env_branch" -f "type=branch" ;;
+    remove)
+      pid="$(gh api "repos/$REPO/environments/$ENV_NAME/deployment-branch-policies" \
+        --jq ".branch_policies[] | select(.name==\"$env_branch\") | .id")"
+      if [ -n "$pid" ]; then
+        run gh api --silent -X DELETE "repos/$REPO/environments/$ENV_NAME/deployment-branch-policies/$pid"
+      else
+        echo "no policy named $env_branch"
+      fi ;;
+    *) echo "usage: $0 env-branch add|remove <branch> [--apply]" >&2; exit 2 ;;
+  esac
+}
+
 case "$cmd" in
+  env-branch) env_branch_policy ;;
   status) status ;;
   plan) apply=0; apply_lock ;;
   apply) apply_lock ;;
