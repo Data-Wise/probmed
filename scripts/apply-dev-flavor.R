@@ -10,10 +10,10 @@
 #
 #   Rscript scripts/apply-dev-flavor.R [root]
 
-.dev_flavor_rules <- function(root = ".") {
+.dev_flavor_rules <- function() {
   install_old <- 'devtools::install_github("Data-Wise/probmed")'
   install_new <- 'devtools::install_github("Data-Wise/probmed", ref = "dev")'
-  rules <- list(
+  list(
     "_pkgdown.yml" = list(
       list('?query=branch%3Amain"><span>Release build</span>',
            '?query=branch%3Adev"><span>Dev build</span>', 1L)
@@ -35,18 +35,10 @@
       list(install_old, install_new, 1L)
     )
   )
-  # Every article starts with a Home breadcrumb; on the Dev site it must stay on the Dev site.
-  home_old <- "[Home](https://data-wise.github.io/probmed/)"
-  home_new <- "[Home](https://data-wise.github.io/probmed/dev/)"
-  for (f in list.files(file.path(root, "vignettes"), pattern = "[.]qmd$")) {
-    key <- file.path("vignettes", f)
-    rules[[key]] <- c(rules[[key]], list(list(home_old, home_new, 1L)))
-  }
-  rules
 }
 
 apply_dev_flavor <- function(root = ".") {
-  rules <- .dev_flavor_rules(root)
+  rules <- .dev_flavor_rules()
   out <- list()
   for (file in names(rules)) {
     path <- file.path(root, file)
