@@ -77,7 +77,11 @@ Available inference methods via `method` argument:
 ## See also
 
 [`extract_mediation`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
-for extracting from fitted models
+for extracting from fitted models,
+[`pmed-ParallelMediationData`](https://data-wise.github.io/probmed/reference/pmed-ParallelMediationData.md)
+for several mediators acting together, and
+[`pmed_probability_sensitivity`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md)
+for sensitivity analyses of the result
 
 ## Examples
 
@@ -109,7 +113,7 @@ print(result)
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -132,7 +136,7 @@ summary(result)
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -145,9 +149,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
+#>  0.5211  0.5423  0.5504  0.5511  0.5590  0.5921 
 #> 
-#> Standard Error: 0.01274476 
+#> Standard Error: 0.01276197 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

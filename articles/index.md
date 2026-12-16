@@ -15,11 +15,22 @@
 
 ### Methods
 
+- [Parallel mediation: joint
+  P_med](https://data-wise.github.io/probmed/articles/parallel-mediation.md):
+
+  Joint P_med for several mediators that enter one outcome equation.
+
 - [Choosing a confidence interval for
   P_med](https://data-wise.github.io/probmed/articles/confidence-intervals.md):
 
   What each pmed() method supports, and what the calibration study does
   and does not show.
+
+- [Sensitivity to confounding and cross-world
+  dependence](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md):
+
+  Tipping bias for the mean-based share mediated, scenario analyses for
+  the probability of mediated shift, and how to tell the analyses apart.
 
 ### Cookbook
 

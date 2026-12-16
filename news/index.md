@@ -1,5 +1,59 @@
 # Changelog
 
+## probmed 0.6.0
+
+- Added after the 0.5.0 core-only cut (ADR-003 amendment and ADR-004,
+  2026-12-15):
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md),
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md),
+  [`sensitivity_catalog()`](https://data-wise.github.io/probmed/reference/sensitivity_catalog.md),
+  [`sensitivity_info()`](https://data-wise.github.io/probmed/reference/sensitivity_info.md),
+  the parallel-mediation method of
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) and
+  the `multilevel_designs` data, with the articles “Sensitivity
+  analysis” and “Parallel mediation”.
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md)
+  no longer reads a `GaugePmedResult`: pass `indirect` and `total`, or
+  any object that exposes them. The catalog lists only the analyses that
+  ship. The other extension estimators stay out.
+- Parallel inference and the E-value were hardened after an adversarial
+  review. The MBCO profile for the parallel method now solves the P_med
+  constraint exactly for one path, so it is smooth through the null and
+  valid for a small treatment contrast (the old exact-null band made a
+  fitted value reject itself, and a near-null fit could be reported as
+  verified). The nonparametric bootstrap and MBCO stop when refitting
+  unweighted least squares from `extract@data` does not reproduce the
+  supplied paths (weights, no intercept, another estimator), and MBCO
+  needs the treatment in the outcome model. When the data allow,
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  warns if mediator residuals are correlated, which the closed form
+  assumes away, and records the full-covariance probability in
+  `@diagnostics$parallel`. `pmed_sensitivity(evalue = TRUE)` now needs
+  log risk-ratio components and `scale = "log_rr"`: a mean difference
+  has no E-value, because the figure changes with the measurement units.
+- Sensitivity tools are easier to use:
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md)
+  given a `PmedResult` now points to
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md);
+  a misspelled argument lists the accepted ones; printed output cites
+  “P_med paper A1(ii)” instead of a source file name;
+  [`sensitivity_catalog()`](https://data-wise.github.io/probmed/reference/sensitivity_catalog.md)
+  prints a compact table (it is still a data frame) and names the valid
+  keys when a filter matches nothing. The Dev site build no longer fails
+  on the parallel-mediation help topic.
+- Parallel mediation: the bootstraps now count valid draws and withhold
+  the interval (`converged = FALSE`, plugin point estimate,
+  `@diagnostics`) when fewer than 99% of the requested draws are valid,
+  as the single-mediator bootstraps do. A resample that loses the
+  treated rows no longer shrinks the draw set silently. The joint MBCO
+  interval no longer reads a failed constrained fit as a rejection: that
+  endpoint, and with it the whole interval, is `NA` with a diagnostic;
+  the feasibility floors scale with the data; a start that does not
+  converge is no longer accepted; and each endpoint must be a sign
+  change near zero, so a jump in the profile is rejected. The parallel
+  bootstraps also count any aliased coefficient, covariates included, as
+  a failed draw.
+
 ## probmed 0.5.0
 
 - **Breaking:** probmed 0.5.0 is core-only. It exports
@@ -10,11 +64,14 @@
   (`ward_residual()`, `incr_pmed()`, `incr_sensitivity()`,
   `sobol_pmed()`, `wasserstein_pmed()`, `pmedW_dr()`, `pmedW_md()`,
   `rg_flow_contrast()`, `rg_coarse_grain()`, `sinkhorn_div()`,
-  `sobol_from_theta()`, `g_hat_eif()`, `pmed_sensitivity()`,
-  `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
-  `sensitivity_info()`), the parallel-mediation method, or the
-  `multilevel_designs` data. The earlier GitHub releases v0.3.0 to
-  v0.4.2 still contain them; to keep using them, run
+  `sobol_from_theta()`, `g_hat_eif()`,
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md),
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md),
+  [`sensitivity_catalog()`](https://data-wise.github.io/probmed/reference/sensitivity_catalog.md),
+  [`sensitivity_info()`](https://data-wise.github.io/probmed/reference/sensitivity_info.md)),
+  the parallel-mediation method, or the `multilevel_designs` data. The
+  earlier GitHub releases v0.3.0 to v0.4.2 still contain them; to keep
+  using them, run
   `devtools::install_github("Data-Wise/probmed@v0.4.2")`. The entries
   for 0.4.2 and earlier below describe those removed functions.
   Unpublished extensions are developed outside this repository
@@ -56,7 +113,7 @@ GitHub-only bug-fix release. Not on CRAN.
 - Clarify the fixed-treatment, tie-adjusted comparison in two
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
   vignettes and explain the mean-based ratio targeted by
-  `pmed_sensitivity()`.
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md).
 
 - The website labels the modern estimands (`ward_residual()`,
   `incr_pmed()`, `sobol_pmed()`, `wasserstein_pmed()`,
@@ -118,12 +175,13 @@ GitHub release (not submitted to CRAN). Highlights since 0.3.0: the
 gauge-calibrated (`ward_residual()`), incremental (`incr_pmed()`,
 `incr_sensitivity()`), Sobol (`sobol_pmed()`), Wasserstein
 (`wasserstein_pmed()`) and rg-flow (`rg_flow_contrast()`) estimators and
-`pmed_sensitivity()`; the observed-data Wasserstein inference repair;
-MBCO diagnostics; `method = "model_bootstrap"`; the `multilevel_designs`
-dataset; and the website and README corrections. Known limitation: near
-an exactly zero mediation path the binary Wasserstein point estimator
-has no accepted solution (see the boundary report in `docs/reports/`);
-the Fieller interval is the supported uncertainty statement there.
+[`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md);
+the observed-data Wasserstein inference repair; MBCO diagnostics;
+`method = "model_bootstrap"`; the `multilevel_designs` dataset; and the
+website and README corrections. Known limitation: near an exactly zero
+mediation path the binary Wasserstein point estimator has no accepted
+solution (see the boundary report in `docs/reports/`); the Fieller
+interval is the supported uncertainty statement there.
 
 ### Integration review
 
@@ -643,9 +701,10 @@ the Fieller interval is the supported uncertainty statement there.
   the additive numerator bias that zeroes the incremental mediated share
   (`tipping = -med`) and, optionally, the bias driving `P_med^delta` to
   a user `threshold` (`threshold*tot - med`). A thin wrapper over
-  `pmed_sensitivity()`; the additive-offset model is exact for the
-  mean-based Paper 2 share. (feature/gauge-bootstrap-se; companion
-  manuscript: pmed-modern/02-incremental-pmed, issue
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md);
+  the additive-offset model is exact for the mean-based Paper 2 share.
+  (feature/gauge-bootstrap-se; companion manuscript:
+  pmed-modern/02-incremental-pmed, issue
   [\#4](https://github.com/data-wise/probmed/issues/4).)
 
 - `sobol_pmed()`, `sobol_from_theta()` and the `SobolPmedResult` class
@@ -688,7 +747,8 @@ the Fieller interval is the supported uncertainty statement there.
   single-mediator formula at k = 1. All four methods are supported
   (`plugin`, `parametric_bootstrap`, `nonparametric_bootstrap`, `mbco`),
   with the total indirect effect `sum(a_j b_j)`. Gaussian outcome and
-  mediators only. See `vignette("parallel-mediation")`.
+  mediators only. See
+  [`vignette("parallel-mediation")`](https://data-wise.github.io/probmed/articles/parallel-mediation.md).
 
 - `pmed(..., method = "mbco")` adds a deterministic Model-Based
   Constrained Optimization interval (Tofighi & Kelley, 2020): a

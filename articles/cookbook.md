@@ -7,7 +7,7 @@
 Short recipes for common tasks. Every recipe uses the simulated data
 below (continuous treatment `X`, mediator `M`, outcome `Y`, covariate
 `C`). Chunks are not evaluated when the site is built; the code was run
-against version 0.5.0.
+against version 0.6.0.
 
 ``` r
 
@@ -91,6 +91,52 @@ method for it. See [lavaan
 integration](https://data-wise.github.io/probmed/articles/lavaan-integration.md)
 and [mediation
 integration](https://data-wise.github.io/probmed/articles/mediation-integration.md).
+
+## Sensitivity to unmeasured confounding
+
+[`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md)
+takes the extracted fit and reports how \\P\_{med}\\ moves as the
+residual correlation `rho` between the mediator and outcome errors
+changes, and where it crosses 0.5.
+
+``` r
+
+fit_med <- extract_mediation(lm(M ~ X + C, d), treatment = "X", mediator = "M",
+                             model_y = lm(Y ~ X + M + C, d), data = d)
+sens <- pmed_probability_sensitivity(fit_med)
+sens                    # reference value, evaluated range, crossing of 0.5
+sensitivity_catalog()   # which analysis varies what
+```
+
+Use `method = "gaussian_cross_world"` to vary the cross-world coupling
+instead. These are scenario analyses, not identified estimates. See
+[Sensitivity
+analysis](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md)
+for how to read them and for
+[`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md),
+which works on an indirect-to-total ratio.
+
+## Several mediators at once
+
+For mediators that act together, fit one model per mediator and one
+outcome model, then extract with `structure = "parallel"`.
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+returns the joint \\P\_{med}\\.
+
+``` r
+
+d$M2 <- 0.4 * d$X + rnorm(n)
+m1 <- lm(M ~ X + C, d)
+m2 <- lm(M2 ~ X + C, d)
+fy <- lm(Y ~ X + M + M2 + C, d)
+ex <- extract_mediation(m1, model_y = fy, treatment = "X", mediator = c("M", "M2"),
+                        mediator_models = list(m2), structure = "parallel", data = d)
+pmed(ex, method = "parametric_bootstrap", n_boot = 1000, seed = 1)
+```
+
+See [Parallel
+mediation](https://data-wise.github.io/probmed/articles/parallel-mediation.md)
+for the estimand, the methods and when an interval is withheld.
 
 ## Missing values
 
