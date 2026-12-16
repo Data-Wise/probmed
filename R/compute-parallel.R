@@ -51,6 +51,7 @@
 .pmed_compute_parallel <- function(extract, x_ref, x_value, method,
                                    n_boot, ci_level, seed, ...) {
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
+    .pmed_parallel_require_gaussian(extract)
     .pmed_parallel_require_reproducible(extract, method)
   }
   res <- switch(method,
@@ -126,9 +127,20 @@
   scale <- c(vapply(meds, function(m) sd_col(m) / sd_col(tx), numeric(1)),
              vapply(meds, function(m) sd_col(extract@outcome) / sd_col(m), numeric(1)))
   tol <- 1e-4 * pmax(abs(given), abs(refit), 1e-3 * scale, na.rm = TRUE)
-  if (anyNA(refit) || any(abs(refit - given) > tol)) {
+  # The residual SDs must match too: slopes alone do not fix the model, because a changed
+  # outcome scale (or weights constant within treatment groups) leaves OLS slopes untouched
+  # while changing the residual variance the estimand uses. Accept either the least-squares
+  # (n - p) or the maximum-likelihood (n) convention, as an lm or a lavaan extract uses.
+  sigma_ok <- function(given_sd, fit) {
+    s_ols <- stats::sigma(fit)
+    s_ml <- s_ols * sqrt(fit$df.residual / length(stats::residuals(fit)))
+    is.finite(given_sd) && any(abs(given_sd - c(s_ols, s_ml)) <= 1e-3 * c(s_ols, s_ml))
+  }
+  sigma_match <- all(vapply(seq_along(meds), function(j) sigma_ok(extract@sigma_mediators[j], fits$m[[j]]), logical(1))) &&
+    sigma_ok(extract@sigma_y, fits$y)
+  if (anyNA(refit) || any(abs(refit - given) > tol) || !sigma_match) {
     stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
-         "supplied a and b paths, so ", what, " would give intervals for a different model ",
+         "supplied a and b paths and residual SDs, so ", what, " would give intervals for a different model ",
          "(for example the fit used weights, no intercept or another estimator). Use ",
          "method = \"plugin\" or \"parametric_bootstrap\" for this fit.", call. = FALSE)
   }
@@ -156,13 +168,27 @@
     res
   }
   if (is.null(extract@data)) return(unchecked("no data in the extract"))
-  fits <- .pmed_parallel_refit(extract)
-  if (is.character(fits)) {
+  # Only the mediator models are rebuilt: the outcome model plays no part in the correlation,
+  # and an outcome-only factor must not disable the check.
+  fits <- tryCatch(
+    lapply(seq_len(k), function(j) {
+      preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
+      if (length(preds) == 0L) preds <- "1"
+      stats::lm(stats::reformulate(preds, response = extract@mediators[j]), extract@data)
+    }),
+    error = function(e) NULL
+  )
+  if (is.null(fits)) {
     return(unchecked("the mediator models could not be rebuilt from the data"))
   }
-  resid_m <- vapply(fits$m, stats::residuals, numeric(nrow(extract@data)))
-  r <- stats::cor(resid_m)
-  max_r <- max(abs(r[upper.tri(r)]))
+  # Rows dropped by na.omit differ by model; align on the rows every model kept.
+  resid_list <- lapply(fits, stats::residuals)
+  rows <- Reduce(intersect, lapply(resid_list, names))
+  if (length(rows) < 3L) return(unchecked("too few complete rows to correlate the mediator residuals"))
+  resid_m <- vapply(resid_list, function(r) unname(r[rows]), numeric(length(rows)))
+  r <- suppressWarnings(stats::cor(resid_m))
+  max_r <- if (is.matrix(r)) max(abs(r[upper.tri(r)])) else NA_real_
+  if (!is.finite(max_r)) return(unchecked("the mediator residual correlation is undefined"))
   a <- extract@a_paths
   b <- extract@b_paths
   sm <- extract@sigma_mediators
@@ -178,7 +204,7 @@
     estimate_with_residual_correlation = p_full,
     estimate_independent_residuals = p_indep
   )))
-  if (abs(p_full - p_indep) > 0.01) {
+  if (is.finite(p_full) && abs(p_full - p_indep) > 0.01) {
     cond <- structure(
       class = c("probmed_parallel_correlated_residuals", "warning", "condition"),
       list(

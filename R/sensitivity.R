@@ -180,10 +180,15 @@ pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
            "and `scale = \"log_rr\"`. A mean difference has no E-value, because its value ",
            "changes with the measurement units.", call. = FALSE)
     }
-    if (!is.finite(indirect) || abs(indirect) > log(1000)) {
+    if (!is.finite(indirect) || abs(indirect) > log(1e6)) {
       stop("`indirect` = ", format(indirect), " is not a plausible log risk ratio (exp() = ",
            format(exp(indirect), digits = 3), "). It looks like a mean difference; an E-value ",
            "needs a log risk ratio.", call. = FALSE)
+    }
+    if (abs(indirect) > log(1000)) {
+      warning("`indirect` = ", format(indirect), " is a risk ratio of ",
+              format(exp(indirect), digits = 3), ". Check that it is a log risk ratio, not a ",
+              "mean difference.", call. = FALSE)
     }
     if (!requireNamespace("EValue", quietly = TRUE)) {
       warning("Package 'EValue' not installed; skipping E-value summary.",
