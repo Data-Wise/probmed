@@ -161,7 +161,7 @@ tagged version; the Release deploy has a pre-deploy check for a complete
 `docs/`; G9 requires the exact status anchor and the build links' branch
 queries. The same review raised four statistical findings about the restored
 parallel inference and the E-value, which are tracked separately and must be
-resolved before the release. Items 3 to 6 are not started.
+resolved before the release. Items 3 to 6 are done: the release shipped as 0.6.0 (#161, tag `v0.6.0`, 2026-12-15), with the G0 record below.
 
 1. Add the `release-gate` workflow, the no-skip reporter check, the shared
    flavor-transformation script, and the G0 record, G1 tag, G2, G4, G5, G9 and
@@ -241,9 +241,21 @@ resolved before the release. Items 3 to 6 are not started.
 - **Decide at release time.** Leaves ADR-003, the CRAN plan and `CLAUDE.md`
   contradicting the merged `dev` for an unknown period.
 
+## G0 record
+
+Recorded 2026-12-15 on the author's instruction in the release-prep session, where the
+author chose to record an exception to the journal-publication part of ADR-003
+decision 3 (the author-approval part is met for these items). The exception covers
+`pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
+`sensitivity_info()`, the parallel-mediation method of `pmed()` and the
+`multilevel_designs` data, for release 0.6.0 and for these channels only: the `main`
+branch, the Release site, GitHub releases and the r-universe registry entry, which
+follows `main`. It does not cover CRAN, which needs its own authorization at the time,
+and it covers no other extension estimator. It is not a standing waiver for later
+releases.
+
 ## Open questions
 
-- G0: publication evidence, or the exact wording and channels of the exception.
-- The exact release version (0.6.0 proposed).
+- Decided in the release-prep session: version 0.6.0 and the G0 exception above.
 - Whether the parallel-mediation and sensitivity methods need manuscript
   references in their help pages before the release.

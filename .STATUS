@@ -1,13 +1,22 @@
+2026-12-15 v0.6.0 released. #161 merged dev into main (fd355ad, merge commit; all six checks green, release-gate passed) with the version 0.6.0, the release wording, the flavor
+rule and the G0 record (the author's exception for main, the Release site, GitHub releases and r-universe; CRAN not covered). The first real Release deploy with clean: true
+succeeded: 22 stale root files removed, 0 under dev/, the post-deploy dev/ assertion passed, and all 138 live Release sitemap URLs return 200. The annotated tag v0.6.0 and the
+GitHub release (Latest) are on fd355ad. dev is bumped to 0.6.0.9000 in the post-release PR. Still open: add release-gate to main protection (the author), confirm r-universe
+serves 0.6.0 once it rebuilds (it still served 0.5.0 at f1f6249 right after the merge), a second independent review of the MBCO profile, any CRAN or win-builder step
+(not authorized).
+
 2026-12-15 ADR-004 and the release gate. #155 (664d33e) routed start-here and the cookbook to the restored articles, repointed dead references and added
 ADR-004 (release scope after the restore; Proposed; Codex and a fresh-context review folded in), plus a second amendment to ADR-003. #156 (bbe7b9f)
 added the release-gate workflow and scripts/release-gate.R (G0, G1, G2, G4, G5, G10) and scripts/run-tests-no-skip.R. #157 (0942d68) added the G9 slice: scripts/prepare-site-flavor.R (the pkgdown dev step and the gate share it), scripts/build-flavor-sites.sh and
 scripts/check-built-site.R. Not done: the rehearsal run on a throwaway release-version branch, adding release-gate to main protection (the author does that),
 G0 (publication evidence or an exception that names r-universe), the release version (0.6.0 proposed), the wording rewrite for the release.
 The stale-page policy (#158, bd221e8): the Release deploy cleans with dev/ excluded and a later step asserts gh-pages still holds dev/.
-Release prep: branch release/main-sync-2026-12-15 (worktree ~/.git-worktrees/probmed/release-main-sync-2026-12-15, local, unpushed) holds the origin/main merge
-(ff42571; only .STATUS conflicted). A Codex adversarial review found four gate gaps (fixed in feature/gate-review-fixes) and four statistical findings in the
-restored parallel inference and the E-value (small-contrast MBCO band, correlated mediator residuals, refit eligibility, E-value units); the author chose
-to fix the gates now and the statistics before the release. Decided: version 0.6.0, G0 by a recorded exception (record not yet written).
+Release prep (branch release/main-sync-2026-12-15, worktree ~/.git-worktrees/probmed/release-main-sync-2026-12-15, local, unpushed): origin/main and origin/dev are merged
+(only .STATUS conflicted). #159 closed the gate gaps and #160 (090100e) fixed the statistical findings (exact-elimination MBCO profile, refit eligibility, residual-correlation
+warning, E-value contract, bounded scan, print block). Release edits applied: version 0.6.0, NEWS header, release wording (README, pkgdown index, cookbook,
+sensitivity article), the flavor rule, the multilevel_designs sentence and the G0 record (author's exception, 2026-12-15; CRAN not covered). Not done: rehearse both site
+flavors on the release tree, open the release PR into main (merge commit), tag v0.6.0 and publish the GitHub release, bump dev to 0.6.0.9000, add release-gate to main
+protection (the author). A second independent review of the MBCO profile is still advisable. Main checkout and the dev worktree are at 090100e.
 
 2026-12-15 Six items restored on dev and merged: pmed_sensitivity(), pmed_probability_sensitivity(), sensitivity_catalog(), sensitivity_info(),
 the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the Sensitivity analysis and Parallel mediation articles
@@ -30,13 +39,28 @@ medfit #651, medsim #72, pmed-modern #16; the research build is in ~/R/probmed-r
 (about a minute after the deploy finished). Still open and not authorized: any CRAN or win-builder step, the back-up of the research repository,
 Hopper path checks, Dropbox sync confirmation.
 
-2026-12-14 ADR-003 follow-ups done. main is core-only 0.5.0 (#130) and carries the later docs and removals through #138 once merged; the gh-pages root
+2026-12-14 ADR-003 follow-ups done. main is core-only 0.5.0 (#130) and carries the later docs and removals (#133 to #141) through the release syncs #138 and this one; the gh-pages root
 prune ran (401 files, run 49462597627) and the prune workflow is removed (#132); CLAUDE.md and cran-comments.md describe the core (#133); dev reads
 0.5.0 (#134); 45 research scripts, extension planning files and research plans moved out (#137, each byte-identical in the research repository).
 Five merged or closed topic branches, then codex/release-0.4.2, codex/i6-width-investigation, codex/cran-eight-core and the production branch were
 deleted from origin on the author's approval (every tip is in ~/projects/research/probmed-research). origin now has dev, main, gh-pages and release
 branches only. Still open and not authorized: tag and release 0.5.0, any CRAN or win-builder step, the r-universe registry decision, the back-up of
 the research repository, Hopper path checks, Dropbox sync confirmation. A CRAN candidate would be built from reviewed main.
+
+2026-12-13 Enabled MathJax for pkgdown and contained long reference equations.
+Verified desktop and mobile layouts locally. CRAN submission remains on hold.
+
+2026-12-13 Release help clarifies half credit for ties. CRAN submission on hold.
+
+2026-12-13 Local Yazd Release preview with sidebar badges. CRAN submission on hold.
+
+2026-12-13 Removed duplicate sidebar links and an unexpanded footer placeholder.
+
+2026-12-13 Refreshed the v0.4.2 homepage, installation and validation guidance.
+
+2026-12-13 Added a Release / Dev switch to the site header. Deployment pending.
+Sonnet reviewed the switch. Standalone dev previews now check their homepage.
+
 2026-12-14 ADR-003 R4 done on dev (#128, 3cf19bf): dev is core-only. NAMESPACE exports pmed, PmedResult and extract_mediation (was 26);
 14 R files, the multilevel data, inst/sim (264 files), the matching tests and six articles are gone; the README, _pkgdown.yml and homepage
 guards are core-only; test-core-exports.R pins the export set. Final tip 49abc06 before the badge commit: 17 test files, 171 tests,
