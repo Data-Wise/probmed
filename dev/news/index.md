@@ -2,7 +2,23 @@
 
 ## probmed (development version)
 
-- No user-visible changes since 0.6.0 yet.
+- Fixes after a second adversarial review of 0.6.0. The parallel MBCO
+  optimizer no longer accepts a converged local optimum when another
+  start that ran out of evaluations was already better: it continues
+  that start with a larger budget, and reports a failed profile (no
+  interval) if it still does not converge, instead of an inflated
+  likelihood ratio that could produce a wrongly verified interval. The
+  refit check for the nonparametric bootstrap and MBCO now also compares
+  the residual SDs, since a changed outcome scale or weights that are
+  constant within treatment groups leave the OLS slopes unchanged. The
+  residual-correlation check refits only the mediator models, tolerates
+  rows dropped by `na.omit`, and reports an undefined correlation as not
+  checked; it warns only when the full-covariance probability differs
+  from the independent one by more than 0.01, and always records both in
+  `@diagnostics$parallel`. The widened bracket of the MBCO scan is
+  probed at interior points before it is refined.
+  `pmed_sensitivity(evalue = TRUE)` warns above a risk ratio of 1000 and
+  stops above 1e6 (a risk ratio of 2000 is possible).
 
 ## probmed 0.6.0
 
