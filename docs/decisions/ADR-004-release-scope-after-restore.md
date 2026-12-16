@@ -149,7 +149,9 @@ and checks the result afterward.
 ## Work items
 
 Progress on 2026-12-15: work item 1 is implemented except the rehearsal run and
-the author's branch-protection step. #156 added `scripts/release-gate.R` (G0, G1,
+the author's branch-protection step (both done later that day: the gate passed on the
+0.6.0 release pull request, #161, and the author made `release-gate` a required check
+on `main` next to `ubuntu-latest (release)`). #156 added `scripts/release-gate.R` (G0, G1,
 G2, G4, G5, G10), `scripts/run-tests-no-skip.R` and the `release-gate` workflow.
 The G9 slice adds `scripts/prepare-site-flavor.R` (shared by the `pkgdown`
 workflow and the gate), `scripts/build-flavor-sites.sh` and

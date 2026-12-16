@@ -3,9 +3,9 @@ ancestor of dev, so the next dev to main release will not diverge) and bumped th
 0.6.0 changes produced #163 (2715b55): an optimizer start that runs out of evaluations but beats the converged optimum is continued or the profile fails closed, the refit
 check also compares residual SDs, the residual-correlation check refits only the mediator models and survives dropped rows, the MBCO scan probes the widened bracket,
 and the E-value warns above RR 1000 and stops above 1e6. These fixes are on dev only; the 0.6.0 tag does not contain them. The Dev deploy for 2715b55 succeeded and all
-137 live Dev sitemap URLs return 200. Open and not done: a 0.6.1 release (the author's call), the v0.6.0 GitHub release notes do not state the 0.01 residual-correlation warning
-threshold (editing a published release needs the author's go-ahead), add release-gate to main protection (the author), confirm r-universe serves 0.6.0 (it served 0.5.0 at
-f1f6249 about 35 minutes after the merge; a one-time read-only check was scheduled), a known limit in the MBCO scan (a positive island narrower than the interior probe
+137 live Dev sitemap URLs return 200. Later the same evening: r-universe serves 0.6.0 at fd355ad (9 exports, built 18:29 MST), and the author made release-gate a required
+check on main (main now requires ubuntu-latest (release) and release-gate; the check had passed on #161, which served as the rehearsal). Open and not done: a 0.6.1 release (the
+author's call), the v0.6.0 GitHub release notes do not state the 0.01 residual-correlation warning threshold (editing a published release needs the author's go-ahead), a known limit in the MBCO scan (a positive island narrower than the interior probe
 spacing in a widened bracket is not ruled out), any CRAN or win-builder step (not authorized).
 
 2026-12-15 v0.6.0 released and ADR-004 implemented. #155 to #158 added ADR-004 (release scope after the restore), the release-gate workflow and its checks G0 to G10, the

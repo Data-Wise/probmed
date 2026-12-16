@@ -1,7 +1,8 @@
 # ADR-004 release gate for a pull request into main. R-CMD-check cannot run the site-source
 # checks (.Rbuildignore drops _pkgdown.yml, pkgdown/ and scripts/), so this job checks out the
 # repository and runs them. A skipped test fails the job (scripts/run-tests-no-skip.R).
-# Not required on main until the author adds it to branch protection after a rehearsal run.
+# Required on main since 2026-12-15 (added to branch protection by the author after the
+# rehearsal run on the 0.6.0 release pull request, #161).
 on:
   pull_request:
     branches: [main]
