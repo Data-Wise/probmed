@@ -624,3 +624,87 @@ test_that("print and summary show the parallel diagnostics only when they matter
   un <- suppressWarnings(pmed(extract_parallel(d, covariates = "G"), method = "plugin"))
   expect_output(print(un), "residual correlation not checked")
 })
+
+
+# --- Second adversarial review (Codex, 2026-12-15) ---
+
+test_that("a converged inferior optimum cannot inflate the mbco profile (orthogonal design)", {
+  # Orthogonal, centered X and unit-mean-square residuals, b2 = 0: the constrained surface has a
+  # local optimum that SBPLX converges to while better starts hit the evaluation limit. The
+  # profile at q = -0.0048 is 0.8497 (independent BFGS plus Nelder-Mead reference, pinning the
+  # other path); the old code returned 4.67 and would reject a feasible value.
+  set.seed(1)
+  n <- 100
+  Q <- qr.Q(qr(cbind(1, matrix(stats::rnorm(n * 6), n))))
+  Z <- Q[, -1] * sqrt(n)
+  X <- Z[, 1]
+  M1 <- 0.15 * X + Z[, 2]
+  M2 <- 0.001 * X + Z[, 3]
+  d <- data.frame(X = X, M1 = M1, M2 = M2, Y = 0.05 * M1 + Z[, 4])
+  prep <- .mbco_prep_parallel(extract_parallel(d), 0, 1)
+  lr <- function(q) 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, q))
+  v <- lr(-0.0048)
+  expect_true(is.na(v) || v < 0.8497 + 0.05)  # never above the true profile; a failure is NA
+  expect_equal(v, 0.8497, tolerance = 0.02)
+  # The interval is verified and holds the fitted value.
+  r <- pmed(extract_parallel(d), method = "mbco")
+  expect_true(r@converged)
+  expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper)
+})
+
+test_that("an unfinished start that beats the converged optimum is continued or the profile fails", {
+  # Two basins: start 1 converges to the shallow one; start 2 would be deeper but needs more
+  # than its budget. The deeper value (or NA) must come back, never the shallow one.
+  f <- function(p) {
+    x <- p[1]
+    if (x < 0) (x + 1)^2 + 0.5 else 1e-4 * (x - 30)^2 - 0.4 + 0.0 * x
+  }
+  best <- probmed:::.mbco_parallel_optim_best(f, list(-1, 5), maxit = 40L, maxit_extra = 5L)
+  expect_true(is.na(best) || best >= 0.39)
+})
+
+test_that("the refit check compares residual SDs, not only slopes", {
+  d <- generate_parallel_data(n = 400, seed = 9)
+  ex <- extract_parallel(d)
+  # Same OLS slopes, ten times the outcome residual SD.
+  fit <- stats::lm(Y ~ X + M1 + M2, d)
+  bad <- ex
+  bad@data$Y <- stats::fitted(fit) + 10 * stats::residuals(fit)
+  expect_error(pmed(bad, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "residual SD")
+  expect_error(pmed(bad, method = "mbco"), "residual SD")
+  expect_no_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1))
+})
+
+test_that("the residual check survives an outcome-only factor and missing rows", {
+  set.seed(4)
+  n <- 600
+  d <- generate_parallel_data(n = n, seed = 10)
+  d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
+  extract_with <- function(data) {
+    meds <- c("M1", "M2")
+    m_models <- lapply(meds, function(m) stats::lm(stats::reformulate("X", response = m), data = data))
+    y_model <- stats::lm(Y ~ X + M1 + M2 + G, data = data)  # G is in the outcome model only
+    medfit::extract_mediation(
+      object = m_models[[1]], model_y = y_model, treatment = "X", mediator = meds,
+      mediator_models = m_models[-1], structure = "parallel", data = data
+    )
+  }
+  # An outcome-only factor cannot be rebuilt from coefficient names, but the check only needs the
+  # mediator models, so it still runs.
+  res <- suppressWarnings(pmed(extract_with(d), method = "plugin"))
+  expect_true(res@diagnostics$parallel$residual_correlation_checked)
+  # Rows dropped from one mediator model do not abort the check.
+  d_na <- d
+  d_na$M1[sample(n, 15)] <- NA
+  res_na <- suppressWarnings(pmed(extract_with(d_na), method = "plugin"))
+  expect_true(is.list(res_na@diagnostics$parallel))
+  expect_true(is.finite(res_na@estimate))
+})
+
+test_that("the inversion refines the first crossing inside a widened bracket", {
+  est <- 0.5
+  step <- 1e-3
+  f <- function(x) 1e9 * (x - (est + 0.011)) * (x - (est + 0.012)) * (x - (est + 0.0135))
+  r <- probmed:::.mbco_invert_checked(est, f, domain = c(0.1, 0.9), step = step)
+  expect_equal(unname(r$bounds["upper"]), est + 0.011, tolerance = 2e-5)
+})

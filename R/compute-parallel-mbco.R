@@ -143,6 +143,7 @@
 .mbco_parallel_optim_best <- function(nll, starts, maxit = 1500L,
                                       maxit_extra = 400L) {
   best <- NA_real_
+  unfinished <- NULL
   for (i in seq_along(starts)) {
     s <- starts[[i]]
     if (!all(is.finite(s))) next
@@ -150,11 +151,28 @@
     # evaluations chasing negligible log-likelihood gains near the optimum.
     o <- .mbco_nlopt(s, nll, "NLOPT_LN_SBPLX",
                      maxeval = if (i == 1L) maxit else maxit_extra, ftol_rel = 1e-8)
-    # A start that exits on the evaluation limit or fails is abandoned: an
-    # intermediate objective would understate the constrained likelihood.
-    if (!is.null(o) && identical(o$convergence, 0L) && is.finite(o$value) && o$value < 1e9) {
+    if (is.null(o) || !is.finite(o$value) || o$value >= 1e9) next
+    if (identical(o$convergence, 0L)) {
       best <- max(best, -o$value, na.rm = TRUE)
+    } else if (is.null(unfinished) || o$value < unfinished$value) {
+      unfinished <- o  # kept: it may already be better than a converged local optimum
     }
+  }
+  # A start that exits on the evaluation limit is not accepted as it stands, but it can show
+  # that the converged optimum is inferior (a local optimum of the coupled surface). Continue
+  # it with a larger budget. If it still does not converge, the profile is unreliable here, so
+  # return NA (a failed profile) instead of a possibly too-low log-likelihood: a too-low value
+  # inflates the LR and can produce a falsely verified interval.
+  if (!is.null(unfinished) && (!is.finite(best) || -unfinished$value > best + 1e-8)) {
+    cont <- unfinished
+    for (round in 1:3) {
+      o <- .mbco_nlopt(cont$par, nll, "NLOPT_LN_SBPLX", maxeval = 4L * maxit, ftol_rel = 1e-8)
+      if (is.null(o) || !is.finite(o$value) || o$value >= 1e9) return(NA_real_)
+      cont <- o
+      if (identical(o$convergence, 0L)) break
+    }
+    if (!identical(cont$convergence, 0L)) return(NA_real_)
+    best <- max(best, -cont$value, na.rm = TRUE)
   }
   if (!is.finite(best)) NA_real_ else best
 }
@@ -297,8 +315,27 @@
       v <- excess(outer)
       if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
       if (v > 0) {
+        # A bracket wider than one step (the doubling zone) is probed at interior points, so the
+        # first sign change inside it is the one that is refined. This narrows the bracket; it
+        # cannot rule out a positive island narrower than the probe spacing, so it assumes the
+        # profile does not oscillate between probes (it is smooth, and single-peaked in practice).
+        lo_b <- inner
+        hi_b <- outer
+        if (abs(outer - inner) > 1.5 * step) {
+          prev <- inner
+          for (pt in inner + (outer - inner) * seq_len(8L) / 9) {
+            vv <- excess(pt)
+            if (!is.finite(vv)) return(list(value = NA_real_, status = "profile_failure"))
+            if (vv > 0) {
+              hi_b <- pt
+              break
+            }
+            prev <- pt
+          }
+          lo_b <- prev
+        }
         ur <- tryCatch(
-          stats::uniroot(excess, sort(c(inner, outer)), tol = step / 100),
+          stats::uniroot(excess, sort(c(lo_b, hi_b)), tol = step / 100),
           error = function(e) NULL
         )
         if (is.null(ur) || !is.finite(ur$root)) {
