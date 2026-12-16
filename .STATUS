@@ -1,22 +1,19 @@
-2026-12-15 v0.6.0 released. #161 merged dev into main (fd355ad, merge commit; all six checks green, release-gate passed) with the version 0.6.0, the release wording, the flavor
-rule and the G0 record (the author's exception for main, the Release site, GitHub releases and r-universe; CRAN not covered). The first real Release deploy with clean: true
-succeeded: 22 stale root files removed, 0 under dev/, the post-deploy dev/ assertion passed, and all 138 live Release sitemap URLs return 200. The annotated tag v0.6.0 and the
-GitHub release (Latest) are on fd355ad. dev is bumped to 0.6.0.9000 in the post-release PR. Still open: add release-gate to main protection (the author), confirm r-universe
-serves 0.6.0 once it rebuilds (it still served 0.5.0 at f1f6249 right after the merge), a second independent review of the MBCO profile, any CRAN or win-builder step
-(not authorized).
+2026-12-15 After the 0.6.0 release. dev is 0.6.0.9000 at 2715b55; main is 0.6.0 at fd355ad (tag v0.6.0, GitHub release Latest). #162 merged main back into dev (merge commit; main is an
+ancestor of dev, so the next dev to main release will not diverge) and bumped the version. A second adversarial review (Codex, then reproduced in R) of the merged
+0.6.0 changes produced #163 (2715b55): an optimizer start that runs out of evaluations but beats the converged optimum is continued or the profile fails closed, the refit
+check also compares residual SDs, the residual-correlation check refits only the mediator models and survives dropped rows, the MBCO scan probes the widened bracket,
+and the E-value warns above RR 1000 and stops above 1e6. These fixes are on dev only; the 0.6.0 tag does not contain them. The Dev deploy for 2715b55 succeeded and all
+137 live Dev sitemap URLs return 200. Open and not done: a 0.6.1 release (the author's call), the v0.6.0 GitHub release notes do not state the 0.01 residual-correlation warning
+threshold (editing a published release needs the author's go-ahead), add release-gate to main protection (the author), confirm r-universe serves 0.6.0 (it served 0.5.0 at
+f1f6249 about 35 minutes after the merge; a one-time read-only check was scheduled), a known limit in the MBCO scan (a positive island narrower than the interior probe
+spacing in a widened bracket is not ruled out), any CRAN or win-builder step (not authorized).
 
-2026-12-15 ADR-004 and the release gate. #155 (664d33e) routed start-here and the cookbook to the restored articles, repointed dead references and added
-ADR-004 (release scope after the restore; Proposed; Codex and a fresh-context review folded in), plus a second amendment to ADR-003. #156 (bbe7b9f)
-added the release-gate workflow and scripts/release-gate.R (G0, G1, G2, G4, G5, G10) and scripts/run-tests-no-skip.R. #157 (0942d68) added the G9 slice: scripts/prepare-site-flavor.R (the pkgdown dev step and the gate share it), scripts/build-flavor-sites.sh and
-scripts/check-built-site.R. Not done: the rehearsal run on a throwaway release-version branch, adding release-gate to main protection (the author does that),
-G0 (publication evidence or an exception that names r-universe), the release version (0.6.0 proposed), the wording rewrite for the release.
-The stale-page policy (#158, bd221e8): the Release deploy cleans with dev/ excluded and a later step asserts gh-pages still holds dev/.
-Release prep (branch release/main-sync-2026-12-15, worktree ~/.git-worktrees/probmed/release-main-sync-2026-12-15, local, unpushed): origin/main and origin/dev are merged
-(only .STATUS conflicted). #159 closed the gate gaps and #160 (090100e) fixed the statistical findings (exact-elimination MBCO profile, refit eligibility, residual-correlation
-warning, E-value contract, bounded scan, print block). Release edits applied: version 0.6.0, NEWS header, release wording (README, pkgdown index, cookbook,
-sensitivity article), the flavor rule, the multilevel_designs sentence and the G0 record (author's exception, 2026-12-15; CRAN not covered). Not done: rehearse both site
-flavors on the release tree, open the release PR into main (merge commit), tag v0.6.0 and publish the GitHub release, bump dev to 0.6.0.9000, add release-gate to main
-protection (the author). A second independent review of the MBCO profile is still advisable. Main checkout and the dev worktree are at 090100e.
+2026-12-15 v0.6.0 released and ADR-004 implemented. #155 to #158 added ADR-004 (release scope after the restore), the release-gate workflow and its checks G0 to G10, the
+shared Dev-flavor script and a Release deploy with clean: true that keeps dev/ and asserts it afterwards. #159 and #160 closed gate gaps found by a Codex review and fixed the
+statistical findings in the restored parallel inference (exact-elimination MBCO profile, refit eligibility, residual-correlation warning, E-value contract). #161 merged dev into
+main (fd355ad) with version 0.6.0, the release wording, the flavor rule and the G0 record (the author's exception for main, the Release site, GitHub releases and r-universe;
+CRAN not covered). The first real Release deploy succeeded: 22 stale root files removed, 0 under dev/, the post-deploy dev/ assertion passed, all 138 live Release sitemap
+URLs return 200.
 
 2026-12-15 Six items restored on dev and merged: pmed_sensitivity(), pmed_probability_sensitivity(), sensitivity_catalog(), sensitivity_info(),
 the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the Sensitivity analysis and Parallel mediation articles

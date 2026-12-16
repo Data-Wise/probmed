@@ -2,11 +2,11 @@
 
 ## Status
 
-Proposed 2026-12-15, revised the same day after an adversarial review. The
-four decisions below were taken by the author in an interrogation session. One
-condition is open: ADR-003 decision 3 requires journal publication as well as
-author approval, and publication is not met (gate G0). The release gate and the
-work items are a proposal until reviewed. Nothing here authorizes a CRAN or
+Accepted 2026-12-15 and implemented in 0.6.0 (#155 to #163; tag `v0.6.0`). It was proposed
+and revised the same day after two adversarial reviews, and the four decisions below were
+taken by the author in an interrogation session. ADR-003 decision 3 requires journal
+publication as well as author approval. Publication is not met, so the release rests on
+the author's recorded exception (the "G0 record" below). Nothing here authorizes a CRAN or
 manuscript submission.
 
 ## Date
