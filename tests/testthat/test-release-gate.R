@@ -175,7 +175,6 @@ testthat::test_that("the dev tree fails the release gate, as it must before the 
   if (g$.has_fourth_component(version)) {
     testthat::expect_match(text, "G1: version .* fourth component")
     testthat::expect_match(text, "G4: first NEWS section is still")
-    testthat::expect_match(text, "G0:")
   } else {
     testthat::expect_length(problems, 0L)
   }

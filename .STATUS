@@ -1,3 +1,10 @@
+2026-12-15 v0.6.0 released. #161 merged dev into main (fd355ad, merge commit; all six checks green, release-gate passed) with the version 0.6.0, the release wording, the flavor
+rule and the G0 record (the author's exception for main, the Release site, GitHub releases and r-universe; CRAN not covered). The first real Release deploy with clean: true
+succeeded: 22 stale root files removed, 0 under dev/, the post-deploy dev/ assertion passed, and all 138 live Release sitemap URLs return 200. The annotated tag v0.6.0 and the
+GitHub release (Latest) are on fd355ad. dev is bumped to 0.6.0.9000 in the post-release PR. Still open: add release-gate to main protection (the author), confirm r-universe
+serves 0.6.0 once it rebuilds (it still served 0.5.0 at f1f6249 right after the merge), a second independent review of the MBCO profile, any CRAN or win-builder step
+(not authorized).
+
 2026-12-15 ADR-004 and the release gate. #155 (664d33e) routed start-here and the cookbook to the restored articles, repointed dead references and added
 ADR-004 (release scope after the restore; Proposed; Codex and a fresh-context review folded in), plus a second amendment to ADR-003. #156 (bbe7b9f)
 added the release-gate workflow and scripts/release-gate.R (G0, G1, G2, G4, G5, G10) and scripts/run-tests-no-skip.R. #157 (0942d68) added the G9 slice: scripts/prepare-site-flavor.R (the pkgdown dev step and the gate share it), scripts/build-flavor-sites.sh and

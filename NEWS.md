@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.6.0 yet.
+
 # probmed 0.6.0
 
 * Added after the 0.5.0 core-only cut (ADR-003 amendment and ADR-004, 2026-12-15):

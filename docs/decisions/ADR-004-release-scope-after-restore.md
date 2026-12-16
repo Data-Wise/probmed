@@ -161,7 +161,7 @@ tagged version; the Release deploy has a pre-deploy check for a complete
 `docs/`; G9 requires the exact status anchor and the build links' branch
 queries. The same review raised four statistical findings about the restored
 parallel inference and the E-value, which are tracked separately and must be
-resolved before the release. Items 3 to 6 are not started.
+resolved before the release. Items 3 to 6 are done: the release shipped as 0.6.0 (#161, tag `v0.6.0`, 2026-12-15), with the G0 record below.
 
 1. Add the `release-gate` workflow, the no-skip reporter check, the shared
    flavor-transformation script, and the G0 record, G1 tag, G2, G4, G5, G9 and
