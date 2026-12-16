@@ -2,7 +2,11 @@
 
 ## probmed (development version)
 
-- Restored on `dev` after the 0.5.0 core-only cut (ADR-003 amendment,
+- No user-visible changes since 0.6.0 yet.
+
+## probmed 0.6.0
+
+- Added after the 0.5.0 core-only cut (ADR-003 amendment and ADR-004,
   2026-12-15):
   [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md),
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md),

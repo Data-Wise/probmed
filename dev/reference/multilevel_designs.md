@@ -6,6 +6,7 @@ planned against a number of clusters, and the cluster counts that are
 actually attainable in a real study are often much smaller than a
 study's nominal sample. This reference table records both, so that
 planning can start from documented figures rather than round numbers.
+The table is planning metadata that no function in this release uses.
 
 ## Usage
 
