@@ -204,6 +204,49 @@
   character()
 }
 
+# ADR-004 work item 2: the release deploy writes the site root. It must delete pages the new
+# build no longer produces (clean: true) without deleting the separately deployed dev/ tree
+# (clean-exclude: /dev/, which the action turns into an rsync exclude), and a later step
+# must confirm that gh-pages still holds both the root page and dev/.
+.release_deploy_problems <- function(steps) {
+  deploy <- .pages_deploy_steps(steps)
+  release <- deploy[vapply(deploy, function(i) identical(steps[[i]]$with$folder, "docs"), logical(1))]
+  if (length(release) != 1L) return("expected exactly one release deploy step (folder: docs)")
+  with <- steps[[release]]$with
+  out <- character()
+  if (!isTRUE(as.logical(with$clean))) {
+    out <- c(out, "the release deploy must set clean: true so stale pages are removed")
+  }
+  exclude <- trimws(strsplit(if (is.null(with[["clean-exclude"]])) "" else with[["clean-exclude"]], "\n")[[1L]])
+  if (!"/dev/" %in% exclude) {
+    out <- c(out, "the release deploy must exclude /dev/ from the clean (clean-exclude: /dev/)")
+  }
+  if (!is.null(with[["target-folder"]])) {
+    out <- c(out, "the release deploy must write the site root, not a target-folder")
+  }
+  earlier <- steps[seq_along(steps) < release]
+  complete <- vapply(earlier, function(step) {
+    run <- if (is.null(step$run)) "" else step$run
+    grepl("docs/index.html", run, fixed = TRUE) && grepl("docs/reference", run, fixed = TRUE) &&
+      grepl("docs/articles", run, fixed = TRUE)
+  }, logical(1))
+  if (!any(complete)) {
+    out <- c(out, "no step before the release deploy checks docs/index.html, docs/reference and docs/articles")
+  }
+  later <- steps[seq_along(steps) > release]
+  checks <- vapply(later, function(step) {
+    run <- if (is.null(step$run)) "" else step$run
+    grepl("dev/index.html", run, fixed = TRUE) && grepl("index.html", run, fixed = TRUE)
+  }, logical(1))
+  fetched <- vapply(later, function(step) {
+    isTRUE(grepl("^actions/checkout@", step$uses)) && identical(step$with$ref, "gh-pages")
+  }, logical(1))
+  if (!any(checks) || !any(fetched)) {
+    out <- c(out, "no step after the deploy checks out gh-pages and asserts that dev/index.html is still there")
+  }
+  out
+}
+
 # Claims: an unqualified package-wide "stable" lifecycle badge overstates what is verified.
 # The core-only package has no experimental estimators, so no experimental badge is required.
 .lifecycle_problems <- function(lines) {

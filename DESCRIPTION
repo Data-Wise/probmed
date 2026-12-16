@@ -1,6 +1,6 @@
 Package: probmed
 Title: Probabilistic Effect Sizes for Causal Mediation Analysis
-Version: 0.5.0
+Version: 0.6.0
 Authors@R: person(given = "Davood", family = "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -15,14 +15,17 @@ Depends:
 Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)
+LazyData: true
 Suggests:
     data.table,
+    EValue (>= 4.1.0),
     knitr,
     lavaan,
     lpSolve,
     MASS,
     mediation,
     nloptr,
+    pkgdown,
     rmarkdown,
     testthat (>= 3.2.2),
     quarto,
@@ -30,10 +33,12 @@ Suggests:
     yaml
 Config/testthat/edition: 3
 Imports:
+    grDevices,
+    graphics,
     medfit (>= 0.21.3),
     methods,
     S7 (>= 0.2.1),
     stats,
     utils
 VignetteBuilder: knitr, quarto
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.2

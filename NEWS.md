@@ -1,3 +1,41 @@
+# probmed 0.6.0
+
+* Added after the 0.5.0 core-only cut (ADR-003 amendment and ADR-004, 2026-12-15):
+  `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`,
+  `sensitivity_info()`, the parallel-mediation method of `pmed()` and the
+  `multilevel_designs` data, with the articles "Sensitivity analysis" and
+  "Parallel mediation". `pmed_sensitivity()` no longer reads a `GaugePmedResult`:
+  pass `indirect` and `total`, or any object that exposes them. The catalog lists
+  only the analyses that ship. The other extension estimators stay out.
+* Parallel inference and the E-value were hardened after an adversarial review.
+  The MBCO profile for the parallel method now solves the P_med constraint exactly for
+  one path, so it is smooth through the null and valid for a small treatment contrast
+  (the old exact-null band made a fitted value reject itself, and a near-null fit could
+  be reported as verified). The nonparametric bootstrap and MBCO stop when refitting
+  unweighted least squares from `extract@data` does not reproduce the supplied paths
+  (weights, no intercept, another estimator), and MBCO needs the treatment in the outcome
+  model. When the data allow, `pmed()` warns if mediator residuals are correlated, which
+  the closed form assumes away, and records the full-covariance probability in
+  `@diagnostics$parallel`. `pmed_sensitivity(evalue = TRUE)` now needs log risk-ratio
+  components and `scale = "log_rr"`: a mean difference has no E-value, because the figure
+  changes with the measurement units.
+* Sensitivity tools are easier to use: `pmed_sensitivity()` given a `PmedResult` now
+  points to `pmed_probability_sensitivity()`; a misspelled argument lists the
+  accepted ones; printed output cites "P_med paper A1(ii)" instead of a source file
+  name; `sensitivity_catalog()` prints a compact table (it is still a data frame) and
+  names the valid keys when a filter matches nothing. The Dev site build no longer
+  fails on the parallel-mediation help topic.
+* Parallel mediation: the bootstraps now count valid draws and withhold the
+  interval (`converged = FALSE`, plugin point estimate, `@diagnostics`) when fewer
+  than 99% of the requested draws are valid, as the single-mediator bootstraps do.
+  A resample that loses the treated rows no longer shrinks the draw set silently.
+  The joint MBCO interval no longer reads a failed constrained fit as a rejection:
+  that endpoint, and with it the whole interval, is `NA` with a diagnostic; the
+  feasibility floors scale with the data; a start that does not converge is no
+  longer accepted; and each endpoint must be a sign change near zero, so a jump in
+  the profile is rejected. The parallel bootstraps also count any aliased
+  coefficient, covariates included, as a failed draw.
+
 # probmed 0.5.0
 
 * **Breaking:** probmed 0.5.0 is core-only. It exports `pmed()`, `PmedResult`

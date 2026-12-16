@@ -1,0 +1,75 @@
+# ADR-004 release gate for a pull request into main. R-CMD-check cannot run the site-source
+# checks (.Rbuildignore drops _pkgdown.yml, pkgdown/ and scripts/), so this job checks out the
+# repository and runs them. A skipped test fails the job (scripts/run-tests-no-skip.R).
+# Not required on main until the author adds it to branch protection after a rehearsal run.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+name: release-gate
+
+permissions: read-all
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: "true"
+      PROBMED_REQUIRE_SITE_TESTS: "true"
+      # Also true for workflow_dispatch rehearsals, where GITHUB_BASE_REF is empty.
+      PROBMED_CHECK_RELEASE_VERSION: "true"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, any::xml2, any::yaml, any::devtools, local::.
+          needs: website
+
+      - name: Release gates G0, G1, G2, G4, G5, G10
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # G1 compares tags only when the pull request changes Version. The public surface
+          # (NAMESPACE exports and data/) is compared with the base branch, or with main on a
+          # manual run, so a PR cannot restore the API and keep a tagged version.
+          base=""
+          if [ -n "$BASE_REF" ]; then
+            base=$(git show "origin/$BASE_REF:DESCRIPTION" | sed -n 's/^Version: *//p')
+          fi
+          target="${BASE_REF:-main}"
+          git show "origin/$target:NAMESPACE" > "$RUNNER_TEMP/base-NAMESPACE"
+          { git ls-tree --name-only "origin/$target" data/ || true; } | sed 's|^data/||' > "$RUNNER_TEMP/base-data"
+          args=(. --base-namespace "$RUNNER_TEMP/base-NAMESPACE" --base-data "$RUNNER_TEMP/base-data")
+          if [ -n "$base" ]; then args+=(--base-version "$base"); fi
+          Rscript scripts/release-gate.R "${args[@]}"
+
+      - name: Build both site flavors (G9)
+        # Each flavor is built from its own copy with scripts/prepare-site-flavor.R, the
+        # script the pkgdown workflow runs. add-cran-badge.R is skipped (network).
+        run: scripts/build-flavor-sites.sh . "$RUNNER_TEMP/sites"
+
+      - name: Built-site assertions and link crawl (G9)
+        run: Rscript scripts/check-built-site.R "$RUNNER_TEMP/sites/release" "$RUNNER_TEMP/sites/dev"
+
+      - name: Site, export and version tests (a skipped test fails)
+        run: >
+          Rscript scripts/run-tests-no-skip.R
+          tests/testthat/test-docs-site.R
+          tests/testthat/test-release-version.R
+          tests/testthat/test-core-exports.R
+          tests/testthat/test-release-gate.R

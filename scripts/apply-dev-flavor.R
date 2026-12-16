@@ -27,7 +27,7 @@
            paste0("Install the Dev version with\n`", install_new, "`."), 1L),
       list("## Install from GitHub {#installation}", "## Install the Dev version {#installation}", 1L),
       list(paste0(install_old, "\n```"), paste0(install_new, "\n```"), 1L),
-      list("Version 0.5.0 contains `pmed()` only.", "The development version contains `pmed()` only.", 1L)
+      list("Version 0.6.0 contains `pmed()`, the sensitivity tools, parallel mediation and the `multilevel_designs` data.", "The development version contains the 0.6.0 release and any changes since.", 1L)
     ),
     "vignettes/introduction.qmd" = list(
       list("Install the package from GitHub.",

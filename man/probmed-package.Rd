@@ -26,6 +26,7 @@ when the same strictly increasing transformation is applied to both outcomes
 other fitted models
 \item \strong{Comprehensive reporting}: Provides both \eqn{P_{med}} and traditional
 Indirect Effect (\eqn{a \times b}) with bootstrap confidence intervals
+\item \strong{Multiple mediators}: Supports parallel mediation structures
 \item \strong{Bootstrap inference}: Parametric and nonparametric bootstrap
 for confidence intervals
 \item \strong{S7 OOP architecture}: Modern, type-safe object system for
@@ -113,6 +114,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Davood Tofighi \email{dtofighi@gmail.com} (\href{https://orcid.org/0000-0001-8523-7776}{ORCID}) [copyright holder]
+
+Authors:
+\itemize{
+  \item Davood Tofighi \email{dtofighi@gmail.com} (\href{https://orcid.org/0000-0001-8523-7776}{ORCID}) [copyright holder]
+}
 
 }
 \keyword{internal}

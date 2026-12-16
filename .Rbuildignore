@@ -9,6 +9,7 @@
 ^\.STATUS$
 ^\.STATUS\.backup$
 ^\.claude$
+^\.agents$
 ^CLAUDE\.md$
 ^AGENTS\.md$
 ^gauge_sim_out$

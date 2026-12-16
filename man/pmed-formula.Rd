@@ -3,6 +3,27 @@
 \name{pmed-formula}
 \alias{pmed-formula}
 \title{Compute P_med from Formula}
+\usage{
+## S7 method for class <formula>
+\special{pmed(
+  object,
+  formula_m,
+  data,
+  treatment,
+  mediator,
+  family_y = stats::gaussian(),
+  family_m = stats::gaussian(),
+  x_ref = 0,
+  x_value = 1,
+  method = c("parametric_bootstrap", "nonparametric_bootstrap", "plugin", "mbco",
+    "model_bootstrap"),
+  n_boot = 1000,
+  ci_level = 0.95,
+  seed = NULL,
+  n_sim = 10000,
+  ...
+)}
+}
 \arguments{
 \item{object}{Formula for outcome model (Y ~ X + M + C)}
 

@@ -60,13 +60,11 @@ jobs:
         # so switching the mode here leaves the tracked _pkgdown.yml untouched.
         if: github.ref_name == 'dev'
         run: |
-          sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
-          grep -n '^  mode: devel$' _pkgdown.yml
           Rscript scripts/add-cran-badge.R
-          # The tracked sources carry the release wording; rewrite it for the Dev site.
-          Rscript scripts/apply-dev-flavor.R .
-          # Keep article breadcrumbs and the status link within the dev preview.
-          sed -i -E 's@https://data-wise[.]github[.]io/probmed/([)]|#status-)@https://data-wise.github.io/probmed/dev/\1@g' vignettes/*.qmd
+          # The tracked sources carry the release wording. The shared script switches the
+          # mode, rewrites the wording and keeps breadcrumbs within the dev preview; the
+          # release gate (ADR-004 G9) calls the same script.
+          Rscript scripts/prepare-site-flavor.R dev .
         shell: bash
 
       - name: Check the CRAN index for the release sidebar
@@ -81,6 +79,17 @@ jobs:
         # pkgdown 2.2.1 passes no description to the page head for Quarto articles.
         run: Rscript scripts/add-article-meta.R ${{ github.ref_name == 'dev' && 'docs/dev' || 'docs' }} vignettes
 
+      - name: Check the release upload is complete
+        # The release deploy deletes root pages the upload lacks (clean: true). A development
+        # version, or any failed build, writes the site under docs/dev and leaves no root page,
+        # so stop here instead of deleting the live site (ADR-004 work item 2).
+        if: github.ref_name != 'dev'
+        shell: bash
+        run: |
+          test -s docs/index.html
+          test -d docs/reference
+          test -d docs/articles
+
       - name: Keep the development site out of the release upload
         # pkgdown preserves tracked docs/dev when cleaning a release build.
         if: github.ref_name != 'dev'
@@ -90,13 +99,35 @@ jobs:
           test ! -e docs/dev
 
       - name: Deploy the release site to GitHub pages 🚀
+        # clean: true removes root pages the new build no longer produces (the old
+        # versioned deps/ directories, renamed articles). The development site lives
+        # in dev/ on the same branch and is deployed by the step below, so it is excluded.
+        # The action passes each line to rsync --delete as --exclude. The step after this
+        # one fails the job if dev/ went missing (ADR-004 work item 2).
         if: github.ref_name != 'dev'
         uses: JamesIves/github-pages-deploy-action@v4.8.0
         with:
-          clean: false
+          clean: true
+          clean-exclude: |
+            /dev/
           branch: gh-pages
           folder: docs
           ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Check gh-pages still holds the release root and dev/
+        if: github.ref_name != 'dev'
+        uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+          path: gh-pages-check
+          persist-credentials: false
+
+      - name: Assert the release deploy kept dev/
+        if: github.ref_name != 'dev'
+        shell: bash
+        run: |
+          test -f gh-pages-check/index.html
+          test -f gh-pages-check/dev/index.html
 
       - name: Deploy the development site to gh-pages/dev 🚀
         # Replaces only dev/ on gh-pages; the release site at the root is untouched.

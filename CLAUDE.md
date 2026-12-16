@@ -4,7 +4,7 @@ Guidance for Claude Code in this repo. Current state, research lines and holds l
 
 ## What this is
 
-R package computing **P_med**, a scale-free probabilistic effect size for causal mediation (P_med in [0, 1]); S7 classes; GLM/lavaan models via **medfit**; Gaussian and binary outcomes. Since ADR-003 (2026-12-14) `dev` and `main` are core-only: they export `pmed()`, `PmedResult` and `extract_mediation()` and nothing else. The extension estimators (gauge, incremental, Sobol, Wasserstein, rg-flow, sensitivity catalog, parallel mediation) exist only in the GitHub releases v0.3.0 to v0.4.2 and in the local research repository `~/projects/research/probmed-research` (no remote; never push from it).
+R package computing **P_med**, a scale-free probabilistic effect size for causal mediation (P_med in [0, 1]); S7 classes; GLM/lavaan models via **medfit**; Gaussian and binary outcomes. Since ADR-003 (2026-12-14) the package was core-only; ADR-004 (2026-12-15) releases the core plus the restored items as 0.6.0. `main` and `dev` export `pmed()`, `PmedResult`, `extract_mediation()`, the sensitivity tools (`pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`, with `PmedSensitivity` and `PmedProbabilitySensitivity`), parallel mediation and the `multilevel_designs` data. The other extension estimators (gauge, incremental, Sobol, Wasserstein, rg-flow) exist only in the GitHub releases v0.3.0 to v0.4.2 and in the local research repository `~/projects/research/probmed-research` (no remote; never push from it).
 
 For treatment X (treated `x`, control `x*`), mediator M, outcome Y:
 
@@ -36,10 +36,13 @@ Run covr with `NOT_CRAN=true`; otherwise `skip_on_cran()` tests are skipped and 
 ```text
 R/
 ├── aaa-imports.R, probmed-package.R, zzz.R, utils.R   # imports, docs, .onLoad, helpers
-├── classes.R, generics.R                              # PmedResult, pmed() generic
+├── classes.R, generics.R, data.R                      # PmedResult, pmed() generic, multilevel_designs
 ├── methods-pmed.R, methods-print.R                    # pmed() methods; print/summary/plot
 ├── compute-core.R                                     # core P_med
 ├── compute-bootstrap.R                                # parametric + nonparametric bootstrap
+├── compute-parallel.R, compute-parallel-mbco.R        # parallel mediation (joint P_med)
+├── sensitivity.R, sensitivity-probability.R           # pmed_sensitivity(), pmed_probability_sensitivity()
+├── sensitivity-catalog.R                              # sensitivity_catalog(), sensitivity_info()
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
 ├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals
 └── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization
@@ -50,6 +53,8 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 | Generic | Returns | Notes |
 |---------|---------|-------|
 | `pmed()` | `PmedResult` | `estimate`, `ci_lower`, `ci_upper`, `boot_estimates`, `ie_estimate` |
+| `pmed_sensitivity()` | `PmedSensitivity` | additive bias on an indirect/total ratio |
+| `pmed_probability_sensitivity()` | `PmedProbabilitySensitivity` | residual-correlation and cross-world scenarios |
 
 ## Computation methods (`pmed(method = )`)
 
@@ -64,11 +69,11 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (17 test files, 3 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (26 test files, 4 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 
 ## Ecosystem
 
-probmed is an application package in the mediationverse (medfit foundation, RMediation CIs, medrobust sensitivity, medsim simulation; all under `github.com/data-wise/`). Cascade checklist: `docs/CASCADE-PLAN-2026-06-25.md`. Each package's own `.STATUS` is the source of truth for its state. Manuscript source: `~/projects/research/pmed/` (target *Psychological Methods*).
+probmed is an application package in the mediationverse (medfit foundation, RMediation CIs, medrobust sensitivity, medsim simulation; all under `github.com/data-wise/`). Cascade checklist: `CASCADE-PLAN-2026-06-25.md` in the research repository (moved out of `docs/` in #129). Each package's own `.STATUS` is the source of truth for its state. Manuscript source: `~/projects/research/pmed/` (target *Psychological Methods*).
 
 ## Git workflow
 
@@ -76,12 +81,13 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **CI policy (2026-10-21):** hosted R-CMD-check (macOS, Windows, Ubuntu release/devel/oldrel-1) runs on PRs to `main` and stays the required gate. The local gates (`scripts/check-full-local.sh`, `scripts/check-container-local.sh`) are optional pre-flight tools, not required checks; the author judged them too slow to replace hosted CI. Branch protection is unchanged.
 - **Local Linux gate (optional):** `scripts/check-container-local.sh [--pr N]` runs `R CMD check` in Docker for R release, oldrel-1 and devel on the exact `HEAD` export. It is not required; hosted CI is. Needs Docker running.
 - **`production` branch (retired 2026-12-14):** the generated CRAN-core branch and `codex/cran-eight-core` were deleted from `origin` once `main` became core-only (ADR-003). Both tips are kept in the local research repository. A future CRAN candidate is built from reviewed `main`; `tasks/plan-cran-production.md` steps that mention `production` and `scripts/make-cran-core.sh` are historical until that candidate is planned.
-- **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `docs/reports/REPORT-boundary-point-risk-2026-10-21.md`). v0.4.0, v0.4.1 and v0.4.2 are GitHub releases only: no CRAN or manuscript submission is authorized until the author says so at the time.
+- **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `REPORT-boundary-point-risk-2026-10-21.md` in the research repository). v0.4.0, v0.4.1 and v0.4.2 are GitHub releases only: no CRAN or manuscript submission is authorized until the author says so at the time.
 
 - **Site flavors (2026-12-14):** `dev` and `main` carry identical site sources with the release wording (home page, README, `_pkgdown.yml`, `pkgdown/extra.js`, `vignettes/introduction.qmd`). The Dev site build rewrites the dev wording (install from `ref = "dev"`, dev build link) in its disposable CI checkout with `scripts/apply-dev-flavor.R`, so a `dev` to `main` sync no longer conflicts on those files. Change a flavored sentence in the release wording and update the rule in that script if it moves.
+- **Release gate (ADR-004, proposed):** `.github/workflows/release-gate.yaml` runs `scripts/release-gate.R` (G0, G1, G2, G4, G5, G10), builds both site flavors with `scripts/build-flavor-sites.sh` and checks them with `scripts/check-built-site.R` (G9), and fails on any skipped test (`scripts/run-tests-no-skip.R`). The pkgdown workflow and the gate share `scripts/prepare-site-flavor.R`. It is not a required check until the author adds it to branch protection after a rehearsal run.
 - **Versions (2026-12-14):** `main` carries a release version; `dev` may carry a development version such as `0.5.0.9000` after a release. `tests/testthat/test-release-version.R` fails a pull request into `main` whose `DESCRIPTION` has a fourth version component, because pkgdown's `auto` mode would write the release site to `docs/dev`. Take the release version from `.STATUS` and set it before the release pull request.
 
-**Version**: `main` and `dev` are 0.5.0 (core-only, 2026-12-14; not tagged or released). The latest published GitHub release is 0.4.2 (not on CRAN). A core-only CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+**Version**: 0.6.0 (core plus the restored sensitivity tools, parallel mediation and `multilevel_designs`; ADR-004, G0 exception recorded 2026-12-15 for `main`, the Release site, GitHub releases and r-universe). The tag `v0.6.0` and the GitHub release follow the merge to `main`; `dev` then moves to `0.6.0.9000`. The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
 
 ## Harness: probmed development
 

@@ -3,6 +3,10 @@
 \name{summary-PmedResult}
 \alias{summary-PmedResult}
 \title{Summary Method}
+\usage{
+## S7 method for class <probmed::PmedResult>
+\special{summary(object, ...)}
+}
 \description{
 Summary Method
 }

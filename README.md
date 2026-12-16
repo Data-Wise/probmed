@@ -17,7 +17,7 @@
 while holding treatment fixed. $P_{med}$ counts a higher outcome as 1,
 a tie as 0.5 and a lower outcome as 0.
 
-**probmed** 0.5.0 contains `pmed()` only. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
+**probmed** 0.6.0 contains `pmed()`, the sensitivity tools (`pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`), parallel mediation and the `multilevel_designs` data. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.
 
 | I want to… | Go to |
 |----|----|

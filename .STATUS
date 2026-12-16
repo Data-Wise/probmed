@@ -1,3 +1,37 @@
+2026-12-15 ADR-004 and the release gate. #155 (664d33e) routed start-here and the cookbook to the restored articles, repointed dead references and added
+ADR-004 (release scope after the restore; Proposed; Codex and a fresh-context review folded in), plus a second amendment to ADR-003. #156 (bbe7b9f)
+added the release-gate workflow and scripts/release-gate.R (G0, G1, G2, G4, G5, G10) and scripts/run-tests-no-skip.R. #157 (0942d68) added the G9 slice: scripts/prepare-site-flavor.R (the pkgdown dev step and the gate share it), scripts/build-flavor-sites.sh and
+scripts/check-built-site.R. Not done: the rehearsal run on a throwaway release-version branch, adding release-gate to main protection (the author does that),
+G0 (publication evidence or an exception that names r-universe), the release version (0.6.0 proposed), the wording rewrite for the release.
+The stale-page policy (#158, bd221e8): the Release deploy cleans with dev/ excluded and a later step asserts gh-pages still holds dev/.
+Release prep (branch release/main-sync-2026-12-15, worktree ~/.git-worktrees/probmed/release-main-sync-2026-12-15, local, unpushed): origin/main and origin/dev are merged
+(only .STATUS conflicted). #159 closed the gate gaps and #160 (090100e) fixed the statistical findings (exact-elimination MBCO profile, refit eligibility, residual-correlation
+warning, E-value contract, bounded scan, print block). Release edits applied: version 0.6.0, NEWS header, release wording (README, pkgdown index, cookbook,
+sensitivity article), the flavor rule, the multilevel_designs sentence and the G0 record (author's exception, 2026-12-15; CRAN not covered). Not done: rehearse both site
+flavors on the release tree, open the release PR into main (merge commit), tag v0.6.0 and publish the GitHub release, bump dev to 0.6.0.9000, add release-gate to main
+protection (the author). A second independent review of the MBCO profile is still advisable. Main checkout and the dev worktree are at 090100e.
+
+2026-12-15 Six items restored on dev and merged: pmed_sensitivity(), pmed_probability_sensitivity(), sensitivity_catalog(), sensitivity_info(),
+the parallel-mediation method and multilevel_designs, from 3cf19bf^ with their tests and the Sensitivity analysis and Parallel mediation articles
+(#153, 744a4c9; the author said #128 retired them by mistake; amendment at the end of ADR-003). Two review rounds hardened parallel inference:
+bootstraps now count valid draws (99% rule), parallel MBCO treats a failed fit as a failure and checks each endpoint. #154 (04ac2b8) listed
+pmed-ParallelMediationData in _pkgdown.yml (the Dev deploy of #153 failed on it; a check_pkgdown test now guards it) and made the sensitivity tools
+easier to use; the Dev deploy of 04ac2b8 succeeded and the restored pages are live. main and the v0.5.0 tag stay core-only; the next release version
+for main is undecided. Documented with roxygen2 8.1.2 (library ~/.git-worktrees/probmed/rlib-latest; the 7.3.3 pin in rlib is retired). Not done
+(author's call): range wording in the printed sensitivity output, the fit/object argument names, a summary() method.
+Worktrees and branches after the 2026-12-15 cleanup: two git worktrees, the main checkout ~/projects/r-packages/active/probmed (detached at
+origin/dev 04ac2b8; re-detach after each merge because dev is held by the other worktree) and ~/.worktree/probmed/exciting-brattain-b81630 (branch dev,
+04ac2b8). Local branches: dev and main only; origin: dev, main, gh-pages. 45 stale local branches and 14 worktrees were removed; every deleted tip was
+a merged PR head or is archived in ~/projects/research/probmed-research. ~/.git-worktrees/probmed/ now holds only the two R libraries (rlib, rlib-latest).
+
+2026-12-15 v0.5.0 released. The annotated tag v0.5.0 (2bd4772) and the GitHub release are published; main is at f1f6249 (0.5.0) and dev at
+a81852b (0.5.0.9000, #150). The Troubleshooting article, the rewritten home page and the GitHub-only badge are live on both sites (#145 to #148).
+#151 made the flavored site sources identical on dev and main; scripts/apply-dev-flavor.R rewrites the Dev wording in the CI checkout (first run:
+the dev deploy of a2047b5, succeeded). #149 fails a pull request into main that carries a .9000 version and reached main in #152. Dependents merged:
+medfit #651, medsim #72, pmed-modern #16; the research build is in ~/R/probmed-research-lib. Both live sites were verified after Pages propagated
+(about a minute after the deploy finished). Still open and not authorized: any CRAN or win-builder step, the back-up of the research repository,
+Hopper path checks, Dropbox sync confirmation.
+
 2026-12-14 ADR-003 follow-ups done. main is core-only 0.5.0 (#130) and carries the later docs and removals (#133 to #141) through the release syncs #138 and this one; the gh-pages root
 prune ran (401 files, run 49462597627) and the prune workflow is removed (#132); CLAUDE.md and cran-comments.md describe the core (#133); dev reads
 0.5.0 (#134); 45 research scripts, extension planning files and research plans moved out (#137, each byte-identical in the research repository).

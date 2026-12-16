@@ -229,3 +229,74 @@ S7::method(pmed, medfit::MediationData) <- function(object,
     ...
   )
 }
+
+#' Compute parallel (joint) P_med from a ParallelMediationData object
+#'
+#' Computes the joint P_med for k parallel mediators (all moved together from
+#' their control to their treated levels). Gaussian outcome and mediators only.
+#' See `vignette("parallel-mediation", package = "probmed")` for the estimand.
+#'
+#' The closed form assumes independent mediator residuals. When `extract@data` is present,
+#' the residual correlation is measured: a difference of more than 0.01 between the
+#' independent and the full-covariance plugin probability raises a warning, and both
+#' values are recorded in `@diagnostics$parallel`. The nonparametric bootstrap and
+#' `"mbco"` refit unweighted least-squares models from `extract@data`; they stop when
+#' that refit does not reproduce the supplied a and b paths (weights, no intercept, another
+#' estimator) or, for MBCO, when the outcome model has no treatment term.
+#'
+#' The bootstraps report an interval only when at least 99% of the requested
+#' draws are valid, as the single-mediator bootstraps do; the counts are in
+#' `@diagnostics`. MBCO returns missing bounds when a constrained fit fails.
+#'
+#' @param object A `medfit::ParallelMediationData` from
+#'   `medfit::extract_mediation(..., structure = "parallel")`.
+#' @param x_ref,x_value Treatment control and treated values.
+#' @param method `"parametric_bootstrap"` (default), `"nonparametric_bootstrap"`,
+#'   `"plugin"` or `"mbco"`.
+#' @param n_boot Number of bootstrap draws.
+#' @param ci_level Confidence level.
+#' @param seed Optional integer seed.
+#' @param ... Passed to the method.
+#'
+#' @examples
+#' set.seed(1)
+#' n <- 200
+#' d <- data.frame(X = rnorm(n))
+#' d$M1 <- 0.5 * d$X + rnorm(n)
+#' d$M2 <- 0.4 * d$X + rnorm(n)
+#' d$Y <- 0.3 * d$X + 0.5 * d$M1 + 0.4 * d$M2 + rnorm(n)
+#' ex <- extract_mediation(
+#'   lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X",
+#'   mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X, d)),
+#'   structure = "parallel", data = d
+#' )
+#' pmed(ex, method = "plugin")
+#' \donttest{
+#' pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
+#' }
+#' @name pmed-ParallelMediationData
+S7::method(pmed, medfit::ParallelMediationData) <- function(
+    object,
+    x_ref = 0,
+    x_value = 1,
+    method = c("parametric_bootstrap", "nonparametric_bootstrap",
+               "plugin", "mbco"),
+    n_boot = 1000,
+    ci_level = 0.95,
+    seed = NULL,
+    ...) {
+  method <- match.arg(method)
+  # Parallel P_med is closed form: no n_sim, so validate the rest only.
+  .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim = 1L, method)
+
+  .pmed_compute_parallel(
+    extract = object,
+    x_ref = x_ref,
+    x_value = x_value,
+    method = method,
+    n_boot = n_boot,
+    ci_level = ci_level,
+    seed = seed,
+    ...
+  )
+}

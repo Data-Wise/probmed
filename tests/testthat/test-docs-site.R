@@ -505,7 +505,34 @@ testthat::test_that("release uploads exclude the tracked development site", {
   guard <- steps[[release - 1L]]
   testthat::expect_identical(guard[["if"]], "github.ref_name != 'dev'")
   testthat::expect_match(guard$run, "test ! -e docs/dev", fixed = TRUE)
-  testthat::expect_false(steps[[release]]$with$clean)
+})
+
+# ADR-004 work item 2: the release deploy removes pages the new build no longer produces
+# (clean: true), keeps the separately deployed dev/ tree, and checks gh-pages afterwards.
+testthat::test_that("the release deploy cleans stale pages, keeps dev/ and checks gh-pages", {
+  g <- .load_guards()
+  steps <- yaml::read_yaml(.site_path(".github", "workflows", "pkgdown.yaml"))$jobs$pkgdown$steps
+  testthat::expect_equal(g$.release_deploy_problems(steps), character())
+  release <- which(vapply(steps, function(x) identical(x$with$folder, "docs"), logical(1)))
+  planted <- function(edit) {
+    s <- steps
+    s <- edit(s)
+    paste(g$.release_deploy_problems(s), collapse = " | ")
+  }
+  testthat::expect_match(planted(function(s) { s[[release]]$with$clean <- FALSE; s }), "clean: true")
+  testthat::expect_match(planted(function(s) { s[[release]]$with[["clean-exclude"]] <- NULL; s }), "exclude /dev/")
+  testthat::expect_match(planted(function(s) { s[[release]]$with[["clean-exclude"]] <- "dev"; s }), "exclude /dev/")
+  testthat::expect_match(planted(function(s) { s[[release]]$with[["target-folder"]] <- "x"; s }), "target-folder")
+  testthat::expect_match(planted(function(s) s[-(release + 1L)]), "after the deploy")
+  testthat::expect_match(planted(function(s) s[-(release + 2L)]), "after the deploy")
+  testthat::expect_match(planted(function(s) s[-release]), "exactly one release deploy")
+  pre <- which(vapply(steps, function(x) grepl("docs/index.html", if (is.null(x$run)) "" else x$run, fixed = TRUE), logical(1)))
+  testthat::expect_length(pre, 1L)
+  testthat::expect_true(pre < release)
+  testthat::expect_match(planted(function(s) s[-pre]), "before the release deploy")
+  # The dev deploy still cleans only its own folder.
+  dev <- which(vapply(steps, function(x) identical(x$with$folder, "docs/dev"), logical(1)))
+  testthat::expect_identical(steps[[dev]]$with[["target-folder"]], "dev")
 })
 
 testthat::test_that("only the separately deployed dev homepage can be absent", {
@@ -621,8 +648,8 @@ testthat::test_that("the Dev flavor rewrites the release wording for the Dev sit
   index <- paste(readLines(file.path(root, "pkgdown", "index.md"), warn = FALSE), collapse = "\n")
   testthat::expect_match(index, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
   testthat::expect_match(index, "## Install the Dev version {#installation}", fixed = TRUE)
-  testthat::expect_match(index, "The development version contains `pmed()` only.", fixed = TRUE)
-  testthat::expect_no_match(index, "Version 0.5.0 contains", fixed = TRUE)
+  testthat::expect_match(index, "The development version contains the 0.6.0 release and any changes since.", fixed = TRUE)
+  testthat::expect_no_match(index, "Version 0.6.0 contains", fixed = TRUE)
   js <- paste(readLines(file.path(root, "pkgdown", "extra.js"), warn = FALSE), collapse = "\n")
   testthat::expect_match(js, "runs?branch=dev&per_page=1", fixed = TRUE)
   testthat::expect_match(js, "run?.head_branch !== 'dev'", fixed = TRUE)
@@ -653,5 +680,24 @@ testthat::test_that("the tracked sources carry no Dev-only wording", {
     text <- paste(readLines(.site_path(f), warn = FALSE), collapse = "\n")
     testthat::expect_false(grepl('ref = "dev"', text, fixed = TRUE), info = f)
     testthat::expect_false(grepl("Dev build", text, fixed = TRUE), info = f)
+  }
+
+})
+
+testthat::test_that("the reference index lists every documented topic", {
+  testthat::skip_if_not_installed("pkgdown")
+  testthat::skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on PATH")
+  root <- .site_path()
+  testthat::expect_no_error(suppressWarnings(pkgdown::check_pkgdown(pkg = root)))
+})
+
+testthat::test_that("the entry pages route to the sensitivity and parallel-mediation articles", {
+  start <- paste(readLines(.site_path("vignettes", "start-here.qmd"), warn = FALSE), collapse = "\n")
+  cook <- paste(readLines(.site_path("vignettes", "cookbook.qmd"), warn = FALSE), collapse = "\n")
+  # Skips an article that is not in this checkout (a core-only main has neither).
+  for (article in c("sensitivity-analysis", "parallel-mediation")) {
+    if (!file.exists(file.path(dirname(.site_path("vignettes", "start-here.qmd")), paste0(article, ".qmd")))) next
+    testthat::expect_match(start, paste0(article, ".html"), fixed = TRUE, info = paste("start-here:", article))
+    testthat::expect_match(cook, paste0(article, ".html"), fixed = TRUE, info = paste("cookbook:", article))
   }
 })
