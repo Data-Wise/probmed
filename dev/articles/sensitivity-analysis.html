@@ -125,7 +125,7 @@
 
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Sensitivity to confounding and cross-world dependence</p>
 <p><strong>Use this when:</strong> you want to see how additive bias changes a mediated share or how confounding and cross-world dependence affect the probability of mediated shift in separate scenarios.</p>
-<p><strong>Status:</strong> experimental. These sensitivity tools ship in version 0.6.0 and their interfaces may change.</p>
+<p><strong>Status:</strong> These sensitivity tools are experimental and their interfaces may change.</p>
 <p><code><a href="../reference/pmed_sensitivity.html">pmed_sensitivity()</a></code> adds a specified bias <span class="math inline">\(b\)</span> to the mean-based indirect effect while holding the total effect fixed. The adjusted share is <span class="math inline">\((\text{indirect} + b) / \text{total}\)</span>. This offset can represent bias from several sources. It specifies no particular confounding model.</p>
 <p><strong>Scope.</strong> The bias grid is a sensitivity analysis for a mean-based indirect-to-total share. It does not cover the tie-adjusted probability from <code><a href="../reference/pmed.html">pmed()</a></code>; for that, see <a href="#the-probability-of-mediated-shift">the probability of mediated shift</a> below.</p>
 <section class="level2"><h2 id="from-components">From components<a class="anchor" aria-label="anchor" href="#from-components"></a>

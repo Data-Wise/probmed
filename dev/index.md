@@ -104,6 +104,6 @@ fitting. See the guides for
 and
 [mediation](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md).
 
-The development version contains the 0.6.0 release and any changes
+The development version contains the latest release and any changes
 since. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional
 experimental estimators that are not developed here.

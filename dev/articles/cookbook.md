@@ -8,7 +8,7 @@ tasks
 Short recipes for common tasks. Every recipe uses the simulated data
 below (continuous treatment `X`, mediator `M`, outcome `Y`, covariate
 `C`). Chunks are not evaluated when the site is built; the code was run
-against version 0.6.0.
+against the released package.
 
 ``` r
 
