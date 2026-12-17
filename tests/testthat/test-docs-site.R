@@ -639,6 +639,13 @@ testthat::test_that("the homepage sidebar follows medfit: plain package links, o
   # also for ropensci/magick); the badge reads the r-universe API instead.
   testthat::expect_false(any(grepl("shields.io/r-universe/", srcs, fixed = TRUE)))
   testthat::expect_true(any(grepl("data-wise.r-universe.dev%2Fapi%2Fpackages%2Fprobmed", srcs, fixed = TRUE)))
+  # The dynamic-JSON route needs the JSONPath of the version field (case-sensitive: the
+  # r-universe key is `Version`) and the label; without them shields renders "not found".
+  ru <- srcs[grepl("r-universe.dev", srcs, fixed = TRUE)]
+  testthat::expect_length(ru, 1L)
+  testthat::expect_match(ru, "^https://img.shields.io/badge/dynamic/json\\?")
+  testthat::expect_match(ru, "query=%24.Version(&|$)")
+  testthat::expect_match(ru, "label=r-universe(&|$)")
   # probmed is not on CRAN, so no CRAN badge is tracked.
   testthat::expect_false(any(grepl("cran", srcs, ignore.case = TRUE)))
 })
@@ -704,6 +711,10 @@ testthat::test_that("only a verified CRAN listing adds a version badge", {
   testthat::expect_identical(xml2::xml_attr(xml2::xml_find_first(cran, "img"), "alt"), "Current CRAN version")
   testthat::expect_match(xml2::xml_attr(xml2::xml_find_first(cran, "img"), "src"),
                          "^https://img.shields.io/cran/v/probmed\\?label=CRAN&color=0b5d5e&labelColor=49465f$")
+  # Like the tracked badges, it reserves its box (no layout shift once it loads).
+  cran_img <- xml2::xml_find_first(cran, "img")
+  testthat::expect_match(xml2::xml_attr(cran_img, "width"), "^[1-9][0-9]*$")
+  testthat::expect_match(xml2::xml_attr(cran_img, "height"), "^[1-9][0-9]*$")
   # The badge follows the GitHub badge, as in medfit's row, and the plain links are untouched.
   testthat::expect_identical(hrefs[1:2], c("https://github.com/Data-Wise/probmed/releases/latest",
                                            "https://cran.r-project.org/package=probmed"))
