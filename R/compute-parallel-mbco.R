@@ -163,7 +163,10 @@
   # it with a larger budget. If it still does not converge, the profile is unreliable here, so
   # return NA (a failed profile) instead of a possibly too-low log-likelihood: a too-low value
   # inflates the LR and can produce a falsely verified interval.
-  if (!is.null(unfinished) && (!is.finite(best) || -unfinished$value > best + 1e-8)) {
+  # "Better" means better than the solver can resolve: ftol_rel = 1e-8 stops a run at about
+  # 1e-8 * |value| absolute, so a smaller gap is the same optimum, not a different basin.
+  better_by <- if (is.finite(best)) 1e-6 * max(1, abs(best)) else 0
+  if (!is.null(unfinished) && (!is.finite(best) || -unfinished$value > best + better_by)) {
     cont <- unfinished
     for (round in 1:3) {
       o <- .mbco_nlopt(cont$par, nll, "NLOPT_LN_SBPLX", maxeval = 4L * maxit, ftol_rel = 1e-8)
