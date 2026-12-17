@@ -585,33 +585,94 @@ testthat::test_that("Release homepage guards reject individual regressions", {
   testthat::expect_match(check(c(page, "All estimands are stable.")), "stability")
 })
 
-testthat::test_that("the homepage sidebar links to the package details and badges", {
+.sidebar_package <- function() {
+  sidebar <- yaml::read_yaml(.site_path("_pkgdown.yml"))$home$sidebar
+  list(sidebar = sidebar, doc = xml2::read_html(sidebar$components$package$text))
+}
+
+testthat::test_that("the homepage sidebar follows medfit: plain package links, one badge row", {
   testthat::skip_if_not_installed("yaml")
   testthat::skip_if_not_installed("xml2")
-  sidebar <- yaml::read_yaml(.site_path("_pkgdown.yml"))$home$sidebar
-  testthat::expect_true("package" %in% sidebar$structure)
-  testthat::expect_false("license" %in% sidebar$structure)
-  testthat::expect_type(sidebar$components$package$text, "character")
-  if (!is.null(sidebar$components$package$text)) {
-    doc <- xml2::read_html(sidebar$components$package$text)
-    links <- xml2::xml_find_all(doc, "//a")
-    testthat::expect_length(links, 9L)
-    testthat::expect_setequal(xml2::xml_attr(links, "href"), c(
-      "https://data-wise.r-universe.dev/probmed", "#installation", "LICENSE.html",
-      "https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain",
-      "news/index.html", "reference/index.html",
-      "https://github.com/Data-Wise/probmed/releases/latest"
-    ))
-    # shields.io no longer serves /r-universe/v/ (it returns "404: badge not found",
-    # also for ropensci/magick); the badge reads the r-universe API instead.
-    srcs <- xml2::xml_attr(xml2::xml_find_all(doc, "//img"), "src")
-    testthat::expect_false(any(grepl("shields.io/r-universe/", srcs, fixed = TRUE)))
-    testthat::expect_true(any(grepl("data-wise.r-universe.dev%2Fapi%2Fpackages%2Fprobmed", srcs, fixed = TRUE)))
+  p <- .sidebar_package()
+  testthat::expect_identical(
+    unlist(p$sidebar$structure),
+    c("package", "links", "license", "community", "citation", "authors", "dev")
+  )
+  # pkgdown's built-in license and community components need no declaration here.
+  testthat::expect_null(p$sidebar$components$license)
+  testthat::expect_false(grepl("pm-package", p$sidebar$components$package$text, fixed = TRUE))
+  testthat::expect_length(xml2::xml_find_all(p$doc, "//span"), 0L)
+
+  plain <- xml2::xml_find_all(p$doc, "//div[@class='package-links']/a")
+  testthat::expect_identical(
+    stats::setNames(xml2::xml_attr(plain, "href"), xml2::xml_text(plain)),
+    c(
+      "Release notes" = "news/index.html",
+      "Installation" = "#installation",
+      "Function reference" = "reference/index.html",
+      "Release build" = "https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"
+    )
+  )
+  badges <- xml2::xml_find_all(p$doc, "//div[@class='package-badges']/a")
+  testthat::expect_identical(
+    xml2::xml_attr(xml2::xml_find_all(badges, "img"), "alt"),
+    c("Latest GitHub release", "r-universe version", "Requires R 4.1 or later")
+  )
+  testthat::expect_identical(
+    xml2::xml_attr(badges, "href"),
+    c("https://github.com/Data-Wise/probmed/releases/latest",
+      "https://data-wise.r-universe.dev/probmed", "#installation")
+  )
+  imgs <- xml2::xml_find_all(badges, "img")
+  testthat::expect_true(all(nzchar(xml2::xml_attr(imgs, "width")) & nzchar(xml2::xml_attr(imgs, "height"))))
+  srcs <- xml2::xml_attr(imgs, "src")
+  testthat::expect_true(all(startsWith(srcs, "https://img.shields.io/")))
+  testthat::expect_true(all(grepl("color=0b5d5e", srcs, fixed = TRUE) | grepl("-0b5d5e", srcs, fixed = TRUE)))
+  testthat::expect_true(all(grepl("labelColor=49465f", srcs, fixed = TRUE)))
+  # shields.io no longer serves /r-universe/v/ (it returns "404: badge not found",
+  # also for ropensci/magick); the badge reads the r-universe API instead.
+  testthat::expect_false(any(grepl("shields.io/r-universe/", srcs, fixed = TRUE)))
+  testthat::expect_true(any(grepl("data-wise.r-universe.dev%2Fapi%2Fpackages%2Fprobmed", srcs, fixed = TRUE)))
+  # probmed is not on CRAN, so no CRAN badge is tracked.
+  testthat::expect_false(any(grepl("cran", srcs, ignore.case = TRUE)))
+})
+
+testthat::test_that("the R badge states the R requirement of DESCRIPTION", {
+  testthat::skip_if_not_installed("yaml")
+  testthat::skip_if_not_installed("xml2")
+  depends <- read.dcf(.site_path("DESCRIPTION"), fields = "Depends")[1L, 1L]
+  version <- sub("^.*R \\(>= ([0-9.]+)\\).*$", "\\1", gsub("\\s+", " ", depends))
+  testthat::expect_match(version, "^[0-9]+(\\.[0-9]+)+$")
+  p <- .sidebar_package()
+  img <- xml2::xml_find_first(p$doc, "//img[contains(@alt, 'Requires R')]")
+  testthat::expect_identical(xml2::xml_attr(img, "alt"), paste0("Requires R ", version, " or later"))
+  src <- utils::URLdecode(xml2::xml_attr(img, "src"))
+  testthat::expect_match(src, paste0("/badge/R-\u2265 ", gsub(".", "\\.", version, fixed = TRUE), "-0b5d5e"))
+})
+
+testthat::test_that("the Links block adds r-universe and the feature request link", {
+  testthat::skip_if_not_installed("yaml")
+  links <- yaml::read_yaml(.site_path("_pkgdown.yml"))$home$links
+  hrefs <- stats::setNames(vapply(links, `[[`, "", "href"), vapply(links, `[[`, "", "text"))
+  testthat::expect_identical(hrefs[["View on r-universe"]], "https://data-wise.r-universe.dev/probmed")
+  testthat::expect_identical(hrefs[["Request Feature"]], "https://github.com/data-wise/probmed/issues/new")
+})
+
+testthat::test_that("the sidebar carries no dead status-updater code", {
+  js <- paste(readLines(.site_path("pkgdown", "extra.js"), warn = FALSE), collapse = "\n")
+  scss <- paste(readLines(.site_path("pkgdown", "extra.scss"), warn = FALSE), collapse = "\n")
+  for (dead in c("pm-package", "pm-version", "pm-build")) {
+    testthat::expect_false(grepl(dead, js, fixed = TRUE), info = dead)
+    testthat::expect_false(grepl(dead, scss, fixed = TRUE), info = dead)
   }
+  testthat::expect_true(grepl("pm-switch", js, fixed = TRUE))
+  testthat::expect_true(grepl(".package-badges", scss, fixed = TRUE))
+  testthat::expect_true(grepl(".package-links", scss, fixed = TRUE))
 })
 
 testthat::test_that("only a verified CRAN listing adds a version badge", {
   testthat::skip_if_not_installed("yaml")
+  testthat::skip_if_not_installed("xml2")
   g <- new.env()
   sys.source(.site_path("scripts", "add-cran-badge.R"), envir = g)
   path <- tempfile()
@@ -628,9 +689,22 @@ testthat::test_that("only a verified CRAN listing adds a version badge", {
   g$add_cran_badge(path, valid)
   g$add_cran_badge(path, valid)
   html <- yaml::read_yaml(path)$home$sidebar$components$package$text
-  testthat::expect_match(html, 'href="https://cran.r-project.org/package=probmed"', fixed = TRUE)
-  testthat::expect_match(html, "<span>CRAN</span> <span>1.2-3</span>", fixed = TRUE)
-  testthat::expect_length(gregexpr("<a ", html, fixed = TRUE)[[1]], 10L)
+  doc <- xml2::read_html(html)
+  badges <- xml2::xml_find_all(doc, "//div[@class='package-badges']/a")
+  testthat::expect_length(badges, 4L)
+  hrefs <- xml2::xml_attr(badges, "href")
+  testthat::expect_identical(sum(hrefs == "https://cran.r-project.org/package=probmed"), 1L)
+  cran <- badges[hrefs == "https://cran.r-project.org/package=probmed"]
+  testthat::expect_identical(xml2::xml_attr(xml2::xml_find_first(cran, "img"), "alt"), "Current CRAN version")
+  testthat::expect_match(xml2::xml_attr(xml2::xml_find_first(cran, "img"), "src"),
+                         "^https://img.shields.io/cran/v/probmed\\?label=CRAN&color=0b5d5e&labelColor=49465f$")
+  # The badge follows the GitHub badge, as in medfit's row, and the plain links are untouched.
+  testthat::expect_identical(hrefs[1:2], c("https://github.com/Data-Wise/probmed/releases/latest",
+                                           "https://cran.r-project.org/package=probmed"))
+  testthat::expect_length(xml2::xml_find_all(doc, "//div[@class='package-links']/a"), 4L)
+  # A sidebar without the GitHub badge stops the build rather than silently skipping the badge.
+  writeLines(sub("releases/latest", "releases", original, fixed = TRUE), path)
+  testthat::expect_error(g$add_cran_badge(path, valid))
 })
 
 # --- Dev flavor: the tracked sources carry the release wording ---------------------------
@@ -657,11 +731,9 @@ testthat::test_that("the Dev flavor rewrites the release wording for the Dev sit
   testthat::expect_match(index, "## Install the Dev version {#installation}", fixed = TRUE)
   testthat::expect_match(index, "The development version contains the latest release and any changes since.", fixed = TRUE)
   testthat::expect_no_match(index, "This release contains", fixed = TRUE)
-  js <- paste(readLines(file.path(root, "pkgdown", "extra.js"), warn = FALSE), collapse = "\n")
-  testthat::expect_match(js, "runs?branch=dev&per_page=1", fixed = TRUE)
-  testthat::expect_match(js, "run?.head_branch !== 'dev'", fixed = TRUE)
   cfg <- paste(readLines(file.path(root, "_pkgdown.yml"), warn = FALSE), collapse = "\n")
-  testthat::expect_match(cfg, "branch%3Adev\"><span>Dev build</span>", fixed = TRUE)
+  testthat::expect_match(cfg, "branch%3Adev\">Dev build</a>", fixed = TRUE)
+  testthat::expect_no_match(cfg, "branch%3Amain", fixed = TRUE)
   testthat::expect_no_match(cfg, "Release build", fixed = TRUE)
   intro <- paste(readLines(file.path(root, "vignettes", "introduction.qmd"), warn = FALSE), collapse = "\n")
   testthat::expect_match(intro, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
@@ -677,7 +749,7 @@ testthat::test_that("the Dev flavor stops when a source drifted from its rules",
   writeLines(sub("## Install from GitHub", "## Installation", lines, fixed = TRUE), index)
   testthat::expect_error(flavor$apply_dev_flavor(root), "Install from GitHub")
   # A missing file also stops it.
-  unlink(file.path(root, "pkgdown", "extra.js"))
+  unlink(file.path(root, "vignettes", "introduction.qmd"))
   writeLines(lines, index)
   testthat::expect_error(flavor$apply_dev_flavor(root), "missing site file")
 })

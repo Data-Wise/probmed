@@ -15,12 +15,8 @@
   install_new <- 'devtools::install_github("Data-Wise/probmed", ref = "dev")'
   list(
     "_pkgdown.yml" = list(
-      list('?query=branch%3Amain"><span>Release build</span>',
-           '?query=branch%3Adev"><span>Dev build</span>', 1L)
-    ),
-    "pkgdown/extra.js" = list(
-      list("runs?branch=main&per_page=1", "runs?branch=dev&per_page=1", 1L),
-      list("run?.head_branch !== 'main'", "run?.head_branch !== 'dev'", 1L)
+      list('?query=branch%3Amain">Release build</a>',
+           '?query=branch%3Adev">Dev build</a>', 1L)
     ),
     "pkgdown/index.md" = list(
       list(paste0("Install it with\n`", install_old, "`."),
