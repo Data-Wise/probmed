@@ -243,6 +243,26 @@ resolved before the release. Items 3 to 6 are done: the release shipped as 0.6.0
 - **Decide at release time.** Leaves ADR-003, the CRAN plan and `CLAUDE.md`
   contradicting the merged `dev` for an unknown period.
 
+## Update 2026-12-17: G2 and G4 are version-scoped (#183)
+
+Added after the 0.6.0 release; the table above keeps the rules as accepted for 0.6.0.
+Run on a 0.6.1 tree, the G4 and G2 rules above failed a patch release, so #183 changed
+them (`scripts/release-gate.R`, with planted-defect controls in `test-release-gate.R`):
+
+- **G4.** Version 0.6.0 keeps the rule above (the first NEWS section names every restored
+  item, whatever the base). Any other version must name each export and data set that the
+  candidate has and the base branch lacks (computed from `--base-namespace` and
+  `--base-data`, which the workflow always passes); a patch release with no new surface
+  needs no item. Without a base NAMESPACE the item check is skipped for those versions;
+  the header and development-version rules do not depend on it.
+- **G2.** A hard-coded version older than the release is still flagged, except in
+  historical wording ("added in version X", "introduced in", "new in", "since version X").
+  The five strings tied to 0.6.0 are now version-neutral. A statement about the current
+  release is written without a version number.
+
+G0, G1, G5 and G10 are unchanged. The gate also runs `test-parity-gate.R` (#181) in its
+no-skip test step. This note changes no decision above.
+
 ## G0 record
 
 Recorded 2026-12-15 on the author's instruction in the release-prep session, where the
