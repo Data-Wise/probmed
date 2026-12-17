@@ -1,5 +1,20 @@
 # probmed (development version)
 
+* Two fixes to parallel MBCO from a Codex adversarial review. The continuation threshold for an
+  optimizer start that ran out of evaluations is now `min(1e-6 * max(1, |best|), 1e-2)`: the uncapped
+  relative form grew with the arbitrary additive constant of the log-likelihood and, at a
+  log-likelihood near -1e6, discarded an improvement of 0.9 (a likelihood-ratio gain of 1.8) that
+  could reverse a rejection. The outward scan now also probes the interior of a widened interval
+  when its outer endpoint is not yet positive, so a rejection region lying strictly inside it is
+  no longer skipped (roots at 11, 13 and 17 steps returned a crossing at 17 instead of 11). The extra
+  probes cost evaluations whenever an endpoint lies beyond the first 8 steps: measured for both
+  sides, 60 against 44 evaluations with a crossing at 11.8 steps (about a 95% endpoint of the
+  indirect-effect interval), 92 against 44 at 25 steps, and about 61% more over random profiles;
+  crossings within 8 steps are unchanged, and the extreme 1e-12-step test grows from under 200
+  to about 700 evaluations. The three parallel P_med timings run for this change (n = 800,
+  k = 2 to 3) used the same 20 or 22 profile fits and gave the same intervals. A positive island
+  narrower than the probe spacing is still not ruled out.
+
 * Documentation corrections after an audit of the simulation failure reports. The T22 claim for
   `model_bootstrap` covers 8, not 7, of the 10 cells at N >= 250 (the report's own table lists 8
   PASS, 1 FAIL and 1 INCONCLUSIVE). The MBCO description no longer says it "never undercovers": no

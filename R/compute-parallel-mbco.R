@@ -166,7 +166,12 @@
   # inflates the LR and can produce a falsely verified interval.
   # "Better" means better than the solver can resolve: ftol_rel = 1e-8 stops a run at about
   # 1e-8 * |value| absolute, so a smaller gap is the same optimum, not a different basin.
-  better_by <- if (is.finite(best)) 1e-6 * max(1, abs(best)) else 0
+  # The threshold is relative to |best| but capped at 1e-2 (a likelihood-ratio statistic of 0.02):
+  # an uncapped relative threshold grows with the arbitrary additive constant of the
+  # log-likelihood (outcome units, n) and at |best| = 1e6 would discard an improvement of 0.9.
+  # Past |best| ~ 1e6 the solver's own resolution (ftol_rel * |best|) can exceed the cap, which
+  # only triggers more continuations; a continuation that does not converge fails the profile.
+  better_by <- if (is.finite(best)) min(1e-6 * max(1, abs(best)), 1e-2) else 0
   # Cost: up to 3 rounds of 4 * maxit evaluations (18000 at the default) per call, but a
   # timing check (2026-12-16, 25 profiles each, k = 2 to 4, n = 400 to 1500) found the
   # continuation fires on a minority of calls and the slowest single profile took 0.86 s,
@@ -322,26 +327,31 @@
       outer <- min(max(est + dir * off, lo), hi)
       v <- excess(outer)
       if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
-      if (v > 0) {
-        # A bracket wider than one step (the doubling zone) is probed at interior points, so the
-        # first sign change inside it is the one that is refined. This narrows the bracket; it
-        # cannot rule out a positive island narrower than the probe spacing, so it assumes the
-        # profile does not oscillate between probes (it is smooth, and single-peaked in practice).
-        lo_b <- inner
-        hi_b <- outer
-        if (abs(outer - inner) > 1.5 * step) {
-          prev <- inner
-          for (pt in inner + (outer - inner) * seq_len(8L) / 9) {
-            vv <- excess(pt)
-            if (!is.finite(vv)) return(list(value = NA_real_, status = "profile_failure"))
-            if (vv > 0) {
-              hi_b <- pt
-              break
-            }
-            prev <- pt
+      # A bracket wider than one step (the doubling zone) is probed at interior points whether or
+      # not its outer endpoint is positive, so a rejection region that lies strictly inside it is
+      # found and the first sign change is the one that is refined. This narrows the bracket; it
+      # cannot rule out a positive island narrower than the probe spacing, so it assumes the
+      # profile does not oscillate between probes (it is smooth, and single-peaked in practice).
+      lo_b <- inner
+      hi_b <- outer
+      found <- v > 0
+      if (abs(outer - inner) > 1.5 * step) {
+        prev <- inner
+        for (pt in inner + (outer - inner) * seq_len(8L) / 9) {
+          vv <- excess(pt)
+          # A failed interior fit blanks the endpoint, including an interval the old scan never
+          # probed (outer endpoint not positive, or clamped at the domain edge).
+          if (!is.finite(vv)) return(list(value = NA_real_, status = "profile_failure"))
+          if (vv > 0) {
+            hi_b <- pt
+            found <- TRUE
+            break
           }
-          lo_b <- prev
+          prev <- pt
         }
+        lo_b <- prev
+      }
+      if (found) {
         ur <- tryCatch(
           stats::uniroot(excess, sort(c(lo_b, hi_b)), tol = step / 100),
           error = function(e) NULL
