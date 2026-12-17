@@ -28,28 +28,26 @@ home:
     Compare outcomes at fixed treatment and count ties as one half.
 
   sidebar:
-    structure: [package, links, citation, authors, dev]
+    structure: [package, links, license, citation, authors, dev]
     components:
       package:
         title: Package
         text: |
-          <div class="pm-package">
-          <a href="https://data-wise.r-universe.dev/probmed"><span>R-universe</span> <span id="pm-version">Version</span></a>
-          <a href="#installation"><span>R</span> <span>≥ 4.1</span></a>
-          <a href="LICENSE.html"><span>License</span> <span>MIT</span></a>
-          <a href="https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"><span>Release build</span> <span id="pm-build">View runs</span></a>
-          </div>
           <div class="package-links">
           <a href="news/index.html">Release notes</a>
           <a href="#installation">Installation</a>
           <a href="reference/index.html">Function reference</a>
+          <a href="https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain">Release build</a>
           </div>
           <div class="package-badges">
           <a href="https://github.com/Data-Wise/probmed/releases/latest"><img alt="Latest GitHub release" width="110" height="22" src="https://img.shields.io/github/v/release/Data-Wise/probmed?label=GitHub&amp;color=0b5d5e&amp;labelColor=49465f"></a>
-          <a href="https://data-wise.r-universe.dev/probmed"><img alt="r-universe version" width="130" height="22" src="https://img.shields.io/r-universe/v/data-wise/probmed?label=r-universe&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="https://data-wise.r-universe.dev/probmed"><img alt="r-universe version" width="130" height="22" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdata-wise.r-universe.dev%2Fapi%2Fpackages%2Fprobmed&amp;query=%24.Version&amp;label=r-universe&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="#installation"><img alt="Requires R 4.1 or later" width="64" height="22" src="https://img.shields.io/badge/R-%E2%89%A5%204.1-0b5d5e?labelColor=49465f"></a>
           </div>
 
   links:
+  - text: "View on r-universe"
+    href: https://data-wise.r-universe.dev/probmed
   - text: "Request Feature"
     href: https://github.com/data-wise/probmed/issues/new
 
