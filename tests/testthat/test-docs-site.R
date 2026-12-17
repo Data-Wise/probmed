@@ -602,6 +602,11 @@ testthat::test_that("the homepage sidebar links to the package details and badge
       "news/index.html", "reference/index.html",
       "https://github.com/Data-Wise/probmed/releases/latest"
     ))
+    # shields.io no longer serves /r-universe/v/ (it returns "404: badge not found",
+    # also for ropensci/magick); the badge reads the r-universe API instead.
+    srcs <- xml2::xml_attr(xml2::xml_find_all(doc, "//img"), "src")
+    testthat::expect_false(any(grepl("shields.io/r-universe/", srcs, fixed = TRUE)))
+    testthat::expect_true(any(grepl("data-wise.r-universe.dev%2Fapi%2Fpackages%2Fprobmed", srcs, fixed = TRUE)))
   }
 })
 
