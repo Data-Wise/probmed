@@ -320,6 +320,28 @@
   as.numeric(v)
 }
 
+#' Is a supplied residual SD one that an unweighted refit could have produced?
+#'
+#' An lm reports sqrt(rss / (n - p)), an ML fit sqrt(rss / n), and lavaan with
+#' `likelihood = "wishart"`, `estimator = "GLS"` or `mimic = "EQS"` sqrt(rss / (n - 1)), so
+#' accept any variance from rss / n to rss / (n - p) (this covers n - 1 whenever p >= 1),
+#' widened by a relative 1e-3 at each end. Used by the single-mediator MBCO refit and the
+#' parallel reproducibility check.
+#'
+#' @param sigma_given The extract's residual SD.
+#' @param rss,n,p Residual sum of squares, rows and coefficients of the unweighted refit.
+#' @return `TRUE` when the variance lies in the band, `FALSE` otherwise (also when
+#'   `sigma_given` is not a single finite number).
+#' @keywords internal
+.resid_sd_in_band <- function(sigma_given, rss, n, p) {
+  if (!(is.numeric(sigma_given) && length(sigma_given) == 1L && is.finite(sigma_given))) {
+    return(FALSE)
+  }
+  v_lo <- rss / n * (1 - 1e-3)
+  v_hi <- rss / (n - p) * (1 + 1e-3)
+  sigma_given^2 >= v_lo && sigma_given^2 <= v_hi
+}
+
 #' OLS fit of `response` on a rebuilt design, checked against the extract.
 #'
 #' Returns the coefficients, residual sum of squares and the (n - p) standard
@@ -380,9 +402,7 @@
       call. = FALSE
     )
   }
-  v_lo <- rss / nrow(D) * (1 - 1e-3)
-  v_hi <- rss / (nrow(D) - p) * (1 + 1e-3)
-  if (sigma_given^2 < v_lo || sigma_given^2 > v_hi) {
+  if (!.resid_sd_in_band(sigma_given, rss, nrow(D), p)) {
     stop("method = \"mbco\" refits the ", side, " model from the stored data, ",
       "but the refit's residual SD (", format(sqrt(rss / (nrow(D) - p)), digits = 4),
       ") does not reproduce the extract's (", format(sigma_given, digits = 4),

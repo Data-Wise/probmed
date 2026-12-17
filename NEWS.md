@@ -8,6 +8,16 @@
   another model; (3) `pmed_sensitivity(evalue = TRUE)` now warns (class `probmed_large_risk_ratio`)
   between a risk ratio of 1000 and 1e6 where 0.6.0 stopped, and stops above 1e6. Details below.
 
+* Fix: parallel mediation from a lavaan fit with `likelihood = "wishart"`, `estimator = "GLS"` or
+  `mimic = "EQS"` stopped with "does not reproduce the supplied a and b paths and residual SDs" for
+  `method = "nonparametric_bootstrap"` and `method = "mbco"` when n was below about 500. After 0.6.0,
+  the residual-SD refit check added in #163 accepted only the n - p (lm) or n (ML) convention
+  within a relative 1e-3 on the SD; these lavaan options report the n - 1 convention, which differs
+  from the ML SD by about 1 / (2 n). The check now accepts a residual variance within
+  [RSS / n, RSS / (n - p)] widened by a relative 1e-3, the rule the single-mediator MBCO refit
+  already used (both now call one internal helper). Weighted fits and a changed outcome scale
+  still stop. Results for fits that passed before are unchanged.
+
 * Fix: `method = "mbco"` with a factor or a transformed covariate. In 0.6.0 the single-mediator MBCO
   took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
   design matrices. A factor covariate stopped with "object 'g3B' not found", `poly()` stopped with
