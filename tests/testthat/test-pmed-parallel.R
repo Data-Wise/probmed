@@ -570,6 +570,116 @@ test_that("the reproducibility check does not depend on measurement units", {
   expect_error(pmed(bad, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
 })
 
+lavaan_variants <- list(
+  ml = list(),
+  wishart = list(likelihood = "wishart"),
+  gls = list(estimator = "GLS"),
+  eqs = list(mimic = "EQS")
+)
+
+test_that("the parallel reproducibility check accepts the lavaan residual SD conventions", {
+  skip_if_not_installed("lavaan")
+  d <- generate_parallel_data(n = 200, seed = 3)
+  for (nm in names(lavaan_variants)) {
+    ex <- do.call(extract_parallel_lavaan, c(list(d, meds = c("M1", "M2")), lavaan_variants[[nm]]))
+    skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    for (method in c("nonparametric_bootstrap", "mbco")) {
+      expect_no_error(probmed:::.pmed_parallel_require_reproducible(ex, method))
+    }
+  }
+})
+
+test_that("lavaan Wishart, GLS and EQS parallel fits give nonparametric bootstrap and MBCO intervals", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+  d <- generate_parallel_data(n = 200, seed = 3)
+  for (nm in names(lavaan_variants)) {
+    ex <- do.call(extract_parallel_lavaan, c(list(d, meds = c("M1", "M2")), lavaan_variants[[nm]]))
+    skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    boot <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1)
+    expect_true(is.finite(boot@ci_lower) && is.finite(boot@ci_upper), info = nm)
+    expect_lte(boot@ci_lower, boot@ci_upper)
+    mb <- pmed(ex, method = "mbco")
+    expect_true(mb@converged, info = nm)
+    expect_true(mb@ci_lower < mb@estimate && mb@estimate < mb@ci_upper, info = nm)
+  }
+})
+
+test_that("parallel residual SD band: inside [RSS/n, RSS/(n - p)] widened by 1e-3 passes, 2e-3 outside stops", {
+  d <- generate_parallel_data(n = 400, seed = 5)
+  ex <- extract_parallel(d)
+  n <- nrow(d)
+  for (side in c("M1", "M2", "Y")) {
+    fit <- if (side == "Y") {
+      stats::lm(Y ~ X + M1 + M2, d)
+    } else {
+      stats::lm(stats::reformulate("X", response = side), d)
+    }
+    rss <- stats::deviance(fit)
+    p <- length(stats::coef(fit))
+    lo <- rss / n
+    hi <- rss / (n - p)
+    with_sd <- function(sigma) {
+      e <- ex
+      if (side == "Y") e@sigma_y <- sigma else e@sigma_mediators[match(side, e@mediators)] <- sigma
+      e
+    }
+    ok <- function(sigma) {
+      expect_no_error(probmed:::.pmed_parallel_require_reproducible(with_sd(sigma), "nonparametric_bootstrap"))
+    }
+    bad <- function(sigma) {
+      expect_error(
+        probmed:::.pmed_parallel_require_reproducible(with_sd(sigma), "nonparametric_bootstrap"),
+        "reproduce"
+      )
+    }
+    ok(sqrt(hi))
+    ok(sqrt(lo))
+    ok(sqrt(rss / (n - 1)))
+    ok(sqrt(lo * (1 - 5e-4)))
+    bad(sqrt(lo * (1 - 2e-3)))
+    ok(sqrt(hi * (1 + 5e-4)))
+    bad(sqrt(hi * (1 + 2e-3)))
+  }
+})
+
+test_that("parallel inference still stops on weights that leave the slopes unchanged and on a changed scale", {
+  set.seed(8)
+  n <- 400
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5))
+  d$M1 <- 0.5 * d$X + stats::rnorm(n)
+  d$M2 <- 0.4 * d$X + stats::rnorm(n)
+  d$Y <- 0.3 * d$X + 0.5 * d$M1 + 0.6 * d$M2 + stats::rnorm(n)
+  d$w <- ifelse(d$X == 1, 3, 1)
+  d$w4 <- 4
+  ok <- extract_parallel(d)
+  expect_no_error(probmed:::.pmed_parallel_require_reproducible(ok, "nonparametric_bootstrap"))
+  build <- function(w_m = NULL, w_y = NULL) {
+    m1 <- if (is.null(w_m)) stats::lm(M1 ~ X, d) else stats::lm(M1 ~ X, d, weights = w)
+    m2 <- stats::lm(M2 ~ X, d)
+    y <- if (is.null(w_y)) stats::lm(Y ~ X + M1 + M2, d) else stats::lm(Y ~ X + M1 + M2, d, weights = w4)
+    medfit::extract_mediation(
+      object = m1, model_y = y, treatment = "X", mediator = c("M1", "M2"),
+      mediator_models = list(m2), structure = "parallel", data = d
+    )
+  }
+  # Weights constant within treatment groups: the slope and intercept equal the OLS ones,
+  # so the path check passes and only the residual SD betrays the weighted fit.
+  ex_m <- build(w_m = TRUE)
+  expect_equal(ex_m@a_paths, ok@a_paths, tolerance = 1e-10)
+  expect_error(pmed(ex_m, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
+  expect_error(pmed(ex_m, method = "mbco"), "reproduce")
+  # A constant weight leaves every outcome coefficient unchanged and doubles its SD.
+  ex_y <- build(w_y = TRUE)
+  expect_equal(ex_y@b_paths, ok@b_paths, tolerance = 1e-10)
+  expect_error(pmed(ex_y, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
+  expect_error(pmed(ex_y, method = "mbco"), "reproduce")
+  # A changed outcome scale in the extract (data and paths untouched).
+  scaled <- ok
+  scaled@sigma_y <- 1.5 * scaled@sigma_y
+  expect_error(probmed:::.pmed_parallel_require_reproducible(scaled, "mbco"), "reproduce")
+})
+
 test_that("an unchecked residual correlation is recorded, not silent", {
   d <- generate_parallel_data(n = 400, seed = 7)
   d$G <- factor(sample(c("a", "b", "c"), nrow(d), replace = TRUE))

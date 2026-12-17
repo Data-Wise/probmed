@@ -70,8 +70,9 @@ extract_parallel <- function(data, meds = NULL, covariates = character(0)) {
 }
 
 #' Build a parallel ParallelMediationData from a lavaan sem() fit (Gaussian).
-#' Returns NULL if lavaan is unavailable.
-extract_parallel_lavaan <- function(data, meds = c("M1", "M2")) {
+#' Returns NULL if lavaan is unavailable. `...` goes to `lavaan::sem()` (for example
+#' `likelihood = "wishart"`, `estimator = "GLS"`, `mimic = "EQS"`).
+extract_parallel_lavaan <- function(data, meds = c("M1", "M2"), ...) {
   if (!requireNamespace("lavaan", quietly = TRUE)) {
     return(NULL)
   }
@@ -79,7 +80,7 @@ extract_parallel_lavaan <- function(data, meds = c("M1", "M2")) {
   med_lines <- vapply(meds, function(m) paste0(m, " ~ X"), character(1))
   y_line <- paste("Y ~ X +", paste(meds, collapse = " + "))
   model <- paste(c(med_lines, y_line), collapse = "\n")
-  fit <- lavaan::sem(model, data = data, meanstructure = TRUE)
+  fit <- lavaan::sem(model, data = data, meanstructure = TRUE, ...)
   medfit::extract_mediation(
     fit,
     treatment = "X", mediator = meds, outcome = "Y",
