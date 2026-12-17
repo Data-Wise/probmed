@@ -55,6 +55,25 @@ Each to be derived from measured error, made relative, or kept with a stated rea
 - About 344 tolerance-like lines in `tests/` are not inventoried; decision 4 applies to them when each is next touched.
 - The manuscript notes: state which parity claims are reproducibility and which are accuracy (decision 4).
 
+## Update 2026-12-17 (the parity gate, #181)
+
+Status stays Proposed; the text above is the 2026-12-16 record and is not rewritten.
+
+- **Decision 2 ("No test pins behavior at large mean/SD for any path") is partly out of date.**
+  `tests/testthat/test-parity-gate.R` now pins the Gaussian plugin's invariance to an outcome
+  location shift: identical to 1e-12 at shifts 0 and 1e6 (same seed), and within a derived bound
+  at 1e9 (the 1 - 1e-6 Poisson quantile of the number of pairs within three spacings of a tie,
+  times 1 / n_sim; about 2e-6, measured 2.5e-7), because rounding can both tie and flip
+  comparisons. Shifts of 1e12 and above remain unpinned, the binary path has no such pin, and
+  the Gaussian core is not centered. The open item on the Gaussian core (decision 2) therefore
+  stays open for the binary path and for shifts of 1e12 and above. The Context section does not
+  repeat the "no test pins" statement; only decision 2 and the first open item do.
+- **Decision 4 (derived tolerances).** The MBCO parity tolerance of 1e-4 in that test is a ceiling
+  kept for cross-platform headroom, not a derived tolerance: probmed matches the independent
+  solver to about 1e-10 (3e-11 to 2.4e-10 on the stand-in). The two parametric-bootstrap
+  comparisons the test cannot detect (dropping the per-draw Monte Carlo noise, using the ML sigma)
+  are recorded in `tasks/plan-parity-gate.md`.
+
 ## Review record
 
 2026-12-16: adversarial review by `probmed-reviewer` on the Fable model, verdict not ready (2 major, 5 minor). Corrections applied in this revision: the Gaussian-exactness claim (decision 2 and Context), the medfit scope description and the N-2, N-3, N-10 and N-11 treatment (decisions 5 and 6), the open-items inventory, the reversed MBCO baseline sentence, the RNG notes, the missing Alternatives section, and the CRN and MBCO lessons (decision 7). Not verified by the review: medfit's two-level tolerances ADR, the covr notes, and the binary path at large mean/SD. This revision has not been reviewed again.
