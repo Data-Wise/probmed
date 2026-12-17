@@ -8,21 +8,34 @@ How might we make probmed compute and document the same method the *Psychologica
 
 ## Recommended Direction
 
-Parity gate first, then a spec for the interaction model. The submissions are on hold, so the cheapest evidence a reviewer would check is that every reported number and software claim reproduces on current probmed. The manuscript's last full re-run is on probmed 0.4.2 (2026-12-03). Since then 0.6.0 shipped and `dev` holds #160 to #173, including a new MBCO profile and new refit rules.
+Parity gate first (its Imagery part is done, see "Parity result"), then a spec for the interaction model. The submissions are on hold, so the cheapest evidence a reviewer would check is that every reported number and software claim reproduces on current probmed. The manuscript's last full re-run is on probmed 0.4.2 (2026-12-03). Since then 0.6.0 shipped and `dev` holds #160 to #173, including a new MBCO profile and new refit rules.
 
 The largest feature gap is the treatment-by-mediator interaction model. The paper presents it as method (its own NIE and P_med formulas, a three-row JOBS II comparison, and a Gaussian A5 sensitivity under interaction in supplement B.5). `pmed()` refuses `X:M` terms, and `pmed_probability_sensitivity()` stops on `InteractionMediationData` in V1. Treat it as a feature, but as a spec with an oracle, not a quick patch, and not before the parity gate.
 
 ## Key Assumptions to Validate
 
-- [ ] probmed's estimand matches the paper's "at covariate profile C = c" (no covariate-profile argument found in `R/`; check by reading `.pmed_core_simple()` and `pmed()` with covariates).
-- [ ] Every reported value reproduces on 0.6.0 and `dev` (rerun the manuscript's Imagery chunk; compare at full precision against `docs/RENV-NOTES.md`).
+- [x] probmed's estimand matches the paper's population summary (checked 2026-12-16): the core standardizes over the observed covariates (`R/compute-core.R`), as the manuscript's averaging of conditional probabilities describes. Open: probmed cannot report P_med at a single covariate profile C = c, which is how the paper writes its formulas.
+- [x] The reported probmed values reproduce on 0.6.0.9000 (checked 2026-12-16, see "Parity result"). Not run: the supplement's eight per-study values and any covariate example.
 - [ ] The supplement's interaction formulas can serve as one oracle (agreement proves consistency only); a Monte Carlo truth check is the second.
 - [ ] `medfit::InteractionMediationData` extracts correctly with covariates and GLM outcomes.
 - [ ] The bootstrap refit stays eligible and stable under `X:M` in probmed's own bootstrap.
 
+## Parity result (2026-12-16)
+
+The manuscript's Imagery chunk was run against an export of `origin/dev` at `a7d754b` (probmed 0.6.0.9000, medfit 0.21.3.9000, RMediation 1.6.1; seeds as in the chunk) and compared with the full-precision baselines in the manuscript's `docs/RENV-NOTES.md`. The manuscript repo was read only.
+
+| Value | dev | Baseline | Result |
+|---|---|---|---|
+| `pmed_cont` (plugin) | 0.67980000 | 0.67980000 | exact |
+| Bootstrap interval | [0.63839750, 0.71550750] | [0.63839750, 0.71550750] | exact |
+| `pmed_bin` | 0.62935000 | 0.62935000 | exact |
+| MBCO interval | [0.64089660, 0.71772930] | [0.64089660, 0.71772930] (probmed 0.4.0 and 0.4.1) | match at 8 decimals |
+
+All printed values are unchanged, so the 0.6.0 MBCO and refit changes did not shift the Imagery results. The `nie_*`, `pm_est`, `beta_*` and sensitivity values use `lm()` or base R and were not rerun, and the eight per-study supplement values were not rerun.
+
 ## MVP Scope
 
-In: a parity script and test that rerun the manuscript's reported values on current probmed and fail on drift; a short note in probmed docs on what the package does not do (interaction, ordinal and count outcomes, penalized binary); then a written spec for the interaction slice (plugin and bootstrap only, arm-specific estimand, MBCO refuses with a clear message).
+In: a parity script and test, which can start from the one-off run above, that rerun the manuscript's reported values on current probmed and fail on drift; a short note in probmed docs on what the package does not do (interaction, ordinal and count outcomes, penalized binary); then a written spec for the interaction slice (plugin and bootstrap only, arm-specific estimand, MBCO refuses with a clear message).
 
 Out: implementing interaction before the spec is approved.
 
