@@ -773,8 +773,52 @@ test_that("a converged inferior optimum cannot inflate the mbco profile (orthogo
     ", ie endpoint_status = ", paste(r@diagnostics$ie$endpoint_status, collapse = "/"), "\n",
     paste(utils::capture.output(utils::str(r@diagnostics)), collapse = "\n")
   )
+  # This pins the safety contract, not convergence. The design is degenerate (b2 near 0,
+  # orthogonal), so whether the endpoint root check passes depends on rounding: v0.6.0 also
+  # returns converged = FALSE (root_check_failed) here, other seeds 2 to 12 flip with tiny
+  # perturbations, and hosted macOS-26 arm64 does not converge while Ubuntu, Windows and oldrel
+  # do. The result must be either a verified interval that holds the estimate, or a fail-closed
+  # result with no bounds; never a finite interval without the estimate, and never converged
+  # with an endpoint that was not verified. Robust verification is tested on a non-degenerate
+  # design below.
+  scan <- r@diagnostics$pmed
+  failed_status <- c("profile_failure", "root_check_failed")
+  if (isTRUE(r@converged)) {
+    expect_true(is.finite(r@ci_lower) && is.finite(r@ci_upper), info = why)
+    expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = why)
+    expect_identical(scan$status, "ok", info = why)
+    expect_true(isTRUE(scan$verified), info = why)
+    expect_true(all(scan$endpoint_status == "root"), info = why)
+  } else {
+    expect_true(is.na(r@ci_lower) && is.na(r@ci_upper), info = why)
+    expect_identical(scan$status, "failed", info = why)
+    expect_true(any(scan$endpoint_status %in% failed_status), info = why)
+    expect_false(isTRUE(scan$verified), info = why)
+  }
+})
+
+test_that("mbco gives a verified interval whose limits sit at the critical LR on a non-degenerate design", {
+  # n = 400, both b paths clearly nonzero. Over n = 200 and 400 and seeds 1 to 5 every fit
+  # converged (10 of 10) with both endpoints "root", so the single seed is not borderline.
+  d <- generate_parallel_data(n = 400, seed = 1)
+  ex <- extract_parallel(d)
+  r <- pmed(ex, method = "mbco")
+  sc <- r@diagnostics$pmed
+  why <- paste("ci = [", r@ci_lower, ",", r@ci_upper, "], status =", sc$status,
+               ", endpoint_status =", paste(sc$endpoint_status, collapse = "/"))
   expect_true(r@converged, info = why)
+  expect_true(isTRUE(sc$verified), info = why)
+  expect_identical(sc$status, "ok")
+  expect_true(all(is.finite(c(r@ci_lower, r@ci_upper))), info = why)
   expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = why)
+  # The LR statistic at each limit is the chi-squared(1) cutoff. The root is refined to
+  # uniroot's tolerance (step / 100 on the P_med scale), which is about 1e-2 on the LR
+  # scale here (observed at most 1.0e-2 over the 10 fits, 5e-4 for this one), so 0.05.
+  prep <- .mbco_prep_parallel(ex, 0, 1)
+  lr_at <- function(p) 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, stats::qnorm(p)))
+  crit <- stats::qchisq(0.95, 1)
+  expect_equal(lr_at(r@ci_lower), crit, tolerance = 0.05 / crit)
+  expect_equal(lr_at(r@ci_upper), crit, tolerance = 0.05 / crit)
 })
 
 test_that("an unfinished start that beats the converged optimum is continued or the profile fails", {
