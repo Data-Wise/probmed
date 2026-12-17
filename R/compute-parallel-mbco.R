@@ -8,6 +8,7 @@
 #'
 #' @keywords internal
 .mbco_prep_parallel <- function(extract, x_ref, x_value) {
+  # Also checked in .pmed_compute_parallel(); kept here because tests call this directly.
   .pmed_parallel_require_gaussian(extract)
   if (x_value == x_ref) {
     stop("method = \"mbco\" requires x_ref != x_value (a non-degenerate ",
