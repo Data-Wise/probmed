@@ -2,6 +2,17 @@
 
 ## probmed (development version)
 
+- Documentation corrections after an audit of the simulation failure
+  reports. The T22 claim for `model_bootstrap` covers 8, not 7, of the
+  10 cells at N \>= 250 (the report’s own table lists 8 PASS, 1 FAIL and
+  1 INCONCLUSIVE). The MBCO description no longer says it “never
+  undercovers”: no undercoverage failure was detected under the study’s
+  decision rule, which is not a uniform guarantee. `model_bootstrap` for
+  Gaussian M and Y at N = 1000 is INCONCLUSIVE and leans low (0.9345
+  \[0.9228, 0.9449\]); the research record (I4) reports it about 0.011
+  below the exact reference at s6/N = 1000, a figure not re-run here. No
+  code changed.
+
 - Fixes after a second adversarial review of 0.6.0. The parallel MBCO
   optimizer no longer accepts a converged local optimum when another
   start that ran out of evaluations was already better: it continues
@@ -244,7 +255,7 @@ interval is the supported uncertainty statement there.
 - No calibrated cutoff ships. Three candidates (pretest switches and a
   smooth blend) fixed the origin but undercovered at nearby alternatives
   (minimum coverage 0.84–0.92).
-- Calibration report: the T22 claim is narrowed to the 7 PASS cells at N
+- Calibration report: the T22 claim is narrowed to the 8 PASS cells at N
   \>= 250. Gaussian M and Y at N = 1000 (boot-1-N1000) is INCONCLUSIVE,
   at 0.9345 \[0.9228, 0.9449\], and is excluded.
 
@@ -291,7 +302,7 @@ interval is the supported uncertainty statement there.
   2 INCONCLUSIVE, up from 2 / 10 / 3. Every large-N overcoverage FAIL
   now passes. The remaining FAILs are small-N or rare-outcome strata
   where intervals are often `bootstrap_incomplete`; reported intervals
-  there cover 0.95–0.999. Supported claim: nominal coverage in 7 of the
+  there cover 0.95–0.999. Supported claim: nominal coverage in 8 of the
   10 cells at N \>= 250. It excludes a rare (5%) binary outcome at N =
   250 (FAIL) and Gaussian M and Y at N = 1000 (INCONCLUSIVE, leaning low
   at 0.9345 \[0.9228, 0.9449\]).
