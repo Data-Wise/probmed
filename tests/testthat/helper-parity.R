@@ -223,8 +223,10 @@ parity_mbco_interval <- function(s, level = 0.95) {
   c(lower = edge(-1), upper = edge(1))
 }
 
-#' Standard error of an empirical quantile (Maritz-Jarrett via the kernel
-#' density at the quantile): sqrt(p (1 - p) / n) / f(q).
+#' Standard error of an empirical quantile of an i.i.d. sample: the
+#' asymptotic formula sqrt(p (1 - p) / n) / f(q), with f(q) the Gaussian-kernel
+#' density estimate (stats::density) at the sample quantile. This is not the
+#' Maritz-Jarrett estimator, which weights the order statistics.
 parity_quantile_se <- function(x, prob) {
   q <- stats::quantile(x, prob, names = FALSE)
   f <- stats::approxfun(stats::density(x, n = 4096L))(q)

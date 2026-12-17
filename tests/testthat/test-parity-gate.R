@@ -77,6 +77,8 @@ test_that("the binary integral reference matches an independent grid quadrature"
   expect_lt(ref, 1)
 })
 
+# --- Slower self-test of the reference solver (about 6 s; runs on CRAN) -----
+
 test_that("independent MBCO solver reproduces the manuscript's Imagery limits", {
   # Baseline: the manuscript's independent code/mbco_pmed.R, run on Imagery
   # (0.64089143, 0.71773741). The solver here works from the Imagery sufficient
@@ -163,6 +165,14 @@ test_that("parametric bootstrap interval matches an independent reference (accur
     sqrt(parity_quantile_se(ref_draws, q)^2 +
       parity_quantile_se(res@boot_estimates, q)^2)
   }, numeric(1))
+  # Known limits (measured on this stand-in, expected shifts of each limit):
+  # leaving out the per-draw Monte Carlo noise moves the limits by about 1.0e-3
+  # to 1.1e-3 (the interval is about 2e-3 narrower in all), and using the ML
+  # sigma instead of the OLS sigma moves them by 5.4e-4 and 7.5e-4. The 4 SE
+  # tolerance here is 1.5e-3 to 1.6e-3, so this comparison cannot detect either
+  # change. It is aimed at a wrong draw law (for example a wrong covariance or a
+  # wrong closed form), not at these two; the sigma convention is pinned exactly in the plugin
+  # test above, which does not see a change made only inside the bootstrap.
   expect_lt(abs(res@ci_lower - ref_ci[1]), 4 * se[1])
   expect_lt(abs(res@ci_upper - ref_ci[2]), 4 * se[2])
   # The mean of the draws agrees too.
@@ -178,8 +188,14 @@ test_that("MBCO limits match an independent profile solver (accuracy)", {
     method = "mbco"
   )
   ref <- parity_mbco_interval(parity_suff_stats(d))
-  # Measured difference is far below 1e-4 on the stand-in; 1e-4 is the same
-  # tolerance as the Imagery baseline check above.
+  # Measured probmed-minus-reference differences on the stand-in: 3e-11 and
+  # 1.3e-10 (2.4e-10 and 1.8e-10 on the weak-b design below). The reference's own
+  # error is smaller still: the profile LR statistic equals the cutoff at the
+  # returned limits to 2e-11, which is a root-finding error under 1e-13 in p.
+  # 1e-4 is kept anyway, not derived from that error: it matches the Imagery
+  # check above, and the comparison also runs on other platforms and nloptr
+  # versions where the SBPLX path was not measured. It is a ceiling, so a limit
+  # error below 1e-4 is not detected here.
   expect_lt(abs(res@ci_lower - ref[["lower"]]), 1e-4)
   expect_lt(abs(res@ci_upper - ref[["upper"]]), 1e-4)
   # The MBCO point estimate is the closed form with the ML residual SDs
@@ -248,16 +264,19 @@ test_that("plugin is invariant to outcome location shifts (reproducibility)", {
   base <- est(0)
   # Shifts 0 and 1e6 are exact in the stand-in (same seed, measured identical).
   expect_lt(abs(est(1e6) - base), 1e-12)
-  # At 1e9 the spacing of doubles is 2^-23, so rounding can turn a strict
-  # comparison into a tie for a few pairs; each costs 0.5 / n_sim. The expected
-  # count is n_sim * density of the paired difference at 0 * (4 spacings);
-  # the tolerance is the 1 - 1e-6 Poisson quantile of that count (measured: one
-  # tie, 2.5e-7). Rounding is monotone, so it can create ties but never flip
-  # an order, which is why only the loss of strict credit is bounded.
+  # At 1e9 the spacing of doubles is 2^-23. Rounding inside each linear
+  # predictor and in the final sum is not monotone across the two potential
+  # outcomes, so a pair whose exact difference is within about 3 spacings of 0
+  # can lose its tie credit or flip its order (checked at shift 1e13 with 2e7
+  # draws: 228 flipped comparisons and 3116 ties). Each such pair moves the
+  # estimate by at most 1 / n_sim. The expected count is n_sim * density of the
+  # paired difference at 0 * (6 spacings); the tolerance is the 1 - 1e-6 Poisson
+  # quantile of that count (lambda about 0.11, quantile 4, so 2e-6) times
+  # 1 / n_sim. Measured at 1e9: one tie, 2.5e-7.
   spacing <- 2^(floor(log2(1e9)) - 52)
   sd_diff <- sqrt(2 * (g$b^2 * g$sigma_m^2 + g$sigma_y^2))
-  lambda <- n_sim * stats::dnorm(0, mean = g$a * g$b, sd = sd_diff) * 4 * spacing
-  tol_1e9 <- max(1, stats::qpois(1 - 1e-6, lambda)) * 0.5 / n_sim
+  lambda <- n_sim * stats::dnorm(0, mean = g$a * g$b, sd = sd_diff) * 6 * spacing
+  tol_1e9 <- max(1, stats::qpois(1 - 1e-6, lambda)) / n_sim
   expect_lt(abs(est(1e9) - base), tol_1e9)
   # A location shift of the outcome cannot change a P_med of the order 1e-3;
   # the largest shift above leaves it unchanged to well under that.

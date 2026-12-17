@@ -20,3 +20,10 @@ Date: 2026-12-16. Target: `tasks/plan-parity-gate.md`. Method: `/craft:grill`, o
 
 ## Handoff
 Amend the plan (done on this branch), get the plan approved, then build T1 to T4 test-first. Nothing here authorizes a release, a CRAN submission or a manuscript change.
+
+## As built (2026-12-17; the decisions above stay as made)
+
+- P1: the Imagery pin checks the independent helper solver on the hard-coded Imagery sufficient statistics, not probmed (the Imagery data are not vendored). probmed's MBCO is compared with that helper on the stand-in. The 1e-4 tolerance is a ceiling, not derived from the reference error (see the plan).
+- P3: the pin is exact at shifts 0 and 1e6. At 1e9 it is a derived bound, not exact: the Poisson quantile of pairs within 3 spacings of a tie, times 1 / n_sim (2e-6; measured 2.5e-7), because rounding can both tie and flip pairs. "Measured identical at 1e9" above held for seed 2024 at n_sim = 2e6 as one run, not as a guarantee.
+- Not in the ledger, found by the review: the parametric-bootstrap comparison cannot detect dropping the per-draw Monte Carlo noise (shift 1.0e-3 to 1.1e-3) or the ML sigma (5.4e-4 and 7.5e-4), both inside its 4 SE tolerance. Recorded as known limits.
+- The stand-in is Gaussian, so the open question about counts and ties is unchanged.
