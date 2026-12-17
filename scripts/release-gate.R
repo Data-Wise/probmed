@@ -10,6 +10,17 @@
 # Tags come from `git tag` in root; the workflow checks out the full tag history. Exit
 # status 1 lists every problem. The version-form rule (no fourth component) is G1 in
 # tests/testthat/test-release-version.R and is repeated here so the job fails on its own.
+#
+# Version-specific rules, so a patch release is not held to the 0.6.0 scope:
+#   G4 asks the first NEWS section to name the items the release adds. Version 0.6.0, the
+#   release that restored them, must name every `.restored_items` entry. Any other version
+#   must name each export and data set that the candidate has and the base branch lacks
+#   (new_surface(), from --base-namespace and --base-data, which the workflow always passes).
+#   Without a base NAMESPACE, a version other than 0.6.0 skips the item check; the header,
+#   development-version and 0.6.0 rules do not depend on it.
+#   G2 flags a hard-coded version older than the release, except in historical wording
+#   ("added in version X", "introduced in", "new in", "available in", "since version X").
+#   Write a statement about the current release without a version number.
 
 .restored_items <- c("pmed_sensitivity", "pmed_probability_sensitivity",
                      "sensitivity_catalog", "sensitivity_info",
@@ -87,6 +98,9 @@ gate_g1 <- function(version, tags, base_version = NULL, new_surface = character(
   out
 }
 
+# Text before a version number that makes the statement historical (true for every later release).
+.historical_prefix <- "((added|introduced|new|available|first released|first shipped) in|since) $"
+
 .stale_patterns <- c(
   "`pmed\\(\\)` only", "development version", "does not include them",
   "need the development version", "ref = \"dev\""
@@ -107,8 +121,12 @@ gate_g2 <- function(files, version, exports) {
     }
     m <- gregexpr("([Vv]ersion |[*][*]probmed[*][*] )[0-9]+\\.[0-9]+\\.[0-9]+", lines)
     for (i in seq_along(lines)) {
-      found <- regmatches(lines[i], m[i])[[1L]]
-      for (s in found) {
+      starts <- m[[i]]
+      if (starts[1L] == -1L) next
+      for (k in seq_along(starts)) {
+        s <- substr(lines[i], starts[k], starts[k] + attr(starts, "match.length")[k] - 1L)
+        # "Added in version 0.6.0" stays true in every later release.
+        if (grepl(.historical_prefix, substr(lines[i], 1L, starts[k] - 1L), ignore.case = TRUE)) next
         v <- sub(".* ", "", s)
         if (numeric_version(v) < numeric_version(as.character(version))) {
           out <- c(out, sprintf("G2: %s:%d hard-coded older version %s", f, i, v))
@@ -124,8 +142,11 @@ gate_g2 <- function(files, version, exports) {
 }
 
 # G4: NEWS.md opens with a section headed by the release version, no "(development version)"
-# header above it, and that section names each restored export.
-gate_g4 <- function(news_lines, version) {
+# header above it, and that section names what the release adds: every restored item for
+# 0.6.0, and for any other version each new export and data set in `new_surface` (the
+# "export x" and "data x.rda" strings from new_surface()). A patch release with no new
+# surface needs no item.
+gate_g4 <- function(news_lines, version, new_surface = character()) {
   heads <- grep("^# probmed", news_lines)
   if (!length(heads)) return("G4: NEWS.md has no '# probmed' section")
   first <- news_lines[heads[1L]]
@@ -138,8 +159,11 @@ gate_g4 <- function(news_lines, version) {
   }
   end <- if (length(heads) > 1L) heads[2L] - 1L else length(news_lines)
   text <- paste(news_lines[heads[1L]:end], collapse = "\n")
-  for (item in .restored_items) {
-    if (!grepl(item, text, fixed = TRUE)) {
+  added <- sub("[.](rda|RData|rdata)$", "", sub("^(export|data) ", "", new_surface))
+  required <- unique(c(if (identical(as.character(version), "0.6.0")) .restored_items, added))
+  for (item in required) {
+    # A whole name: "pmed_new_tool" is not found inside "pmed_new_tool_two".
+    if (!grepl(paste0("(?<![A-Za-z0-9_.])\\Q", item, "\\E(?![A-Za-z0-9_])"), text, perl = TRUE)) {
       out <- c(out, paste0("G4: first NEWS section does not mention ", item))
     }
   }
@@ -219,7 +243,7 @@ run_release_gate <- function(root = ".", base_version = NULL, base_exports = NUL
     gate_g0(rd("docs", "decisions", "ADR-004-release-scope-after-restore.md"), version, tags, surface),
     gate_g1(version, tags, base_version, surface),
     gate_g2(c(tlines[names(tlines) != "_pkgdown.yml"], vlines), version, exports),
-    gate_g4(rd("NEWS.md"), version),
+    gate_g4(rd("NEWS.md"), version, surface),
     gate_g5(c(vlines, tlines["_pkgdown.yml"]), articles, exports),
     gate_g10(rd("man", "multilevel_designs.Rd"))
   )

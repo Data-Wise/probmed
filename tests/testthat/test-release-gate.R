@@ -114,6 +114,58 @@ testthat::test_that("G2 flags stale wording, hard-coded older versions and a cor
   )
 })
 
+testthat::test_that("G2 accepts neutral and historical version wording on a patch release", {
+  g <- .gate_env()
+  # The five 0.6.0 strings of the dev tree, as reworded: none names the current release.
+  neutral <- list(
+    "README.qmd" = "**probmed** contains `pmed()`, the sensitivity tools and the `multilevel_designs` data.",
+    "pkgdown/index.md" = "This release contains `pmed()`, the sensitivity tools and the `multilevel_designs` data.",
+    "vignettes/cookbook.qmd" = "site is built; the code was run against the released package.",
+    "vignettes/sensitivity-analysis.qmd" = "These tools were added in version 0.6.0 and their interfaces may change."
+  )
+  testthat::expect_length(g$gate_g2(neutral, "0.6.1", .exports), 0L)
+  # Historical wording is allowed at any later version, with either prefix form.
+  hist <- list("a.md" = c("Added in version 0.6.0.", "Introduced in version 0.6.0 and unchanged since version 0.6.0.",
+                          "New in **probmed** 0.6.0."))
+  testthat::expect_length(g$gate_g2(hist, "0.7.2", .exports), 0L)
+  # A stale claim about the current release still fails: the old strings, as they were.
+  stale <- list(
+    "README.md" = "**probmed** 0.6.0 contains `pmed()`, the sensitivity tools.",
+    "pkgdown/index.md" = "Version 0.6.0 contains `pmed()`.",
+    "vignettes/cookbook.qmd" = "the code was run against version 0.6.0.",
+    "vignettes/sensitivity-analysis.qmd" = "These tools ship in version 0.6.0."
+  )
+  out <- g$gate_g2(stale, "0.6.1", .exports)
+  testthat::expect_length(out, 4L)
+  testthat::expect_match(out, "hard-coded older version 0.6.0", all = TRUE)
+  # A genuinely stale version is still flagged next to historical wording on the same line.
+  mixed <- list("a.md" = "Added in version 0.6.0; the code was run against version 0.5.0.")
+  testthat::expect_match(paste(g$gate_g2(mixed, "0.6.1", .exports), collapse = " "),
+                         "hard-coded older version 0.5.0")
+  testthat::expect_no_match(paste(g$gate_g2(mixed, "0.6.1", .exports), collapse = " "),
+                            "older version 0.6.0")
+  # The version before the release is never exempt just because it sits after 'since' on
+  # an unrelated clause.
+  testthat::expect_match(
+    paste(g$gate_g2(list("a.md" = "Since then version 0.5.0 is current."), "0.6.1", .exports), collapse = " "),
+    "older version 0.5.0")
+})
+
+testthat::test_that("the tracked README, site and article sources name no release version as current", {
+  g <- .gate_env()
+  root <- testthat::test_path("..", "..")
+  testthat::skip_if_not(file.exists(file.path(root, "NEWS.md")), "no source tree")
+  files <- c("README.qmd", "README.md", "pkgdown/index.md",
+             file.path("vignettes", list.files(file.path(root, "vignettes"), pattern = "[.]qmd$")))
+  files <- files[file.exists(file.path(root, files))]
+  lines <- stats::setNames(lapply(files, function(f) readLines(file.path(root, f), warn = FALSE)), files)
+  ns <- readLines(file.path(root, "NAMESPACE"), warn = FALSE)
+  exports <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", ns, value = TRUE))
+  # Any later release must pass without editing these files, so test against a far version.
+  version_problems <- grep("hard-coded older version", g$gate_g2(lines, "99.0.0", exports), value = TRUE)
+  testthat::expect_identical(version_problems, character())
+})
+
 testthat::test_that("G4 needs a release-versioned first NEWS section naming the restored scope", {
   g <- .gate_env()
   news <- c("# probmed 0.6.0", "", "* Adds pmed_sensitivity, pmed_probability_sensitivity,",
@@ -128,6 +180,72 @@ testthat::test_that("G4 needs a release-versioned first NEWS section naming the 
   # Only the first section counts: scope named in an older section does not satisfy it.
   old_scope <- c("# probmed 0.6.0", "* fixes", "# probmed 0.5.0", news[3:4])
   testthat::expect_gt(length(g$gate_g4(old_scope, "0.6.0")), 0L)
+  # The 0.6.0 rule is unchanged when it is the version that restored the items, whether or not
+  # a base NAMESPACE was supplied: each missing item is named.
+  one_gap <- sub("multilevel_designs", "the data", news, fixed = TRUE)
+  testthat::expect_match(paste(g$gate_g4(one_gap, "0.6.0"), collapse = " "), "does not mention multilevel_designs")
+  testthat::expect_match(paste(g$gate_g4(one_gap, "0.6.0", character()), collapse = " "),
+                         "does not mention multilevel_designs")
+})
+
+testthat::test_that("G4 asks a patch release to name only the surface it adds", {
+  g <- .gate_env()
+  patch <- c("# probmed 0.6.1", "", "* Fix: `method = \"mbco\"` with a factor covariate.",
+             "", "# probmed 0.6.0", "* restored scope")
+  # No new surface: the restored 0.6.0 items are not required again.
+  testthat::expect_length(g$gate_g4(patch, "0.6.1"), 0L)
+  testthat::expect_length(g$gate_g4(patch, "0.6.1", character()), 0L)
+  # The header and development-version checks stay.
+  testthat::expect_match(paste(g$gate_g4(patch, "0.6.2"), collapse = " "), "not version 0.6.2")
+  dev <- sub("# probmed 0.6.1", "# probmed (development version)", patch, fixed = TRUE)
+  testthat::expect_match(paste(g$gate_g4(dev, "0.6.1"), collapse = " "), "development version")
+  # A new export or data set missing from the first section is named in the problem.
+  surface <- c("export pmed_new_tool", "data new_designs.rda")
+  out <- paste(g$gate_g4(patch, "0.6.1", surface), collapse = " ")
+  testthat::expect_match(out, "does not mention pmed_new_tool")
+  testthat::expect_match(out, "does not mention new_designs")
+  # Naming them (in the first section) satisfies the rule; naming them only in an older one does not.
+  named <- c(patch[1:3], "* Adds pmed_new_tool() and the new_designs data.", patch[4:6])
+  testthat::expect_length(g$gate_g4(named, "0.6.1", surface), 0L)
+  older <- c(patch[1:5], "* Adds pmed_new_tool() and the new_designs data.")
+  testthat::expect_length(g$gate_g4(older, "0.6.1", surface), 2L)
+  # A new_surface string is never matched as a substring of a longer name.
+  testthat::expect_match(
+    paste(g$gate_g4(c("# probmed 0.6.1", "* pmed_new_tool_two"), "0.6.1", "export pmed_new_tool"), collapse = " "),
+    "does not mention pmed_new_tool")
+})
+
+testthat::test_that("run_release_gate passes a patch-version tree with no new surface and names a new export missing from NEWS", {
+  g <- .gate_env()
+  src <- testthat::test_path("..", "..")
+  testthat::skip_if_not(file.exists(file.path(src, "NEWS.md")), "no source tree")
+  tree <- tempfile("gate-tree")
+  dir.create(tree)
+  on.exit(unlink(tree, recursive = TRUE))
+  keep <- c("DESCRIPTION", "NAMESPACE", "NEWS.md", "README.qmd", "README.md", "_pkgdown.yml",
+            "pkgdown", "vignettes", "man", "data")
+  for (f in keep[file.exists(file.path(src, keep))]) {
+    file.copy(file.path(src, f), tree, recursive = TRUE)
+  }
+  dir.create(file.path(tree, "docs", "decisions"), recursive = TRUE)
+  file.copy(file.path(src, "docs", "decisions", "ADR-004-release-scope-after-restore.md"),
+            file.path(tree, "docs", "decisions"))
+  desc <- readLines(file.path(tree, "DESCRIPTION"))
+  writeLines(sub("^Version: .*", "Version: 0.6.1", desc), file.path(tree, "DESCRIPTION"))
+  news <- readLines(file.path(tree, "NEWS.md"))
+  writeLines(c("# probmed 0.6.1", news[-1L]), file.path(tree, "NEWS.md"))
+  ns <- readLines(file.path(tree, "NAMESPACE"))
+  base_exports <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", ns, value = TRUE))
+  data_files <- list.files(file.path(tree, "data"))
+  # Base equals candidate: nothing is new, so a patch release passes every gate it runs here.
+  testthat::expect_identical(
+    g$run_release_gate(tree, base_version = "0.6.0", base_exports = base_exports, base_data = data_files),
+    character())
+  # Dropping an export from the base makes it new surface: G1 and G4 both object.
+  problems <- paste(g$run_release_gate(tree, base_version = "0.6.0",
+                                       base_exports = setdiff(base_exports, "sensitivity_info"),
+                                       base_data = data_files), collapse = "\n")
+  testthat::expect_match(problems, "G4: first NEWS section does not mention sensitivity_info")
 })
 
 testthat::test_that("G5 flags a missing article, a Dev link and a missing restored article", {
