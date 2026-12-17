@@ -339,6 +339,8 @@
         prev <- inner
         for (pt in inner + (outer - inner) * seq_len(8L) / 9) {
           vv <- excess(pt)
+          # A failed interior fit blanks the endpoint, including an interval the old scan never
+          # probed (outer endpoint not positive, or clamped at the domain edge).
           if (!is.finite(vv)) return(list(value = NA_real_, status = "profile_failure"))
           if (vv > 0) {
             hi_b <- pt
