@@ -763,8 +763,18 @@ test_that("a converged inferior optimum cannot inflate the mbco profile (orthogo
   expect_equal(v, 0.8497, tolerance = 0.02)
   # The interval is verified and holds the fitted value.
   r <- pmed(extract_parallel(d), method = "mbco")
-  expect_true(r@converged)
-  expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper)
+  # Say why the interval failed if it does (a hosted-runner failure leaves no other trace).
+  why <- paste0(
+    "estimate = ", format(r@estimate, digits = 10), ", ci = [", format(r@ci_lower, digits = 10), ", ",
+    format(r@ci_upper, digits = 10), "], pmed status = ", r@diagnostics$pmed$status,
+    ", pmed endpoint_status = ", paste(r@diagnostics$pmed$endpoint_status, collapse = "/"),
+    ", pmed verified = ", r@diagnostics$pmed$verified,
+    ", ie status = ", r@diagnostics$ie$status,
+    ", ie endpoint_status = ", paste(r@diagnostics$ie$endpoint_status, collapse = "/"), "\n",
+    paste(utils::capture.output(utils::str(r@diagnostics)), collapse = "\n")
+  )
+  expect_true(r@converged, info = why)
+  expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = why)
 })
 
 test_that("an unfinished start that beats the converged optimum is continued or the profile fails", {
