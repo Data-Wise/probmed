@@ -19,7 +19,7 @@
 #   Without a base NAMESPACE, a version other than 0.6.0 skips the item check; the header,
 #   development-version and 0.6.0 rules do not depend on it.
 #   G2 flags a hard-coded version older than the release, except in historical wording
-#   ("added in version X", "introduced in", "new in", "available in", "since version X").
+#   ("added in version X", "introduced in", "new in", "since version X").
 #   Write a statement about the current release without a version number.
 
 .restored_items <- c("pmed_sensitivity", "pmed_probability_sensitivity",
@@ -99,7 +99,7 @@ gate_g1 <- function(version, tags, base_version = NULL, new_surface = character(
 }
 
 # Text before a version number that makes the statement historical (true for every later release).
-.historical_prefix <- "((added|introduced|new|available|first released|first shipped) in|since) $"
+.historical_prefix <- "((added|introduced|new|first released|first shipped) in|since) $"
 
 .stale_patterns <- c(
   "`pmed\\(\\)` only", "development version", "does not include them",

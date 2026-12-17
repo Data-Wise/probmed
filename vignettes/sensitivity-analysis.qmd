@@ -14,7 +14,7 @@ vignette: >
 or how confounding and cross-world dependence affect the probability of
 mediated shift in separate scenarios.
 
-**Status:** experimental. These sensitivity tools were added in version 0.6.0 and their interfaces may change.
+**Status:** These sensitivity tools are experimental and their interfaces may change.
 
 
 ```{r}

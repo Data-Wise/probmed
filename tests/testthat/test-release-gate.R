@@ -121,7 +121,7 @@ testthat::test_that("G2 accepts neutral and historical version wording on a patc
     "README.qmd" = "**probmed** contains `pmed()`, the sensitivity tools and the `multilevel_designs` data.",
     "pkgdown/index.md" = "This release contains `pmed()`, the sensitivity tools and the `multilevel_designs` data.",
     "vignettes/cookbook.qmd" = "site is built; the code was run against the released package.",
-    "vignettes/sensitivity-analysis.qmd" = "These tools were added in version 0.6.0 and their interfaces may change."
+    "vignettes/sensitivity-analysis.qmd" = "These sensitivity tools are experimental and their interfaces may change."
   )
   testthat::expect_length(g$gate_g2(neutral, "0.6.1", .exports), 0L)
   # Historical wording is allowed at any later version, with either prefix form.
@@ -138,6 +138,10 @@ testthat::test_that("G2 accepts neutral and historical version wording on a patc
   out <- g$gate_g2(stale, "0.6.1", .exports)
   testthat::expect_length(out, 4L)
   testthat::expect_match(out, "hard-coded older version 0.6.0", all = TRUE)
+  # "available in version X" describes what is current, so it is not historical wording.
+  testthat::expect_match(
+    paste(g$gate_g2(list("a.md" = "Available in version 0.5.0 only."), "0.6.1", .exports), collapse = " "),
+    "hard-coded older version 0.5.0")
   # A genuinely stale version is still flagged next to historical wording on the same line.
   mixed <- list("a.md" = "Added in version 0.6.0; the code was run against version 0.5.0.")
   testthat::expect_match(paste(g$gate_g2(mixed, "0.6.1", .exports), collapse = " "),
