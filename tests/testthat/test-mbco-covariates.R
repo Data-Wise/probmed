@@ -278,3 +278,101 @@ test_that("the coefficient check separates a 1e-4 relative difference from 1e-9"
   expect_error(probmed:::.mbco_prep(nudge(1e-4), 0, 1), "does not reproduce.*`m_x`")
   expect_error(probmed:::.mbco_prep(nudge(-1e-4), 0, 1), "does not reproduce.*`m_x`")
 })
+
+test_that("lavaan fits reporting the n - 1 residual SD are accepted and match v0.6.0", {
+  skip_if_not_installed("lavaan")
+  # likelihood = "wishart", estimator = "GLS" and mimic = "EQS" report
+  # sqrt(rss / (n - 1)), neither the ML nor the OLS divisor. Values recorded
+  # from the unmodified v0.6.0 code (6af8153), n = 300.
+  d <- parity_generate_covariates()
+  model <- "m ~ x + z\n y ~ x + m + z"
+  fits <- list(
+    wishart = lavaan::sem(model, data = d, likelihood = "wishart"),
+    gls = lavaan::sem(model, data = d, estimator = "GLS"),
+    eqs = lavaan::sem(model, data = d, mimic = "EQS")
+  )
+  for (nm in names(fits)) {
+    ex <- medfit::extract_mediation(fits[[nm]],
+      treatment = "x", mediator = "m", outcome = "y", data = d
+    )
+    res <- pmed(ex, method = "mbco")
+    expect_equal(c(res@estimate, res@ci_lower, res@ci_upper),
+      c(0.6050797, 0.5688375, 0.6427410),
+      tolerance = 1e-6, label = nm
+    )
+  }
+})
+
+# lm extract with its residual SD replaced; `side` is "m" or "y".
+with_sigma <- function(ex, side, sigma) {
+  if (side == "m") ex@sigma_m <- sigma else ex@sigma_y <- sigma
+  ex
+}
+
+test_that("the residual SD tolerance is relative 1e-3 and the band is [rss/n, rss/(n - p)]", {
+  d <- parity_generate_covariates()
+  ex <- medfit::extract_mediation(
+    stats::lm(m ~ x + z, d), model_y = stats::lm(y ~ x + m + z, d),
+    treatment = "x", mediator = "m", data = d
+  )
+  n <- nrow(d)
+  for (side in c("m", "y")) {
+    fit <- if (side == "m") stats::lm(m ~ x + z, d) else stats::lm(y ~ x + m + z, d)
+    rss <- stats::deviance(fit)
+    p <- length(stats::coef(fit))
+    lo <- rss / n
+    hi <- rss / (n - p)
+    ols <- sqrt(hi)
+    side_name <- if (side == "m") "mediator" else "outcome"
+    ok <- function(sigma) expect_no_error(probmed:::.mbco_prep(with_sigma(ex, side, sigma), 0, 1))
+    bad <- function(sigma) {
+      expect_error(
+        probmed:::.mbco_prep(with_sigma(ex, side, sigma), 0, 1),
+        paste0(side_name, " model.*residual SD")
+      )
+    }
+    ok(ols * (1 + 1e-4))
+    ok(ols * (1 - 1e-4))
+    bad(ols * (1 + 1e-2))
+    # Edges of the band, on the variance scale, just inside and just outside.
+    ok(sqrt(lo * (1 - 5e-4)))
+    bad(sqrt(lo * (1 - 2e-3)))
+    ok(sqrt(hi * (1 + 5e-4)))
+    bad(sqrt(hi * (1 + 2e-3)))
+    # The n - 1 divisor lies inside the band.
+    ok(sqrt(rss / (n - 1)))
+  }
+})
+
+test_that("an extract without a residual SD gets its own message", {
+  d <- parity_generate_covariates()
+  ex <- medfit::extract_mediation(
+    stats::lm(m ~ x + z, d), model_y = stats::lm(y ~ x + m + z, d),
+    treatment = "x", mediator = "m", data = d
+  )
+  expect_error(
+    probmed:::.mbco_prep(with_sigma(ex, "m", NULL), 0, 1),
+    "carries no residual SD for the mediator model"
+  )
+  expect_error(
+    probmed:::.mbco_prep(with_sigma(ex, "y", NULL), 0, 1),
+    "carries no residual SD for the outcome model"
+  )
+})
+
+test_that("a numerically collinear covariate stops instead of being dropped silently", {
+  # v0.6.0 refit with lm(), which drops a column aliased within 1e-7, and
+  # returned an interval; the extract's glm fit keeps the column. Measured over
+  # 30 seeds (n = 250): v0.6.0 returned an interval every time at perturbation
+  # sd 1e-8, 3e-8 and 1e-7; this version stops 30/30 at 1e-8 and 3e-8.
+  set.seed(1)
+  n <- 250
+  d <- data.frame(x = stats::rbinom(n, 1, 0.5), z = stats::rnorm(n))
+  d$m <- 0.6 * d$x + 0.3 * d$z + stats::rnorm(n)
+  d$y <- 0.5 * d$m + 0.2 * d$x + stats::rnorm(n)
+  d$c <- d$z + stats::rnorm(n, sd = 1e-8)
+  expect_error(
+    fit_mbco_cov(d, y ~ x + m + z + c, m ~ x + z + c),
+    "rebuilt mediator design is rank deficient"
+  )
+})

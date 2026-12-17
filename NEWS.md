@@ -8,13 +8,16 @@
   measured 0.5691 [0.5431, 0.5986] against the correct 0.5572 [0.5340, 0.5846]). The designs now
   come from the fitted model matrices (formula interface) or, for a bare extract, from a checked
   rebuild that stops when it cannot tell a data column from a dummy or cannot rebuild a term, and
-  each refit must reproduce the extract's coefficients (relative 1e-6) and its residual SD
-  (1e-3, either divisor), so a fit with case weights, or a design that differs from the fitted
-  one, now stops instead of returning an interval for another model. Numeric-covariate and
-  SEM-sourced results are unchanged, except that a covariate so collinear that 0.6.0 silently
-  dropped its column (observed with a perturbation of sd 1e-7) now stops with "rebuilt mediator
-  design is rank deficient". Parallel MBCO and the other
-  methods were checked: parallel MBCO already stops on these terms through its refit check, and
+  each refit must reproduce the extract's coefficients (relative 1e-6) and residual SD (the
+  variance must lie within [RSS / n, RSS / (n - p)], widened by a relative 1e-3, which covers the
+  lm, ML and n - 1 conventions). A fit whose weights change the coefficients or the residual SD
+  by more than these tolerances, or a design that differs from the fitted one, now stops instead
+  of returning an interval for another model; weights that change neither pass. Numeric-covariate
+  and SEM-sourced results are unchanged, except that a covariate collinear with another to within
+  about 1e-7 (relative), which 0.6.0 refit with `lm()` and silently dropped, now stops with
+  "rebuilt mediator design is rank deficient" (a copy of a covariate perturbed by sd 1e-8 or 3e-8:
+  0.6.0 returned an interval, this version stops, 30 of 30 seeds each; at sd 1e-7, 23 of 30).
+  Parallel MBCO and the other methods were checked: parallel MBCO already stops on these terms through its refit check, and
   the bootstrap and model-bootstrap paths already use the fitted design.
 
 * Two fixes to parallel MBCO from a Codex adversarial review. The continuation threshold for an

@@ -325,8 +325,8 @@
 #' Returns the coefficients, residual sum of squares and the (n - p) standard
 #' errors. Stops when the design is rank deficient, when a design column has no
 #' coefficient in the extract, or when the refit coefficients differ from the
-#' extract's by more than 1e-6 (relative above 1) or the residual SD differs from
-#' the extract's by more than 1e-3 (either divisor).
+#' extract's by more than 1e-6 (relative above 1) or the residual variance lies
+#' outside [rss / n, rss / (n - p)] widened by a relative 1e-3.
 #' @keywords internal
 .mbco_free_fit <- function(D, response, extract, prefix, side, sigma_given) {
   fit <- stats::lm.fit(D, response)
@@ -369,16 +369,24 @@
   rss <- sum(fit$residuals^2)
   # Slopes alone do not fix the model: weights constant within the treatment
   # groups, or a constant weight, leave them unchanged and change the residual
-  # SD. Accept the least-squares (n - p) or the ML (n) convention, to 1e-3, as
-  # .pmed_parallel_require_reproducible() does for an lm or a lavaan extract.
-  s_refit <- sqrt(rss / c(nrow(D) - p, nrow(D)))
+  # SD. An lm reports sqrt(rss / (n - p)), an ML fit (lavaan) sqrt(rss / n), and
+  # lavaan with likelihood = "wishart", estimator = "GLS" or mimic = "EQS"
+  # sqrt(rss / (n - 1)), so accept any variance in [rss / n, rss / (n - p)],
+  # widened by a relative 1e-3 at each end.
   if (!(is.numeric(sigma_given) && length(sigma_given) == 1L &&
-        is.finite(sigma_given) &&
-        any(abs(sigma_given - s_refit) <= 1e-3 * s_refit))) {
+        is.finite(sigma_given))) {
+    stop("method = \"mbco\": the extract carries no residual SD for the ", side,
+      " model, so the refit cannot be checked against it.",
+      call. = FALSE
+    )
+  }
+  v_lo <- rss / nrow(D) * (1 - 1e-3)
+  v_hi <- rss / (nrow(D) - p) * (1 + 1e-3)
+  if (sigma_given^2 < v_lo || sigma_given^2 > v_hi) {
     stop("method = \"mbco\" refits the ", side, " model from the stored data, ",
-      "but the refit's residual SD (", format(s_refit[1], digits = 4), ") does not ",
-      "reproduce the extract's (", format(sigma_given, digits = 4), "): case ",
-      "weights or another estimator. Use another method.",
+      "but the refit's residual SD (", format(sqrt(rss / (nrow(D) - p)), digits = 4),
+      ") does not reproduce the extract's (", format(sigma_given, digits = 4),
+      "): case weights or another estimator. Use another method.",
       call. = FALSE
     )
   }
