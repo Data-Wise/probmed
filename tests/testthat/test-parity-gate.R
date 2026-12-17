@@ -249,6 +249,31 @@ test_that("MBCO is correct on a weak-b design where the interval spans 0.5 (accu
   expect_lt(abs(probmed:::.mbco_lr_at(prep, 0.5) - min(lr_a0, lr_b0)), 1e-6)
 })
 
+test_that("MBCO limits match the independent solver with numeric and factor covariates (accuracy)", {
+  skip_on_cran()
+  # v0.6.0 stopped on a factor covariate ("object 'g3B' not found"). Covariates
+  # enter the independent solver through its sufficient statistics (Frisch-Waugh,
+  # parity_suff_stats_cov), expanded with stats::model.matrix, not by probmed.
+  d <- parity_generate_covariates()
+  f_y <- y ~ x + m + g3 + z
+  f_m <- m ~ x + g3 + z
+  res <- pmed(f_y,
+    formula_m = f_m, data = d, treatment = "x", mediator = "m",
+    method = "mbco"
+  )
+  ss <- parity_suff_stats_cov(d, f_m, f_y)
+  ref <- parity_mbco_interval(ss)
+  expect_identical(res@diagnostics$pmed$status, "ok")
+  expect_lt(abs(res@ci_lower - ref[["lower"]]), 1e-4)
+  expect_lt(abs(res@ci_upper - ref[["upper"]]), 1e-4)
+  # The profile LR statistic at the returned limits is the cutoff.
+  ll_free <- parity_mbco_ll_free(ss)
+  lr <- vapply(c(res@ci_lower, res@ci_upper),
+    function(p) 2 * (ll_free - parity_mbco_profile(ss, p)), numeric(1)
+  )
+  expect_lt(max(abs(lr - stats::qchisq(0.95, 1))), 1e-6)
+})
+
 test_that("plugin is invariant to outcome location shifts (reproducibility)", {
   skip_on_cran()
   d <- parity_generate_standin(2026)

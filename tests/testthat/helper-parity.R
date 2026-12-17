@@ -124,6 +124,43 @@ parity_suff_stats <- function(d) {
   )
 }
 
+#' Sufficient statistics of the Gaussian MBCO problem with covariates.
+#'
+#' `formula_m` and `formula_y` may hold any covariate terms (factors, `poly()`,
+#' interactions); they are expanded with stats::model.matrix, never by probmed.
+#' By Frisch-Waugh, sxx is the sum of squares of the treatment column after
+#' partialling the other M-equation columns, and smm that of the mediator after
+#' partialling the other Y-equation columns (smm equals sse_m only when the two
+#' equations share their covariates).
+parity_suff_stats_cov <- function(d, formula_m, formula_y, x = "x", m = "m") {
+  fm <- stats::lm(formula_m, data = d)
+  fy <- stats::lm(formula_y, data = d)
+  Dm <- stats::model.matrix(fm)
+  Dy <- stats::model.matrix(fy)
+  resid_ss <- function(y, D) sum(stats::lm.fit(D, y)$residuals^2)
+  list(
+    n = nrow(d),
+    a = unname(stats::coef(fm)[x]), b = unname(stats::coef(fy)[m]),
+    sse_m = sum(stats::residuals(fm)^2), sse_y = sum(stats::residuals(fy)^2),
+    sxx = resid_ss(Dm[, x], Dm[, colnames(Dm) != x, drop = FALSE]),
+    smm = resid_ss(Dy[, m], Dy[, colnames(Dy) != m, drop = FALSE])
+  )
+}
+
+#' Stand-in data with numeric, two-level and three-level factor covariates.
+parity_generate_covariates <- function(seed = 7, n = 300) {
+  set.seed(seed)
+  x <- stats::rbinom(n, 1, 0.5)
+  z <- stats::rnorm(n)
+  g2 <- factor(sample(c("u", "v"), n, replace = TRUE))
+  g3 <- factor(sample(c("A", "B", "C"), n, replace = TRUE))
+  m <- 0.7 * x + 0.25 * z + 0.4 * (g2 == "v") + 0.3 * (g3 == "B") -
+    0.3 * (g3 == "C") + stats::rnorm(n)
+  y <- 0.5 * m + 0.2 * x + 0.15 * z + 0.3 * (g2 == "v") + 0.4 * (g3 == "B") +
+    stats::rnorm(n)
+  data.frame(x = x, m = m, y = y, z = z, g2 = g2, g3 = g3)
+}
+
 #' Same statistics from the hard-coded Imagery constants.
 parity_suff_stats_imagery <- function() {
   k <- parity_imagery_constants()
@@ -148,6 +185,9 @@ parity_mbco_profile <- function(s, p) {
   q <- stats::qnorm(p)
   if (abs(q) < 1e-6) stop("parity_mbco_profile: p too close to 0.5", call. = FALSE)
   n <- s$n
+  # Mediator sum of squares left after partialling the Y-equation regressors;
+  # equals sse_m when the two equations share their covariates.
+  smm <- if (is.null(s$smm)) s$sse_m else s$smm
   branch <- function(sa) {
     sb <- sign(q) * sa
     nll <- function(par) {
@@ -158,7 +198,7 @@ parity_mbco_profile <- function(s, p) {
       if (!is.finite(big_s) || big_s < 1e-300 || max(abs(par)) > 8) return(1e100)
       vm_max <- big_s / b^2
       sse_m <- s$sse_m + (a - s$a)^2 * s$sxx
-      sse_y <- s$sse_y + (b - s$b)^2 * s$sse_m
+      sse_y <- s$sse_y + (b - s$b)^2 * smm
       inner <- function(w) {
         vm <- w * vm_max
         vy <- big_s - b^2 * vm
