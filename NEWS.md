@@ -4,8 +4,8 @@
   took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
   design matrices. A factor covariate stopped with "object 'g3B' not found", `poly()` stopped with
   a parse error, and a numeric data column that happened to be named like a dummy coefficient was
-  used in its place: the call returned status "ok" with a wrong interval (an independent review
-  measured 0.5691 [0.5431, 0.5986] against the correct 0.5572 [0.5340, 0.5846]). The designs now
+  used in its place: the call returned status "ok" with a wrong interval (on the parity covariate
+  design, 0.6030 [0.5665, 0.6409] against the correct 0.6088 [0.5738, 0.6458]). The designs now
   come from the fitted model matrices (formula interface) or, for a bare extract, from a checked
   rebuild that stops when it cannot tell a data column from a dummy or cannot rebuild a term, and
   each refit must reproduce the extract's coefficients (relative 1e-6) and residual SD (the
