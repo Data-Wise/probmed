@@ -8,9 +8,12 @@
   measured 0.5691 [0.5431, 0.5986] against the correct 0.5572 [0.5340, 0.5846]). The designs now
   come from the fitted model matrices (formula interface) or, for a bare extract, from a checked
   rebuild that stops when it cannot tell a data column from a dummy or cannot rebuild a term, and
-  the refit coefficients must reproduce the extract's (relative 1e-6), so a weighted fit or a
-  design that differs from the fitted one now stops instead of returning an interval for another
-  model. Numeric-covariate and SEM-sourced results are unchanged. Parallel MBCO and the other
+  each refit must reproduce the extract's coefficients (relative 1e-6) and its residual SD
+  (1e-3, either divisor), so a fit with case weights, or a design that differs from the fitted
+  one, now stops instead of returning an interval for another model. Numeric-covariate and
+  SEM-sourced results are unchanged, except that a covariate so collinear that 0.6.0 silently
+  dropped its column (observed with a perturbation of sd 1e-7) now stops with "rebuilt mediator
+  design is rank deficient". Parallel MBCO and the other
   methods were checked: parallel MBCO already stops on these terms through its refit check, and
   the bootstrap and model-bootstrap paths already use the fitted design.
 

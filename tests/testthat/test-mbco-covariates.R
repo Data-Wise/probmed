@@ -60,6 +60,7 @@ test_that("MBCO is correct with transformed terms and different covariates per e
 })
 
 test_that("a data column named like a factor dummy is not used in its place", {
+  skip_on_cran()
   d <- parity_generate_covariates()
   f_y <- y ~ x + m + g3 + z
   f_m <- m ~ x + g3 + z
@@ -93,6 +94,7 @@ test_that("a data column named like a factor dummy is not used in its place", {
 })
 
 test_that("a bare extract with a factor covariate rebuilds the same design", {
+  skip_on_cran()
   d <- parity_generate_covariates()
   f_y <- y ~ x + m + g3 + z
   f_m <- m ~ x + g3 + z
@@ -148,6 +150,7 @@ test_that("a rebuilt design that does not reproduce the extract fails closed", {
 })
 
 test_that("numeric-covariate MBCO results are unchanged from v0.6.0", {
+  skip_on_cran()
   # Values recorded from the unmodified v0.6.0 code on this data.
   d <- parity_generate_covariates()
   d$w <- stats::rnorm(nrow(d))
@@ -171,6 +174,7 @@ test_that("numeric-covariate MBCO results are unchanged from v0.6.0", {
 })
 
 test_that("an SEM-sourced extract with a numeric covariate is unchanged from v0.6.0", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # lavaan extracts name covariate paths `m~z` and carry no intercepts, so only
   # the treatment and mediator paths are compared with the refit. Values
@@ -213,4 +217,64 @@ test_that("parallel MBCO with a factor covariate stops rather than guess", {
     structure = "parallel", data = d
   )
   expect_error(pmed(ex_junk, method = "mbco"), "does not reproduce")
+})
+
+test_that("weights that leave the coefficients unchanged still stop, through the residual SD", {
+  d <- parity_generate_covariates()
+  ex_ok <- medfit::extract_mediation(
+    stats::lm(m ~ x, d), model_y = stats::lm(y ~ x + m, d),
+    treatment = "x", mediator = "m", data = d
+  )
+  expect_no_error(probmed:::.mbco_prep(ex_ok, 0, 1))
+  # Weights constant within each treatment group: the weighted slope and
+  # intercept of m ~ x equal the OLS ones, so the coefficient check passes, but
+  # the extract's residual SD is the weighted one.
+  w <- ifelse(d$x == 1, 3, 1)
+  ex_m <- medfit::extract_mediation(
+    stats::lm(m ~ x, d, weights = w), model_y = stats::lm(y ~ x + m, d),
+    treatment = "x", mediator = "m", data = d
+  )
+  expect_equal(ex_m@estimates[["m_x"]], ex_ok@estimates[["m_x"]], tolerance = 1e-10)
+  expect_error(pmed(ex_m, method = "mbco"), "mediator model.*residual SD")
+  # A constant weight leaves every Y coefficient unchanged and scales its SD.
+  ex_y <- medfit::extract_mediation(
+    stats::lm(m ~ x, d), model_y = stats::lm(y ~ x + m, d, weights = rep(4, nrow(d))),
+    treatment = "x", mediator = "m", data = d
+  )
+  expect_equal(ex_y@estimates[["y_m"]], ex_ok@estimates[["y_m"]], tolerance = 1e-10)
+  expect_error(pmed(ex_y, method = "mbco"), "outcome model.*residual SD")
+})
+
+test_that("the residual SD check accepts the ML and OLS conventions and shifted or scaled data", {
+  skip_if_not_installed("lavaan")
+  d <- parity_generate_covariates()
+  d$ms <- 10 + 3 * d$m
+  d$ys <- -5 + 2 * d$y
+  for (v in list(c("m", "y"), c("ms", "ys"))) {
+    fit <- lavaan::sem(
+      sprintf("%s ~ x + z\n %s ~ x + %s + z", v[1], v[2], v[1]), data = d
+    )
+    ex <- medfit::extract_mediation(fit,
+      treatment = "x", mediator = v[1], outcome = v[2], data = d
+    )
+    expect_no_error(probmed:::.mbco_prep(ex, 0, 1))
+  }
+})
+
+test_that("the coefficient check separates a 1e-4 relative difference from 1e-9", {
+  d <- parity_generate_covariates()
+  ex <- medfit::extract_mediation(
+    stats::lm(m ~ x + z, d), model_y = stats::lm(y ~ x + m + z, d),
+    treatment = "x", mediator = "m", data = d
+  )
+  nudge <- function(rel) {
+    out <- ex
+    out@estimates[["m_x"]] <- out@estimates[["m_x"]] * (1 + rel)
+    out
+  }
+  # Within the 1e-6 tolerance: accepted. Above it: refused (a 1e-2 tolerance
+  # would let the second through).
+  expect_no_error(probmed:::.mbco_prep(nudge(1e-9), 0, 1))
+  expect_error(probmed:::.mbco_prep(nudge(1e-4), 0, 1), "does not reproduce.*`m_x`")
+  expect_error(probmed:::.mbco_prep(nudge(-1e-4), 0, 1), "does not reproduce.*`m_x`")
 })

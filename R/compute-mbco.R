@@ -278,8 +278,8 @@
   # Each must reproduce the extract's coefficients: if it does not, the rebuilt
   # design is a different model and no interval is returned for it.
   n <- nrow(data)
-  fm <- .mbco_free_fit(Dm_full, M, extract, "m_", "mediator")
-  fy <- .mbco_free_fit(Dy_full, Y, extract, "y_", "outcome")
+  fm <- .mbco_free_fit(Dm_full, M, extract, "m_", "mediator", extract@sigma_m)
+  fy <- .mbco_free_fit(Dy_full, Y, extract, "y_", "outcome", extract@sigma_y)
   a_hat <- unname(fm$coef[tx])
   b_hat <- unname(fy$coef[med])
   se_a <- fm$se[[tx]]
@@ -325,9 +325,10 @@
 #' Returns the coefficients, residual sum of squares and the (n - p) standard
 #' errors. Stops when the design is rank deficient, when a design column has no
 #' coefficient in the extract, or when the refit coefficients differ from the
-#' extract's by more than 1e-6 (relative above 1).
+#' extract's by more than 1e-6 (relative above 1) or the residual SD differs from
+#' the extract's by more than 1e-3 (either divisor).
 #' @keywords internal
-.mbco_free_fit <- function(D, response, extract, prefix, side) {
+.mbco_free_fit <- function(D, response, extract, prefix, side, sigma_given) {
   fit <- stats::lm.fit(D, response)
   p <- ncol(D)
   if (fit$rank < p) {
@@ -366,6 +367,21 @@
     )
   }
   rss <- sum(fit$residuals^2)
+  # Slopes alone do not fix the model: weights constant within the treatment
+  # groups, or a constant weight, leave them unchanged and change the residual
+  # SD. Accept the least-squares (n - p) or the ML (n) convention, to 1e-3, as
+  # .pmed_parallel_require_reproducible() does for an lm or a lavaan extract.
+  s_refit <- sqrt(rss / c(nrow(D) - p, nrow(D)))
+  if (!(is.numeric(sigma_given) && length(sigma_given) == 1L &&
+        is.finite(sigma_given) &&
+        any(abs(sigma_given - s_refit) <= 1e-3 * s_refit))) {
+    stop("method = \"mbco\" refits the ", side, " model from the stored data, ",
+      "but the refit's residual SD (", format(s_refit[1], digits = 4), ") does not ",
+      "reproduce the extract's (", format(sigma_given, digits = 4), "): case ",
+      "weights or another estimator. Use another method.",
+      call. = FALSE
+    )
+  }
   vinv <- chol2inv(fit$qr$qr[seq_len(p), seq_len(p), drop = FALSE])
   se <- sqrt(rss / (nrow(D) - p) * diag(vinv))
   list(
