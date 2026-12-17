@@ -50,10 +50,10 @@
 #' @keywords internal
 .pmed_compute_parallel <- function(extract, x_ref, x_value, method,
                                    n_boot, ci_level, seed, ...) {
+  # One Gaussian-only check for every method, ahead of the reproducibility check (which reads
+  # the residual SDs): a non-Gaussian fit must get the Gaussian-only message, not a refit error.
+  .pmed_parallel_require_gaussian(extract)
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
-    # Before the reproducibility check, which reads the residual SDs: a non-Gaussian fit must
-    # get the Gaussian-only message, not a refit error.
-    .pmed_parallel_require_gaussian(extract)
     .pmed_parallel_require_reproducible(extract, method)
   }
   res <- switch(method,
@@ -227,7 +227,6 @@
 #'
 #' @keywords internal
 .pmed_parallel_plugin <- function(extract, x_ref, x_value, ...) {
-  .pmed_parallel_require_gaussian(extract)
   a_vec <- extract@a_paths
   b_vec <- extract@b_paths
   delta <- x_value - x_ref
@@ -279,7 +278,6 @@
 #' @keywords internal
 .pmed_parallel_parametric_boot <- function(extract, x_ref, x_value,
                                            n_boot, ci_level, seed, ...) {
-  .pmed_parallel_require_gaussian(extract)
   if (!is.null(seed)) set.seed(seed)
   if (!requireNamespace("MASS", quietly = TRUE)) {
     stop("Package 'MASS' needed for parametric bootstrap. ",
@@ -340,7 +338,6 @@
 #' @keywords internal
 .pmed_parallel_nonparametric_boot <- function(extract, x_ref, x_value,
                                               n_boot, ci_level, seed, ...) {
-  .pmed_parallel_require_gaussian(extract)
   if (!is.null(seed)) set.seed(seed)
 
   data <- extract@data
