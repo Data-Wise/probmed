@@ -143,9 +143,9 @@ gate_g2 <- function(files, version, exports) {
 
 # G4: NEWS.md opens with a section headed by the release version, no "(development version)"
 # header above it, and that section names what the release adds: every restored item for
-# 0.6.0, and for any other version each new export and data set in `new_surface` (the
-# "export x" and "data x.rda" strings from new_surface()). A patch release with no new
-# surface needs no item.
+# 0.6.0 (exactly as before, whatever the base), and for any other version each new export
+# and data set in `new_surface` (the "export x" and "data x.rda" strings from
+# new_surface()). A patch release with no new surface needs no item.
 gate_g4 <- function(news_lines, version, new_surface = character()) {
   heads <- grep("^# probmed", news_lines)
   if (!length(heads)) return("G4: NEWS.md has no '# probmed' section")
@@ -160,7 +160,7 @@ gate_g4 <- function(news_lines, version, new_surface = character()) {
   end <- if (length(heads) > 1L) heads[2L] - 1L else length(news_lines)
   text <- paste(news_lines[heads[1L]:end], collapse = "\n")
   added <- sub("[.](rda|RData|rdata)$", "", sub("^(export|data) ", "", new_surface))
-  required <- unique(c(if (identical(as.character(version), "0.6.0")) .restored_items, added))
+  required <- if (identical(as.character(version), "0.6.0")) .restored_items else unique(added)
   for (item in required) {
     # A whole name: "pmed_new_tool" is not found inside "pmed_new_tool_two".
     if (!grepl(paste0("(?<![A-Za-z0-9_.])\\Q", item, "\\E(?![A-Za-z0-9_])"), text, perl = TRUE)) {

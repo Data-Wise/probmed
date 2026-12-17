@@ -186,6 +186,8 @@ testthat::test_that("G4 needs a release-versioned first NEWS section naming the 
   testthat::expect_match(paste(g$gate_g4(one_gap, "0.6.0"), collapse = " "), "does not mention multilevel_designs")
   testthat::expect_match(paste(g$gate_g4(one_gap, "0.6.0", character()), collapse = " "),
                          "does not mention multilevel_designs")
+  # New surface does not widen the 0.6.0 rule (its S7 classes were never required).
+  testthat::expect_length(g$gate_g4(news, "0.6.0", c("export PmedSensitivity", "data multilevel_designs.rda")), 0L)
 })
 
 testthat::test_that("G4 asks a patch release to name only the surface it adds", {
