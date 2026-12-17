@@ -773,3 +773,34 @@ test_that("the scan still finds the crossing of a single-peaked profile", {
   res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
   expect_equal(unname(res$bounds), c(-6, 6), tolerance = 0.02)
 })
+
+# ---- Opus adversarial review of the MBCO fixes, 2026-12-16: untested paths ----
+
+test_that("a continuation that never converges fails the profile instead of returning a too-low value", {
+  calls <- 0L
+  fake <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+    calls <<- calls + 1L
+    if (calls == 1L) return(list(par = start, value = 1e6 + 0.9, convergence = 0L))
+    list(par = start, value = 1e6, convergence = 1L)  # the second start and every continuation run out
+  }
+  testthat::local_mocked_bindings(.mbco_nlopt = fake)
+  expect_true(is.na(.mbco_parallel_optim_best(function(x) 0, list(1, 2))))
+  expect_equal(calls, 5L)  # two starts, then the three continuation rounds
+})
+
+test_that("a crossing beyond the linear zone is found through the widened-interval probes", {
+  g <- function(x) x^2 / 144 - 1  # roots at +-12 steps, past the 8 linear offsets
+  expect_false(12 %in% .mbco_scan_offsets(1, 200)[1:8])
+  res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
+  expect_equal(unname(res$bounds), c(-12, 12), tolerance = 0.02)
+  expect_identical(unname(res$endpoint_status), c("root", "root"))
+})
+
+test_that("a failed fit at an interior probe blanks the endpoint", {
+  # The offsets are 1..8 and then 10, so the interval (8, 10) is widened and probed at 8.22, 8.44, ...
+  g <- function(x) if (x > 8.2 && x < 8.3) NA_real_ else x^2 / 144 - 1
+  res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
+  # Only the upper scan reaches the failing probe; the failed endpoint blanks both bounds.
+  expect_identical(unname(res$endpoint_status["upper"]), "profile_failure")
+  expect_true(all(is.na(res$bounds)))
+})

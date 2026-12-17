@@ -7,12 +7,16 @@
   could reverse a rejection. The outward scan now also probes the interior of a widened interval
   when its outer endpoint is not yet positive, so a rejection region lying strictly inside it is
   no longer skipped (roots at 11, 13 and 17 steps returned a crossing at 17 instead of 11). The extra
-  probes cost evaluations whenever an endpoint lies beyond the first 8 steps: measured for both
-  sides, 60 against 44 evaluations with a crossing at 11.8 steps (about a 95% endpoint of the
-  indirect-effect interval), 92 against 44 at 25 steps, and about 61% more over random profiles;
-  crossings within 8 steps are unchanged, and the extreme 1e-12-step test grows from under 200
-  to about 700 evaluations. The three parallel P_med timings run for this change (n = 800,
-  k = 2 to 3) used the same 20 or 22 profile fits and gave the same intervals. A positive island
+  probes cost evaluations whenever an endpoint lies beyond the first 8 steps, which the 95% endpoint
+  of the indirect-effect scan does by construction (about 11.8 steps). Measured for both sides:
+  60 against 44 evaluations at a crossing of 11.8 steps, 92 against 44 at 25 steps, and roughly
+  50 to 60% more over random profiles (the figure depends on how they are drawn); on 125
+  simulated parallel datasets (5 settings, 25 seeds each) the intervals and statuses were
+  identical to the previous scan, with 24 to 40% more constrained fits and 26 to 45% more wall
+  time. Crossings within 8 steps are unchanged, and the extreme 1e-12-step test grows from 92 to
+  about 700 evaluations. A failed fit at an interior probe now blanks the endpoint
+  (`profile_failure`) where the old scan, which did not probe that interval, could still return
+  a root. A positive island
   narrower than the probe spacing is still not ruled out.
 
 * Documentation corrections after an audit of the simulation failure reports. The T22 claim for
