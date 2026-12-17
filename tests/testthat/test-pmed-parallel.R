@@ -588,7 +588,10 @@ test_that("the outward scan stays bounded when the profile never crosses", {
   }
   r <- probmed:::.mbco_invert_checked(0.5, flat, domain = c(1e-4, 1 - 1e-4), step = 1e-12)
   expect_identical(unname(r$endpoint_status), c("truncated", "truncated"))
-  expect_lt(n, 200L)
+  # Each widened interval is now probed at 8 interior points even when its outer endpoint is
+  # not positive (the 2026-12-16 Codex fix), so this pathological 1e-12 step (about 39 widened
+  # intervals per side) costs about 700 evaluations; it was under 200 before.
+  expect_lt(n, 800L)
   # A crossing is still found and bracketed after the step has grown.
   g <- function(x) (x - 0.5)^2 / 1e-6 - 3.84
   ok <- probmed:::.mbco_invert_checked(0.5, g, domain = c(1e-4, 1 - 1e-4), step = 1e-9)
@@ -719,4 +722,54 @@ test_that("an unfinished start within solver resolution of the converged optimum
                                               maxit = 200L, maxit_extra = 3L)
   expect_true(is.finite(best))
   expect_equal(best, -1000, tolerance = 1e-6)
+})
+
+# ---- Codex adversarial review, 2026-12-16: continuation threshold and widened-interval probes ----
+
+test_that("a better unfinished start is continued whatever the log-likelihood offset", {
+  # The first start converges at offset + 0.9; the second runs out of evaluations at offset + 0,
+  # 0.9 better (a likelihood-ratio gain of 1.8). The continuation must run at every offset,
+  # including |ll| = 1e6, where an uncapped relative threshold of 1e-6 * |best| discarded it.
+  for (offset in c(0, 1e4, 1e6, 1e8)) {
+    calls <- 0L
+    fake <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+      calls <<- calls + 1L
+      if (calls == 1L) return(list(par = start, value = offset + 0.9, convergence = 0L))
+      if (calls == 2L) return(list(par = start, value = offset, convergence = 1L))
+      list(par = start, value = offset, convergence = 0L)
+    }
+    testthat::local_mocked_bindings(.mbco_nlopt = fake)
+    best <- .mbco_parallel_optim_best(function(x) 0, list(1, 2))
+    expect_equal(best, -offset, tolerance = 1e-12, info = paste("offset", offset))
+    expect_gt(calls, 2L)
+  }
+})
+
+test_that("a noise-level gap is still not continued at a moderate offset", {
+  calls <- 0L
+  fake <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+    calls <<- calls + 1L
+    if (calls == 1L) return(list(par = start, value = 100 + 1e-9, convergence = 0L))
+    list(par = start, value = 100, convergence = 1L)
+  }
+  testthat::local_mocked_bindings(.mbco_nlopt = fake)
+  best <- .mbco_parallel_optim_best(function(x) 0, list(1, 2))
+  expect_equal(calls, 2L)
+  expect_equal(best, -(100 + 1e-9))
+})
+
+test_that("the scan finds a rejection region strictly inside a widened interval", {
+  # Excess is negative at the offsets 10 and 14 but positive on (11, 13), then positive past 17.
+  f <- function(x) (x - 11) * (x - 13) * (x - 17)
+  expect_true(all(c(10, 14, 22) %in% .mbco_scan_offsets(1, 200)))
+  res <- .mbco_invert_checked(0, f, c(-200, 200), step = 1)
+  expect_equal(unname(res$bounds["upper"]), 11, tolerance = 0.02)
+  expect_identical(unname(res$endpoint_status["upper"]), "root")
+})
+
+test_that("the scan still finds the crossing of a single-peaked profile", {
+
+  g <- function(x) (x^2) / 9 - 4             # excess: negative near 0, positive beyond |x| = 6
+  res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
+  expect_equal(unname(res$bounds), c(-6, 6), tolerance = 0.02)
 })
