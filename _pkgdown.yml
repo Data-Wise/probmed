@@ -39,6 +39,15 @@ home:
           <a href="LICENSE.html"><span>License</span> <span>MIT</span></a>
           <a href="https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml?query=branch%3Amain"><span>Release build</span> <span id="pm-build">View runs</span></a>
           </div>
+          <div class="package-links">
+          <a href="news/index.html">Release notes</a>
+          <a href="#installation">Installation</a>
+          <a href="reference/index.html">Function reference</a>
+          </div>
+          <div class="package-badges">
+          <a href="https://github.com/Data-Wise/probmed/releases/latest"><img alt="Latest GitHub release" width="110" height="22" src="https://img.shields.io/github/v/release/Data-Wise/probmed?label=GitHub&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="https://data-wise.r-universe.dev/probmed"><img alt="r-universe version" width="130" height="22" src="https://img.shields.io/r-universe/v/data-wise/probmed?label=r-universe&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          </div>
 
   links:
   - text: "Request Feature"

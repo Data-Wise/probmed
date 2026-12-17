@@ -358,6 +358,11 @@ html[data-bs-theme="dark"] .template-home aside .pm-package {
   span { background: #343b60; }
   span + span { background: $yz-aqua; color: $yz-indigo; }
 }
+/* Package links and status badges below the version rows in the homepage sidebar. */
+.template-home aside .package-links a { display: block; min-height: 24px; margin-bottom: .3rem; }
+.template-home aside .package-badges p { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0 .35rem; }
+.template-home aside .package-badges a { display: flex; align-items: center; min-height: 24px; }
+.template-home aside .package-badges img { height: 22px; object-fit: contain; border-radius: 4px; }
 @media (min-width: 768px) and (max-width: 991.98px) {
   .template-home aside .pm-package {
     a { font-size: .75rem; }
