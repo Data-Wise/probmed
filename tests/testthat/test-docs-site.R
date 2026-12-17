@@ -596,10 +596,14 @@ testthat::test_that("the homepage sidebar follows medfit: plain package links, o
   p <- .sidebar_package()
   testthat::expect_identical(
     unlist(p$sidebar$structure),
-    c("package", "links", "license", "community", "citation", "authors", "dev")
+    c("package", "links", "license", "citation", "authors", "dev")
   )
-  # pkgdown's built-in license and community components need no declaration here.
+  # pkgdown's built-in license component needs no declaration here. The community section is
+  # left out: .github/CONTRIBUTING.md is not written for site readers, and the navbar
+  # already links the ecosystem contributing guide.
   testthat::expect_null(p$sidebar$components$license)
+  testthat::expect_false("community" %in% p$sidebar$structure)
+  testthat::expect_null(p$sidebar$components$community)
   testthat::expect_false(grepl("pm-package", p$sidebar$components$package$text, fixed = TRUE))
   testthat::expect_length(xml2::xml_find_all(p$doc, "//span"), 0L)
 
@@ -624,7 +628,9 @@ testthat::test_that("the homepage sidebar follows medfit: plain package links, o
       "https://data-wise.r-universe.dev/probmed", "#installation")
   )
   imgs <- xml2::xml_find_all(badges, "img")
-  testthat::expect_true(all(nzchar(xml2::xml_attr(imgs, "width")) & nzchar(xml2::xml_attr(imgs, "height"))))
+  # xml_attr() gives NA for a missing attribute, and nzchar(NA) is TRUE, so match the digits.
+  testthat::expect_true(all(grepl("^[1-9][0-9]*$", xml2::xml_attr(imgs, "width"))))
+  testthat::expect_true(all(grepl("^[1-9][0-9]*$", xml2::xml_attr(imgs, "height"))))
   srcs <- xml2::xml_attr(imgs, "src")
   testthat::expect_true(all(startsWith(srcs, "https://img.shields.io/")))
   testthat::expect_true(all(grepl("color=0b5d5e", srcs, fixed = TRUE) | grepl("-0b5d5e", srcs, fixed = TRUE)))
@@ -709,11 +715,16 @@ testthat::test_that("only a verified CRAN listing adds a version badge", {
 
 # --- Dev flavor: the tracked sources carry the release wording ---------------------------
 
-.dev_flavor_files <- c("_pkgdown.yml", "pkgdown/extra.js", "pkgdown/index.md", "vignettes/introduction.qmd")
+# The files the Dev flavor rewrites, read from its rules so the list cannot drift from them.
+.dev_flavor_files <- function() {
+  flavor <- new.env()
+  sys.source(.site_path("scripts", "apply-dev-flavor.R"), envir = flavor)
+  names(flavor$.dev_flavor_rules())
+}
 
 .copy_flavor_sources <- function() {
   root <- tempfile("flavor")
-  for (f in .dev_flavor_files) {
+  for (f in .dev_flavor_files()) {
     dir.create(dirname(file.path(root, f)), recursive = TRUE, showWarnings = FALSE)
     file.copy(.site_path(f), file.path(root, f))
   }
@@ -755,7 +766,7 @@ testthat::test_that("the Dev flavor stops when a source drifted from its rules",
 })
 
 testthat::test_that("the tracked sources carry no Dev-only wording", {
-  for (f in .dev_flavor_files) {
+  for (f in .dev_flavor_files()) {
     text <- paste(readLines(.site_path(f), warn = FALSE), collapse = "\n")
     testthat::expect_false(grepl('ref = "dev"', text, fixed = TRUE), info = f)
     testthat::expect_false(grepl("Dev build", text, fixed = TRUE), info = f)

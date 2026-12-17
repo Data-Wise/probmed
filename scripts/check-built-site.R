@@ -83,9 +83,6 @@ assert_dev_site <- function(dir) {
   if (!grepl(.install_dev, text[["index.html"]], fixed = TRUE)) {
     out <- c(out, "G9 dev: home page lacks the dev install command")
   }
-  if (!any(grepl("Dev build", text, fixed = TRUE))) {
-    out <- c(out, "G9 dev: no page links to the Dev build")
-  }
   for (n in names(text)[grepl("Release build", text, fixed = TRUE)]) {
     out <- c(out, paste0("G9 dev: ", n, " links to the Release build"))
   }
@@ -99,8 +96,11 @@ assert_dev_site <- function(dir) {
   if (!any(startsWith(rest, "dev/#status-"))) {
     out <- c(out, "G9 dev: no status link under /dev/")
   }
+  # The words in prose do not count: a labeled link must exist and point at the dev workflow.
   builds <- .labeled_hrefs(pages, "Dev build")
-  if (length(builds) && !all(grepl("branch%3Adev", builds, fixed = TRUE))) {
+  if (!length(builds)) {
+    out <- c(out, "G9 dev: no Dev build link")
+  } else if (!all(grepl("branch%3Adev", builds, fixed = TRUE))) {
     out <- c(out, "G9 dev: a Dev build link does not point at the dev branch workflow")
   }
   unique(out)

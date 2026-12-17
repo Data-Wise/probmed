@@ -112,7 +112,7 @@ testthat::test_that("the Dev site assertions catch release wording and release-r
 
   .g9_edit(idx, "Dev build", "Release build")
   out <- paste(g$assert_dev_site(s$dev), collapse = " ")
-  testthat::expect_match(out, "no page links to the Dev build")
+  testthat::expect_match(out, "no Dev build link")
   testthat::expect_match(out, "links to the Release build")
   .g9_edit(idx, "Release build", "Dev build")
 
@@ -127,6 +127,7 @@ testthat::test_that("the Dev site assertions catch release wording and release-r
   flavor <- new.env()
   sys.source(.g9_script("apply-dev-flavor.R"), envir = flavor)
   root <- tempfile("g9-flavor")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
   for (f in names(flavor$.dev_flavor_rules())) {
     dir.create(dirname(file.path(root, f)), recursive = TRUE, showWarnings = FALSE)
     file.copy(testthat::test_path("..", "..", f), file.path(root, f))
@@ -135,7 +136,6 @@ testthat::test_that("the Dev site assertions catch release wording and release-r
   release <- text()
   flavor$apply_dev_flavor(root)
   dev <- text()
-  unlink(root, recursive = TRUE)
   list(release = release, dev = dev)
 }
 
@@ -162,13 +162,37 @@ testthat::test_that("G9 still checks the build link as the shipped sidebar marku
   d <- with_sidebar(.g9_sites(), one_line(html$release), one_line(html$release))
   on.exit(unlink(d$base, recursive = TRUE), add = TRUE)
   out <- paste(g$assert_dev_site(d$dev), collapse = " ")
-  testthat::expect_match(out, "no page links to the Dev build")
+  testthat::expect_match(out, "no Dev build link")
   testthat::expect_match(out, "links to the Release build")
+  # Planted defect 3: the words stay in the Dev flavor, the sidebar link is gone.
+  p <- with_sidebar(.g9_sites(), one_line(html$release), one_line(html$dev))
+  on.exit(unlink(p$base, recursive = TRUE), add = TRUE)
+  .g9_edit(file.path(p$dev, "index.html"), "branch%3Adev\">Dev build</a>", "branch%3Adev\">Builds</a> Dev build")
+  testthat::expect_match(paste(g$assert_dev_site(p$dev), collapse = " "), "no Dev build link", fixed = TRUE)
   # Planted defect 2: the Release flavor shipped the Dev markup.
   r <- with_sidebar(.g9_sites(), one_line(html$dev), one_line(html$dev))
   on.exit(unlink(r$base, recursive = TRUE), add = TRUE)
   testthat::expect_match(paste(g$assert_release_site(r$release), collapse = " "), "links to the Dev build")
   testthat::expect_match(paste(g$assert_release_site(r$release), collapse = " "), "no Release build link")
+})
+
+testthat::test_that("G9 needs a Dev build link, not the words, and checks its target", {
+  g <- .g9_env("check-built-site.R")
+  s <- .g9_sites()
+  on.exit(unlink(s$base, recursive = TRUE))
+  idx <- file.path(s$dev, "index.html")
+  link <- '<a href="https://github.com/x/actions?query=branch%3Adev">Dev build</a>'
+  testthat::expect_length(g$assert_dev_site(s$dev), 0L)
+  # The words alone, in prose, are not a link.
+  .g9_edit(idx, link, "<p>Dev build</p>")
+  out <- g$assert_dev_site(s$dev)
+  testthat::expect_match(paste(out, collapse = " "), "G9 dev: no Dev build link", fixed = TRUE)
+  # A link with the right label but no target is not a link to the dev workflow either.
+  .g9_edit(idx, "<p>Dev build</p>", '<a>Dev build</a>')
+  testthat::expect_match(paste(g$assert_dev_site(s$dev), collapse = " "), "no Dev build link|does not point at the dev branch")
+  # A link to the dev workflow under another label does not count.
+  .g9_edit(idx, "<a>Dev build</a>", '<a href="https://github.com/x/actions?query=branch%3Adev">Builds</a><p>Dev build</p>')
+  testthat::expect_match(paste(g$assert_dev_site(s$dev), collapse = " "), "no Dev build link", fixed = TRUE)
 })
 
 testthat::test_that("check_built_sites reports a broken internal link in either site", {

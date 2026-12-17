@@ -28,7 +28,7 @@ home:
     Compare outcomes at fixed treatment and count ties as one half.
 
   sidebar:
-    structure: [package, links, license, community, citation, authors, dev]
+    structure: [package, links, license, citation, authors, dev]
     components:
       package:
         title: Package
