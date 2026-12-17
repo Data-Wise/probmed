@@ -239,38 +239,162 @@
   tx <- extract@treatment
   med <- extract@mediator
   out <- extract@outcome
-  cov_m <- setdiff(extract@mediator_predictors, c("(Intercept)", tx))
-  cov_y <- setdiff(extract@outcome_predictors, c("(Intercept)", tx, med))
 
-  Dm <- stats::model.matrix(
-    stats::reformulate(if (length(cov_m)) cov_m else "1"), data
+  # The designs come from the fitted model matrices (formula interface) or a
+  # checked rebuild, never from coefficient names reused as variable names:
+  # `g3B` or `poly(z, 2)1` are columns of a model matrix, not data columns.
+  design <- .design_matrices(extract)
+  # Extracts from SEM fits carry no intercept coefficients; the likelihood is
+  # still that of the regressions with intercepts, as before.
+  Dm_full <- .mbco_with_intercept(design$m)
+  Dy_full <- .mbco_with_intercept(design$y)
+  need <- list(
+    list(Dm_full, tx, "mediator"), list(Dy_full, tx, "outcome"),
+    list(Dy_full, med, "outcome")
   )
-  Dy <- stats::model.matrix(
-    stats::reformulate(c(tx, cov_y)), data
-  )
+  for (nd in need) {
+    if (!nd[[2]] %in% colnames(nd[[1]])) {
+      stop("method = \"mbco\" needs the term `", nd[[2]], "` in the ", nd[[3]],
+        " model.",
+        call. = FALSE
+      )
+    }
+  }
+  M <- .mbco_response(data, med, "mediator")
+  Y <- .mbco_response(data, out, "outcome")
+  if (!isTRUE(all.equal(unname(Dy_full[, med]), M, tolerance = 1e-12))) {
+    stop("method = \"mbco\" found that the mediator term in the outcome model ",
+      "is not the mediator column `", med, "` of the data (a transformed ",
+      "mediator?). Use another method.",
+      call. = FALSE
+    )
+  }
+  X <- unname(Dm_full[, tx])
+
+  Dm <- Dm_full[, colnames(Dm_full) != tx, drop = FALSE]
+  Dy <- Dy_full[, colnames(Dy_full) != med, drop = FALSE]
 
   # Free fits (full M and Y equations) for warm starts, point estimates, scale.
-  fm <- stats::lm(stats::reformulate(c(tx, cov_m), med), data)
-  fy <- stats::lm(stats::reformulate(c(tx, med, cov_y), out), data)
-  a_hat <- unname(stats::coef(fm)[tx])
-  b_hat <- unname(stats::coef(fy)[med])
-  sm <- summary(fm)$coefficients
-  sy <- summary(fy)$coefficients
-  se_a <- sm[tx, "Std. Error"]
-  se_b <- sy[med, "Std. Error"]
+  # Each must reproduce the extract's coefficients: if it does not, the rebuilt
+  # design is a different model and no interval is returned for it.
+  n <- nrow(data)
+  fm <- .mbco_free_fit(Dm_full, M, extract, "m_", "mediator", extract@sigma_m)
+  fy <- .mbco_free_fit(Dy_full, Y, extract, "y_", "outcome", extract@sigma_y)
+  a_hat <- unname(fm$coef[tx])
+  b_hat <- unname(fy$coef[med])
+  se_a <- fm$se[[tx]]
+  se_b <- fy$se[[med]]
 
   list(
-    M = data[[med]], Y = data[[out]], X = data[[tx]],
-    Dm = Dm, Dy = Dy, n = nrow(data),
-    quad_m = .mbco_quadratic(Dm, data[[med]], data[[tx]]),
-    quad_y = .mbco_quadratic(Dy, data[[out]], data[[med]]),
+    M = M, Y = Y, X = X,
+    Dm = Dm, Dy = Dy, n = n,
+    quad_m = .mbco_quadratic(Dm, M, X),
+    quad_y = .mbco_quadratic(Dy, Y, M),
     delta = x_value - x_ref,
     a_hat = a_hat, b_hat = b_hat,
-    Vm_hat = sum(stats::residuals(fm)^2) / stats::nobs(fm),
-    Vy_hat = sum(stats::residuals(fy)^2) / stats::nobs(fy),
-    ll_free = as.numeric(stats::logLik(fm)) + as.numeric(stats::logLik(fy)),
+    Vm_hat = fm$rss / n,
+    Vy_hat = fy$rss / n,
+    ll_free = .mbco_gll(fm$rss, fm$rss / n, n) + .mbco_gll(fy$rss, fy$rss / n, n),
     # delta-method SD of a*b, for the IE inversion search scale
     sd_ie = sqrt(b_hat^2 * se_a^2 + a_hat^2 * se_b^2)
+  )
+}
+
+#' Prepend an intercept column when the design has none.
+#' @keywords internal
+.mbco_with_intercept <- function(D) {
+  if ("(Intercept)" %in% colnames(D)) return(D)
+  cbind("(Intercept)" = 1, D)
+}
+
+#' A numeric response column of the stored data, or an error naming it.
+#' @keywords internal
+.mbco_response <- function(data, name, side) {
+  v <- if (name %in% names(data)) data[[name]] else NULL
+  if (!is.numeric(v)) {
+    stop("method = \"mbco\" needs the ", side, " `", name, "` as a numeric ",
+      "column of the stored data (a transformed response cannot be rebuilt).",
+      call. = FALSE
+    )
+  }
+  as.numeric(v)
+}
+
+#' OLS fit of `response` on a rebuilt design, checked against the extract.
+#'
+#' Returns the coefficients, residual sum of squares and the (n - p) standard
+#' errors. Stops when the design is rank deficient, when a design column has no
+#' coefficient in the extract, or when the refit coefficients differ from the
+#' extract's by more than 1e-6 (relative above 1) or the residual variance lies
+#' outside [rss / n, rss / (n - p)] widened by a relative 1e-3.
+#' @keywords internal
+.mbco_free_fit <- function(D, response, extract, prefix, side, sigma_given) {
+  fit <- stats::lm.fit(D, response)
+  p <- ncol(D)
+  if (fit$rank < p) {
+    stop("method = \"mbco\": the rebuilt ", side, " design is rank deficient.",
+      call. = FALSE
+    )
+  }
+  key <- paste0(prefix, colnames(D))
+  # Every column must have a coefficient in the extract, except that an
+  # SEM-sourced extract names covariate paths its own way (`m~z`); there only
+  # the treatment and mediator paths, which MBCO inverts, can be compared.
+  strict <- is.character(extract@source_package) &&
+    startsWith(extract@source_package, "stats")
+  paths <- paste0(prefix, intersect(c(extract@treatment, extract@mediator), colnames(D)))
+  absent <- setdiff(if (strict) key else paths, names(extract@estimates))
+  if (length(absent)) {
+    stop("method = \"mbco\" rebuilt the ", side, " design column(s) ",
+      paste0("`", absent, "`", collapse = ", "),
+      ", which the extract has no coefficient for.",
+      call. = FALSE
+    )
+  }
+  known <- key %in% names(extract@estimates)
+  want <- unname(extract@estimates[key[known]])
+  coefs <- unname(fit$coefficients)
+  got <- coefs[known]
+  key <- key[known]
+  bad <- !is.finite(want) | abs(got - want) > 1e-6 * pmax(1, abs(want))
+  if (any(bad)) {
+    stop("method = \"mbco\" refits the ", side, " model from the stored data, ",
+      "but the refit does not reproduce the extract's coefficient(s) ",
+      paste0("`", key[bad], "`", collapse = ", "),
+      " (case weights, a subset, another estimator, or a term that cannot be ",
+      "rebuilt). Use another method.",
+      call. = FALSE
+    )
+  }
+  rss <- sum(fit$residuals^2)
+  # Slopes alone do not fix the model: weights constant within the treatment
+  # groups, or a constant weight, leave them unchanged and change the residual
+  # SD. An lm reports sqrt(rss / (n - p)), an ML fit (lavaan) sqrt(rss / n), and
+  # lavaan with likelihood = "wishart", estimator = "GLS" or mimic = "EQS"
+  # sqrt(rss / (n - 1)), so accept any variance in [rss / n, rss / (n - p)],
+  # widened by a relative 1e-3 at each end.
+  if (!(is.numeric(sigma_given) && length(sigma_given) == 1L &&
+        is.finite(sigma_given))) {
+    stop("method = \"mbco\": the extract carries no residual SD for the ", side,
+      " model, so the refit cannot be checked against it.",
+      call. = FALSE
+    )
+  }
+  v_lo <- rss / nrow(D) * (1 - 1e-3)
+  v_hi <- rss / (nrow(D) - p) * (1 + 1e-3)
+  if (sigma_given^2 < v_lo || sigma_given^2 > v_hi) {
+    stop("method = \"mbco\" refits the ", side, " model from the stored data, ",
+      "but the refit's residual SD (", format(sqrt(rss / (nrow(D) - p)), digits = 4),
+      ") does not reproduce the extract's (", format(sigma_given, digits = 4),
+      "): case weights or another estimator. Use another method.",
+      call. = FALSE
+    )
+  }
+  vinv <- chol2inv(fit$qr$qr[seq_len(p), seq_len(p), drop = FALSE])
+  se <- sqrt(rss / (nrow(D) - p) * diag(vinv))
+  list(
+    coef = stats::setNames(coefs, colnames(D)), rss = rss,
+    se = stats::setNames(se, colnames(D))
   )
 }
 

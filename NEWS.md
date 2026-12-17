@@ -1,5 +1,25 @@
 # probmed (development version)
 
+* Fix: `method = "mbco"` with a factor or a transformed covariate. In 0.6.0 the single-mediator MBCO
+  took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
+  design matrices. A factor covariate stopped with "object 'g3B' not found", `poly()` stopped with
+  a parse error, and a numeric data column that happened to be named like a dummy coefficient was
+  used in its place: the call returned status "ok" with a wrong interval (on the parity covariate
+  design, 0.6030 [0.5665, 0.6409] against the correct 0.6088 [0.5738, 0.6458]). The designs now
+  come from the fitted model matrices (formula interface) or, for a bare extract, from a checked
+  rebuild that stops when it cannot tell a data column from a dummy or cannot rebuild a term, and
+  each refit must reproduce the extract's coefficients (relative 1e-6) and residual SD (the
+  variance must lie within [RSS / n, RSS / (n - p)], widened by a relative 1e-3, which covers the
+  lm, ML and n - 1 conventions). A fit whose weights change the coefficients or the residual SD
+  by more than these tolerances, or a design that differs from the fitted one, now stops instead
+  of returning an interval for another model; weights that change neither pass. Numeric-covariate
+  and SEM-sourced results are unchanged, except that a covariate collinear with another to within
+  about 1e-7 (relative), which 0.6.0 refit with `lm()` and silently dropped, now stops with
+  "rebuilt mediator design is rank deficient" (a copy of a covariate perturbed by sd 1e-8 or 3e-8:
+  0.6.0 returned an interval, this version stops, 30 of 30 seeds each; at sd 1e-7, 23 of 30).
+  Parallel MBCO and the other methods were checked: parallel MBCO already stops on these terms through its refit check, and
+  the bootstrap and model-bootstrap paths already use the fitted design.
+
 * Two fixes to parallel MBCO from a Codex adversarial review. The continuation threshold for an
   optimizer start that ran out of evaluations is now `min(1e-6 * max(1, |best|), 1e-2)`: the uncapped
   relative form grew with the arbitrary additive constant of the log-likelihood and, at a
