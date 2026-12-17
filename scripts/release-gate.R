@@ -218,8 +218,9 @@ gate_g10 <- function(rd_lines) {
 .git_tags <- function(root) {
   # List every tag and filter in R: an unquoted `v*` is expanded by the shell against the
   # working directory (a `vignettes` directory matches it) and finds no tags.
-  out <- tryCatch(system2("git", c("-C", shQuote(root), "tag", "--list"),
-                          stdout = TRUE, stderr = FALSE),
+  # A root that is not a git checkout (a copied tree) has no tags; git's status 128 is not a warning here.
+  out <- tryCatch(suppressWarnings(system2("git", c("-C", shQuote(root), "tag", "--list"),
+                                           stdout = TRUE, stderr = FALSE)),
                   error = function(e) character())
   grep("^v[0-9]", out, value = TRUE)
 }
