@@ -644,7 +644,8 @@ test_that("a converged inferior optimum cannot inflate the mbco profile (orthogo
   prep <- .mbco_prep_parallel(extract_parallel(d), 0, 1)
   lr <- function(q) 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, q))
   v <- lr(-0.0048)
-  expect_true(is.na(v) || v < 0.8497 + 0.05)  # never above the true profile; a failure is NA
+  expect_false(is.na(v))
+  expect_lt(v, 0.8497 + 0.05)  # never above the true profile (reference 0.8497: independent BFGS + Nelder-Mead)
   expect_equal(v, 0.8497, tolerance = 0.02)
   # The interval is verified and holds the fitted value.
   r <- pmed(extract_parallel(d), method = "mbco")

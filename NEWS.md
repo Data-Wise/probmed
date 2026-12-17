@@ -10,7 +10,10 @@
   only the mediator models, tolerates rows dropped by `na.omit`, and reports an undefined
   correlation as not checked; it warns only when the full-covariance probability differs from
   the independent one by more than 0.01, and always records both in `@diagnostics$parallel`.
-  The widened bracket of the MBCO scan is probed at interior points before it is refined.
+  The widened bracket of the MBCO scan is probed at interior points before it is refined; a
+  positive island narrower than the probe spacing is still not ruled out. The residual-correlation
+  check is still reported as not checked when a mediator model has a factor covariate, because the
+  mediator models are rebuilt from coefficient names.
   `pmed_sensitivity(evalue = TRUE)` warns above a risk ratio of 1000 and stops above 1e6 (a
   risk ratio of 2000 is possible).
 

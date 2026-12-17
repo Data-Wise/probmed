@@ -51,6 +51,8 @@
 .pmed_compute_parallel <- function(extract, x_ref, x_value, method,
                                    n_boot, ci_level, seed, ...) {
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
+    # Before the reproducibility check, which reads the residual SDs: a non-Gaussian fit must
+    # get the Gaussian-only message, not a refit error.
     .pmed_parallel_require_gaussian(extract)
     .pmed_parallel_require_reproducible(extract, method)
   }
@@ -133,7 +135,7 @@
   # (n - p) or the maximum-likelihood (n) convention, as an lm or a lavaan extract uses.
   sigma_ok <- function(given_sd, fit) {
     s_ols <- stats::sigma(fit)
-    s_ml <- s_ols * sqrt(fit$df.residual / length(stats::residuals(fit)))
+    s_ml <- sqrt(stats::deviance(fit) / stats::nobs(fit))
     is.finite(given_sd) && any(abs(given_sd - c(s_ols, s_ml)) <= 1e-3 * c(s_ols, s_ml))
   }
   sigma_match <- all(vapply(seq_along(meds), function(j) sigma_ok(extract@sigma_mediators[j], fits$m[[j]]), logical(1))) &&
