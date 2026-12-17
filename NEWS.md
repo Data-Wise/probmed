@@ -1,4 +1,12 @@
-# probmed (development version)
+# probmed 0.6.1
+
+* Patch release: bug fixes in MBCO and parallel mediation, with no function or data set added or
+  removed. Behavior changes to know about: (1) `method = "mbco"` now works with factor and
+  transformed covariates (0.6.0 stopped, or for a numeric column named like a dummy coefficient
+  returned a wrong interval); (2) a weighted fit whose refit does not reproduce the extract, and a
+  covariate collinear with another to about 1e-7, now stop instead of returning an interval for
+  another model; (3) `pmed_sensitivity(evalue = TRUE)` now warns (class `probmed_large_risk_ratio`)
+  between a risk ratio of 1000 and 1e6 where 0.6.0 stopped, and stops above 1e6. Details below.
 
 * Fix: `method = "mbco"` with a factor or a transformed covariate. In 0.6.0 the single-mediator MBCO
   took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
