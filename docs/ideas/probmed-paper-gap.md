@@ -44,7 +44,7 @@ Out: implementing interaction before the spec is approved.
 - Penalized-likelihood binary intervals: the paper names it as future work and it needs a new estimator and a coverage study.
 - Ordinal and count outcomes: the paper says it "requires further investigation"; out of scope in both.
 - MBCO under interaction: the closed-form constraint applies only to the Gaussian additive single-mediator model.
-- A5 sensitivity under interaction: depends on the interaction object; revisit after the slice exists.
+- A5 sensitivity under interaction: the paper has none, and it depends on the interaction object; revisit after the slice exists.
 - Any CRAN step or manuscript edit: neither is authorized, and the manuscript lives in another repo.
 
 ## Open Questions
