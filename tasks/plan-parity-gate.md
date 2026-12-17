@@ -1,6 +1,6 @@
 # Plan: parity gate for 0.6.1
 
-Source: `docs/ideas/GRILL-probmed-paper-gap-2026-12-16.md` (G2, G3, G5, G6, on the grill branch until pushed), `docs/ideas/probmed-paper-gap.md`, `docs/decisions/ADR-005-numerical-conventions.md` (Proposed). Status: PLAN ONLY, awaiting approval; no code written.
+Source: `docs/ideas/GRILL-probmed-paper-gap-2026-12-16.md` (G2, G3, G5, G6, on the grill branch until pushed), `docs/ideas/probmed-paper-gap.md`, `docs/decisions/ADR-005-numerical-conventions.md` (Proposed). Status: PLAN ONLY, awaiting approval; no code written. Revised after `docs/ideas/GRILL-parity-gate-plan-2026-12-16.md` (decisions P1 to P6).
 
 ## Goal
 A test that proves probmed's single-mediator Gaussian and binary P_med values are accurate against independent references (not only reproducible), plus an informational drift report against the manuscript's seeded values, and that never skips under `scripts/run-tests-no-skip.R`.
@@ -13,10 +13,10 @@ If you prefer the vendored real data after a licence check, Layer A can use it; 
 
 ## Tolerances (derived, fixed before comparing; ADR-005 decision 4)
 - Plugin vs closed form: the plugin is a Monte Carlo average, SE = sqrt(p(1-p)/n_sim). The gate uses n_sim = 2e6 (SE about 3.3e-4) and asserts |plugin - closed form| <= 4 SE (about 1.3e-3). The closed form uses the OLS sigma convention, stated in the test (OLS 0.679028 and ML 0.679668 differ on the manuscript data).
-- MBCO interval vs an independent profile: measured difference between probmed and the independent script on Imagery was 5.2e-6 and 8.1e-6, so the gate asserts <= 1e-4 (more than 10 times the measured error), against a second solver written in the test (different optimizer, same likelihood).
-- Parametric bootstrap interval: compare to a high-B independent run of the same design (B = 20000, a different seed); tolerance 4 x the percentile SE from the bootstrap draws (computed in the test, not hard-coded).
+- MBCO interval (P1): on the Imagery data, pinned to the independent script's baseline limits 0.64089143 and 0.71773741 (provenance recorded in the test: the manuscript's `code/mbco_pmed.R`; measured probmed difference 5.2e-6 and 8.1e-6), tolerance 1e-4 (more than 10 times the measured error). A second solver in the test (different optimizer, same likelihood) is a cross-check on the stand-in only.
+- Parametric bootstrap interval (P5): draw coefficients from N(theta-hat, Sigma) with `MASS::mvrnorm` in the test, apply the closed form per draw, and compare the percentiles to probmed's interval within 4 SE of the order statistics (computed in the test, not hard-coded). Not a rerun of probmed itself, which would be circular.
 - Binary plugin: compare to the exact integral of the two fitted logistic-normal risks, tolerance 4 SE at n_sim = 2e6.
-- Outcome-shift pin (G6): the plugin is unchanged to 1e-12 absolute under outcome shifts of 0, 1e6 and 1e12 with the same seed. Behavior at 1e14 and above is NOT asserted (open item in ADR-005).
+- Outcome-shift pin (G6, P3): the plugin is identical to 1e-12 under outcome shifts of 0, 1e6 and 1e9 with the same seed (measured identical at n_sim = 2e6, seed 2024). At 1e12 it differs by 3.75e-6 (about 75 flipped comparisons) and is NOT asserted; 1e14 and above are not asserted either (open items in ADR-005). An earlier draft of this plan said 1e12; that was wrong.
 
 ## Tasks (each: acceptance, verify, at most five files)
 
@@ -26,19 +26,20 @@ If you prefer the vendored real data after a licence check, Layer A can use it; 
 
 **T3. Layer A gate (M).** `tests/testthat/test-parity-gate.R` with the four assertions above plus the shift pin. Acceptance: passes on `dev`; each assertion has a planted defect that fails it (see T4). Files: `test-parity-gate.R`.
 
-**T4. Positive controls (S).** Mutate the code (not the test) and show each assertion fails: change the plugin to use the ML sigma, drop a draw, perturb the MBCO cutoff, center the shift wrongly. Record the commands and the failing counts in the PR body. No new files.
+**T4. Positive controls (S).** Mutate the code (not the test) and show each assertion fails (P6): first the author's four (ML sigma, a dropped draw, a perturbed MBCO cutoff, a wrongly centered shift), then 5 or more mutants proposed blind by a fresh-context reviewer who sees only the gate's claims; report every survivor and add a test for each real one. Record the commands and the failing counts in the PR body. No new files.
 
-**T5. Layer B script (S).** `scripts/parity-manuscript.R` printing value, baseline, difference and a status per row (reproducible / drift). Acceptance: on `origin/dev` `a7d754b` it reports no drift against the manuscript notes' baselines (already checked by hand on 2026-12-16). Files: `scripts/parity-manuscript.R`.
+**T5. Layer B script and release step (S).** (P2) `scripts/parity-manuscript.R` printing value, baseline, difference and a status per row (reproducible / drift). Acceptance: on `origin/dev` `a7d754b` it reports no drift against the manuscript notes' baselines (already checked by hand on 2026-12-16); `CLAUDE.md` (Release gate section) gains the step "run `scripts/parity-manuscript.R` and report any drift row in the release PR". Files: `scripts/parity-manuscript.R`, `CLAUDE.md`.
 
 **T6. No-skip rehearsal and release wiring (M).** Run `NOT_CRAN=true PROBMED_REQUIRE_SITE_TESTS=true Rscript scripts/run-tests-no-skip.R tests/testthat/test-parity-gate.R` on a throwaway release-version branch; confirm it passes with zero skips; add the file to the gate's list only if the gate enumerates files. Files: possibly `scripts/release-gate.R`.
 
 ## Order and risk
-T1, T2, T3, T4 first (in one PR); T5 second; T6 before the release PR. Known risk (G5): the new test runs on the release path for the first time on `main`; T6 is the mitigation. Runtime: n_sim = 2e6 and B = 20000 may take tens of seconds; measure in T3 and cut n_sim if it exceeds the test-time budget, widening the tolerance by the SE formula, not by hand.
+T1, T2, T3, T4 first (in one PR); T5 second; T6 before the release PR. Known risk (G5): the new test runs on the release path for the first time on `main`; T6 is the mitigation. Runtime (P4): the heavy assertions (n_sim = 2e6, B = 20000) sit under `skip_on_cran()`; the no-skip release gate sets `NOT_CRAN=true`, so it still runs them. Measure the time in T3 and, if needed, cut n_sim and widen the tolerance by the SE formula, not by hand.
 
 ## Out of scope
 Interaction models, weights, the `at =` argument (documented instead), penalized binary intervals, centering the Gaussian core, CRAN and manuscript changes.
 
 ## Open questions
 - Licence for copying `memory_exp` (decides whether Layer A can use real data).
-- The test-time budget for the default `devtools::test()` run.
+- The wall-clock cost of the heavy tier (measured in T3).
+- The binary plugin reference and the stand-in's realism (ties, counts) were not grilled.
 - Whether the informational Layer B script should also run in CI when RMediation is available.
