@@ -87,7 +87,9 @@
   mediator model has a factor covariate, because the mediator models are
   rebuilt from coefficient names. `pmed_sensitivity(evalue = TRUE)`
   warns above a risk ratio of 1000 and stops above 1e6 (a risk ratio of
-  2000 is possible).
+  2000 is possible). This relaxes 0.6.0, which stopped above 1000: a
+  risk ratio between 1000 and 1e6, which stopped in 0.6.0, now returns a
+  result with a classed warning (`probmed_large_risk_ratio`).
 
 ## probmed 0.6.0
 
