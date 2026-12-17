@@ -72,5 +72,6 @@ jobs:
           Rscript scripts/run-tests-no-skip.R
           tests/testthat/test-docs-site.R
           tests/testthat/test-release-version.R
+          tests/testthat/test-parity-gate.R
           tests/testthat/test-core-exports.R
           tests/testthat/test-release-gate.R
