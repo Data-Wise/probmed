@@ -280,6 +280,7 @@ test_that("Gaussian guard fires on a non-Gaussian mediator and on non-plugin ent
   ex@sigma_mediators <- c(ex@sigma_mediators[1], NA_real_) # one non-Gaussian M
   expect_error(pmed(ex, method = "plugin"), "Gaussian")
   expect_error(pmed(ex, method = "parametric_bootstrap"), "Gaussian")
+  expect_error(pmed(ex, method = "nonparametric_bootstrap"), "Gaussian")
   expect_error(pmed(ex, method = "mbco"), "Gaussian")
 })
 
