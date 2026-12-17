@@ -166,6 +166,10 @@
   # "Better" means better than the solver can resolve: ftol_rel = 1e-8 stops a run at about
   # 1e-8 * |value| absolute, so a smaller gap is the same optimum, not a different basin.
   better_by <- if (is.finite(best)) 1e-6 * max(1, abs(best)) else 0
+  # Cost: up to 3 rounds of 4 * maxit evaluations (18000 at the default) per call, but a
+  # timing check (2026-12-16, 25 profiles each, k = 2 to 4, n = 400 to 1500) found the
+  # continuation fires on a minority of calls and the slowest single profile took 0.86 s,
+  # so the budget is not capped: a cap would turn slow-but-valid profiles into failed ones.
   if (!is.null(unfinished) && (!is.finite(best) || -unfinished$value > best + better_by)) {
     cont <- unfinished
     for (round in 1:3) {
