@@ -63,11 +63,12 @@ Each step ends with a check. Stop and report at any failure; do not retry blindl
 
 - [ ] **R8. Tag and GitHub release `v0.6.1` (Author).** `gh release create v0.6.1 --target main --title "probmed 0.6.1"
   --notes-file <R5 notes>`. Not a pre-release; v0.6.0 stops being Latest. Check: `gh release view v0.6.1`; the tag
-  commit equals the `main` head; the release triggers the pkgdown release deploy.
+  commit equals the `main` head. Creating the release does not deploy the site: `pkgdown.yaml` runs on pushes to
+  `main` or `dev` or by hand, so the release site is built by the run that the R6 merge into `main` triggers.
 
 ### Verify after release
 
-- [ ] **R9. Site deploy.** The pkgdown runs on `main` and on the release succeeded. Check the live site (wait about a
+- [ ] **R9. Site deploy.** The pkgdown run that the merge into `main` triggered succeeded (the release itself triggers none). Check the live site (wait about a
   minute after the run, cache-bust): the home page and `NEWS` show 0.6.1, the release flavor has no dev wording, and
   `check-built-site.R` passes on a fresh build or the live root.
 - [ ] **R10. Install check.** A clean install of `v0.6.1` from GitHub into a scratch library resolves `medfit`
