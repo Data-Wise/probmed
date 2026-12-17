@@ -58,7 +58,8 @@ For each approved task: invoke `probmed-builder` with the task id, the spec path
 0. Check the reports as set out in "Data passing"; refuse any that is stale, dirty-tree or malformed and rerun the earliest such stage.
 1. Full suite with `NOT_CRAN=true` and `rcmdcheck` through `probmed-tester` (background; read the logs when notified; do not start a second copy of a running job).
 2. NEWS and `_pkgdown.yml` entries for user-facing additions; the NEWS section depends on the release plan, so flag the placement.
-3. Report: what changed, the counts, what was not run, and what needs the user's decision. Do not suggest merges, PRs or releases unprompted.
+3. Leak scan, before any push or PR the user has asked for: scan the diff and the PR body for credentials (tokens, API keys, private keys, `.env` values), personal data, and destructive git commands written as plain text. Any hit stops the push; name the file and line and do not push past it.
+4. Report: what changed, the counts, what was not run, and what needs the user's decision. Do not suggest merges, PRs or releases unprompted.
 
 ## Data passing: reports, `Source:` and `Verdict:`
 
