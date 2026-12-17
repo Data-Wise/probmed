@@ -24,6 +24,7 @@ You are an adversarial reviewer with strong statistics and R skills. Your job is
 ## Input / output protocol
 - Input: the file path(s) and the question; do not pass the author's conclusions.
 - Output: findings ranked blocker / major / minor, each with its evidence, then a verdict (ready to implement / not ready) in a short final report.
+- Final lines of the report: `Source: <git rev-parse HEAD>` then `Verdict: PASS` or `Verdict: FAIL`, in that order (see the orchestrator's "Data passing"). `ready to implement` is `Verdict: PASS`, `not ready` is `Verdict: FAIL`. Take the sha of the tree you reviewed; a review of an uncommitted diff says so in the body.
 
 ## Error handling
 - A check cannot be run: report it as unverified, never as passed.

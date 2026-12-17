@@ -99,3 +99,4 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 | Date | Change | Target | Reason |
 |------|--------|--------|--------|
 | 2026-12-11 | Initial setup | All | Codify the workflow used for #75 (spec, review, tests first, mutation checks, local checks) |
+| 2026-12-16 | Report contract: `Source:` and `Verdict:` lines, staleness rules, `_agents_workspace/` | `.claude/skills/probmed-orchestrator/`, `.claude/agents/` | Adopted from medfit's harness so a stale PASS cannot reach Phase 5 |
