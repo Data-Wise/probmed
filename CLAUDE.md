@@ -63,8 +63,8 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 | `"plugin"` | Point estimate only | Quick checks |
 | `"parametric_bootstrap"` | Sample from N(theta, Sigma) | Default, fast |
 | `"nonparametric_bootstrap"` | Resample data, refit | Normality questionable |
-| `"mbco"` | Deterministic LR-inversion interval (Tofighi & Kelley 2020), nloptr inner solver | Gaussian + covariates. Never undercovers; conservative (up to ~1-α²) near the double null; `@diagnostics$pmed$near_double_null` flags its core. Calibrated cutoffs rejected (`docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`) |
-| `"model_bootstrap"` | Simulate M, then Y given M*, refit; >= 99% valid draws | Binary M/Y with covariates; coverage: `docs/reports/CALIBRATION-2026-10-14.md` |
+| `"mbco"` | Deterministic LR-inversion interval (Tofighi & Kelley 2020), nloptr inner solver | Gaussian + covariates. No undercoverage failure detected under the study's decision rule (not a uniform guarantee: the manuscript's misspecified Mechanism 5 undercovers at 92.45% to 93.95%); conservative (up to ~1-α²) near the double null; `@diagnostics$pmed$near_double_null` flags its core. Calibrated cutoffs rejected (`docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`) |
+| `"model_bootstrap"` | Simulate M, then Y given M*, refit; >= 99% valid draws | Binary M/Y with covariates; coverage: `docs/reports/CALIBRATION-2026-10-14.md`. Gaussian M and Y at N = 1000 is INCONCLUSIVE and leans low (0.9345 [0.9228, 0.9449]); the research record (I4, s6/N = 1000) reports about 0.011 below the exact reference, not re-run here |
 
 ## Testing
 
