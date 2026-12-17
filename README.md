@@ -8,7 +8,9 @@
 
 [![GitHub only, not on CRAN](https://img.shields.io/badge/GitHub--only-not%20on%20CRAN-lightgrey.svg)](#installation)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-[![Website Status](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml)
+[![R-CMD-check](https://github.com/Data-Wise/probmed/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Data-Wise/probmed/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/Data-Wise/probmed/graph/badge.svg)](https://app.codecov.io/gh/Data-Wise/probmed)
+[![pkgdown](https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/Data-Wise/probmed/actions/workflows/pkgdown.yaml)
 [![R-hub](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml)
 [![r-universe](https://data-wise.r-universe.dev/probmed/badges/version)](https://data-wise.r-universe.dev/probmed)
 <!-- badges: end -->
