@@ -573,11 +573,10 @@ test_that("the reproducibility check does not depend on measurement units", {
 lavaan_variants <- list(
   ml = list(),
   wishart = list(likelihood = "wishart"),
-  gls = list(estimator = "GLS"),
   eqs = list(mimic = "EQS")
 )
 
-test_that("the parallel reproducibility check accepts the lavaan residual SD conventions", {
+test_that("the parallel reproducibility check accepts the lavaan ML, Wishart and EQS residual SD conventions", {
   skip_if_not_installed("lavaan")
   d <- generate_parallel_data(n = 200, seed = 3)
   for (nm in names(lavaan_variants)) {
@@ -589,7 +588,7 @@ test_that("the parallel reproducibility check accepts the lavaan residual SD con
   }
 })
 
-test_that("lavaan Wishart, GLS and EQS parallel fits give nonparametric bootstrap and MBCO intervals", {
+test_that("lavaan ML, Wishart and EQS parallel fits give nonparametric bootstrap and MBCO intervals", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- generate_parallel_data(n = 200, seed = 3)
@@ -602,6 +601,32 @@ test_that("lavaan Wishart, GLS and EQS parallel fits give nonparametric bootstra
     mb <- pmed(ex, method = "mbco")
     expect_true(mb@converged, info = nm)
     expect_true(mb@ci_lower < mb@estimate && mb@estimate < mb@ci_upper, info = nm)
+  }
+})
+
+test_that("a lavaan GLS parallel fit either passes the reproducibility check or stops, never silently", {
+  skip_if_not_installed("lavaan")
+  # The parallel model fixes the mediator residual covariance at 0, so it is overidentified and
+  # the GLS residual variances absorb the sample residual correlation: the coefficients match
+  # OLS but the residual SD can fall below the [RSS / n, RSS / (n - p)] band (variance ratio to
+  # RSS / n down to 0.936 at n = 200). Whether a fit stops depends on the seed (9 of 20 seeds at
+  # n = 200), so this pins the documented contract, not a pass: a stop must say the refit does
+  # not reproduce the extract.
+  for (s in 1:6) {
+    d <- generate_parallel_data(n = 200, seed = s)
+    ex <- extract_parallel_lavaan(d, meds = c("M1", "M2"), estimator = "GLS")
+    skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    for (method in c("nonparametric_bootstrap", "mbco")) {
+      res <- tryCatch(
+        {
+          probmed:::.pmed_parallel_require_reproducible(ex, method)
+          "pass"
+        },
+        error = function(e) conditionMessage(e)
+      )
+      expect_true(identical(res, "pass") || grepl("does not reproduce", res, fixed = TRUE),
+                  info = paste("seed", s, method, res))
+    }
   }
 })
 
@@ -808,7 +833,8 @@ test_that("mbco gives a verified interval whose limits sit at the critical LR on
                ", endpoint_status =", paste(sc$endpoint_status, collapse = "/"))
   expect_true(r@converged, info = why)
   expect_true(isTRUE(sc$verified), info = why)
-  expect_identical(sc$status, "ok")
+  expect_identical(sc$status, "ok", info = why)
+  expect_identical(unname(sc$endpoint_status), c("root", "root"), info = why)
   expect_true(all(is.finite(c(r@ci_lower, r@ci_upper))), info = why)
   expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = why)
   # The LR statistic at each limit is the chi-squared(1) cutoff. The root is refined to

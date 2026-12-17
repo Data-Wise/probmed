@@ -133,7 +133,9 @@
   # outcome scale (or weights constant within treatment groups) leaves OLS slopes untouched
   # while changing the residual variance the estimand uses. Accept any variance in
   # [RSS / n, RSS / (n - p)] widened by a relative 1e-3, as the single-mediator MBCO refit does:
-  # that covers the lm (n - p), lavaan ML (n) and lavaan Wishart, GLS and EQS (n - 1) conventions.
+  # that covers the lm (n - p), lavaan ML (n) and lavaan Wishart and EQS (n - 1) conventions. A
+  # lavaan GLS parallel fit (overidentified: the residual covariance is fixed at 0) can fall
+  # outside it and stop.
   sigma_ok <- function(given_sd, fit) {
     .resid_sd_in_band(given_sd, stats::deviance(fit), stats::nobs(fit), length(stats::coef(fit)))
   }

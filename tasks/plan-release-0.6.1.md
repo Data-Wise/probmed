@@ -90,4 +90,4 @@ If R4 fails after R6 was approved but before it ran, fix on the release branch a
 
 CRAN submission and win-builder; the manuscript; Phase 8, I7, #47; any estimator change; the open items in the
 2026-12-17 `.STATUS` entry (T5 manuscript parity script, the no-skip run on Linux and Windows, an opt-in argument for
-the E-value stop, the parallel residual-SD refit check on lavaan Wishart, GLS and EQS fits).
+the E-value stop; the residual-SD refit check for lavaan Wishart and EQS fits is fixed in #187, and its stop on lavaan GLS parallel fits is documented in NEWS, not changed).
