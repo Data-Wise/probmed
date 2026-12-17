@@ -708,3 +708,13 @@ test_that("the inversion refines the first crossing inside a widened bracket", {
   r <- probmed:::.mbco_invert_checked(est, f, domain = c(0.1, 0.9), step = step)
   expect_equal(unname(r$bounds["upper"]), est + 0.011, tolerance = 2e-5)
 })
+
+test_that("an unfinished start within solver resolution of the converged optimum is not continued", {
+  # Both starts reach the same minimum (value 1000); the second stops on its small budget a
+  # hair below it. The gap is far under ftol_rel * |value|, so the profile must not fail.
+  f <- function(p) 1000 + 1e-7 * (p[1] - 3)^2 + 1e-7 * p[2]^2
+  best <- probmed:::.mbco_parallel_optim_best(f, list(c(3, 0), c(3.0001, 0.0001)),
+                                              maxit = 200L, maxit_extra = 3L)
+  expect_true(is.finite(best))
+  expect_equal(best, -1000, tolerance = 1e-6)
+})

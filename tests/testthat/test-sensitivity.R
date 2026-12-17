@@ -86,7 +86,7 @@ test_that("a declared log risk ratio of a large but possible size warns instead 
   # RR = 2000 (risks of 0.2 and 0.0001) is valid; only an absurd size is refused.
   expect_warning(
     s <- pmed_sensitivity(indirect = log(2000), total = log(2500), evalue = TRUE, scale = "log_rr"),
-    "risk ratio of"
+    class = "probmed_large_risk_ratio"
   )
   expect_true(is.finite(s@evalue[["point"]]))
   expect_error(pmed_sensitivity(indirect = 20, total = 25, evalue = TRUE, scale = "log_rr"),

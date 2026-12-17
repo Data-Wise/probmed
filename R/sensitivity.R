@@ -186,9 +186,16 @@ pmed_sensitivity <- function(object = NULL, indirect = NULL, total = NULL,
            "needs a log risk ratio.", call. = FALSE)
     }
     if (abs(indirect) > log(1000)) {
-      warning("`indirect` = ", format(indirect), " is a risk ratio of ",
-              format(exp(indirect), digits = 3), ". Check that it is a log risk ratio, not a ",
-              "mean difference.", call. = FALSE)
+      # Classed so a script can escalate it (`options(warn = 2)` or a handler): above RR 1000 a
+      # mean difference mistaken for a log risk ratio is the more likely reading.
+      warning(structure(
+        class = c("probmed_large_risk_ratio", "warning", "condition"),
+        list(message = paste0("`indirect` = ", format(indirect), " is a risk ratio of ",
+                              format(exp(indirect), digits = 3), ". Check that it is a log ",
+                              "risk ratio, not a mean difference; an E-value for a mean ",
+                              "difference is meaningless."),
+             call = NULL)
+      ))
     }
     if (!requireNamespace("EValue", quietly = TRUE)) {
       warning("Package 'EValue' not installed; skipping E-value summary.",
