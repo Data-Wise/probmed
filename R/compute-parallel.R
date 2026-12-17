@@ -131,12 +131,11 @@
   tol <- 1e-4 * pmax(abs(given), abs(refit), 1e-3 * scale, na.rm = TRUE)
   # The residual SDs must match too: slopes alone do not fix the model, because a changed
   # outcome scale (or weights constant within treatment groups) leaves OLS slopes untouched
-  # while changing the residual variance the estimand uses. Accept either the least-squares
-  # (n - p) or the maximum-likelihood (n) convention, as an lm or a lavaan extract uses.
+  # while changing the residual variance the estimand uses. Accept any variance in
+  # [RSS / n, RSS / (n - p)] widened by a relative 1e-3, as the single-mediator MBCO refit does:
+  # that covers the lm (n - p), lavaan ML (n) and lavaan Wishart, GLS and EQS (n - 1) conventions.
   sigma_ok <- function(given_sd, fit) {
-    s_ols <- stats::sigma(fit)
-    s_ml <- sqrt(stats::deviance(fit) / stats::nobs(fit))
-    is.finite(given_sd) && any(abs(given_sd - c(s_ols, s_ml)) <= 1e-3 * c(s_ols, s_ml))
+    .resid_sd_in_band(given_sd, stats::deviance(fit), stats::nobs(fit), length(stats::coef(fit)))
   }
   sigma_match <- all(vapply(seq_along(meds), function(j) sigma_ok(extract@sigma_mediators[j], fits$m[[j]]), logical(1))) &&
     sigma_ok(extract@sigma_y, fits$y)
