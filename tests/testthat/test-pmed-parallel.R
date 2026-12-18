@@ -604,18 +604,33 @@ test_that("lavaan ML, Wishart and EQS parallel fits give nonparametric bootstrap
   }
 })
 
-test_that("a lavaan GLS parallel fit either passes the reproducibility check or stops, never silently", {
+test_that("a lavaan GLS parallel fit stops exactly when a residual SD leaves the accepted band", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The parallel model fixes the mediator residual covariance at 0, so it is overidentified and
-  # the GLS residual variances absorb the sample residual correlation: the coefficients match
-  # OLS but the residual SD can fall below the [RSS / n, RSS / (n - p)] band (variance ratio to
-  # RSS / n down to 0.936 at n = 200). Whether a fit stops depends on the seed (9 of 20 seeds at
-  # n = 200), so this pins the documented contract, not a pass: a stop must say the refit does
-  # not reproduce the extract.
+  # the GLS mediator residual variances absorb the sample residual correlation: the coefficients
+  # match OLS, the outcome variance is the n - 1 one, but a mediator variance can fall below
+  # RSS / n (variance ratio to RSS / n: minimum 0.972 over seeds 1 to 20 and 0.901 over seeds 1
+  # to 200 at n = 200; 9 of the first 20 seeds stop). The band is computed here from lm()
+  # deviances, not through the helper, and a seed whose ratio is within 1e-3 of a band edge is
+  # not asserted (seed 2 sits 2.7e-4 from the lower edge).
+  n <- 200
+  tol <- 1e-3
+  n_stop <- 0L
+  n_pass <- 0L
   for (s in 1:6) {
-    d <- generate_parallel_data(n = 200, seed = s)
+    d <- generate_parallel_data(n = n, seed = s)
     ex <- extract_parallel_lavaan(d, meds = c("M1", "M2"), estimator = "GLS")
     skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    fits <- list(stats::lm(M1 ~ X, d), stats::lm(M2 ~ X, d), stats::lm(Y ~ X + M1 + M2, d))
+    sigma_given <- c(ex@sigma_mediators, ex@sigma_y)
+    rss <- vapply(fits, stats::deviance, numeric(1))
+    p <- vapply(fits, function(f) length(stats::coef(f)), numeric(1))
+    ratio <- sigma_given^2 / (rss / n)  # variance relative to RSS / n
+    lo <- 1 - tol
+    hi <- n / (n - p) * (1 + tol)
+    inside <- all(ratio >= lo & ratio <= hi)
+    near_edge <- min(abs(ratio - lo), abs(ratio - hi)) < tol
     for (method in c("nonparametric_bootstrap", "mbco")) {
       res <- tryCatch(
         {
@@ -624,10 +639,29 @@ test_that("a lavaan GLS parallel fit either passes the reproducibility check or 
         },
         error = function(e) conditionMessage(e)
       )
-      expect_true(identical(res, "pass") || grepl("does not reproduce", res, fixed = TRUE),
-                  info = paste("seed", s, method, res))
+      stopped <- !identical(res, "pass")
+      info <- paste("seed", s, method, "ratios", paste(round(ratio, 5), collapse = "/"))
+      if (stopped) {
+        expect_match(res, "does not reproduce", fixed = TRUE, info = info)
+        n_stop <- n_stop + 1L
+      } else {
+        n_pass <- n_pass + 1L
+      }
+      if (!near_edge) expect_identical(stopped, !inside, info = info)
+    }
+    if (!near_edge && inside) {
+      # A fit that passes must give a usable interval.
+      boot <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1)
+      expect_true(is.finite(boot@ci_lower) && is.finite(boot@ci_upper), info = paste("seed", s))
+      expect_lte(boot@ci_lower, boot@ci_upper)
+      mb <- pmed(ex, method = "mbco")
+      expect_true(mb@converged, info = paste("seed", s))
+      expect_true(is.finite(mb@ci_lower) && is.finite(mb@ci_upper), info = paste("seed", s))
+      expect_true(mb@ci_lower < mb@estimate && mb@estimate < mb@ci_upper, info = paste("seed", s))
     }
   }
+  expect_gt(n_stop, 0L)
+  expect_gt(n_pass, 0L)
 })
 
 test_that("parallel residual SD band: inside [RSS/n, RSS/(n - p)] widened by 1e-3 passes, 2e-3 outside stops", {

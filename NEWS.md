@@ -8,9 +8,10 @@
   another model; (3) `pmed_sensitivity(evalue = TRUE)` now warns (class `probmed_large_risk_ratio`)
   between a risk ratio of 1000 and 1e6 where 0.6.0 stopped, and stops above 1e6; (4) parallel
   mediation fitted with lavaan `estimator = "GLS"` can now stop under `nonparametric_bootstrap` and
-  `mbco`, because the residual-SD refit check treats GLS as a different estimator (0.6.0 returned
-  intervals for them; whether a fit stops depends on its sample residual correlation and the seed,
-  and `likelihood = "wishart"`, `mimic = "EQS"`, ML and MLR fits pass). Details below.
+  `mbco`, because the GLS residual SDs of the mediators fall below the band the residual-SD refit
+  check accepts (0.6.0 returned intervals for them; whether a fit stops depends on its sample
+  residual correlation and the seed, and `likelihood = "wishart"`, `mimic = "EQS"`, ML and MLR
+  fits pass). Details below.
 
 * Fix: `method = "mbco"` with a factor or a transformed covariate. In 0.6.0 the single-mediator MBCO
   took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
@@ -70,9 +71,9 @@
   n - 1 conventions (lavaan `likelihood = "wishart"` and `mimic = "EQS"` report n - 1: 0 of 20 seeds
   stopped at each of n = 10, 20, 60, 200 and 500), so those fits pass; the single-mediator MBCO
   refit uses the same rule. lavaan `estimator = "GLS"` parallel fits are not covered: the parallel
-  model fixes the mediator residual covariance at 0, so it is overidentified and the GLS residual
-  variances absorb the sample residual correlation (the coefficients still match OLS, only the
-  residual SD differs). On the package's simulated parallel data, with independent residuals,
+  model fixes the mediator residual covariance at 0, so it is overidentified and the GLS mediator
+  residual variances absorb the sample residual correlation (the coefficients still match OLS;
+  only the mediator residual SDs differ, the outcome's is exactly the n - 1 one). On the package's simulated parallel data, with independent residuals,
   `nonparametric_bootstrap` and `mbco` stopped on 8 to 10 of 20 seeds at each of n = 10, 20, 60,
   200 and 500, where 0.6.0 (which had no residual-SD check) returned intervals for all 20 at
   n = 200. Whether a given GLS fit stops depends on its sample residual correlation, so it varies
