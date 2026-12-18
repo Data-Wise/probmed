@@ -103,7 +103,7 @@ fitting. See the guides for
 and
 [mediation](https://data-wise.github.io/probmed/articles/mediation-integration.md).
 
-Version 0.6.0 contains
+This release contains
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md), the
 sensitivity tools, parallel mediation and the `multilevel_designs` data.
 Earlier GitHub releases (v0.3.0 to v0.4.2) include additional

@@ -7,8 +7,8 @@ confounding and cross-world dependence
 share or how confounding and cross-world dependence affect the
 probability of mediated shift in separate scenarios.
 
-**Status:** experimental. These sensitivity tools ship in version 0.6.0
-and their interfaces may change.
+**Status:** These sensitivity tools are experimental and their
+interfaces may change.
 
 [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md)
 adds a specified bias \\b\\ to the mean-based indirect effect while
