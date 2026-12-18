@@ -280,6 +280,7 @@ test_that("Gaussian guard fires on a non-Gaussian mediator and on non-plugin ent
   ex@sigma_mediators <- c(ex@sigma_mediators[1], NA_real_) # one non-Gaussian M
   expect_error(pmed(ex, method = "plugin"), "Gaussian")
   expect_error(pmed(ex, method = "parametric_bootstrap"), "Gaussian")
+  expect_error(pmed(ex, method = "nonparametric_bootstrap"), "Gaussian")
   expect_error(pmed(ex, method = "mbco"), "Gaussian")
 })
 
@@ -569,6 +570,175 @@ test_that("the reproducibility check does not depend on measurement units", {
   expect_error(pmed(bad, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
 })
 
+lavaan_variants <- list(
+  ml = list(),
+  wishart = list(likelihood = "wishart"),
+  eqs = list(mimic = "EQS")
+)
+
+test_that("the parallel reproducibility check accepts the lavaan ML, Wishart and EQS residual SD conventions", {
+  skip_if_not_installed("lavaan")
+  d <- generate_parallel_data(n = 200, seed = 3)
+  for (nm in names(lavaan_variants)) {
+    ex <- do.call(extract_parallel_lavaan, c(list(d, meds = c("M1", "M2")), lavaan_variants[[nm]]))
+    skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    for (method in c("nonparametric_bootstrap", "mbco")) {
+      expect_no_error(probmed:::.pmed_parallel_require_reproducible(ex, method))
+    }
+  }
+})
+
+test_that("lavaan ML, Wishart and EQS parallel fits give nonparametric bootstrap and MBCO intervals", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+  d <- generate_parallel_data(n = 200, seed = 3)
+  for (nm in names(lavaan_variants)) {
+    ex <- do.call(extract_parallel_lavaan, c(list(d, meds = c("M1", "M2")), lavaan_variants[[nm]]))
+    skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    boot <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1)
+    expect_true(is.finite(boot@ci_lower) && is.finite(boot@ci_upper), info = nm)
+    expect_lte(boot@ci_lower, boot@ci_upper)
+    mb <- pmed(ex, method = "mbco")
+    expect_true(mb@converged, info = nm)
+    expect_true(mb@ci_lower < mb@estimate && mb@estimate < mb@ci_upper, info = nm)
+  }
+})
+
+test_that("a lavaan GLS parallel fit stops exactly when a residual SD leaves the accepted band", {
+  skip_on_cran()
+  skip_if_not_installed("lavaan")
+  # The parallel model fixes the mediator residual covariance at 0, so it is overidentified and
+  # the GLS mediator residual variances absorb the sample residual correlation: the coefficients
+  # match OLS, the outcome variance is the n - 1 one, but a mediator variance can fall below
+  # RSS / n (variance ratio to RSS / n: minimum 0.972 over seeds 1 to 20 and 0.901 over seeds 1
+  # to 200 at n = 200; 9 of the first 20 seeds stop). The band is computed here from lm()
+  # deviances, not through the helper, and a seed whose ratio is within 1e-3 of a band edge is
+  # not asserted (seed 2 sits 2.7e-4 from the lower edge).
+  n <- 200
+  tol <- 1e-3
+  n_stop <- 0L
+  n_pass <- 0L
+  for (s in 1:6) {
+    d <- generate_parallel_data(n = n, seed = s)
+    ex <- extract_parallel_lavaan(d, meds = c("M1", "M2"), estimator = "GLS")
+    skip_if(is.null(ex), "lavaan parallel extraction unavailable")
+    fits <- list(stats::lm(M1 ~ X, d), stats::lm(M2 ~ X, d), stats::lm(Y ~ X + M1 + M2, d))
+    sigma_given <- c(ex@sigma_mediators, ex@sigma_y)
+    rss <- vapply(fits, stats::deviance, numeric(1))
+    p <- vapply(fits, function(f) length(stats::coef(f)), numeric(1))
+    ratio <- sigma_given^2 / (rss / n)  # variance relative to RSS / n
+    lo <- 1 - tol
+    hi <- n / (n - p) * (1 + tol)
+    inside <- all(ratio >= lo & ratio <= hi)
+    near_edge <- min(abs(ratio - lo), abs(ratio - hi)) < tol
+    for (method in c("nonparametric_bootstrap", "mbco")) {
+      res <- tryCatch(
+        {
+          probmed:::.pmed_parallel_require_reproducible(ex, method)
+          "pass"
+        },
+        error = function(e) conditionMessage(e)
+      )
+      stopped <- !identical(res, "pass")
+      info <- paste("seed", s, method, "ratios", paste(round(ratio, 5), collapse = "/"))
+      if (stopped) {
+        expect_match(res, "does not reproduce", fixed = TRUE, info = info)
+        n_stop <- n_stop + 1L
+      } else {
+        n_pass <- n_pass + 1L
+      }
+      if (!near_edge) expect_identical(stopped, !inside, info = info)
+    }
+    if (!near_edge && inside) {
+      # A fit that passes must give a usable interval.
+      boot <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1)
+      expect_true(is.finite(boot@ci_lower) && is.finite(boot@ci_upper), info = paste("seed", s))
+      expect_lte(boot@ci_lower, boot@ci_upper)
+      mb <- pmed(ex, method = "mbco")
+      expect_true(mb@converged, info = paste("seed", s))
+      expect_true(is.finite(mb@ci_lower) && is.finite(mb@ci_upper), info = paste("seed", s))
+      expect_true(mb@ci_lower < mb@estimate && mb@estimate < mb@ci_upper, info = paste("seed", s))
+    }
+  }
+  expect_gt(n_stop, 0L)
+  expect_gt(n_pass, 0L)
+})
+
+test_that("parallel residual SD band: inside [RSS/n, RSS/(n - p)] widened by 1e-3 passes, 2e-3 outside stops", {
+  d <- generate_parallel_data(n = 400, seed = 5)
+  ex <- extract_parallel(d)
+  n <- nrow(d)
+  for (side in c("M1", "M2", "Y")) {
+    fit <- if (side == "Y") {
+      stats::lm(Y ~ X + M1 + M2, d)
+    } else {
+      stats::lm(stats::reformulate("X", response = side), d)
+    }
+    rss <- stats::deviance(fit)
+    p <- length(stats::coef(fit))
+    lo <- rss / n
+    hi <- rss / (n - p)
+    with_sd <- function(sigma) {
+      e <- ex
+      if (side == "Y") e@sigma_y <- sigma else e@sigma_mediators[match(side, e@mediators)] <- sigma
+      e
+    }
+    ok <- function(sigma) {
+      expect_no_error(probmed:::.pmed_parallel_require_reproducible(with_sd(sigma), "nonparametric_bootstrap"))
+    }
+    bad <- function(sigma) {
+      expect_error(
+        probmed:::.pmed_parallel_require_reproducible(with_sd(sigma), "nonparametric_bootstrap"),
+        "reproduce"
+      )
+    }
+    ok(sqrt(hi))
+    ok(sqrt(lo))
+    ok(sqrt(rss / (n - 1)))
+    ok(sqrt(lo * (1 - 5e-4)))
+    bad(sqrt(lo * (1 - 2e-3)))
+    ok(sqrt(hi * (1 + 5e-4)))
+    bad(sqrt(hi * (1 + 2e-3)))
+  }
+})
+
+test_that("parallel inference still stops on weights that leave the slopes unchanged and on a changed scale", {
+  set.seed(8)
+  n <- 400
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5))
+  d$M1 <- 0.5 * d$X + stats::rnorm(n)
+  d$M2 <- 0.4 * d$X + stats::rnorm(n)
+  d$Y <- 0.3 * d$X + 0.5 * d$M1 + 0.6 * d$M2 + stats::rnorm(n)
+  d$w <- ifelse(d$X == 1, 3, 1)
+  d$w4 <- 4
+  ok <- extract_parallel(d)
+  expect_no_error(probmed:::.pmed_parallel_require_reproducible(ok, "nonparametric_bootstrap"))
+  build <- function(w_m = NULL, w_y = NULL) {
+    m1 <- if (is.null(w_m)) stats::lm(M1 ~ X, d) else stats::lm(M1 ~ X, d, weights = w)
+    m2 <- stats::lm(M2 ~ X, d)
+    y <- if (is.null(w_y)) stats::lm(Y ~ X + M1 + M2, d) else stats::lm(Y ~ X + M1 + M2, d, weights = w4)
+    medfit::extract_mediation(
+      object = m1, model_y = y, treatment = "X", mediator = c("M1", "M2"),
+      mediator_models = list(m2), structure = "parallel", data = d
+    )
+  }
+  # Weights constant within treatment groups: the slope and intercept equal the OLS ones,
+  # so the path check passes and only the residual SD betrays the weighted fit.
+  ex_m <- build(w_m = TRUE)
+  expect_equal(ex_m@a_paths, ok@a_paths, tolerance = 1e-10)
+  expect_error(pmed(ex_m, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
+  expect_error(pmed(ex_m, method = "mbco"), "reproduce")
+  # A constant weight leaves every outcome coefficient unchanged and doubles its SD.
+  ex_y <- build(w_y = TRUE)
+  expect_equal(ex_y@b_paths, ok@b_paths, tolerance = 1e-10)
+  expect_error(pmed(ex_y, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "reproduce")
+  expect_error(pmed(ex_y, method = "mbco"), "reproduce")
+  # A changed outcome scale in the extract (data and paths untouched).
+  scaled <- ok
+  scaled@sigma_y <- 1.5 * scaled@sigma_y
+  expect_error(probmed:::.pmed_parallel_require_reproducible(scaled, "mbco"), "reproduce")
+})
+
 test_that("an unchecked residual correlation is recorded, not silent", {
   d <- generate_parallel_data(n = 400, seed = 7)
   d$G <- factor(sample(c("a", "b", "c"), nrow(d), replace = TRUE))
@@ -587,7 +757,10 @@ test_that("the outward scan stays bounded when the profile never crosses", {
   }
   r <- probmed:::.mbco_invert_checked(0.5, flat, domain = c(1e-4, 1 - 1e-4), step = 1e-12)
   expect_identical(unname(r$endpoint_status), c("truncated", "truncated"))
-  expect_lt(n, 200L)
+  # Each widened interval is now probed at 8 interior points even when its outer endpoint is
+  # not positive (the 2026-12-16 Codex fix), so this pathological 1e-12 step (about 39 widened
+  # intervals per side) costs about 700 evaluations; it was under 200 before.
+  expect_lt(n, 800L)
   # A crossing is still found and bracketed after the step has grown.
   g <- function(x) (x - 0.5)^2 / 1e-6 - 3.84
   ok <- probmed:::.mbco_invert_checked(0.5, g, domain = c(1e-4, 1 - 1e-4), step = 1e-9)
@@ -623,4 +796,235 @@ test_that("print and summary show the parallel diagnostics only when they matter
   d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
   un <- suppressWarnings(pmed(extract_parallel(d, covariates = "G"), method = "plugin"))
   expect_output(print(un), "residual correlation not checked")
+})
+
+
+# --- Second adversarial review (Codex, 2026-12-15) ---
+
+test_that("a converged inferior optimum cannot inflate the mbco profile (orthogonal design)", {
+  # Orthogonal, centered X and unit-mean-square residuals, b2 = 0: the constrained surface has a
+  # local optimum that SBPLX converges to while better starts hit the evaluation limit. The
+  # profile at q = -0.0048 is 0.8497 (independent BFGS plus Nelder-Mead reference, pinning the
+  # other path); the old code returned 4.67 and would reject a feasible value.
+  set.seed(1)
+  n <- 100
+  Q <- qr.Q(qr(cbind(1, matrix(stats::rnorm(n * 6), n))))
+  Z <- Q[, -1] * sqrt(n)
+  X <- Z[, 1]
+  M1 <- 0.15 * X + Z[, 2]
+  M2 <- 0.001 * X + Z[, 3]
+  d <- data.frame(X = X, M1 = M1, M2 = M2, Y = 0.05 * M1 + Z[, 4])
+  prep <- .mbco_prep_parallel(extract_parallel(d), 0, 1)
+  lr <- function(q) 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, q))
+  v <- lr(-0.0048)
+  expect_false(is.na(v))
+  expect_lt(v, 0.8497 + 0.05)  # never above the true profile (reference 0.8497: independent BFGS + Nelder-Mead)
+  expect_equal(v, 0.8497, tolerance = 0.02)
+  # The interval is verified and holds the fitted value.
+  r <- pmed(extract_parallel(d), method = "mbco")
+  # Say why the interval failed if it does (a hosted-runner failure leaves no other trace).
+  why <- paste0(
+    "estimate = ", format(r@estimate, digits = 10), ", ci = [", format(r@ci_lower, digits = 10), ", ",
+    format(r@ci_upper, digits = 10), "], pmed status = ", r@diagnostics$pmed$status,
+    ", pmed endpoint_status = ", paste(r@diagnostics$pmed$endpoint_status, collapse = "/"),
+    ", pmed verified = ", r@diagnostics$pmed$verified,
+    ", ie status = ", r@diagnostics$ie$status,
+    ", ie endpoint_status = ", paste(r@diagnostics$ie$endpoint_status, collapse = "/"), "\n",
+    paste(utils::capture.output(utils::str(r@diagnostics)), collapse = "\n")
+  )
+  # This pins the safety contract, not convergence. The design is degenerate (b2 near 0,
+  # orthogonal), so whether the endpoint root check passes depends on rounding: v0.6.0 also
+  # returns converged = FALSE (root_check_failed) here, other seeds 2 to 12 flip with tiny
+  # perturbations, and hosted macOS-26 arm64 does not converge while Ubuntu, Windows and oldrel
+  # do. The result must be either a verified interval that holds the estimate, or a fail-closed
+  # result with no bounds; never a finite interval without the estimate, and never converged
+  # with an endpoint that was not verified. Robust verification is tested on a non-degenerate
+  # design below.
+  scan <- r@diagnostics$pmed
+  failed_status <- c("profile_failure", "root_check_failed")
+  if (isTRUE(r@converged)) {
+    expect_true(is.finite(r@ci_lower) && is.finite(r@ci_upper), info = why)
+    expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = why)
+    expect_identical(scan$status, "ok", info = why)
+    expect_true(isTRUE(scan$verified), info = why)
+    expect_true(all(scan$endpoint_status == "root"), info = why)
+  } else {
+    expect_true(is.na(r@ci_lower) && is.na(r@ci_upper), info = why)
+    expect_identical(scan$status, "failed", info = why)
+    expect_true(any(scan$endpoint_status %in% failed_status), info = why)
+    expect_false(isTRUE(scan$verified), info = why)
+  }
+})
+
+test_that("mbco gives a verified interval whose limits sit at the critical LR on a non-degenerate design", {
+  # n = 400, both b paths clearly nonzero. Over n = 200 and 400 and seeds 1 to 5 every fit
+  # converged (10 of 10) with both endpoints "root", so the single seed is not borderline.
+  d <- generate_parallel_data(n = 400, seed = 1)
+  ex <- extract_parallel(d)
+  r <- pmed(ex, method = "mbco")
+  sc <- r@diagnostics$pmed
+  why <- paste("ci = [", r@ci_lower, ",", r@ci_upper, "], status =", sc$status,
+               ", endpoint_status =", paste(sc$endpoint_status, collapse = "/"))
+  expect_true(r@converged, info = why)
+  expect_true(isTRUE(sc$verified), info = why)
+  expect_identical(sc$status, "ok", info = why)
+  expect_identical(unname(sc$endpoint_status), c("root", "root"), info = why)
+  expect_true(all(is.finite(c(r@ci_lower, r@ci_upper))), info = why)
+  expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper, info = why)
+  # The LR statistic at each limit is the chi-squared(1) cutoff. The root is refined to
+  # uniroot's tolerance (step / 100 on the P_med scale), which is about 1e-2 on the LR
+  # scale here (observed at most 1.0e-2 over the 10 fits, 5e-4 for this one), so 0.05.
+  prep <- .mbco_prep_parallel(ex, 0, 1)
+  lr_at <- function(p) 2 * (prep$ll_free - .mbco_ll_constrained_pmed_parallel(prep, stats::qnorm(p)))
+  crit <- stats::qchisq(0.95, 1)
+  expect_equal(lr_at(r@ci_lower), crit, tolerance = 0.05 / crit)
+  expect_equal(lr_at(r@ci_upper), crit, tolerance = 0.05 / crit)
+})
+
+test_that("an unfinished start that beats the converged optimum is continued or the profile fails", {
+  # Two basins: start 1 converges to the shallow one; start 2 would be deeper but needs more
+  # than its budget. The deeper value (or NA) must come back, never the shallow one.
+  f <- function(p) {
+    x <- p[1]
+    if (x < 0) (x + 1)^2 + 0.5 else 1e-4 * (x - 30)^2 - 0.4 + 0.0 * x
+  }
+  best <- probmed:::.mbco_parallel_optim_best(f, list(-1, 5), maxit = 40L, maxit_extra = 5L)
+  expect_true(is.na(best) || best >= 0.39)
+})
+
+test_that("the refit check compares residual SDs, not only slopes", {
+  d <- generate_parallel_data(n = 400, seed = 9)
+  ex <- extract_parallel(d)
+  # Same OLS slopes, ten times the outcome residual SD.
+  fit <- stats::lm(Y ~ X + M1 + M2, d)
+  bad <- ex
+  bad@data$Y <- stats::fitted(fit) + 10 * stats::residuals(fit)
+  expect_error(pmed(bad, method = "nonparametric_bootstrap", n_boot = 20, seed = 1), "residual SD")
+  expect_error(pmed(bad, method = "mbco"), "residual SD")
+  expect_no_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1))
+})
+
+test_that("the residual check survives an outcome-only factor and missing rows", {
+  set.seed(4)
+  n <- 600
+  d <- generate_parallel_data(n = n, seed = 10)
+  d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
+  extract_with <- function(data) {
+    meds <- c("M1", "M2")
+    m_models <- lapply(meds, function(m) stats::lm(stats::reformulate("X", response = m), data = data))
+    y_model <- stats::lm(Y ~ X + M1 + M2 + G, data = data)  # G is in the outcome model only
+    medfit::extract_mediation(
+      object = m_models[[1]], model_y = y_model, treatment = "X", mediator = meds,
+      mediator_models = m_models[-1], structure = "parallel", data = data
+    )
+  }
+  # An outcome-only factor cannot be rebuilt from coefficient names, but the check only needs the
+  # mediator models, so it still runs.
+  res <- suppressWarnings(pmed(extract_with(d), method = "plugin"))
+  expect_true(res@diagnostics$parallel$residual_correlation_checked)
+  # Rows dropped from one mediator model do not abort the check.
+  d_na <- d
+  d_na$M1[sample(n, 15)] <- NA
+  res_na <- suppressWarnings(pmed(extract_with(d_na), method = "plugin"))
+  expect_true(is.list(res_na@diagnostics$parallel))
+  expect_true(is.finite(res_na@estimate))
+})
+
+test_that("the inversion refines the first crossing inside a widened bracket", {
+  est <- 0.5
+  step <- 1e-3
+  f <- function(x) 1e9 * (x - (est + 0.011)) * (x - (est + 0.012)) * (x - (est + 0.0135))
+  r <- probmed:::.mbco_invert_checked(est, f, domain = c(0.1, 0.9), step = step)
+  expect_equal(unname(r$bounds["upper"]), est + 0.011, tolerance = 2e-5)
+})
+
+test_that("an unfinished start within solver resolution of the converged optimum is not continued", {
+  # Both starts reach the same minimum (value 1000); the second stops on its small budget a
+  # hair below it. The gap is far under ftol_rel * |value|, so the profile must not fail.
+  f <- function(p) 1000 + 1e-7 * (p[1] - 3)^2 + 1e-7 * p[2]^2
+  best <- probmed:::.mbco_parallel_optim_best(f, list(c(3, 0), c(3.0001, 0.0001)),
+                                              maxit = 200L, maxit_extra = 3L)
+  expect_true(is.finite(best))
+  expect_equal(best, -1000, tolerance = 1e-6)
+})
+
+# ---- Codex adversarial review, 2026-12-16: continuation threshold and widened-interval probes ----
+
+test_that("a better unfinished start is continued whatever the log-likelihood offset", {
+  # The first start converges at offset + 0.9; the second runs out of evaluations at offset + 0,
+  # 0.9 better (a likelihood-ratio gain of 1.8). The continuation must run at every offset,
+  # including |ll| = 1e6, where an uncapped relative threshold of 1e-6 * |best| discarded it.
+  for (offset in c(0, 1e4, 1e6, 1e8)) {
+    calls <- 0L
+    fake <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+      calls <<- calls + 1L
+      if (calls == 1L) return(list(par = start, value = offset + 0.9, convergence = 0L))
+      if (calls == 2L) return(list(par = start, value = offset, convergence = 1L))
+      list(par = start, value = offset, convergence = 0L)
+    }
+    testthat::local_mocked_bindings(.mbco_nlopt = fake)
+    best <- .mbco_parallel_optim_best(function(x) 0, list(1, 2))
+    expect_equal(best, -offset, tolerance = 1e-12, info = paste("offset", offset))
+    expect_gt(calls, 2L)
+  }
+})
+
+test_that("a noise-level gap is still not continued at a moderate offset", {
+  calls <- 0L
+  fake <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+    calls <<- calls + 1L
+    if (calls == 1L) return(list(par = start, value = 100 + 1e-9, convergence = 0L))
+    list(par = start, value = 100, convergence = 1L)
+  }
+  testthat::local_mocked_bindings(.mbco_nlopt = fake)
+  best <- .mbco_parallel_optim_best(function(x) 0, list(1, 2))
+  expect_equal(calls, 2L)
+  expect_equal(best, -(100 + 1e-9))
+})
+
+test_that("the scan finds a rejection region strictly inside a widened interval", {
+  # Excess is negative at the offsets 10 and 14 but positive on (11, 13), then positive past 17.
+  f <- function(x) (x - 11) * (x - 13) * (x - 17)
+  expect_true(all(c(10, 14, 22) %in% .mbco_scan_offsets(1, 200)))
+  res <- .mbco_invert_checked(0, f, c(-200, 200), step = 1)
+  expect_equal(unname(res$bounds["upper"]), 11, tolerance = 0.02)
+  expect_identical(unname(res$endpoint_status["upper"]), "root")
+})
+
+test_that("the scan still finds the crossing of a single-peaked profile", {
+
+  g <- function(x) (x^2) / 9 - 4             # excess: negative near 0, positive beyond |x| = 6
+  res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
+  expect_equal(unname(res$bounds), c(-6, 6), tolerance = 0.02)
+})
+
+# ---- Opus adversarial review of the MBCO fixes, 2026-12-16: untested paths ----
+
+test_that("a continuation that never converges fails the profile instead of returning a too-low value", {
+  calls <- 0L
+  fake <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+    calls <<- calls + 1L
+    if (calls == 1L) return(list(par = start, value = 1e6 + 0.9, convergence = 0L))
+    list(par = start, value = 1e6, convergence = 1L)  # the second start and every continuation run out
+  }
+  testthat::local_mocked_bindings(.mbco_nlopt = fake)
+  expect_true(is.na(.mbco_parallel_optim_best(function(x) 0, list(1, 2))))
+  expect_equal(calls, 5L)  # two starts, then the three continuation rounds
+})
+
+test_that("a crossing beyond the linear zone is found through the widened-interval probes", {
+  g <- function(x) x^2 / 144 - 1  # roots at +-12 steps, past the 8 linear offsets
+  expect_false(12 %in% .mbco_scan_offsets(1, 200)[1:8])
+  res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
+  expect_equal(unname(res$bounds), c(-12, 12), tolerance = 0.02)
+  expect_identical(unname(res$endpoint_status), c("root", "root"))
+})
+
+test_that("a failed fit at an interior probe blanks the endpoint", {
+  # The offsets are 1..8 and then 10, so the interval (8, 10) is widened and probed at 8.22, 8.44, ...
+  g <- function(x) if (x > 8.2 && x < 8.3) NA_real_ else x^2 / 144 - 1
+  res <- .mbco_invert_checked(0, g, c(-200, 200), step = 1)
+  # Only the upper scan reaches the failing probe; the failed endpoint blanks both bounds.
+  expect_identical(unname(res$endpoint_status["upper"]), "profile_failure")
+  expect_true(all(is.na(res$bounds)))
 })

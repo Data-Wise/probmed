@@ -173,7 +173,7 @@ these cells).
   Phase 7 plan, `tasks/plan-mc-bootstrap.md`).
 
 **Supported claim, replacing the T17 claim for `model_bootstrap`:** nominal
-coverage (PASS) in 7 of the 10 cells at N ≥ 250:
+coverage (PASS) in 8 of the 10 cells at N ≥ 250:
 - N = 250: configs 1, 3, 4 and 5;
 - N = 1000: configs 2, 3, 4 and 5.
 

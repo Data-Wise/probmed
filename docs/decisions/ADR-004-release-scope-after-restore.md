@@ -2,11 +2,11 @@
 
 ## Status
 
-Proposed 2026-12-15, revised the same day after an adversarial review. The
-four decisions below were taken by the author in an interrogation session. One
-condition is open: ADR-003 decision 3 requires journal publication as well as
-author approval, and publication is not met (gate G0). The release gate and the
-work items are a proposal until reviewed. Nothing here authorizes a CRAN or
+Accepted 2026-12-15 and implemented in 0.6.0 (#155 to #163; tag `v0.6.0`). It was proposed
+and revised the same day after two adversarial reviews, and the four decisions below were
+taken by the author in an interrogation session. ADR-003 decision 3 requires journal
+publication as well as author approval. Publication is not met, so the release rests on
+the author's recorded exception (the "G0 record" below). Nothing here authorizes a CRAN or
 manuscript submission.
 
 ## Date
@@ -149,7 +149,9 @@ and checks the result afterward.
 ## Work items
 
 Progress on 2026-12-15: work item 1 is implemented except the rehearsal run and
-the author's branch-protection step. #156 added `scripts/release-gate.R` (G0, G1,
+the author's branch-protection step (both done later that day: the gate passed on the
+0.6.0 release pull request, #161, and the author made `release-gate` a required check
+on `main` next to `ubuntu-latest (release)`). #156 added `scripts/release-gate.R` (G0, G1,
 G2, G4, G5, G10), `scripts/run-tests-no-skip.R` and the `release-gate` workflow.
 The G9 slice adds `scripts/prepare-site-flavor.R` (shared by the `pkgdown`
 workflow and the gate), `scripts/build-flavor-sites.sh` and
@@ -161,7 +163,7 @@ tagged version; the Release deploy has a pre-deploy check for a complete
 `docs/`; G9 requires the exact status anchor and the build links' branch
 queries. The same review raised four statistical findings about the restored
 parallel inference and the E-value, which are tracked separately and must be
-resolved before the release. Items 3 to 6 are not started.
+resolved before the release. Items 3 to 6 are done: the release shipped as 0.6.0 (#161, tag `v0.6.0`, 2026-12-15), with the G0 record below.
 
 1. Add the `release-gate` workflow, the no-skip reporter check, the shared
    flavor-transformation script, and the G0 record, G1 tag, G2, G4, G5, G9 and
@@ -240,6 +242,26 @@ resolved before the release. Items 3 to 6 are not started.
   `production` branch retired on 2026-12-14, with its guard tests.
 - **Decide at release time.** Leaves ADR-003, the CRAN plan and `CLAUDE.md`
   contradicting the merged `dev` for an unknown period.
+
+## Update 2026-12-17: G2 and G4 are version-scoped (#183)
+
+Added after the 0.6.0 release; the table above keeps the rules as accepted for 0.6.0.
+Run on a 0.6.1 tree, the G4 and G2 rules above failed a patch release, so #183 changed
+them (`scripts/release-gate.R`, with planted-defect controls in `test-release-gate.R`):
+
+- **G4.** Version 0.6.0 keeps the rule above (the first NEWS section names every restored
+  item, whatever the base). Any other version must name each export and data set that the
+  candidate has and the base branch lacks (computed from `--base-namespace` and
+  `--base-data`, which the workflow always passes); a patch release with no new surface
+  needs no item. Without a base NAMESPACE the item check is skipped for those versions;
+  the header and development-version rules do not depend on it.
+- **G2.** A hard-coded version older than the release is still flagged, except in
+  historical wording ("added in version X", "introduced in", "new in", "since version X").
+  The five strings tied to 0.6.0 are now version-neutral. A statement about the current
+  release is written without a version number.
+
+G0, G1, G5 and G10 are unchanged. The gate also runs `test-parity-gate.R` (#181) in its
+no-skip test step. This note changes no decision above.
 
 ## G0 record
 

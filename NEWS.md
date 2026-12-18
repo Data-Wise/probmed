@@ -1,3 +1,95 @@
+# probmed 0.6.1
+
+* Patch release: bug fixes in MBCO and parallel mediation, with no function or data set added or
+  removed. Behavior changes to know about: (1) `method = "mbco"` now works with factor and
+  transformed covariates (0.6.0 stopped, or for a numeric column named like a dummy coefficient
+  returned a wrong interval); (2) a weighted fit whose refit does not reproduce the extract, and a
+  covariate collinear with another to about 1e-7, now stop instead of returning an interval for
+  another model; (3) `pmed_sensitivity(evalue = TRUE)` now warns (class `probmed_large_risk_ratio`)
+  between a risk ratio of 1000 and 1e6 where 0.6.0 stopped, and stops above 1e6; (4) parallel
+  mediation fitted with lavaan `estimator = "GLS"` can now stop under `nonparametric_bootstrap` and
+  `mbco`, because the GLS residual SDs of the mediators fall below the band the residual-SD refit
+  check accepts (0.6.0 returned intervals for them; whether a fit stops depends on its sample
+  residual correlation and the seed, and `likelihood = "wishart"`, `mimic = "EQS"`, ML and MLR
+  fits pass). Details below.
+
+* Fix: `method = "mbco"` with a factor or a transformed covariate. In 0.6.0 the single-mediator MBCO
+  took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
+  design matrices. A factor covariate stopped with "object 'g3B' not found", `poly()` stopped with
+  a parse error, and a numeric data column that happened to be named like a dummy coefficient was
+  used in its place: the call returned status "ok" with a wrong interval (on the parity covariate
+  design, 0.6030 [0.5665, 0.6409] against the correct 0.6088 [0.5738, 0.6458]). The designs now
+  come from the fitted model matrices (formula interface) or, for a bare extract, from a checked
+  rebuild that stops when it cannot tell a data column from a dummy or cannot rebuild a term, and
+  each refit must reproduce the extract's coefficients (relative 1e-6) and residual SD (the
+  variance must lie within [RSS / n, RSS / (n - p)], widened by a relative 1e-3, which covers the
+  lm, ML and n - 1 conventions). A fit whose weights change the coefficients or the residual SD
+  by more than these tolerances, or a design that differs from the fitted one, now stops instead
+  of returning an interval for another model; weights that change neither pass. Numeric-covariate
+  and SEM-sourced results are unchanged, except that a covariate collinear with another to within
+  about 1e-7 (relative), which 0.6.0 refit with `lm()` and silently dropped, now stops with
+  "rebuilt mediator design is rank deficient" (a copy of a covariate perturbed by sd 1e-8 or 3e-8:
+  0.6.0 returned an interval, this version stops, 30 of 30 seeds each; at sd 1e-7, 21 to 23 of 30 depending on the seeds).
+  Parallel MBCO and the other methods were checked: parallel MBCO already stops on these terms through its refit check, and
+  the bootstrap and model-bootstrap paths already use the fitted design.
+
+* Two fixes to parallel MBCO from a Codex adversarial review. The continuation threshold for an
+  optimizer start that ran out of evaluations is now `min(1e-6 * max(1, |best|), 1e-2)`: the uncapped
+  relative form grew with the arbitrary additive constant of the log-likelihood and, at a
+  log-likelihood near -1e6, discarded an improvement of 0.9 (a likelihood-ratio gain of 1.8) that
+  could reverse a rejection. The outward scan now also probes the interior of a widened interval
+  when its outer endpoint is not yet positive, so a rejection region lying strictly inside it is
+  no longer skipped (roots at 11, 13 and 17 steps returned a crossing at 17 instead of 11). The extra
+  probes cost evaluations whenever an endpoint lies beyond the first 8 steps, which the 95% endpoint
+  of the indirect-effect scan does by construction (about 11.8 steps). Measured for both sides:
+  60 against 44 evaluations at a crossing of 11.8 steps, 92 against 44 at 25 steps, and roughly
+  50 to 60% more over random profiles (the figure depends on how they are drawn); on 125
+  simulated parallel datasets (5 settings, 25 seeds each) the intervals and statuses were
+  identical to the previous scan, with 24 to 40% more constrained fits and 26 to 45% more wall
+  time. Crossings within 8 steps are unchanged, and the extreme 1e-12-step test grows from 92 to
+  about 700 evaluations. A failed fit at an interior probe now blanks the endpoint
+  (`profile_failure`) where the old scan, which did not probe that interval, could still return
+  a root. A positive island
+  narrower than the probe spacing is still not ruled out.
+
+* Documentation corrections after an audit of the simulation failure reports. The T22 claim for
+  `model_bootstrap` covers 8, not 7, of the 10 cells at N >= 250 (the report's own table lists 8
+  PASS, 1 FAIL and 1 INCONCLUSIVE). The MBCO description no longer says it "never undercovers": no
+  undercoverage failure was detected under the study's decision rule, which is not a uniform
+  guarantee. `model_bootstrap` for Gaussian M and Y at N = 1000 is INCONCLUSIVE and leans low
+  (0.9345 [0.9228, 0.9449]); the research record (I4) reports it about 0.011 below the exact
+  reference at s6/N = 1000, a figure not re-run here. No code changed.
+
+* Fixes after a second adversarial review of 0.6.0. The parallel MBCO optimizer no longer
+  accepts a converged local optimum when another start that ran out of evaluations was already
+  better: it continues that start with a larger budget, and reports a failed profile (no
+  interval) if it still does not converge, instead of an inflated likelihood ratio that could
+  produce a wrongly verified interval. The refit check for the nonparametric bootstrap and MBCO
+  now also compares the residual SDs, since a changed outcome scale or weights that are constant
+  within treatment groups leave the OLS slopes unchanged. The residual variance must lie within
+  [RSS / n, RSS / (n - p)], widened by a relative 1e-3, which covers the lm (n - p), ML (n) and
+  n - 1 conventions (lavaan `likelihood = "wishart"` and `mimic = "EQS"` report n - 1: 0 of 20 seeds
+  stopped at each of n = 10, 20, 60, 200 and 500), so those fits pass; the single-mediator MBCO
+  refit uses the same rule. lavaan `estimator = "GLS"` parallel fits are not covered: the parallel
+  model fixes the mediator residual covariance at 0, so it is overidentified and the GLS mediator
+  residual variances absorb the sample residual correlation (the coefficients still match OLS;
+  only the mediator residual SDs differ, the outcome's is exactly the n - 1 one). On the package's simulated parallel data, with independent residuals,
+  `nonparametric_bootstrap` and `mbco` stopped on 8 to 10 of 20 seeds at each of n = 10, 20, 60,
+  200 and 500, where 0.6.0 (which had no residual-SD check) returned intervals for all 20 at
+  n = 200. Whether a given GLS fit stops depends on its sample residual correlation, so it varies
+  by seed and data set. The residual-correlation check refits
+  only the mediator models, tolerates rows dropped by `na.omit`, and reports an undefined
+  correlation as not checked; it warns only when the full-covariance probability differs from
+  the independent one by more than 0.01, and always records both in `@diagnostics$parallel`.
+  The widened bracket of the MBCO scan is probed at interior points before it is refined; a
+  positive island narrower than the probe spacing is still not ruled out. The residual-correlation
+  check is still reported as not checked when a mediator model has a factor covariate, because the
+  mediator models are rebuilt from coefficient names.
+  `pmed_sensitivity(evalue = TRUE)` warns above a risk ratio of 1000 and stops above 1e6 (a
+  risk ratio of 2000 is possible). This relaxes 0.6.0, which stopped above 1000: a risk ratio
+  between 1000 and 1e6, which stopped in 0.6.0, now returns a result with a classed warning
+  (`probmed_large_risk_ratio`).
+
 # probmed 0.6.0
 
 * Added after the 0.5.0 core-only cut (ADR-003 amendment and ADR-004, 2026-12-15):
@@ -147,7 +239,7 @@ the Fieller interval is the supported uncertainty statement there.
 * No calibrated cutoff ships. Three candidates (pretest switches and a
   smooth blend) fixed the origin but undercovered at nearby alternatives
   (minimum coverage 0.84–0.92).
-* Calibration report: the T22 claim is narrowed to the 7 PASS cells at
+* Calibration report: the T22 claim is narrowed to the 8 PASS cells at
   N >= 250. Gaussian M and Y at N = 1000 (boot-1-N1000) is INCONCLUSIVE, at
   0.9345 [0.9228, 0.9449], and is excluded.
 
@@ -190,7 +282,7 @@ the Fieller interval is the supported uncertainty statement there.
   2 INCONCLUSIVE, up from 2 / 10 / 3. Every large-N overcoverage FAIL now
   passes. The remaining FAILs are small-N or rare-outcome strata where
   intervals are often `bootstrap_incomplete`; reported intervals there cover
-  0.95–0.999. Supported claim: nominal coverage in 7 of the 10 cells at
+  0.95–0.999. Supported claim: nominal coverage in 8 of the 10 cells at
   N >= 250. It excludes a rare (5%) binary outcome at N = 250 (FAIL) and
   Gaussian M and Y at N = 1000 (INCONCLUSIVE, leaning low at 0.9345
   [0.9228, 0.9449]).

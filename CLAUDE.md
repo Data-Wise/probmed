@@ -44,8 +44,8 @@ R/
 ├── sensitivity.R, sensitivity-probability.R           # pmed_sensitivity(), pmed_probability_sensitivity()
 ├── sensitivity-catalog.R                              # sensitivity_catalog(), sensitivity_info()
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
-├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals
-└── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization
+├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals (designs from `.design_matrices()`, not coefficient names)
+└── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization, `.design_matrices()`
 ```
 
 Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns `medfit::MediationData`). probmed's bootstrap is its own (`R/compute-bootstrap.R`), not `medfit::bootstrap_mediation()`. Requires medfit >= 0.21.3 (on CRAN; CRAN 0.3.2 fails to install under S7 1.0.0).
@@ -63,13 +63,14 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 | `"plugin"` | Point estimate only | Quick checks |
 | `"parametric_bootstrap"` | Sample from N(theta, Sigma) | Default, fast |
 | `"nonparametric_bootstrap"` | Resample data, refit | Normality questionable |
-| `"mbco"` | Deterministic LR-inversion interval (Tofighi & Kelley 2020), nloptr inner solver | Gaussian + covariates. Never undercovers; conservative (up to ~1-α²) near the double null; `@diagnostics$pmed$near_double_null` flags its core. Calibrated cutoffs rejected (`docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`) |
-| `"model_bootstrap"` | Simulate M, then Y given M*, refit; >= 99% valid draws | Binary M/Y with covariates; coverage: `docs/reports/CALIBRATION-2026-10-14.md` |
+| `"mbco"` | Deterministic LR-inversion interval (Tofighi & Kelley 2020), nloptr inner solver | Gaussian + covariates. No undercoverage failure detected under the study's decision rule (not a uniform guarantee: the manuscript's misspecified Mechanism 5 undercovers at 92.45% to 93.95%); conservative (up to ~1-α²) near the double null; `@diagnostics$pmed$near_double_null` flags its core. Calibrated cutoffs rejected (`docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`) |
+| `"model_bootstrap"` | Simulate M, then Y given M*, refit; >= 99% valid draws | Binary M/Y with covariates; coverage: `docs/reports/CALIBRATION-2026-10-14.md`. Gaussian M and Y at N = 1000 is INCONCLUSIVE and leans low (0.9345 [0.9228, 0.9449]); the research record (I4, s6/N = 1000) reports about 0.011 below the exact reference, not re-run here |
 
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (26 test files, 4 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (28 test files, 5 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `test-parity-gate.R` with `helper-parity.R` (#181) is the numerical parity gate: closed-form, independent-oracle (MBCO helper solver, parametric-bootstrap percentiles) and outcome-shift pin checks on a seeded Gaussian stand-in. The heavy tier sits under `skip_on_cran()` and runs with no skips in the release gate. Layer B, `scripts/parity-manuscript.R` (the manuscript's Imagery values on `RMediation::memory_exp`), is a release-checklist step still to build (T5 in `tasks/plan-parity-gate.md`).
 
 ## Ecosystem
 
@@ -83,11 +84,11 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 - **`production` branch (retired 2026-12-14):** the generated CRAN-core branch and `codex/cran-eight-core` were deleted from `origin` once `main` became core-only (ADR-003). Both tips are kept in the local research repository. A future CRAN candidate is built from reviewed `main`; `tasks/plan-cran-production.md` steps that mention `production` and `scripts/make-cran-core.sh` are historical until that candidate is planned.
 - **Holds:** PRs #54/#55 were merged on 2026-10-21 at the author's instruction; the scientific hold on the boundary diagnostics is NOT cleared (the frozen bias gate was shown infeasible; see `REPORT-boundary-point-risk-2026-10-21.md` in the research repository). v0.4.0, v0.4.1 and v0.4.2 are GitHub releases only: no CRAN or manuscript submission is authorized until the author says so at the time.
 
-- **Site flavors (2026-12-14):** `dev` and `main` carry identical site sources with the release wording (home page, README, `_pkgdown.yml`, `pkgdown/extra.js`, `vignettes/introduction.qmd`). The Dev site build rewrites the dev wording (install from `ref = "dev"`, dev build link) in its disposable CI checkout with `scripts/apply-dev-flavor.R`, so a `dev` to `main` sync no longer conflicts on those files. Change a flavored sentence in the release wording and update the rule in that script if it moves.
-- **Release gate (ADR-004, proposed):** `.github/workflows/release-gate.yaml` runs `scripts/release-gate.R` (G0, G1, G2, G4, G5, G10), builds both site flavors with `scripts/build-flavor-sites.sh` and checks them with `scripts/check-built-site.R` (G9), and fails on any skipped test (`scripts/run-tests-no-skip.R`). The pkgdown workflow and the gate share `scripts/prepare-site-flavor.R`. It is not a required check until the author adds it to branch protection after a rehearsal run.
+- **Site flavors (2026-12-14):** `dev` and `main` carry identical site sources with the release wording (home page, README, `_pkgdown.yml`, `vignettes/introduction.qmd`). The Dev site build rewrites the dev wording (install from `ref = "dev"`, the "Release build" link in the home sidebar's package link list becomes "Dev build") in its disposable CI checkout with `scripts/apply-dev-flavor.R`, so a `dev` to `main` sync no longer conflicts on those files. Change a flavored sentence in the release wording and update the rule in that script if it moves.
+- **Release gate (ADR-004, accepted):** `.github/workflows/release-gate.yaml` runs `scripts/release-gate.R` (G0, G1, G2, G4, G5, G10; G2 and G4 are version-scoped since #183: G4 requires the first NEWS section to name every restored item for 0.6.0 and otherwise each export and data set new against the base branch, and G2 exempts historical wording such as "added in version X"), builds both site flavors with `scripts/build-flavor-sites.sh` and checks them with `scripts/check-built-site.R` (G9), and fails on any skipped test (`scripts/run-tests-no-skip.R`, which runs `test-docs-site.R`, `test-release-version.R`, `test-parity-gate.R`, `test-core-exports.R` and `test-release-gate.R`). The pkgdown workflow and the gate share `scripts/prepare-site-flavor.R`. It is a required check on `main` (with `ubuntu-latest (release)`) since 2026-12-15, so a pull request into `main` cannot merge without it unless the admin override is used.
 - **Versions (2026-12-14):** `main` carries a release version; `dev` may carry a development version such as `0.5.0.9000` after a release. `tests/testthat/test-release-version.R` fails a pull request into `main` whose `DESCRIPTION` has a fourth version component, because pkgdown's `auto` mode would write the release site to `docs/dev`. Take the release version from `.STATUS` and set it before the release pull request.
 
-**Version**: 0.6.0 (core plus the restored sensitivity tools, parallel mediation and `multilevel_designs`; ADR-004, G0 exception recorded 2026-12-15 for `main`, the Release site, GitHub releases and r-universe). The tag `v0.6.0` and the GitHub release follow the merge to `main`; `dev` then moves to `0.6.0.9000`. The latest published GitHub release is 0.5.0 (tag `v0.5.0`, 2026-12-15; not on CRAN). A CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
+**Version**: `main` is 0.6.0 (tag `v0.6.0`, GitHub release 2026-12-15; core plus the restored sensitivity tools, parallel mediation and `multilevel_designs`; ADR-004 and its G0 exception for `main`, the Release site, GitHub releases and r-universe) and `dev` is 0.6.0.9000. Not on CRAN. A CRAN release is planned in `tasks/plan-cran-production.md` and is not authorized to submit without the author's go-ahead at each step.
 
 ## Harness: probmed development
 
@@ -99,3 +100,4 @@ probmed is an application package in the mediationverse (medfit foundation, RMed
 | Date | Change | Target | Reason |
 |------|--------|--------|--------|
 | 2026-12-11 | Initial setup | All | Codify the workflow used for #75 (spec, review, tests first, mutation checks, local checks) |
+| 2026-12-16 | Report contract: `Source:` and `Verdict:` lines, staleness rules, `_agents_workspace/` | `.claude/skills/probmed-orchestrator/`, `.claude/agents/` | Adopted from medfit's harness so a stale PASS cannot reach Phase 5 |

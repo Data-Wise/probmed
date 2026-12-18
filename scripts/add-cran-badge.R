@@ -20,11 +20,15 @@ add_cran_badge <- function(path, index) {
   lines <- readLines(path, encoding = "UTF-8")
   url <- "https://cran.r-project.org/package=probmed"
   if (any(grepl(url, lines, fixed = TRUE))) return(invisible(FALSE))
-  i <- which(trimws(lines) == '<div class="pm-package">')
-  stopifnot(length(i) == 1L)
-  indent <- sub("<div.*$", "", lines[i])
-  badge <- paste0(indent, '<a href="', url, '"><span>CRAN</span> <span>', version, "</span></a>")
-  writeLines(append(lines, badge, after = i), path)
+  # Same markup and colors as medfit's CRAN badge; shields reads the version itself.
+  anchor <- grep('<a href="https://github.com/Data-Wise/probmed/releases/latest">', lines, fixed = TRUE)
+  stopifnot(length(anchor) == 1L)
+  indent <- sub("<a .*$", "", lines[anchor])
+  badge <- paste0(
+    indent, '<a href="', url, '"><img alt="Current CRAN version" width="104" height="22" ',
+    'src="https://img.shields.io/cran/v/probmed?label=CRAN&amp;color=0b5d5e&amp;labelColor=49465f"></a>'
+  )
+  writeLines(append(lines, badge, after = anchor), path)
   invisible(TRUE)
 }
 

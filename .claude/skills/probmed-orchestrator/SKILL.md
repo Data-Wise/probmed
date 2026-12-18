@@ -55,9 +55,32 @@ For each approved task: invoke `probmed-builder` with the task id, the spec path
 
 ### Phase 5: finish
 
+0. Check the reports as set out in "Data passing"; refuse any that is stale, dirty-tree or malformed and rerun the earliest such stage.
 1. Full suite with `NOT_CRAN=true` and `rcmdcheck` through `probmed-tester` (background; read the logs when notified; do not start a second copy of a running job).
 2. NEWS and `_pkgdown.yml` entries for user-facing additions; the NEWS section depends on the release plan, so flag the placement.
-3. Report: what changed, the counts, what was not run, and what needs the user's decision. Do not suggest merges, PRs or releases unprompted.
+3. Leak scan, before any push or PR the user has asked for: scan the diff and the PR body for credentials (tokens, API keys, private keys, `.env` values), personal data, and destructive git commands written as plain text. Any hit stops the push; name the file and line and do not push past it.
+4. Report: what changed, the counts, what was not run, and what needs the user's decision. Do not suggest merges, PRs or releases unprompted.
+
+## Data passing: reports, `Source:` and `Verdict:`
+
+Each role ends its final message with a report that closes with exactly these two lines, in this order, as its last lines:
+
+```
+Source: <full git sha of HEAD the role judged>
+Verdict: PASS
+```
+
+`Verdict:` is `PASS` or `FAIL` (builder: tests green or not; tester: `pass` is PASS, `fail` and `inconclusive` are FAIL; reviewer: `ready to implement` is PASS, `not ready` is FAIL). The roles stay read-only or scratchpad-only, so the orchestrator saves each report verbatim as `_agents_workspace/<task>/{builder,tester,reviewer}.md` (git- and Rbuild-ignored, never committed). A report with no `Source:` line directly before its `Verdict:` line, a `Source:` that is not a commit, or a missing, duplicate or differently worded verdict is a failed stage, whatever else it says. A report written on a dirty tree (`git status --short` not empty) is also refused at Phase 5: commit (only when the user has asked) or stash, then rerun the role.
+
+A report goes stale when files change after its `Source:`:
+
+| Report | Stale when, since its `Source:` |
+|---|---|
+| `builder.md` | its `Source:` is not an ancestor-or-equal of `HEAD` (later commits are judged by the tester) |
+| `tester.md` | `R/` outside roxygen (`#'`) lines, `tests/`, `data/`, `DESCRIPTION` or `NAMESPACE` changed |
+| `reviewer.md` | any tracked file changed |
+
+Check each required report before Phase 5 (`<sha>` is its `Source:`): `git merge-base --is-ancestor <sha> HEAD`; then `git diff --quiet <sha> HEAD` for `reviewer.md`, and `git diff --quiet <sha> HEAD -- tests data DESCRIPTION NAMESPACE` plus a `git diff -U0 <sha> HEAD -- R/` whose changed lines are all roxygen `#'` lines for `tester.md`. The first stale report, in pipeline order, names the stage to rerun. A rebase or amend rewrites history, so rerun every stage on the rewritten branch. Phase 5 starts only when every report required for the run is PASS and fresh.
 
 ## Boundaries
 

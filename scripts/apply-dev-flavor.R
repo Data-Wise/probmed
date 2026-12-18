@@ -15,19 +15,15 @@
   install_new <- 'devtools::install_github("Data-Wise/probmed", ref = "dev")'
   list(
     "_pkgdown.yml" = list(
-      list('?query=branch%3Amain"><span>Release build</span>',
-           '?query=branch%3Adev"><span>Dev build</span>', 1L)
-    ),
-    "pkgdown/extra.js" = list(
-      list("runs?branch=main&per_page=1", "runs?branch=dev&per_page=1", 1L),
-      list("run?.head_branch !== 'main'", "run?.head_branch !== 'dev'", 1L)
+      list('?query=branch%3Amain">Release build</a>',
+           '?query=branch%3Adev">Dev build</a>', 1L)
     ),
     "pkgdown/index.md" = list(
       list(paste0("Install it with\n`", install_old, "`."),
            paste0("Install the Dev version with\n`", install_new, "`."), 1L),
       list("## Install from GitHub {#installation}", "## Install the Dev version {#installation}", 1L),
       list(paste0(install_old, "\n```"), paste0(install_new, "\n```"), 1L),
-      list("Version 0.6.0 contains `pmed()`, the sensitivity tools, parallel mediation and the `multilevel_designs` data.", "The development version contains the 0.6.0 release and any changes since.", 1L)
+      list("This release contains `pmed()`, the sensitivity tools, parallel mediation and the `multilevel_designs` data.", "The development version contains the latest release and any changes since.", 1L)
     ),
     "vignettes/introduction.qmd" = list(
       list("Install the package from GitHub.",

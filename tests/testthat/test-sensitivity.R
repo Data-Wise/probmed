@@ -81,6 +81,18 @@ test_that("the E-value scale label is normalized and the interpreted risk ratio 
   expect_error(pmed_sensitivity(indirect = Inf, total = 1, evalue = TRUE, scale = "log_rr"))
 })
 
+test_that("a declared log risk ratio of a large but possible size warns instead of stopping", {
+  skip_if_not_installed("EValue")
+  # RR = 2000 (risks of 0.2 and 0.0001) is valid; only an absurd size is refused.
+  expect_warning(
+    s <- pmed_sensitivity(indirect = log(2000), total = log(2500), evalue = TRUE, scale = "log_rr"),
+    class = "probmed_large_risk_ratio"
+  )
+  expect_true(is.finite(s@evalue[["point"]]))
+  expect_error(pmed_sensitivity(indirect = 20, total = 25, evalue = TRUE, scale = "log_rr"),
+               "mean difference")
+})
+
 test_that("E-value summary needs a log risk-ratio indirect effect and is unit-checked", {
   # A mean difference has no E-value: the figure changes when only the units change.
   expect_error(pmed_sensitivity(indirect = 0.3, total = 0.5, evalue = TRUE),

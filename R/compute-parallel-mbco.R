@@ -8,6 +8,7 @@
 #'
 #' @keywords internal
 .mbco_prep_parallel <- function(extract, x_ref, x_value) {
+  # Also checked in .pmed_compute_parallel(); kept here because tests call this directly.
   .pmed_parallel_require_gaussian(extract)
   if (x_value == x_ref) {
     stop("method = \"mbco\" requires x_ref != x_value (a non-degenerate ",
@@ -143,6 +144,7 @@
 .mbco_parallel_optim_best <- function(nll, starts, maxit = 1500L,
                                       maxit_extra = 400L) {
   best <- NA_real_
+  unfinished <- NULL
   for (i in seq_along(starts)) {
     s <- starts[[i]]
     if (!all(is.finite(s))) next
@@ -150,11 +152,40 @@
     # evaluations chasing negligible log-likelihood gains near the optimum.
     o <- .mbco_nlopt(s, nll, "NLOPT_LN_SBPLX",
                      maxeval = if (i == 1L) maxit else maxit_extra, ftol_rel = 1e-8)
-    # A start that exits on the evaluation limit or fails is abandoned: an
-    # intermediate objective would understate the constrained likelihood.
-    if (!is.null(o) && identical(o$convergence, 0L) && is.finite(o$value) && o$value < 1e9) {
+    if (is.null(o) || !is.finite(o$value) || o$value >= 1e9) next
+    if (identical(o$convergence, 0L)) {
       best <- max(best, -o$value, na.rm = TRUE)
+    } else if (is.null(unfinished) || o$value < unfinished$value) {
+      unfinished <- o  # kept: it may already be better than a converged local optimum
     }
+  }
+  # A start that exits on the evaluation limit is not accepted as it stands, but it can show
+  # that the converged optimum is inferior (a local optimum of the coupled surface). Continue
+  # it with a larger budget. If it still does not converge, the profile is unreliable here, so
+  # return NA (a failed profile) instead of a possibly too-low log-likelihood: a too-low value
+  # inflates the LR and can produce a falsely verified interval.
+  # "Better" means better than the solver can resolve: ftol_rel = 1e-8 stops a run at about
+  # 1e-8 * |value| absolute, so a smaller gap is the same optimum, not a different basin.
+  # The threshold is relative to |best| but capped at 1e-2 (a likelihood-ratio statistic of 0.02):
+  # an uncapped relative threshold grows with the arbitrary additive constant of the
+  # log-likelihood (outcome units, n) and at |best| = 1e6 would discard an improvement of 0.9.
+  # Past |best| ~ 1e6 the solver's own resolution (ftol_rel * |best|) can exceed the cap, which
+  # only triggers more continuations; a continuation that does not converge fails the profile.
+  better_by <- if (is.finite(best)) min(1e-6 * max(1, abs(best)), 1e-2) else 0
+  # Cost: up to 3 rounds of 4 * maxit evaluations (18000 at the default) per call, but a
+  # timing check (2026-12-16, 25 profiles each, k = 2 to 4, n = 400 to 1500) found the
+  # continuation fires on a minority of calls and the slowest single profile took 0.86 s,
+  # so the budget is not capped: a cap would turn slow-but-valid profiles into failed ones.
+  if (!is.null(unfinished) && (!is.finite(best) || -unfinished$value > best + better_by)) {
+    cont <- unfinished
+    for (round in 1:3) {
+      o <- .mbco_nlopt(cont$par, nll, "NLOPT_LN_SBPLX", maxeval = 4L * maxit, ftol_rel = 1e-8)
+      if (is.null(o) || !is.finite(o$value) || o$value >= 1e9) return(NA_real_)
+      cont <- o
+      if (identical(o$convergence, 0L)) break
+    }
+    if (!identical(cont$convergence, 0L)) return(NA_real_)
+    best <- max(best, -cont$value, na.rm = TRUE)
   }
   if (!is.finite(best)) NA_real_ else best
 }
@@ -296,9 +327,33 @@
       outer <- min(max(est + dir * off, lo), hi)
       v <- excess(outer)
       if (!is.finite(v)) return(list(value = NA_real_, status = "profile_failure"))
-      if (v > 0) {
+      # A bracket wider than one step (the doubling zone) is probed at interior points whether or
+      # not its outer endpoint is positive, so a rejection region that lies strictly inside it is
+      # found and the first sign change is the one that is refined. This narrows the bracket; it
+      # cannot rule out a positive island narrower than the probe spacing, so it assumes the
+      # profile does not oscillate between probes (it is smooth, and single-peaked in practice).
+      lo_b <- inner
+      hi_b <- outer
+      found <- v > 0
+      if (abs(outer - inner) > 1.5 * step) {
+        prev <- inner
+        for (pt in inner + (outer - inner) * seq_len(8L) / 9) {
+          vv <- excess(pt)
+          # A failed interior fit blanks the endpoint, including an interval the old scan never
+          # probed (outer endpoint not positive, or clamped at the domain edge).
+          if (!is.finite(vv)) return(list(value = NA_real_, status = "profile_failure"))
+          if (vv > 0) {
+            hi_b <- pt
+            found <- TRUE
+            break
+          }
+          prev <- pt
+        }
+        lo_b <- prev
+      }
+      if (found) {
         ur <- tryCatch(
-          stats::uniroot(excess, sort(c(inner, outer)), tol = step / 100),
+          stats::uniroot(excess, sort(c(lo_b, hi_b)), tol = step / 100),
           error = function(e) NULL
         )
         if (is.null(ur) || !is.finite(ur$root)) {
