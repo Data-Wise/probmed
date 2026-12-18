@@ -1,14 +1,21 @@
 # probmed (development version)
 
-* Fix: parallel mediation from a lavaan fit with `likelihood = "wishart"`, `estimator = "GLS"` or
-  `mimic = "EQS"` stopped with "does not reproduce the supplied a and b paths and residual SDs" for
-  `method = "nonparametric_bootstrap"` and `method = "mbco"` when n was below about 500. After 0.6.0,
-  the residual-SD refit check added in #163 accepted only the n - p (lm) or n (ML) convention
-  within a relative 1e-3 on the SD; these lavaan options report the n - 1 convention, which differs
-  from the ML SD by about 1 / (2 n). The check now accepts a residual variance within
-  [RSS / n, RSS / (n - p)] widened by a relative 1e-3, the rule the single-mediator MBCO refit
-  already used (both now call one internal helper). Weighted fits and a changed outcome scale
-  still stop. Results for fits that passed before are unchanged.
+* No user-visible changes since 0.6.1 yet.
+
+# probmed 0.6.1
+
+* Patch release: bug fixes in MBCO and parallel mediation, with no function or data set added or
+  removed. Behavior changes to know about: (1) `method = "mbco"` now works with factor and
+  transformed covariates (0.6.0 stopped, or for a numeric column named like a dummy coefficient
+  returned a wrong interval); (2) a weighted fit whose refit does not reproduce the extract, and a
+  covariate collinear with another to about 1e-7, now stop instead of returning an interval for
+  another model; (3) `pmed_sensitivity(evalue = TRUE)` now warns (class `probmed_large_risk_ratio`)
+  between a risk ratio of 1000 and 1e6 where 0.6.0 stopped, and stops above 1e6; (4) parallel
+  mediation fitted with lavaan `estimator = "GLS"` can now stop under `nonparametric_bootstrap` and
+  `mbco`, because the GLS residual SDs of the mediators fall below the band the residual-SD refit
+  check accepts (0.6.0 returned intervals for them; whether a fit stops depends on its sample
+  residual correlation and the seed, and `likelihood = "wishart"`, `mimic = "EQS"`, ML and MLR
+  fits pass). Details below.
 
 * Fix: `method = "mbco"` with a factor or a transformed covariate. In 0.6.0 the single-mediator MBCO
   took medfit's coefficient names (`g3B`, `poly(z, 2)1`) as variable names when it rebuilt the two
@@ -26,7 +33,7 @@
   and SEM-sourced results are unchanged, except that a covariate collinear with another to within
   about 1e-7 (relative), which 0.6.0 refit with `lm()` and silently dropped, now stops with
   "rebuilt mediator design is rank deficient" (a copy of a covariate perturbed by sd 1e-8 or 3e-8:
-  0.6.0 returned an interval, this version stops, 30 of 30 seeds each; at sd 1e-7, 23 of 30).
+  0.6.0 returned an interval, this version stops, 30 of 30 seeds each; at sd 1e-7, 21 to 23 of 30 depending on the seeds).
   Parallel MBCO and the other methods were checked: parallel MBCO already stops on these terms through its refit check, and
   the bootstrap and model-bootstrap paths already use the fitted design.
 
@@ -63,7 +70,18 @@
   interval) if it still does not converge, instead of an inflated likelihood ratio that could
   produce a wrongly verified interval. The refit check for the nonparametric bootstrap and MBCO
   now also compares the residual SDs, since a changed outcome scale or weights that are constant
-  within treatment groups leave the OLS slopes unchanged. The residual-correlation check refits
+  within treatment groups leave the OLS slopes unchanged. The residual variance must lie within
+  [RSS / n, RSS / (n - p)], widened by a relative 1e-3, which covers the lm (n - p), ML (n) and
+  n - 1 conventions (lavaan `likelihood = "wishart"` and `mimic = "EQS"` report n - 1: 0 of 20 seeds
+  stopped at each of n = 10, 20, 60, 200 and 500), so those fits pass; the single-mediator MBCO
+  refit uses the same rule. lavaan `estimator = "GLS"` parallel fits are not covered: the parallel
+  model fixes the mediator residual covariance at 0, so it is overidentified and the GLS mediator
+  residual variances absorb the sample residual correlation (the coefficients still match OLS;
+  only the mediator residual SDs differ, the outcome's is exactly the n - 1 one). On the package's simulated parallel data, with independent residuals,
+  `nonparametric_bootstrap` and `mbco` stopped on 8 to 10 of 20 seeds at each of n = 10, 20, 60,
+  200 and 500, where 0.6.0 (which had no residual-SD check) returned intervals for all 20 at
+  n = 200. Whether a given GLS fit stops depends on its sample residual correlation, so it varies
+  by seed and data set. The residual-correlation check refits
   only the mediator models, tolerates rows dropped by `na.omit`, and reports an undefined
   correlation as not checked; it warns only when the full-covariance probability differs from
   the independent one by more than 0.01, and always records both in `@diagnostics$parallel`.

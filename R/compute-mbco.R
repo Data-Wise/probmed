@@ -323,10 +323,12 @@
 #' Is a supplied residual SD one that an unweighted refit could have produced?
 #'
 #' An lm reports sqrt(rss / (n - p)), an ML fit sqrt(rss / n), and lavaan with
-#' `likelihood = "wishart"`, `estimator = "GLS"` or `mimic = "EQS"` sqrt(rss / (n - 1)), so
-#' accept any variance from rss / n to rss / (n - p) (this covers n - 1 whenever p >= 1),
-#' widened by a relative 1e-3 at each end. Used by the single-mediator MBCO refit and the
-#' parallel reproducibility check.
+#' `likelihood = "wishart"` or `mimic = "EQS"` sqrt(rss / (n - 1)), so accept any variance from
+#' rss / n to rss / (n - p) (this covers n - 1 whenever p >= 1), widened by a relative 1e-3 at
+#' each end. lavaan `estimator = "GLS"` is not covered for a parallel fit: that model fixes the
+#' mediator residual covariance at 0, so it is overidentified, its GLS mediator residual variances
+#' absorb the sample residual correlation and can fall below rss / n, and the check can stop.
+#' Used by the single-mediator MBCO refit and the parallel reproducibility check.
 #'
 #' @param sigma_given The extract's residual SD.
 #' @param rss,n,p Residual sum of squares, rows and coefficients of the unweighted refit.
@@ -392,9 +394,9 @@
   # Slopes alone do not fix the model: weights constant within the treatment
   # groups, or a constant weight, leave them unchanged and change the residual
   # SD. An lm reports sqrt(rss / (n - p)), an ML fit (lavaan) sqrt(rss / n), and
-  # lavaan with likelihood = "wishart", estimator = "GLS" or mimic = "EQS"
-  # sqrt(rss / (n - 1)), so accept any variance in [rss / n, rss / (n - p)],
-  # widened by a relative 1e-3 at each end.
+  # lavaan with likelihood = "wishart" or mimic = "EQS" sqrt(rss / (n - 1)), so
+  # accept any variance in [rss / n, rss / (n - p)], widened by a relative 1e-3
+  # at each end.
   if (!(is.numeric(sigma_given) && length(sigma_given) == 1L &&
         is.finite(sigma_given))) {
     stop("method = \"mbco\": the extract carries no residual SD for the ", side,
