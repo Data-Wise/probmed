@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.6.1 yet.
+
 # probmed 0.6.1
 
 * Patch release: bug fixes in MBCO and parallel mediation, with no function or data set added or
