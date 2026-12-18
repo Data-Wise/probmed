@@ -6,14 +6,18 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Is a supplied residual SD one that an unweighted refit could have produced? — .resid_sd_in_band"><meta name="description" content="An lm reports sqrt(rss / (n - p)), an ML fit sqrt(rss / n), and lavaan with
-likelihood = &quot;wishart&quot;, estimator = &quot;GLS&quot; or mimic = &quot;EQS&quot; sqrt(rss / (n - 1)), so
-accept any variance from rss / n to rss / (n - p) (this covers n - 1 whenever p &amp;gt;= 1),
-widened by a relative 1e-3 at each end. Used by the single-mediator MBCO refit and the
-parallel reproducibility check."><meta property="og:description" content="An lm reports sqrt(rss / (n - p)), an ML fit sqrt(rss / n), and lavaan with
-likelihood = &quot;wishart&quot;, estimator = &quot;GLS&quot; or mimic = &quot;EQS&quot; sqrt(rss / (n - 1)), so
-accept any variance from rss / n to rss / (n - p) (this covers n - 1 whenever p &amp;gt;= 1),
-widened by a relative 1e-3 at each end. Used by the single-mediator MBCO refit and the
-parallel reproducibility check."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+likelihood = &quot;wishart&quot; or mimic = &quot;EQS&quot; sqrt(rss / (n - 1)), so accept any variance from
+rss / n to rss / (n - p) (this covers n - 1 whenever p &amp;gt;= 1), widened by a relative 1e-3 at
+each end. lavaan estimator = &quot;GLS&quot; is not covered for a parallel fit: that model fixes the
+mediator residual covariance at 0, so it is overidentified, its GLS mediator residual variances
+absorb the sample residual correlation and can fall below rss / n, and the check can stop.
+Used by the single-mediator MBCO refit and the parallel reproducibility check."><meta property="og:description" content="An lm reports sqrt(rss / (n - p)), an ML fit sqrt(rss / n), and lavaan with
+likelihood = &quot;wishart&quot; or mimic = &quot;EQS&quot; sqrt(rss / (n - 1)), so accept any variance from
+rss / n to rss / (n - p) (this covers n - 1 whenever p &amp;gt;= 1), widened by a relative 1e-3 at
+each end. lavaan estimator = &quot;GLS&quot; is not covered for a parallel fit: that model fixes the
+mediator residual covariance at 0, so it is overidentified, its GLS mediator residual variances
+absorb the sample residual correlation and can fall below rss / n, and the check can stop.
+Used by the single-mediator MBCO refit and the parallel reproducibility check."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +25,7 @@ parallel reproducibility check."><meta property="og:image" content="https://data
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.6.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.6.1.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -85,10 +89,12 @@ parallel reproducibility check."><meta property="og:image" content="https://data
 
     <div class="ref-description section level2">
     <p>An lm reports sqrt(rss / (n - p)), an ML fit sqrt(rss / n), and lavaan with
-<code>likelihood = "wishart"</code>, <code>estimator = "GLS"</code> or <code>mimic = "EQS"</code> sqrt(rss / (n - 1)), so
-accept any variance from rss / n to rss / (n - p) (this covers n - 1 whenever p &gt;= 1),
-widened by a relative 1e-3 at each end. Used by the single-mediator MBCO refit and the
-parallel reproducibility check.</p>
+<code>likelihood = "wishart"</code> or <code>mimic = "EQS"</code> sqrt(rss / (n - 1)), so accept any variance from
+rss / n to rss / (n - p) (this covers n - 1 whenever p &gt;= 1), widened by a relative 1e-3 at
+each end. lavaan <code>estimator = "GLS"</code> is not covered for a parallel fit: that model fixes the
+mediator residual covariance at 0, so it is overidentified, its GLS mediator residual variances
+absorb the sample residual correlation and can fall below rss / n, and the check can stop.
+Used by the single-mediator MBCO refit and the parallel reproducibility check.</p>
     </div>
 
     <div class="section level2">
