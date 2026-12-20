@@ -200,12 +200,19 @@
   [`sensitivity_catalog()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.md),
   [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md)),
   the parallel-mediation method, or the `multilevel_designs` data. The
-  earlier GitHub releases v0.3.0 to v0.4.2 still contain them; to keep
-  using them, run
-  `devtools::install_github("Data-Wise/probmed@v0.4.2")`. The entries
-  for 0.4.2 and earlier below describe those removed functions.
-  Unpublished extensions are developed outside this repository
-  (ADR-003).
+  earlier GitHub releases v0.3.0 to v0.4.2 still contain the extension
+  estimators,
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_sensitivity.md),
+  the parallel-mediation method and `multilevel_designs`; to keep using
+  them, run `devtools::install_github("Data-Wise/probmed@v0.4.2")`.
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md),
+  [`sensitivity_catalog()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.md)
+  and
+  [`sensitivity_info()`](https://data-wise.github.io/probmed/dev/reference/sensitivity_info.md)
+  are not in v0.4.2 or any earlier release; they first appear in 0.6.0.
+  The entries for 0.4.2 and earlier below describe those removed
+  functions. Unpublished extensions are developed outside this
+  repository (ADR-003).
 
 - Formula fits use their fitted design matrices so unused columns cannot
   mask factor indicators or transformed predictors. Cached designs
