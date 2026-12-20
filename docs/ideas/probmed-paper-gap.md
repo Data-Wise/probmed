@@ -12,6 +12,8 @@ Parity gate first (its Imagery part is done, see "Parity result"), then a spec f
 
 The largest feature gap is the treatment-by-mediator interaction model. The paper presents it as method (its own NIE and P_med formulas, and a three-row JOBS II comparison). The paper gives no A5 sensitivity under interaction: its JOBS II sensitivity is for the additive model only, and the supplement's interaction section has none (an earlier draft of this note said "supplement B.5", taken from the manuscript's `.STATUS`; the supplement text has no B.5). `pmed()` refuses `X:M` terms in the formula path and the extract path, and `pmed_probability_sensitivity()` stops on `InteractionMediationData` in V1. Calling `pmed()` on an `InteractionMediationData` object gives only "Can't find method", not a readable refusal. Treat it as a feature, but as a spec with an oracle, not a quick patch, and not before the parity gate.
 
+Status 2026-12-20: the spec is merged (`tasks/SPEC-xm-interaction-2026-12-20.md`, #201, #203) and slice 1 (`method = "plugin"`, Gaussian mediator and outcome) is on `dev` (#204). The bootstrap paths, MBCO and `model_bootstrap` are not built yet, so the paper's interaction numbers cannot be reproduced end to end.
+
 ## Key Assumptions to Validate
 
 - [x] probmed's estimand matches the paper's population summary (checked 2026-12-16): for binary models the core standardizes over the observed covariates (`R/compute-core.R`, `.needs_standardization()`), as the manuscript's averaging of conditional probabilities describes; for Gaussian models the covariates cancel exactly, and MBCO is Gaussian-only. Open: probmed cannot report P_med at a single covariate profile C = c, which is how the paper writes its formulas.
