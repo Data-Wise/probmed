@@ -62,12 +62,18 @@ test_that("supported links still run", {
   }
 })
 
-test_that("interactions and transformed treatment/mediator terms are rejected", {
+test_that("covariate interactions and transformed treatment/mediator terms are rejected", {
   d <- guard_data()
   expect_rng_untouched(expect_error(
-    pmed(Y ~ X + M + C + X:M, formula_m = M ~ X + C, data = d,
+    pmed(Y ~ X + M + C + X:C, formula_m = M ~ X + C, data = d,
          treatment = "X", mediator = "M", method = "plugin"),
-    "Unsupported term\\(s\\): `X:M`"
+    "Unsupported term\\(s\\): `X:C`"
+  ))
+  # The treatment-by-mediator term is accepted on the outcome side only (#192).
+  expect_rng_untouched(expect_error(
+    pmed(Y ~ X + M + C, formula_m = M ~ X + C + X:M, data = d,
+         treatment = "X", mediator = "M", method = "plugin"),
+    "Unsupported term\\(s\\): `[XM]:[XM]`"
   ))
   expect_error(
     pmed(Y ~ X + M + I(M^2) + C, formula_m = M ~ X + C, data = d,

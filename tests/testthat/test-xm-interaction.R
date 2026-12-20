@@ -1,0 +1,346 @@
+# Treatment-by-mediator interaction (X:M) in pmed(), #192, slice 1 (plugin path).
+# Spec: tasks/SPEC-xm-interaction-2026-12-20.md. Closed form:
+#   P_med(h) = Phi(a (x_value - x_ref) theta_M(h) / sqrt(2 (theta_M(h)^2 sM^2 + sY^2)))
+# with theta_M(h) = b + d h, held at h = x_value (default) or x_ref.
+
+N_SIM <- 5e6
+
+xm_cache <- new.env(parent = emptyenv())
+xm_plugin_cached <- function(contrast_name, hold_at, d = 0.4) {
+  key <- paste(contrast_name, hold_at, d)
+  if (is.null(xm_cache[[key]])) {
+    dat <- xm_dgp(d = d)
+    xm_cache[[key]] <- xm_pmed(dat, xm_contrasts[[contrast_name]], hold_at,
+                               n_sim = N_SIM, seed = 11L)
+  }
+  xm_cache[[key]]
+}
+
+# ---- Test 1: closed form at the fitted parameters ---------------------------
+test_that("plugin matches the closed form at the fitted parameters, both holds and contrasts", {
+  skip_on_cran()
+  dat <- xm_dgp()
+  fp <- xm_fit_parts(dat)
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    ct <- xm_contrasts[[cn]]
+    h <- xm_held(ct, hold)
+    res <- xm_plugin_cached(cn, hold)
+    cf <- xm_closed_form(fp$a, fp$b, fp$d, h, ct[["x_value"]] - ct[["x_ref"]],
+                         fp$sigma_m, fp$sigma_y)
+    se <- sqrt(cf * (1 - cf) / N_SIM)
+    expect_lt(abs(res@estimate - cf), 4 * se, label = paste(cn, hold))
+  }
+})
+
+# ---- Test 2: positive control against the truth -------------------------------
+test_that("plugin recovers the true P_med(h), both holds and contrasts", {
+  skip_on_cran()
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    ct <- xm_contrasts[[cn]]
+    truth <- xm_closed_form(0.5, 0.4, 0.4, xm_held(ct, hold),
+                            ct[["x_value"]] - ct[["x_ref"]])
+    res <- xm_plugin_cached(cn, hold)
+    expect_lt(abs(res@estimate - truth), 0.03, label = paste(cn, hold))
+  }
+  # Contrast A at x_ref: theta_M(-1) = 0, so the truth is exactly 0.5.
+  expect_equal(xm_closed_form(0.5, 0.4, 0.4, -1, 2), 0.5)
+})
+
+# ---- Test 3: d = 0 -----------------------------------------------------------
+test_that("with d = 0 the two holds agree with each other and with the additive model", {
+  skip_on_cran()
+  dat <- xm_dgp(d = 0)
+  for (cn in names(xm_contrasts)) {
+    ct <- xm_contrasts[[cn]]
+    r_val <- xm_pmed(dat, ct, "x_value", n_sim = 2e5, seed = 3L)
+    r_ref <- xm_pmed(dat, ct, "x_ref", n_sim = 2e5, seed = 3L)
+    add <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+                mediator = "M", x_ref = ct[["x_ref"]], x_value = ct[["x_value"]],
+                method = "plugin", n_sim = 2e5, seed = 3L)
+    expect_lt(abs(r_val@estimate - r_ref@estimate), 0.03, label = cn)
+    expect_lt(abs(r_val@estimate - add@estimate), 0.03, label = cn)
+    expect_lt(abs(r_ref@estimate - add@estimate), 0.03, label = cn)
+  }
+})
+
+# ---- Test 6 (plugin parts): IE and the marker --------------------------------
+test_that("ie_estimate is a * theta_M(h) and equals medfit's nie at h = 1", {
+  dat <- xm_dgp(n = 1500L)
+  fp <- xm_fit_parts(dat)
+  for (hold in c("x_value", "x_ref")) {
+    ct <- c(x_ref = 0, x_value = 1)
+    res <- xm_pmed(dat, ct, hold, n_sim = 2000L, seed = 1L)
+    h <- xm_held(ct, hold)
+    expect_equal(res@ie_estimate, fp$a * (fp$b + fp$d * h), tolerance = 1e-12)
+  }
+  ix <- xm_extract(dat)
+  res_val <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", n_sim = 2000L, seed = 1L)
+  expect_equal(res_val@ie_estimate, ix@nie, tolerance = 1e-10)
+  # medfit's pie is a * b (the h = 0 slope) and is not the reported IE.
+  expect_equal(ix@pie, fp$a * fp$b, tolerance = 1e-10)
+  expect_gt(abs(res_val@ie_estimate - ix@pie), 0.01)
+})
+
+test_that("diagnostics record the held level and the interaction", {
+  dat <- xm_dgp(n = 800L)
+  r1 <- xm_pmed(dat, c(x_ref = -1, x_value = 2), "x_value", n_sim = 500L, seed = 1L)
+  r2 <- xm_pmed(dat, c(x_ref = -1, x_value = 2), "x_ref", n_sim = 500L, seed = 1L)
+  expect_identical(r1@diagnostics$held_at, 2)
+  expect_identical(r2@diagnostics$held_at, -1)
+  expect_true(r1@diagnostics$interaction)
+  add <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+              mediator = "M", method = "plugin", n_sim = 500L, seed = 1L)
+  expect_null(add@diagnostics$interaction)
+  expect_null(add@diagnostics$held_at)
+})
+
+test_that("the marker carries the label and hold_at but no numeric level", {
+  dat <- xm_dgp(n = 800L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", n_sim = 500L, seed = 5L)
+  marker <- attr(res1@source_extract, "probmed_xm")
+  expect_setequal(names(marker), c("label", "hold_at"))
+  expect_false(any(vapply(marker, is.numeric, logical(1))))
+})
+
+test_that("an extract reused with a different x_value recomputes h (stale-marker check)", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 3000L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", n_sim = 2e6, seed = 5L)
+  re <- pmed(res1@source_extract, x_value = 2, method = "plugin",
+             n_sim = 2e6, seed = 5L)
+  fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value", n_sim = 2e6, seed = 5L)
+  expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
+  expect_identical(re@diagnostics$held_at, 2)
+  # The h = 1 estimate differs from the h = 2 one, so a stale level would show.
+  expect_gt(abs(re@estimate - res1@estimate), 0.01)
+})
+
+# ---- Test 7: helpers (no RNG) -----------------------------------------------
+test_that(".b_eff() is slope + inter * h, and the slope alone when h is NA", {
+  expect_equal(.b_eff(0.4, 0.4, 1), 0.8)
+  expect_equal(.b_eff(0.4, 0.4, -1), 0)
+  expect_equal(.b_eff(c(0.4, 0.5, 0.6), c(0.1, 0.2, 0.3), 2), c(0.6, 0.9, 1.2))
+  expect_identical(.b_eff(0.4, 0.4, NA_real_), 0.4)
+  expect_identical(.b_eff(c(0.4, 0.5), c(0.1, 0.2), NA_real_), c(0.4, 0.5))
+})
+
+test_that(".xm_hold() returns the held level for both rules and NA when unmarked", {
+  ex <- .xm_as_mediation(xm_extract(), "x_value")
+  expect_identical(.xm_hold(ex, x_ref = -1, x_value = 2), 2)
+  ex_ref <- .xm_as_mediation(xm_extract(), "x_ref")
+  expect_identical(.xm_hold(ex_ref, x_ref = -1, x_value = 2), -1)
+  attr(ex, "probmed_xm") <- NULL
+  expect_true(is.na(.xm_hold(ex, x_ref = -1, x_value = 2)))
+})
+
+test_that("the converter keeps raw coefficients, drops derived rows, and sets the marker (both label orders, with and without a covariate)", {
+  dat <- xm_dgp(n = 800L)
+  dat$C <- stats::rnorm(nrow(dat))
+  cases <- list(
+    list(Y ~ X + M + X:M, M ~ X, "X:M"),
+    list(Y ~ M * X, M ~ X, "M:X"),
+    list(Y ~ X + M + C + X:M, M ~ X + C, "X:M"),
+    list(Y ~ M * X + C, M ~ X + C, "M:X")
+  )
+  for (cs in cases) {
+    ix <- xm_extract(dat, formula_y = cs[[1]], formula_m = cs[[2]])
+    ex <- .xm_as_mediation(ix, "x_value")
+    expect_s3_class(ex, "S7_object")
+    expect_true(S7::S7_inherits(ex, medfit::MediationData))
+    marker <- attr(ex, "probmed_xm")
+    expect_identical(marker$label, cs[[3]])
+    expect_identical(marker$hold_at, "x_value")
+    model <- grep("^(m|y)_", names(ix@estimates), value = TRUE)
+    expect_identical(names(ex@estimates), model)
+    expect_identical(unname(ex@estimates), unname(ix@estimates[model]))
+    expect_equal(ex@vcov, ix@vcov[model, model], ignore_attr = FALSE)
+    expect_false(any(c("a", "b", "c_prime", "theta3", "b0") %in% names(ex@estimates)))
+    expect_identical(ex@b_path, unname(ix@estimates[["y_M"]]))
+    expect_true(cs[[3]] %in% ex@outcome_predictors)
+    expect_identical(ex@family_m$family, "gaussian")
+    expect_identical(ex@family_y$link, "identity")
+    expect_null(attr(ex, "probmed_design"))
+  }
+})
+
+test_that("the converter stops on every other X- or M-involving term", {
+  dat <- xm_dgp(n = 600L)
+  dat$C <- stats::rnorm(nrow(dat))
+  bad <- list(
+    list(Y ~ X + M + C + X:M + X:C, M ~ X + C, "X:C"),
+    list(Y ~ X + M + C + X:M + M:C, M ~ X + C, "M:C"),
+    list(Y ~ X * M * C, M ~ X + C, "X:M:C"),
+    list(Y ~ X + M + C + X:M, M ~ X * C, "X:C")
+  )
+  for (cs in bad) {
+    ix <- xm_extract(dat, formula_y = cs[[1]], formula_m = cs[[2]])
+    expect_s3_class(ix, "medfit::InteractionMediationData")
+    expect_error(.xm_as_mediation(ix, "x_value"), cs[[3]], fixed = TRUE)
+  }
+})
+
+test_that("an outcome X:C or M:C without X:M is a plain MediationData stopped by the extract guard", {
+  dat <- xm_dgp(n = 600L)
+  dat$C <- stats::rnorm(nrow(dat))
+  for (fy in list(Y ~ X + M + C + X:C, Y ~ X + M + C + M:C)) {
+    ex <- medfit::extract_mediation(stats::lm(M ~ X + C, dat), treatment = "X",
+                                    mediator = "M", model_y = stats::lm(fy, dat),
+                                    data = dat)
+    expect_s3_class(ex, "medfit::MediationData")
+    expect_error(pmed(ex, method = "plugin"), "additive single-mediator")
+  }
+  ex <- medfit::extract_mediation(stats::lm(M ~ X * C, dat), treatment = "X",
+                                  mediator = "M", model_y = stats::lm(Y ~ X + M + C, dat),
+                                  data = dat)
+  expect_error(pmed(ex, method = "plugin"), "additive single-mediator")
+})
+
+test_that("the converter stops on weighted fits with its own message", {
+  dat <- xm_dgp(n = 600L)
+  dat$w <- stats::runif(nrow(dat), 0.5, 2)
+  msg <- "does not support weighted fits with a treatment-by-mediator interaction"
+  med_w <- medfit::extract_mediation(
+    stats::lm(M ~ X, dat, weights = w), treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M, dat), data = dat)
+  expect_false(is.null(attr(med_w@data, "medfit_weights")))
+  expect_error(.xm_as_mediation(med_w, "x_value"), msg)
+  out_w <- medfit::extract_mediation(
+    stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M, dat, weights = w), data = dat)
+  expect_null(attr(out_w@data, "medfit_weights"))
+  expect_error(.xm_as_mediation(out_w, "x_value"), msg)
+  expect_error(.xm_as_mediation(out_w, "x_value"), "pmed()", fixed = TRUE)
+  expect_no_error(.xm_as_mediation(xm_extract(dat), "x_value"))
+})
+
+test_that("hold_at on a marked extract: unsupplied reuses the marker, supplied overrides it", {
+  dat <- xm_dgp(n = 800L)
+  ct <- c(x_ref = 0, x_value = 1)
+  res_ref <- xm_pmed(dat, ct, "x_ref", n_sim = 500L, seed = 1L)
+  expect_identical(res_ref@diagnostics$held_at, 0)
+  same <- pmed(res_ref@source_extract, method = "plugin", n_sim = 500L, seed = 1L)
+  expect_identical(same@diagnostics$held_at, res_ref@diagnostics$held_at)
+  expect_identical(attr(same@source_extract, "probmed_xm")$hold_at, "x_ref")
+  over <- pmed(res_ref@source_extract, hold_at = "x_value", method = "plugin",
+               n_sim = 500L, seed = 1L)
+  expect_identical(over@diagnostics$held_at, 1)
+  expect_identical(attr(over@source_extract, "probmed_xm")$hold_at, "x_value")
+  expect_error(pmed(res_ref@source_extract, hold_at = "nope", method = "plugin"))
+})
+
+test_that("the InteractionMediationData method converts and matches the formula method", {
+  dat <- xm_dgp(n = 800L)
+  ct <- c(x_ref = 0, x_value = 1)
+  via_formula <- xm_pmed(dat, ct, "x_ref", n_sim = 2000L, seed = 2L)
+  via_extract <- pmed(xm_extract(dat), hold_at = "x_ref", method = "plugin",
+                      n_sim = 2000L, seed = 2L)
+  expect_equal(via_extract@estimate, via_formula@estimate, tolerance = 1e-12)
+  expect_identical(via_extract@diagnostics$held_at, 0)
+})
+
+# ---- Test 8: guards ---------------------------------------------------------
+test_that("formula guards reject every term except the outcome-side X:M / M:X", {
+  dat <- xm_dgp(n = 400L)
+  dat$C <- stats::rnorm(nrow(dat))
+  run <- function(fy, fm = M ~ X + C, ...) {
+    pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+         method = "plugin", ...)
+  }
+  for (fy in list(Y ~ X + M + C + I(M^2), Y ~ X + M + C + X:C, Y ~ X + M + C + M:C,
+                  Y ~ X + M + C + X:M:C, Y ~ X + M + C + log(abs(X) + 1),
+                  Y ~ X + M + C + I(X * M), Y ~ X + M + C + X:I(M^2),
+                  Y ~ X + M + C + log(abs(X) + 1):M)) {
+    expect_error(run(fy), "Unsupported term", info = deparse(fy))
+  }
+  # Interaction on the mediator side is not allowed.
+  expect_error(run(Y ~ X + M + C + X:M, M ~ X + X:M + C), "Unsupported term")
+  expect_error(run(Y ~ X + M + C + X:M, M ~ X + C + X:C), "Unsupported term")
+  # Both literal labels are accepted on the outcome side.
+  expect_true(is.finite(run(Y ~ X + M + C + X:M, n_sim = 500L)@estimate))
+  expect_true(is.finite(run(Y ~ M * X + C, n_sim = 500L)@estimate))
+})
+
+test_that("X:M with a non-Gaussian outcome or mediator stops with probmed's message naming #192", {
+  dat <- xm_dgp(n = 400L)
+  dat$Ybin <- as.integer(dat$Y > stats::median(dat$Y))
+  dat$Mbin <- as.integer(dat$M > stats::median(dat$M))
+  msg <- "treatment-by-mediator interaction"
+  expect_error(
+    pmed(Ybin ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", family_y = stats::binomial(), method = "plugin"),
+    msg)
+  expect_error(
+    pmed(Ybin ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", family_y = binomial, method = "plugin"),
+    "#192", fixed = TRUE)
+  expect_error(
+    pmed(Ybin ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", family_y = "binomial", method = "plugin"),
+    "#192", fixed = TRUE)
+  expect_error(
+    pmed(Y ~ X + Mbin + X:Mbin, formula_m = Mbin ~ X, data = dat, treatment = "X",
+         mediator = "Mbin", family_m = stats::binomial(), method = "plugin"),
+    "gaussian(identity)", fixed = TRUE)
+  # A non-Gaussian link is not enough either.
+  expect_error(
+    pmed(Y ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", family_y = stats::gaussian(link = "log"), method = "plugin"),
+    "#192", fixed = TRUE)
+})
+
+test_that("hold_at = 'x_ref' with a binary model stops; the default is harmless", {
+  dat <- xm_dgp(n = 400L)
+  dat$Ybin <- as.integer(dat$Y > stats::median(dat$Y))
+  expect_error(
+    pmed(Ybin ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", family_y = stats::binomial(), hold_at = "x_ref",
+         method = "plugin", n_sim = 500L, seed = 1L),
+    "hold_at")
+  expect_no_error(
+    pmed(Ybin ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", family_y = stats::binomial(), hold_at = "x_value",
+         method = "plugin", n_sim = 500L, seed = 1L))
+  # Gaussian, no interaction: hold_at has no effect.
+  a <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+            mediator = "M", hold_at = "x_ref", method = "plugin", n_sim = 500L, seed = 1L)
+  b <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+            mediator = "M", method = "plugin", n_sim = 500L, seed = 1L)
+  expect_identical(a@estimate, b@estimate)
+})
+
+test_that("a plain MediationData listing X:M without the marker stops", {
+  ex <- .xm_as_mediation(xm_extract(), "x_value")
+  attr(ex, "probmed_xm") <- NULL
+  expect_error(pmed(ex, method = "plugin"), "additive single-mediator")
+  expect_error(pmed(ex, method = "plugin"), "`X:M`", fixed = TRUE)
+})
+
+# ---- Test 9: sensitivity ----------------------------------------------------
+test_that("pmed_probability_sensitivity() stops with the V1 message on an interaction result and its extract", {
+  dat <- xm_dgp(n = 800L)
+  res <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", n_sim = 500L, seed = 1L)
+  v1 <- paste0("Treatment-by-mediator interactions are not supported in V1: ",
+               "pmed_probability_sensitivity() needs an additive model.")
+  e1 <- expect_error(pmed_probability_sensitivity(res), v1, fixed = TRUE)
+  e2 <- expect_error(pmed_probability_sensitivity(res@source_extract), v1, fixed = TRUE)
+  for (e in list(e1, e2)) {
+    expect_false(grepl("Can't find property|unweighted fits only", conditionMessage(e)))
+  }
+})
+
+# ---- Non-plugin methods stop in this slice ------------------------------------
+test_that("methods other than plugin stop for an X:M extract before any RNG draw", {
+  dat <- xm_dgp(n = 600L)
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco",
+              "model_bootstrap")) {
+    set.seed(9)
+    before <- .Random.seed
+    expect_error(xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", method = m,
+                         n_boot = 20L),
+                 paste0("X:M is not yet supported for method = \"", m, "\""),
+                 fixed = TRUE, info = m)
+    expect_error(pmed(xm_extract(dat), method = m, n_boot = 20L),
+                 "not yet supported", info = m)
+    expect_identical(.Random.seed, before)
+  }
+})
