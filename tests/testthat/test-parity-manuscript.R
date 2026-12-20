@@ -59,11 +59,11 @@ test_that("planted defects fail the rows meant to catch them", {
   # A limit moved by 1e-5, or a missing (NA) limit, fails the MBCO limit row.
   expect_identical(parity_row("lim", 0.6408966 + 1e-5, 0.6408966, 1e-6)$status, "FAIL")
   expect_identical(parity_row("lim", NA_real_, 0.6408966, 1e-6)$status, "FAIL")
-  # The plugin row's tolerance is wide, so the ML-sigma shift passes it.
+  # At the script's plugin n_sim = 2e7 the 4 SE tolerance is below the ML-sigma shift, so the row can see it.
   ols <- parity_closed_form(k$a, k$b, k$sigma_m_ols, k$sigma_y_ols)
   ml <- parity_closed_form(k$a, k$b, sigma_ml, sqrt(k$sse_y / k$n))
-  tol <- 4 * sqrt(ols * (1 - ols) / 2e6)
-  expect_lt(ml - ols, tol)
+  tol <- 4 * sqrt(ols * (1 - ols) / 2e7)
+  expect_gt(ml - ols, tol)
 })
 
 test_that("the raw-data profile gives LR = cutoff at the solver limits and fails a shifted limit", {

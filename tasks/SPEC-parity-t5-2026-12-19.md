@@ -41,15 +41,15 @@ Each row prints: label, probmed value, reference, difference, tolerance, status.
 | MBCO lower and upper limits | independent solver on `memory_exp` | within 1e-6, a ceiling (measured probmed minus solver on macOS arm64: -8e-12 and 1.7e-10; probmed's root tolerance is `min(1e-9, step/1e6)` and the SBPLX noise is unmeasured elsewhere, so 1e-8 would be about 10 times the root tolerance with no margin). The reviewer forced bracket steps of 0.05 to 0.25 in `.mbco_invert_verified` (the path `pmed()` uses here) and the limits moved by at most 2e-10, so a coarser step is not a defect this row can catch; a root tolerance of step/100 makes the verified inversion return NA, and an NA limit is a FAIL. 1e-6 is chosen as a ceiling for platform headroom (hosted macOS-26 arm64 failed a degenerate-design test that local and Ubuntu passed); on this platform 1e-8 would also pass, and the ceiling is to be tightened after a Linux and Windows run |
 | (not built) MBCO LR at each limit on the helper's profile | the cutoff `qchisq(0.95, 1)` = 3.8415 | equal within 1e-6. This only re-tests the root finding, because the helper's own profile is evaluated at probmed's limits (LR minus cutoff is -8e-13 and -1.7e-11 at the solver limits, 1.6e-9 and 3.5e-8 at probmed's; 1e-6 in LR is about 5e-9 in p, so the LR row is stricter than the limit row). The likelihood itself is grounded by the next row |
 | Profile cross-check | brute-force constrained fit on the raw (recoded) `memory_exp` at each limit, a different code path from the helper's sufficient-statistic profile | LR within 1e-6 of the cutoff; without this row nothing independent checks the sums-of-squares algebra. It shares the helper's reduction (constraint solved for the outcome variance) and the Gaussian likelihood, so the `pnorm` constraint formula itself is covered only by the closed-form row |
-| MBCO limits vs the manuscript baseline 0.64089143, 0.71773741 | baseline | report the 5e-6 and 8e-6 gaps labeled "within the baseline solver's tolerance (uniroot tol 1e-4)"; never a fail. The LR at the baseline limits (3.8425, 3.8431) is shown to explain why |
+| MBCO limits vs the manuscript baseline 0.64089143, 0.71773741 | baseline | report the 5e-6 and 8e-6 gaps labeled "within the baseline solver's tolerance (uniroot tol 1e-4)"; never a fail. The LR at the baseline limits (3.8425, 3.8431) is recorded in `tasks/plan-parity-gate.md` and is not a script row |
 | Parametric bootstrap interval | baseline [0.63839750, 0.71550750] | drift only (identical under the fixed seed) |
-| Binary `pmed_bin`, accuracy at `n_sim = 2e6` | exact integral of the fitted logistic-normal risks (`parity_binary_reference()`) | within 4 SE at an explicit `n_sim = 2e6` (4 SE about 1.3e-3; at the manuscript's 1e4 it is 0.019 and proves nothing); a reference off by 5e-3 must fail; baseline 0.62935000 is drift only. Data columns: the helper needs `m`, `y` and `x`, so the script builds them from `imagery`, `recall` and the recoded `x` |
+| Binary `pmed_bin`, accuracy at `n_sim = 2e6` | exact integral of the fitted logistic-normal risks (`parity_binary_reference()`) | within 4 SE at an explicit `n_sim = 2e6` (4 SE about 1.4e-3; at the manuscript's 1e4 it is 0.019 and proves nothing); a reference off by 5e-3 must fail; baseline 0.62935000 is drift only. Data columns: the helper needs `m`, `y` and `x`, so the script builds them from `imagery`, `recall` and the recoded `x` |
 
 Exit status: nonzero if any accuracy row fails or RMediation is missing; drift rows never change the exit status, they print `DRIFT` and the release PR must mention each one (the `CLAUDE.md` step below).
 
 ## Decisions from the grill (2026-12-19)
 
-- **D1 baselines:** the seeded drift rows pin the current values (`pmed_cont` 0.67980000, `pmed_bin` 0.62935000) with provenance (dev sha, medfit, RMediation, probmed versions, `RNGkind()`); the RENV-NOTES values print as "known, unexplained".
+- **D1 baselines:** the seeded drift rows pin the current values (`pmed_cont` 0.67980000, `pmed_bin` 0.62935000) with provenance (as built: the measurement date and call settings; medfit, RMediation, probmed versions, `RNGkind()`); the RENV-NOTES values print as "known, unexplained".
 - **D2 home:** a manual release step, recorded in the next `tasks/plan-release-*.md` (the template later plans copy) and in `CLAUDE.md`. Not CI.
 - **D3 grounding:** the profile cross-check row is kept, bounded to the two limits, with its own planted-defect check.
 - **D4 licence:** runtime load of `memory_exp`, no data shipped, header cites RMediation (GPL >= 3) and the MacKinnon et al. 2018 supplement. Not a legal conclusion.
@@ -57,7 +57,7 @@ Exit status: nonzero if any accuracy row fails or RMediation is missing; drift r
 
 ## Release step (recorded in the CLAUDE.md Testing section)
 
-`CLAUDE.md`, Release gate section, and the release plan's step list: "run `Rscript scripts/parity-manuscript.R` and report any DRIFT row in the release PR". The Testing section's "still to build" sentence is removed in the same change.
+`CLAUDE.md` Testing section (where it was built; the release-gate paragraph only lists the no-skip files). No `tasks/plan-release-*.md` exists yet, so the step is not in a release plan checklist; add it to the next one. Provenance in the script names versions and `RNGkind()` but not a git sha. The step text: "run `Rscript scripts/parity-manuscript.R` and report any DRIFT row in the release PR". The Testing section's "still to build" sentence is removed in the same change.
 
 ## Tasks
 
