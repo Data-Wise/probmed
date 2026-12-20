@@ -22,6 +22,7 @@ pmed(
   ci_level = 0.95,
   seed = NULL,
   n_sim = 10000,
+  hold_at = c("x_value", "x_ref"),
   ...
 )
 ```
@@ -92,6 +93,15 @@ pmed(
   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio
   inversion. Distinct from `n_boot`.
 
+- hold_at:
+
+  Which treatment level is held for both potential outcomes when the
+  outcome model has a treatment-by-mediator term: `"x_value"` (default,
+  Definition 1) or `"x_ref"`. It has no effect without that term. For a
+  marked extract passed again (`pmed(result@source_extract)`) an
+  unsupplied `hold_at` repeats the earlier rule and a supplied one
+  replaces it.
+
 - ...:
 
   Additional arguments
@@ -101,6 +111,19 @@ pmed(
 PmedResult object
 
 ## Details
+
+**Treatment-by-mediator interaction (`X:M`).** For a Gaussian mediator
+and outcome the outcome formula may contain the term `X:M` (or `M:X`;
+`Y ~ M * X` works). The mediator slope is then `theta_M(h) = b + d * h`
+at the held treatment level `h`, and
+`P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))`.
+`@diagnostics$held_at` records `h`, `ie_estimate` is `a * theta_M(h)`,
+and a continuous treatment or a general contrast `x_value - x_ref`
+extends the binary-treatment result in the manuscript. Covariate
+interactions, transformed treatment or mediator terms, weighted fits,
+binary models and parallel mediators with an interaction are not
+supported; in this release only `method = "plugin"` accepts the term,
+and the other methods stop with a message (GitHub \#192).
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid

@@ -98,6 +98,7 @@
 <span>  ci_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_sim <span class="op">=</span> <span class="fl">10000</span>,</span>
+<span>  hold_at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x_value"</span>, <span class="st">"x_ref"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -168,6 +169,14 @@ evaluation. <code>"model_bootstrap"</code> uses <code>100 * n_sim</code> pairs f
 estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio inversion. Distinct from <code>n_boot</code>.</p></dd>
 
 
+<dt id="arg-hold-at">hold_at<a class="anchor" aria-label="anchor" href="#arg-hold-at"></a></dt>
+<dd><p>Which treatment level is held for both potential outcomes
+when the outcome model has a treatment-by-mediator term: <code>"x_value"</code>
+(default, Definition 1) or <code>"x_ref"</code>. It has no effect without that term.
+For a marked extract passed again (<code>pmed(result@source_extract)</code>) an
+unsupplied <code>hold_at</code> repeats the earlier rule and a supplied one replaces it.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments</p></dd>
 
@@ -178,7 +187,19 @@ estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio 
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>For single mediators the parametric bootstrap reports the draw mean and
+    <p><strong>Treatment-by-mediator interaction (<code>X:M</code>).</strong> For a Gaussian mediator and
+outcome the outcome formula may contain the term <code>X:M</code> (or <code>M:X</code>; <code>Y ~ M * X</code>
+works). The mediator slope is then <code>theta_M(h) = b + d * h</code> at the held
+treatment level <code>h</code>, and
+<code>P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))</code>.
+<code>@diagnostics$held_at</code> records <code>h</code>, <code>ie_estimate</code> is <code>a * theta_M(h)</code>, and a
+continuous treatment or a general contrast <code>x_value - x_ref</code> extends the
+binary-treatment result in the manuscript. Covariate interactions,
+transformed treatment or mediator terms, weighted fits, binary models and
+parallel mediators with an interaction are not supported; in this release
+only <code>method = "plugin"</code> accepts the term, and the other methods stop with
+a message (GitHub #192).</p>
+<p>For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
 draw mean or, if incomplete, the original plug-in estimates. It stops
 if no draws are valid. The nonparametric and model bootstraps require at

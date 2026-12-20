@@ -20,12 +20,15 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedResult.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedSensitivity.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-b_eff.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_controls.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_formula_data_complete.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_hold_at.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_original_separation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_supported_data.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_supported_extract.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_supported_formulas.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_xm_families.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-covariate_terms.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-crn_uniforms.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-design_column.html</loc></url>
@@ -91,6 +94,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_fmt_range.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_gaussian_identity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_held_value.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_interaction_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_limits.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_m1_p.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_m1_p0.html</loc></url>
@@ -112,10 +116,15 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pps_validate_slots.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-qr_sse.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-resid_sd_in_band.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-resolve_family.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-split_coefs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-std_for.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-std_linear_predictors.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-supported_family.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_as_mediation.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_check_method.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_hold.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_inter.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/extract_mediation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/index.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/lm_class.html</loc></url>
@@ -123,6 +132,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/null-coalesce.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/plot-PmedProbabilitySensitivity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/plot-PmedResult.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/pmed-InteractionMediationData.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/pmed-MediationData.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/pmed-ParallelMediationData.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/pmed-formula.html</loc></url>
@@ -137,5 +147,6 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/standardize.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/summary-PmedResult.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/support-guard.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/xm-interaction.html</loc></url>
 </urlset>
 

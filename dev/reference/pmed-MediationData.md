@@ -16,6 +16,7 @@ pmed(
   ci_level = 0.95,
   seed = NULL,
   n_sim = 10000,
+  hold_at = c("x_value", "x_ref"),
   ...
 )
 ```

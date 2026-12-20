@@ -1,0 +1,13 @@
+# Convert a `medfit::InteractionMediationData` into a held-level extract
+
+Keeps the raw coefficients (including the mediator slope `y_M` and the
+interaction coefficient), drops the derived entries and their `vcov`
+rows, sets Gaussian families and attaches the `probmed_xm` marker. It
+does not set `probmed_design`: a bare extract rebuilds its design from
+the data.
+
+## Usage
+
+``` r
+.xm_as_mediation(ix, hold_at = "x_value")
+```
