@@ -1,5 +1,33 @@
 # Changelog
 
+## probmed 0.6.2
+
+- Patch release: documentation and internal fixes, with no function or
+  data set added or removed and no change to any estimate or interval.
+
+- Documentation: the 0.5.0 note below no longer says that
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md),
+  [`sensitivity_catalog()`](https://data-wise.github.io/probmed/reference/sensitivity_catalog.md)
+  and
+  [`sensitivity_info()`](https://data-wise.github.io/probmed/reference/sensitivity_info.md)
+  are in v0.4.2. They first appear in 0.6.0; v0.4.2 holds the extension
+  estimators,
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md),
+  the parallel-mediation method and `multilevel_designs`. The help page
+  of
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md)
+  now states that the `range_class_a` scenario gives the Makarov (1982)
+  bounds over all couplings of the two potential outcomes.
+
+- Internal: the package defined `.onLoad()` twice (`R/aaa-imports.R` and
+  `R/zzz.R`); R keeps the later definition, so behavior is unchanged,
+  and the dead copy is removed. A test now fails if a second `.onLoad()`
+  is added.
+
+- Development tooling (not part of the installed package):
+  `scripts/parity-manuscript.R` checks probmed against the manuscript’s
+  Imagery values, and a new test file covers its pure functions.
+
 ## probmed 0.6.1
 
 - Patch release: bug fixes in MBCO and parallel mediation, with no
@@ -196,12 +224,19 @@
   [`sensitivity_catalog()`](https://data-wise.github.io/probmed/reference/sensitivity_catalog.md),
   [`sensitivity_info()`](https://data-wise.github.io/probmed/reference/sensitivity_info.md)),
   the parallel-mediation method, or the `multilevel_designs` data. The
-  earlier GitHub releases v0.3.0 to v0.4.2 still contain them; to keep
-  using them, run
-  `devtools::install_github("Data-Wise/probmed@v0.4.2")`. The entries
-  for 0.4.2 and earlier below describe those removed functions.
-  Unpublished extensions are developed outside this repository
-  (ADR-003).
+  GitHub release v0.4.2 still contains the extension estimators,
+  [`pmed_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_sensitivity.md),
+  the parallel-mediation method and `multilevel_designs` (the data set
+  first shipped in v0.4.0); to keep using them, run
+  `devtools::install_github("Data-Wise/probmed@v0.4.2")`.
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md),
+  [`sensitivity_catalog()`](https://data-wise.github.io/probmed/reference/sensitivity_catalog.md)
+  and
+  [`sensitivity_info()`](https://data-wise.github.io/probmed/reference/sensitivity_info.md)
+  are not in v0.4.2 or any earlier release; they first appear in 0.6.0.
+  The entries for 0.4.2 and earlier below describe those removed
+  functions. Unpublished extensions are developed outside this
+  repository (ADR-003).
 
 - Formula fits use their fitted design matrices so unused columns cannot
   mask factor indicators or transformed predictors. Cached designs

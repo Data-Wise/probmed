@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.2</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -79,8 +79,8 @@
 <p>Bug reports and feature requests go to the <a href="https://github.com/data-wise/probmed/issues" class="external-link">issue tracker</a>.</p>
 <div class="section level2">
 <h2 id="how-the-site-and-checks-run">How the site and checks run<a class="anchor" aria-label="anchor" href="#how-the-site-and-checks-run"></a></h2>
-<p>Hosted R-CMD-check (macOS, Windows, and Ubuntu on R release, devel, and oldrel-1) runs on pull requests to <code>main</code> and is the required check. GitHub Actions also publishes the website on <code>main</code>; coverage is run manually.</p>
-<p>The home page is generated: edit <code>README.qmd</code>, then run <code>quarto render README.qmd</code>. Site structure rules are tested in <code>tests/testthat/test-docs-site.R</code>.</p>
+<p>Hosted R-CMD-check (macOS, Windows, and Ubuntu on R release, devel, and oldrel-1) runs on pull requests to <code>main</code>. The required checks on <code>main</code> are <code>ubuntu-latest (release)</code> and <code>release-gate</code>. GitHub Actions also publishes the website on pushes to <code>main</code> and <code>dev</code>; coverage is run manually.</p>
+<p>The site home page is <code>pkgdown/index.md</code>: edit that file. <code>README.md</code> is the page GitHub shows and is generated from <code>README.qmd</code>: edit <code>README.qmd</code>, then run <code>quarto render README.qmd</code>. The Dev site build rewrites a few sentences of the home page (<code>scripts/apply-dev-flavor.R</code>), so write them in the release wording. Site structure rules are tested in <code>tests/testthat/test-docs-site.R</code>.</p>
 </div>
 </div>
 
