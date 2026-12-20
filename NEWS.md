@@ -1,6 +1,20 @@
-# probmed (development version)
+# probmed 0.6.2
 
-* No user-visible changes since 0.6.1 yet.
+* Patch release: documentation and internal fixes, with no function or data set added or removed and no change
+  to any estimate or interval.
+
+* Documentation: the 0.5.0 note below no longer says that `pmed_probability_sensitivity()`,
+  `sensitivity_catalog()` and `sensitivity_info()` are in v0.4.2. They first appear in 0.6.0; v0.4.2 holds the
+  extension estimators, `pmed_sensitivity()`, the parallel-mediation method and `multilevel_designs`.
+  The help page of `pmed_probability_sensitivity()` now states that the `range_class_a` scenario gives the
+  Makarov (1982) bounds over all couplings of the two potential outcomes.
+
+* Internal: the package defined `.onLoad()` twice (`R/aaa-imports.R` and `R/zzz.R`); R keeps the later
+  definition, so behavior is unchanged, and the dead copy is removed. A test now fails if a second `.onLoad()`
+  is added.
+
+* Development tooling (not part of the installed package): `scripts/parity-manuscript.R` checks probmed against
+  the manuscript's Imagery values, and a new test file covers its pure functions.
 
 # probmed 0.6.1
 
@@ -139,9 +153,9 @@
   (`ward_residual()`, `incr_pmed()`, `incr_sensitivity()`, `sobol_pmed()`, `wasserstein_pmed()`, `pmedW_dr()`,
   `pmedW_md()`, `rg_flow_contrast()`, `rg_coarse_grain()`, `sinkhorn_div()`, `sobol_from_theta()`, `g_hat_eif()`,
   `pmed_sensitivity()`, `pmed_probability_sensitivity()`, `sensitivity_catalog()`, `sensitivity_info()`),
-  the parallel-mediation method, or the `multilevel_designs` data. The earlier GitHub releases v0.3.0 to
-  v0.4.2 still contain the extension estimators, `pmed_sensitivity()`, the parallel-mediation method and
-  `multilevel_designs`; to keep using them, run `devtools::install_github("Data-Wise/probmed@v0.4.2")`.
+  the parallel-mediation method, or the `multilevel_designs` data. The GitHub release
+  v0.4.2 still contains the extension estimators, `pmed_sensitivity()`, the parallel-mediation method and
+  `multilevel_designs` (the data set first shipped in v0.4.0); to keep using them, run `devtools::install_github("Data-Wise/probmed@v0.4.2")`.
   `pmed_probability_sensitivity()`, `sensitivity_catalog()` and `sensitivity_info()` are not in v0.4.2 or any
   earlier release; they first appear in 0.6.0.
   The entries for 0.4.2 and earlier below describe those removed functions. Unpublished extensions are
