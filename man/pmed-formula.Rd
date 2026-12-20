@@ -21,6 +21,7 @@
   ci_level = 0.95,
   seed = NULL,
   n_sim = 10000,
+  hold_at = c("x_value", "x_ref"),
   ...
 )}
 }
@@ -59,6 +60,12 @@ core (default 10000). Used by the plug-in and bootstrap methods per
 evaluation. \code{"model_bootstrap"} uses \code{100 * n_sim} pairs for its point
 estimate. Ignored by \code{"mbco"}, which uses numerical likelihood-ratio inversion. Distinct from \code{n_boot}.}
 
+\item{hold_at}{Which treatment level is held for both potential outcomes
+when the outcome model has a treatment-by-mediator term: \code{"x_value"}
+(default, Definition 1) or \code{"x_ref"}. It has no effect without that term.
+For a marked extract passed again (\code{pmed(result@source_extract)}) an
+unsupplied \code{hold_at} repeats the earlier rule and a supplied one replaces it.}
+
 \item{...}{Additional arguments}
 }
 \value{
@@ -68,6 +75,19 @@ PmedResult object
 Compute P_med from Formula
 }
 \details{
+\strong{Treatment-by-mediator interaction (\code{X:M}).} For a Gaussian mediator and
+outcome the outcome formula may contain the term \code{X:M} (or \code{M:X}; \code{Y ~ M * X}
+works). The mediator slope is then \code{theta_M(h) = b + d * h} at the held
+treatment level \code{h}, and
+\code{P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))}.
+\verb{@diagnostics$held_at} records \code{h}, \code{ie_estimate} is \code{a * theta_M(h)}, and a
+continuous treatment or a general contrast \code{x_value - x_ref} extends the
+binary-treatment result in the manuscript. Covariate interactions,
+transformed treatment or mediator terms, weighted fits, binary models and
+parallel mediators with an interaction are not supported; in this release
+only \code{method = "plugin"} accepts the term, and the other methods stop with
+a message (GitHub #192).
+
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
 draw mean or, if incomplete, the original plug-in estimates. It stops

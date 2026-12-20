@@ -1,5 +1,17 @@
 # probmed (development version)
 
+* `pmed()` accepts a treatment-by-mediator term (`X:M`, `M:X` or `Y ~ M * X`) in the outcome formula for a
+  Gaussian mediator and outcome (GitHub #192, first slice: `method = "plugin"` only). The mediator slope is
+  `theta_M(h) = b + d * h` at the held treatment level `h`, and the new argument `hold_at` (`"x_value"`, the
+  default and Definition 1, or `"x_ref"`) chooses `h`. `ie_estimate` is `a * theta_M(h)`, and
+  `@diagnostics$held_at` and `@diagnostics$interaction` record the held level; `print()` and `summary()`
+  show it. A medfit `InteractionMediationData` is now accepted by `pmed()`. For binary treatment the
+  result is the manuscript's interaction formula; a continuous treatment and a general contrast `x_value - x_ref`
+  extend it. Covariate interactions, transformed terms, weighted fits and binary mediators or outcomes with
+  `X:M` still stop with a message, as do `"parametric_bootstrap"`, `"nonparametric_bootstrap"`, `"mbco"` and
+  `"model_bootstrap"` (they follow in later slices). `pmed_probability_sensitivity()` still needs an additive
+  model and keeps its message for these results.
+
 * The error that `method = "nonparametric_bootstrap"` and `method = "mbco"` raise for a parallel fit that
   the refit does not reproduce now says so when the a and b paths match and only a residual SD is outside the
   accepted band, the pattern of a lavaan `estimator = "GLS"` parallel fit (or of weights constant within

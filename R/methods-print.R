@@ -31,8 +31,15 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
     )
   }
 
+  interaction <- isTRUE(x@diagnostics$interaction)
+  held <- x@diagnostics$held_at
   if (!is.na(x@ie_estimate)) {
-    cat("\nProduct of Coefficients (fitted scales):\n")
+    if (interaction) {
+      cat("\nProduct of Coefficients, a * theta_M(h) at h =", format(held, digits = digits),
+          "(fitted scales):\n")
+    } else {
+      cat("\nProduct of Coefficients (fitted scales):\n")
+    }
     cat("Estimate:", format(x@ie_estimate, digits = digits), "\n")
     if (!is.na(x@ie_ci_lower)) {
       cat(
@@ -74,12 +81,23 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
 
   cat("\nTreatment contrast: X =", x@x_value, "vs. X* =", x@x_ref, "\n")
   cat("\nInterpretation:\n")
-  cat(
-    "  Compare Y(", x@x_value, ", M(", x@x_value, ")) with Y(",
-    x@x_value, ", M(", x@x_ref, ")).\n",
-    "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
-    sep = ""
-  )
+  if (interaction) {
+    cat(
+      "  Compare Y(", held, ", M(", x@x_value, ")) with Y(",
+      held, ", M(", x@x_ref, ")).\n",
+      "  The treatment is held at X = ", held, " (hold_at = \"",
+      x@diagnostics$hold_at, "\"), where the mediator slope is b + d * X.\n",
+      "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
+      sep = ""
+    )
+  } else {
+    cat(
+      "  Compare Y(", x@x_value, ", M(", x@x_value, ")) with Y(",
+      x@x_value, ", M(", x@x_ref, ")).\n",
+      "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
+      sep = ""
+    )
+  }
 
   invisible(x)
 }

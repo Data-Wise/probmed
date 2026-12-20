@@ -258,9 +258,19 @@ PmedProbabilitySensitivity <- S7::new_class(
   isTRUE(all(abs(got - want) <= 1e-6 * pmax(1, abs(want))))
 }
 
+#' The V1 stop for a treatment-by-mediator interaction
+#' @keywords internal
+.pps_interaction_stop <- function() {
+  stop("Treatment-by-mediator interactions are not supported in V1: ",
+       "pmed_probability_sensitivity() needs an additive model.", call. = FALSE)
+}
+
 #' Eligibility checks (spec "Eligibility"); errors before any computation
 #' @keywords internal
 .pps_check_eligible <- function(extract) {
+  # pmed() accepts X:M for Gaussian models; a marked extract (or a result built
+  # from one) is not additive, so stop before any property is read.
+  if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) .pps_interaction_stop()
   pkg <- extract@source_package
   if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats")) {
     stop("pmed_probability_sensitivity() supports lm/glm extracts only ",
@@ -321,8 +331,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   } else if (S7::S7_inherits(fit, medfit::MediationData)) {
     extract <- fit
   } else if (S7::S7_inherits(fit, medfit::InteractionMediationData)) {
-    stop("Treatment-by-mediator interactions are not supported in V1: ",
-         "pmed_probability_sensitivity() needs an additive model.", call. = FALSE)
+    .pps_interaction_stop()
   } else {
     stop("`fit` must be a probmed `PmedResult` or a `medfit::MediationData`.",
          call. = FALSE)

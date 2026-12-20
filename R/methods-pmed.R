@@ -21,11 +21,29 @@
 #'   core (default 10000). Used by the plug-in and bootstrap methods per
 #'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
 #'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
+#' @param hold_at Which treatment level is held for both potential outcomes
+#'   when the outcome model has a treatment-by-mediator term: `"x_value"`
+#'   (default, Definition 1) or `"x_ref"`. It has no effect without that term.
+#'   For a marked extract passed again (`pmed(result@source_extract)`) an
+#'   unsupplied `hold_at` repeats the earlier rule and a supplied one replaces it.
 #' @param ... Additional arguments
 #'
 #' @return PmedResult object
 #'
 #' @details
+#' **Treatment-by-mediator interaction (`X:M`).** For a Gaussian mediator and
+#' outcome the outcome formula may contain the term `X:M` (or `M:X`; `Y ~ M * X`
+#' works). The mediator slope is then `theta_M(h) = b + d * h` at the held
+#' treatment level `h`, and
+#' `P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))`.
+#' `@diagnostics$held_at` records `h`, `ie_estimate` is `a * theta_M(h)`, and a
+#' continuous treatment or a general contrast `x_value - x_ref` extends the
+#' binary-treatment result in the manuscript. Covariate interactions,
+#' transformed treatment or mediator terms, weighted fits, binary models and
+#' parallel mediators with an interaction are not supported; in this release
+#' only `method = "plugin"` accepts the term, and the other methods stop with
+#' a message (GitHub #192).
+#'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
 #' draw mean or, if incomplete, the original plug-in estimates. It stops
@@ -144,11 +162,15 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
                                                 ci_level = 0.95,
                                                 seed = NULL,
                                                 n_sim = 10000,
+                                                hold_at = c("x_value", "x_ref"),
                                                 ...) {
 
   method <- match.arg(method)
+  hold_supplied <- !missing(hold_at)
+  hold_at <- match.arg(hold_at)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
-  .check_supported_formulas(object, formula_m, treatment, mediator)
+  .check_supported_formulas(object, formula_m, treatment, mediator,
+                            family_y = family_y, family_m = family_m)
   .check_formula_data_complete(object, formula_m, data)
 
   # Store call
@@ -172,6 +194,9 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     model_y = fit_y,
     data = data
   )
+  if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
+    extract <- .xm_as_mediation(extract, hold_at)
+  }
   # Keep both fitted matrices with the result so covariate
   # standardization never has to guess column meanings from names.
   # Serialize the data so by-reference edits cannot alter the fitted snapshot.
@@ -188,6 +213,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
+    hold_at = if (hold_supplied) hold_at,
     ...
   )
   
@@ -212,9 +238,12 @@ S7::method(pmed, medfit::MediationData) <- function(object,
                                                      ci_level = 0.95,
                                                      seed = NULL,
                                                      n_sim = 10000,
+                                                     hold_at = c("x_value", "x_ref"),
                                                      ...) {
 
   method <- match.arg(method)
+  hold_supplied <- !missing(hold_at)
+  hold_at <- match.arg(hold_at)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
 
   .pmed_compute(
@@ -226,6 +255,48 @@ S7::method(pmed, medfit::MediationData) <- function(object,
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
+    hold_at = if (hold_supplied) hold_at,
+    ...
+  )
+}
+
+#' Compute P_med from InteractionMediationData
+#'
+#' Converts a `medfit::InteractionMediationData` (a Gaussian outcome model with
+#' a treatment-by-mediator term) into a held-level extract, then continues as
+#' the `MediationData` method.
+#'
+#' @name pmed-InteractionMediationData
+S7::method(pmed, medfit::InteractionMediationData) <- function(object,
+                                                                x_ref = 0,
+                                                                x_value = 1,
+                                                                method = c("parametric_bootstrap",
+                                                                          "nonparametric_bootstrap",
+                                                                          "plugin",
+                                                                          "mbco",
+                                                                          "model_bootstrap"),
+                                                                n_boot = 1000,
+                                                                ci_level = 0.95,
+                                                                seed = NULL,
+                                                                n_sim = 10000,
+                                                                hold_at = c("x_value", "x_ref"),
+                                                                ...) {
+
+  method <- match.arg(method)
+  hold_supplied <- !missing(hold_at)
+  hold_at <- match.arg(hold_at)
+  .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+
+  .pmed_compute(
+    extract = .xm_as_mediation(object, hold_at),
+    x_ref = x_ref,
+    x_value = x_value,
+    method = method,
+    n_boot = n_boot,
+    ci_level = ci_level,
+    seed = seed,
+    n_sim = n_sim,
+    hold_at = if (hold_supplied) hold_at,
     ...
   )
 }
