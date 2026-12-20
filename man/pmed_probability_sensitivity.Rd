@@ -95,7 +95,10 @@ mediators jointly (joint A2). Given both mediators and covariates, each
 nested outcome follows the fitted conditional outcome distribution at its
 own mediator value and the held treatment.
 
-Compare \code{range_class_a} with \code{range_attainable}, which covers the
+\code{range_class_a} is the range of the cross-world probability over all
+couplings of the two nested outcome distributions, the Makarov (1982)
+bounds for the probability that one outcome exceeds the other.
+Compare it with \code{range_attainable}, which covers the
 Gaussian dependence family, and \code{range_evaluated}, which covers the grid.
 Parentheses mark unattained endpoints. Crossings refer to the Gaussian
 family only. For very narrow ranges the numeric endpoints can round to
