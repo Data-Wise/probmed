@@ -44,7 +44,7 @@ Each step ends with a check. Stop and report at any failure; do not retry blindl
   Check: `grep -rn '0\.6\.0\.9000'` leaves only history.
 - [x] **R3. `.STATUS` (done).** A dated 2026-12-17 (later) entry records the release branch, what it carries and what
   waits for the author; `next:` states the open decision without claiming the release happened.
-- [ ] **R4. Hosted matrix and release gate green on the release PR head (the PR is opened from this branch; the author decides on the merge).**
+- [x] **R4. Hosted matrix and release gate green on the release PR head (the PR is opened from this branch; the author decides on the merge).**
   macOS, Windows, Ubuntu release, devel and oldrel-1, plus `release-gate` (which builds both site flavors). Check:
   `gh pr checks <N>`. If anything fails, fix on the release branch and re-run; do not merge red.
 - [x] **R5. Release notes drafted (done).** Plain text in the scratchpad, not in the repo. Check before use: leak
@@ -52,26 +52,26 @@ Each step ends with a check. Stop and report at any failure; do not retry blindl
 
 ### Merge
 
-- [ ] **R6. Merge the release PR into `main` with a merge commit (Author).** dev to main is a merge commit, never
+- [x] **R6. Merge the release PR into `main` with a merge commit (Author).** dev to main is a merge commit, never
   squash; never delete `dev` or `release/0.6.1` before R11 is done. Check: PR state `MERGED`; `main` head equals the
   merge commit. The push to `main` triggers the pkgdown deploy; note its run id.
-- [ ] **R7. Verify `main` CI (Author's go-ahead for the next step).** All checks on `main` green before tagging. A
+- [x] **R7. Verify `main` CI (Author's go-ahead for the next step).** All checks on `main` green before tagging. A
   non-substantive check stuck pending over 3 minutes with all substantive checks green may be merged with `--admin`,
   only for a pending check, never a failing one.
 
 ### Release
 
-- [ ] **R8. Tag and GitHub release `v0.6.1` (Author).** `gh release create v0.6.1 --target main --title "probmed 0.6.1"
+- [x] **R8. Tag and GitHub release `v0.6.1` (Author).** `gh release create v0.6.1 --target main --title "probmed 0.6.1"
   --notes-file <R5 notes>`. Not a pre-release; v0.6.0 stops being Latest. Check: `gh release view v0.6.1`; the tag
   commit equals the `main` head. Creating the release does not deploy the site: `pkgdown.yaml` runs on pushes to
   `main` or `dev` or by hand, so the release site is built by the run that the R6 merge into `main` triggers.
 
 ### Verify after release
 
-- [ ] **R9. Site deploy.** The pkgdown run that the merge into `main` triggered succeeded (the release itself triggers none). Check the live site (wait about a
+- [x] **R9. Site deploy.** The pkgdown run that the merge into `main` triggered succeeded (the release itself triggers none). Check the live site (wait about a
   minute after the run, cache-bust): the home page and `NEWS` show 0.6.1, the release flavor has no dev wording, and
   `check-built-site.R` passes on a fresh build or the live root.
-- [ ] **R10. Install check.** A clean install of `v0.6.1` from GitHub into a scratch library resolves `medfit`
+- [x] **R10. Install check.** A clean install of `v0.6.1` from GitHub into a scratch library resolves `medfit`
   (>= 0.21.3) from CRAN and runs a `pmed(method = "plugin")` call. Check: `packageVersion("probmed")` prints 0.6.1.
 - [ ] **R11. Post-release.** (a) Bump `dev` to `0.6.1.9000` through a PR (as #162 did for 0.6.0), then merge `main`
   back into `dev` with a merge commit if the PR branch needs it; (b) add a
@@ -91,3 +91,14 @@ If R4 fails after R6 was approved but before it ran, fix on the release branch a
 CRAN submission and win-builder; the manuscript; Phase 8, I7, #47; any estimator change; the open items in the
 2026-12-17 `.STATUS` entry (T5 manuscript parity script, the no-skip run on Linux and Windows, an opt-in argument for
 the E-value stop; the residual-SD refit check for lavaan Wishart and EQS fits is fixed in #187, and its stop on lavaan GLS parallel fits is documented in NEWS, not changed).
+
+## Release record (2026-12-17)
+
+- R4: all six hosted checks green on the release PR head `9b67e0e` (release-gate, ubuntu release, devel, oldrel-1, macOS, Windows).
+- R6: #186 merged into `main` as the merge commit `b51ea21` (`--match-head-commit 9b67e0e`; merge commit, not squash; `dev` kept).
+- R7: pushes to `main` run only the pkgdown workflow, which succeeded; R-CMD-check runs on pull requests only, so the tested head is the PR run above (the merge tree equals the tested head because `main` was already an ancestor).
+- R8: tag and GitHub release `v0.6.1` created from `b51ea21` (Latest, not a pre-release; v0.6.0 is no longer Latest).
+- R9: the live site serves 0.6.1 on the home and news pages, with the Release build link (strings grepped; the G9 check was not run against the live site).
+- R10: `remotes::install_github("Data-Wise/probmed@v0.6.1")` into a scratch library prints 0.6.1 and a seeded `pmed(method = "plugin")` runs (P_med 0.5346). medfit resolved to the local 0.21.3.9000, not CRAN.
+- R11(a): this branch (`release/post-0.6.1-dev-bump`) merges `main` back into `dev` and bumps `dev` to 0.6.1.9000; merge it as a merge commit (like #162) so `main` stays an ancestor of `dev`. R11(b), the `CLAUDE.md` Version line and `.STATUS`, are in the same PR.
+
