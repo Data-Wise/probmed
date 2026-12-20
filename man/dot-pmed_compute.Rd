@@ -13,10 +13,14 @@
   ci_level,
   seed,
   n_sim = 10000,
+  hold_at = NULL,
   ...
 )
 }
 \description{
-Core P_med Computation Dispatcher
+\code{hold_at} is \code{NULL} when the caller did not supply it. For an extract
+carrying the \code{probmed_xm} marker the effective rule is the supplied value,
+else the marker's, else \code{"x_value"}; the held level is resolved here from
+this call's contrast and recorded in \verb{@diagnostics$held_at}.
 }
 \keyword{internal}

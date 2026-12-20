@@ -4,9 +4,20 @@
 \alias{.check_supported_formulas}
 \title{Reject structures a formula would fit but the core cannot represent}
 \usage{
-.check_supported_formulas(formula_y, formula_m, treatment, mediator)
+.check_supported_formulas(
+  formula_y,
+  formula_m,
+  treatment,
+  mediator,
+  family_y = stats::gaussian(),
+  family_m = stats::gaussian()
+)
 }
 \description{
-Called by the formula method before any model is fitted.
+Called by the formula method before any model is fitted. The literal
+labels \code{X:M} or \code{M:X} (treatment and mediator) are accepted on the outcome
+side only, and only for a Gaussian (identity) mediator and outcome; the
+mediator formula still rejects every interaction. Covariate interactions
+and transformed treatment/mediator terms stay unsupported.
 }
 \keyword{internal}
