@@ -70,3 +70,7 @@ Fourth blind review (2026-12-20, `26b06de`): PASS, no blocker or major; its mino
 **T6 decision (2026-12-20, user):** deferred to the next release PR. Its hosted R-CMD-check and release-gate run is the first Linux and Windows run of `test-parity-manuscript.R` and the script; before that release, run `Rscript scripts/parity-manuscript.R` locally, and in the release PR report any DRIFT row and the 1e-6 MBCO margin seen on hosted runners. No PR into `main` is opened for T6 alone (D5).
 
 Not done: a Linux and Windows run of the script (the 1e-6 ceiling is measured on macOS arm64 only); the cause of the RENV-NOTES baseline difference (printed as known, unexplained); T6 on Linux and Windows (the no-skip rehearsal of three files ran locally: 32 tests in four files, 0 skipped; with `test-parity-gate.R` alone the two parity files are 16 test blocks); the row `MBCO vs manuscript baseline` is drift-only at 1e-4 and did not move under the 1e-3 cutoff mutant, so it is informational, not a guard.
+
+## T6 follow-up (2026-12-20)
+
+After v0.6.2 the no-skip rehearsal had run on Linux only (`release-gate`); the matrix skips `test-parity-manuscript.R` and no test calls `parity_run()`. `.github/workflows/parity-manuscript.yaml` runs `scripts/parity-manuscript.R` on ubuntu and windows (pull requests touching the script, helper or MBCO and core code, and by hand). Its first run on its own pull request is the Linux and Windows measurement of the 1e-6 MBCO margin and the 2e7-draw plugin row; record the numbers in the release plan after reading the job logs.
