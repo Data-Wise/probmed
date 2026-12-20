@@ -1,0 +1,72 @@
+# Pure pieces of scripts/parity-manuscript.R (parity gate Layer B) and the
+# planted defects that each accuracy row must catch. The script itself needs
+# RMediation and is a manual release step; it is not run here.
+
+script <- testthat::test_path("..", "..", "scripts", "parity-manuscript.R")
+skip_if_not(file.exists(script), "scripts/ is not available (installed or built package)")
+source(script, local = TRUE)
+
+test_that("row statuses follow the kind and the tolerance", {
+  expect_identical(parity_row("a", 1, 1.0000001, 1e-6)$status, "PASS")
+  expect_identical(parity_row("a", 1, 1.01, 1e-6)$status, "FAIL")
+  expect_identical(parity_row("a", NA_real_, 1, 1e-6)$status, "FAIL")
+  expect_identical(parity_row("d", 1, 1, 1e-8, "drift")$status, "SAME")
+  expect_identical(parity_row("d", 1.1, 1, 1e-8, "drift")$status, "DRIFT")
+  expect_identical(parity_row("i", 5, 1, 0, "info")$status, "NOTE")
+})
+
+test_that("only a failed accuracy row changes the exit status", {
+  ok <- rbind(parity_row("a", 1, 1, 1e-6), parity_row("d", 2, 1, 1e-8, "drift"))
+  expect_identical(parity_exit_status(ok), 0L)
+  bad <- rbind(ok, parity_row("a2", 2, 1, 1e-6))
+  expect_identical(parity_exit_status(bad), 1L)
+})
+
+test_that("planted defects fail the rows meant to catch them", {
+  k <- parity_imagery_constants()
+  d <- parity_generate_standin()
+  s <- parity_suff_stats(d)
+  # A changed dataset (one row dropped) fails the dataset-pin rows.
+  s_drop <- parity_suff_stats(d[-1, ])
+  expect_identical(parity_row("n", s_drop$n, s$n, 1e-8)$status, "FAIL")
+  expect_identical(parity_row("sse_m", s_drop$sse_m, s$sse_m, 1e-8)$status, "FAIL")
+  # The ML sigma fails the sigma-convention row (the plugin row cannot see it).
+  sigma_ml <- sqrt(k$sse_m / k$n)
+  expect_identical(
+    parity_row("sigma_m", sigma_ml, k$sigma_m_ols, 1e-8)$status, "FAIL"
+  )
+  expect_identical(
+    parity_row("sigma_m", k$sigma_m_ols, k$sigma_m_ols, 1e-8)$status, "PASS"
+  )
+  # A wrong binary reference (off by 5e-3) fails the binary accuracy row, whose
+  # tolerance is 4 SE at n_sim = 2e6 (about 1.4e-3).
+  b <- 0.6286
+  expect_identical(
+    parity_row("bin", b, b + 5e-3, 4 * sqrt(b * (1 - b) / 2e6))$status, "FAIL"
+  )
+  # A limit moved by 1e-5, or a missing (NA) limit, fails the MBCO limit row.
+  expect_identical(parity_row("lim", 0.6408966 + 1e-5, 0.6408966, 1e-6)$status, "FAIL")
+  expect_identical(parity_row("lim", NA_real_, 0.6408966, 1e-6)$status, "FAIL")
+  # The plugin row's tolerance is wide, so the ML-sigma shift passes it.
+  ols <- parity_closed_form(k$a, k$b, k$sigma_m_ols, k$sigma_y_ols)
+  ml <- parity_closed_form(k$a, k$b, sigma_ml, sqrt(k$sse_y / k$n))
+  tol <- 4 * sqrt(ols * (1 - ols) / 2e6)
+  expect_lt(ml - ols, tol)
+})
+
+test_that("the raw-data profile gives LR = cutoff at the solver limits and fails a shifted limit", {
+  skip_on_cran()
+  d <- parity_generate_standin()
+  ref <- parity_mbco_interval(parity_suff_stats(d))
+  crit <- stats::qchisq(0.95, 1)
+  ll_free <- parity_raw_free_ll(d)
+  lr <- function(p) 2 * (ll_free - parity_raw_profile_ll(d, p))
+  expect_lt(abs(lr(ref[["lower"]]) - crit), 1e-6)
+  expect_lt(abs(lr(ref[["upper"]]) - crit), 1e-6)
+  # Planted defect: a limit moved by 1e-4 breaks the row.
+  expect_gt(abs(lr(ref[["lower"]] + 1e-4) - crit), 1e-6)
+  # Planted defect: a perturbed cutoff breaks the row.
+  expect_identical(
+    parity_row("lr", lr(ref[["lower"]]), crit + 1e-3, 1e-6)$status, "FAIL"
+  )
+})
