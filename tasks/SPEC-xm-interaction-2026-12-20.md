@@ -1,6 +1,6 @@
 # SPEC: treatment-by-mediator interaction (`X:M`) in `pmed()` (#192)
 
-Status: draft rev 3, 2026-12-20. Review history: rev 1 NOT READY (2 blockers, 6 majors); rev 2 NOT READY (0 blockers, 3 majors). Rev 3 folds in every finding and has not been re-reviewed. Not implemented. Source: issue #192 and the code on `origin/dev` at `2547062`. The manuscript was not checked for an interaction result.
+Status: draft rev 4, 2026-12-20. Review history: rev 1 NOT READY (2 blockers, 6 majors); rev 2 NOT READY (3 majors); rev 3 NOT READY (3 majors: the adapter that overwrote `y_M` broke MBCO, `model_bootstrap` and the nonparametric bootstrap; test 5 could not fail; `.pps_check_eligible` has no `PmedResult`). Rev 4 replaces the adapter with an explicit slope helper and has not been re-reviewed. Not implemented. Source: issue #192 and the code on `origin/dev` at `2547062`. The manuscript was not checked for an interaction result.
 
 ## Goal
 
@@ -8,12 +8,12 @@ Let `pmed()` fit a Gaussian outcome model with an `X:M` term and report P_med at
 
 ## Facts checked (2026-12-20, medfit 0.21.3.9000)
 
-- `extract_mediation(lm(M ~ X), model_y = lm(Y ~ X + M + X:M))` returns `medfit::InteractionMediationData`. It has no `family_m` or `family_y` slot; `pmed()` has no method for it. `@estimates` holds the model coefficients (`m_(Intercept)`, `m_X`, `y_(Intercept)`, `y_X`, `y_M`, `y_X:M`; eight with one covariate) plus derived entries (`a`, `b`, `c_prime`, `theta3`, `b0`). The `vcov` also carries the derived rows (11 x 11, rank 6, without covariates).
-- `Y ~ M*X` yields the names `y_M`, `y_X`, `y_M:X` and `outcome_predictors` `"M:X"`, so the coefficient must be found by either order.
+- `extract_mediation(lm(M ~ X), model_y = lm(Y ~ X + M + X:M))` returns `medfit::InteractionMediationData`. It has no `family_m` or `family_y` slot; `pmed()` has no method for it. `@estimates` holds the model coefficients (`m_(Intercept)`, `m_X`, `y_(Intercept)`, `y_X`, `y_M`, `y_X:M`; eight with one covariate) plus derived entries (`a`, `b`, `c_prime`, `theta3`, `b0`). Its `vcov` also carries the derived rows (11 x 11, rank 6, without covariates).
+- `Y ~ M*X` yields the names `y_M`, `y_X`, `y_M:X` and `outcome_predictors` `"M:X"`, so the coefficient must be found under either order.
 - A binary outcome with `X:M` stops inside medfit ("Four-way decomposition ... Gaussian only").
-- The class has existed since medfit 0.4/0.5, and probmed already references it (`sensitivity-probability.R:323`) under the 0.21.3 floor. No DESCRIPTION change is needed.
-- About 20 places read `@family_m` or `@family_y` (`compute-core.R:11,65`, `compute-bootstrap.R:36,118`, `compute-mbco.R:218`, `compute-model-bootstrap.R:41`, `separation.R:56`, `standardize.R:132`, `support-guard.R:103,217,224`, `sensitivity-probability.R:269`). An interaction extract fails at the first with "Can't find property @family_m".
-- Closed form and MBCO centering were verified numerically by the reviewer (closed form, direct simulation and the core with `b_eff` agree at h = 0, 1, 2 at n = 4e6; the centered profile LR matches an independent constrained fit to 1e-5).
+- The class has existed since medfit 0.4/0.5 and probmed already references it (`sensitivity-probability.R:323`) under the 0.21.3 floor; no DESCRIPTION change.
+- About 20 places read `@family_m` or `@family_y`, so an interaction object cannot reach the compute paths as is.
+- Reviewer-verified: the closed form, direct simulation and the core with `b_eff` agree at h = -1, 0, 1, 2 (n = 4e6); the centered MBCO profile LR matches an independent constrained fit to 1e-5; overwriting `y_M` with `b_eff` is correct for the plugin and parametric bootstrap but not for MBCO (reproducibility check), `model_bootstrap` (simulates from `co$y`) or the nonparametric bootstrap, which is why rev 4 does not overwrite it.
 
 ## Estimand
 
@@ -21,80 +21,92 @@ For `E[Y | X, M] = i + c'·X + b·M + d·X·M`, the mediator slope at held level
 
 `P_med(h) = Phi( a·(x_value - x_ref)·theta_M(h) / sqrt(2·(theta_M(h)^2·sigma_M^2 + sigma_Y^2)) )`.
 
-Hold at `x_value` is Definition 1 and the default. Hold at `x_ref` is `P(Y(x*, M(x)) > Y(x*, M(x*)))`. With `d = 0` the two holds coincide for Gaussian models only (for a binary outcome they do not, which is one reason binary is out of v1). The IE reported with a result is `a·theta_M(h)`.
+Hold at `x_value` is Definition 1 and the default. Hold at `x_ref` is `P(Y(x*, M(x)) > Y(x*, M(x*)))`. With `d = 0` the two holds coincide for Gaussian models only. The IE reported with a result is `a·theta_M(h)`.
 
 ## Scope (v1: Gaussian mediator and outcome)
 
 | Path | In v1 | Change |
 |---|---|---|
-| Family guard | yes | `.check_supported_formulas()` gains the two families. `X:M` is accepted only when both are `gaussian(identity)`; otherwise stop with a probmed message ("a treatment-by-mediator term needs a Gaussian mediator and outcome; see #192"), before medfit is called |
-| Term guard (`.offending_terms`, extract guard) | yes | allow the literal labels `X:M` or `M:X` on the **outcome** side only. A variable-set rule would admit `I(X*M)`, `X:I(M^2)` and `log(X):M`, so match labels literally. The mediator formula still rejects any interaction |
-| `hold_at` | yes | a non-default `hold_at` with a non-Gaussian family stops with a probmed message; with a Gaussian model and no interaction it has no effect |
+| Family guard | yes | `.check_supported_formulas()` gains the two families, resolved the way `pmed()` resolves them (a function such as `binomial`, a string, or a family object all work today). `X:M` is accepted only when both are `gaussian(identity)`; otherwise stop with a probmed message naming #192, before medfit is called |
+| Term guard (`.offending_terms`) | yes | allow the literal labels `X:M` or `M:X` on the **outcome** side only (a variable-set rule would admit `I(X*M)`, `X:I(M^2)`, `log(X):M`). The mediator formula still rejects any interaction |
+| Extract guard (`.check_supported_extract`) | yes | accepts `X:M` / `M:X` in `outcome_predictors` **only** on an extract carrying the marker below; a plain `MediationData` that happens to list `X:M` is still rejected, because it would silently drop `d·h` |
+| `hold_at` | yes | non-default `hold_at` with a non-Gaussian family stops with a probmed message; with a Gaussian model and no interaction it has no effect |
 | Binary mediator or outcome with `X:M` | no | stops at the family guard |
 | Parallel mediation | no | no probmed guard exists; medfit stops first for continuous X. No change, no promised message |
 | Sensitivity tools | no | see Design, "Sensitivity" |
 
 ## Design
 
-**Adapter (decides rev 2's open question 1).** One internal function, `.xm_at(extract, h)`, takes an `InteractionMediationData` and the held level and returns an ordinary additive `MediationData` whose outcome slope is `b_eff = y_M + y_X:M·h`. It replaces the covariance rows for `y_M` by the linear map (`Var(b_eff) = Var(y_M) + h²·Var(y_X:M) + 2h·Cov`, with the matching cross-covariances), keeps the other coefficients, sigmas, data and predictors, and sets Gaussian identity families. Because it returns the type every compute path already reads, the plugin, parametric bootstrap and `ie_estimate = a·b_eff` need no further change, and the `@family_*` reads never see an interaction object. Gaussian `c'` cancels, so the core gets no new argument (rev 1's `x_hold` is dropped). The adapter, not the core, adds `d·h`.
+**Held-level extract.** One internal function, `.xm_as_mediation(ix, h)`, converts an `InteractionMediationData` into an ordinary `MediationData` that keeps the **raw** coefficients: `estimates` (the model coefficients only, including `y_M` and the interaction coefficient `y_X:M` or `y_M:X`), the matching `vcov` block with the derived rows dropped, `outcome_predictors` including the interaction label, sigmas, data, and `gaussian()` families. It then sets two attributes: `probmed_xm = list(label = <"X:M" or "M:X">, h = <numeric>)`, which is the marker, and, as the formula method already does, `probmed_design` (the constructor drops attributes, so set both after construction). `h` is `x_value` or `x_ref` according to `hold_at`.
 
-**Refitting methods.**
-- Nonparametric bootstrap: each refit uses the formulas of the original fit (including `X:M`), then passes the refitted extract through `.xm_at()`.
-- `model_bootstrap`: after `dy[, med] <- m_star` (`compute-model-bootstrap.R:92`) the `X:M` column must be recomputed from `M*` before refitting. A stale column inflated the SE of `theta_M(1)` to 0.0944 against 0.0746 analytic (reviewer, 3000 draws). `.design_column()` must return the product of the two columns for the label `X:M`; today `:` is evaluated as a range.
-- MBCO: build the design from the data, run `.mbco_free_fit`'s reproducibility check on the **uncentered** design, then recenter the interaction column at `h`, `(X - h)·M`, so the `M` coefficient is `theta_M(h)`. The profile LR needs only the design and the SSE quadratics. The point estimate uses ML variances (`rss/n`), not `lm`'s sigma.
+**Slope helper.** `.b_eff(coefs, extract)` returns `coefs[[med]] + coefs[[label]]·h` when the marker is present and `coefs[[med]]` otherwise, where `coefs` is any named coefficient vector, a fitted vector or one bootstrap draw. It is the only place `h` is applied. Call sites (`origin/dev`, re-grep before editing):
 
-**API.** `hold_at = c("x_value", "x_ref")` on the `pmed()` methods, default `"x_value"`. `PmedResult` records `@diagnostics$held_at` (the numeric level) and `@diagnostics$interaction = TRUE`. `print()`/`summary()` show the held level when an interaction is present, and the interpretation text in `methods-print.R:77-82`, which hard-codes holding at `x_value`, follows `held_at`.
+| Site | Use |
+|---|---|
+| `compute-core.R:49` (`b <- extract@b_path`) and `:74` (`ie_est`) | `b <- .b_eff(extract@estimates, extract)`; `ie_est <- a * b` follows |
+| `compute-bootstrap.R:24-27` and `:74` (parametric) | `b_s <- theta_star[, nm_b] + h * theta_star[, nm_xm]` when marked; `ie_boot_estimates <- a_s * b_s` and the finiteness check at `:66` use it |
+| `compute-bootstrap.R:182` and `:220` (nonparametric) | `b_boot <- .b_eff(cy, extract)` from the refit coefficient vector. The refit design is rebuilt from the resampled rows, so `.design_column()` must return the product column for the interaction label (today `:` is evaluated as a range) |
+| `compute-model-bootstrap.R:63`, `:77`, `:139`, `:145` | `cy[[med]]` becomes `.b_eff(cy, extract)` in `p_u`, `ie_point` and the loop. The simulation at `:55` keeps `co$y` (raw) |
+| `compute-model-bootstrap.R:92` (`dy[, med] <- m_star`) | recompute the interaction column from `m_star` before refitting; expose this as a small helper, `.xm_refresh_column(dy, extract, m_star)`, so a unit test can call it |
+| `compute-mbco.R:282-299` | run `.mbco_free_fit`'s reproducibility check on the **uncentered** design, then refit on the design with the interaction column centered at `h`, `(X - h)·M`. Take `b_hat` and `se_b` from that second fit (the check cannot be reused on it). Point estimate uses ML variances (`rss/n`) |
 
-**Sensitivity.** `.pps_check_eligible` (`sensitivity-probability.R`) tests `@diagnostics$interaction` first and then the extract class, before any family read (`:269`), and stops with the existing message. `pmed_sensitivity()` already stops on any `PmedResult` (`sensitivity.R:61`); leave it.
+Gaussian `c'` cancels, so `.pmed_core_simple()` gets no new argument and no change.
+
+**Entry points.** The formula method calls `extract_mediation()` (`methods-pmed.R:168`); if the result is an `InteractionMediationData` it calls `.xm_as_mediation()` before it sets `probmed_design`. A `pmed()` method for `InteractionMediationData` does the same conversion and then continues as the extract method.
+
+**API.** `hold_at = c("x_value", "x_ref")` on the `pmed()` methods, default `"x_value"`. `PmedResult` records `@diagnostics$held_at` (numeric) and `@diagnostics$interaction = TRUE`; `print()`/`summary()` show the held level when an interaction is present, and the interpretation text at `methods-print.R:77-82` (which hard-codes holding at `x_value`) and the "Product of Coefficients" label at `:35` follow it.
+
+**Sensitivity.** `.pps_check_eligible(extract)` is called with the extract, never a `PmedResult` (`sensitivity-probability.R:336`), so the check keys on the marker: its first statement stops with the existing V1 message when `attr(extract, "probmed_xm")` is non-NULL, before the family read at `:269`. That covers a `PmedResult` and a raw `res@source_extract`. `pmed_sensitivity()` already stops on any `PmedResult` (`sensitivity.R:61`); leave it.
 
 ## Open questions
 
 1. Is the extension in the manuscript? Not checked. If Definition 1 is stated for additive models only, NEWS and the vignette must say this is an extension.
 2. Release target: recommendation 0.7.0 (new argument, new accepted class, new estimand variant).
-3. Does `PmedResult@source_extract` accept the adapted `MediationData`? It should; confirm when building, and keep the original interaction fit reachable via `@diagnostics` only if a user needs it.
+3. Do `pmed()` and `.pmed_compute()` read any slot of the converted extract that the conversion leaves stale (for example `c_prime`, `b_path`)? Rev 4 keeps `b_path` and `c_prime` raw; the build must grep every remaining `@b_path` read (`sensitivity-probability.R:256`, `:338` are guarded by the marker).
 
 ## Tests (test first; every DGP and tolerance is pinned)
 
-Common DGP unless stated: continuous `X ~ N(0, 1)`, `M = 0.5·X + e_M`, `Y = 0.3·X + 0.4·M + 0.4·X·M + e_Y`, `sigma_M = sigma_Y = 1`, `n = 5000`, fixed seed; contrast `x_ref = -1`, `x_value = 1` (so `x_ref != 0` and `d != 0`, and a "hold at literal 0" or a centering-at-0 bug cannot pass). The sampling SD of the P_med estimate there is about 0.0057 (reviewer: max error 0.0205 in 2000 replicates).
+Common DGP: continuous `X ~ N(0, 1)`, `M = 0.5·X + e_M`, `Y = 0.3·X + 0.4·M + 0.4·X·M + e_Y`, `sigma_M = sigma_Y = 1`, `n = 5000`, fixed seed. Two contrasts, because `theta_M(-1) = 0` makes the truth at `hold_at = "x_ref"` exactly 0.5 for the first: (A) `x_ref = -1`, `x_value = 1`; (B) `x_ref = 0`, `x_value = 2`. Sampling SD of the estimate about 0.0051 (reviewer: max error 0.019 over 2000 replicates).
 
-1. Closed form, plugin, both `hold_at` levels: `|estimate - P_med(h)| < 4 SE` of the Monte Carlo draw (computed in the test from `n_sim`), at a memory-safe `n_sim` (5e6, not 2e7), using the true parameters plus the fitted ones.
-2. Positive control from the DGP above: `|estimate - truth| < 0.03` (about 5 SD of the sampling error) for both levels.
-3. `d = 0` DGP: the two holds differ by less than 0.03 (the difference has SD 0.0055, max 0.018 over replicates), and both are within 0.03 of the additive model's estimate. Do not condition on the fitted `d`.
-4. MBCO at both levels: limits within 1e-6 of a new independent oracle that builds the constrained fit from the design with the interaction column (`parity_mbco_interval()` takes sufficient statistics for a two-regressor design and cannot be reused); point estimate equals the closed form with ML variances to 1e-12.
-5. `model_bootstrap`: SE of `theta_M(1)` over 3000 draws within 3% of the analytic value (stale column gives about 8% over: 0.0792 against 0.0735, recomputed 0.0740). Plus a unit test that the `X:M` column is recomputed.
-6. IE: `ie_estimate` equals `a·theta_M(h)` exactly for the plugin and MBCO, matching `medfit`'s `nie` at `h = 1` (and `pie = a·b`); for the draw-mean methods it is within 3 bootstrap SE.
-7. Adapter unit test, no RNG: `b_eff`, its variance and the cross-covariances equal the linear map for fixed inputs, for both `Y ~ X + M + X:M` and `Y ~ M*X`, with and without one covariate.
-8. Guards: `I(M^2)`, `X:C`, `M:C`, `X:M:C`, `log(X)`, `I(X*M)`, `X:I(M^2)`, `log(X):M` stop; `X:M` in the mediator formula stops; a binary outcome or mediator with `X:M` stops with probmed's message (assert the text); `hold_at = "x_ref"` with a binary model stops. Update `test-support-guard.R:65`.
-9. Sensitivity: `pmed_probability_sensitivity()` on an interaction `PmedResult` stops with the existing message (assert the text, and that no "Can't find property" error appears). Update `test-sensitivity-probability.R:134-140` only if the wording changes.
-10. End-to-end nonparametric bootstrap, a covariate model, and a mediator-side `X:C` model each run once and return a finite estimate with an interval bracketing it.
-11. `.design_column("X:M", d)` returns the product on a fixture where a range would differ.
-12. Planted defects: drop `d·h` from the adapter and require test 1 to fail; leave the column stale in `model_bootstrap` and require test 5 to fail; center at 0 instead of `h` and require test 4 to fail.
+1. Closed form, plugin, both `hold_at` levels, both contrasts: `|estimate - closed form at the fitted parameters| < 4 SE` of the Monte Carlo draw, computed in the test from `n_sim` (5e6).
+2. Positive control: `|estimate - truth| < 0.03` (about 5 sampling SD), both levels, both contrasts.
+3. `d = 0` DGP: the two holds differ by less than 0.03 (SD 0.0052, max 0.018 observed), and both are within 0.03 of the additive model's estimate. Do not condition on the fitted `d`.
+4. MBCO at both levels: limits within 1e-6 of a new independent oracle that builds the constrained fit from the design with the interaction column (`parity_mbco_interval()` takes sufficient statistics for a two-regressor design and cannot be reused); point estimate equals the closed form with ML variances to 1e-12. Planted defect: center at 0 instead of `h` and require this test to fail.
+5. `model_bootstrap` column refresh: unit-test `.xm_refresh_column()` on a seeded `m_star` (the refreshed column equals `X * m_star`; a stale one does not). Plus one end-to-end run whose mean `theta_M(h)` over the draws is compared with the fitted value; **pin that tolerance from a measured run before the test is written** (rev 3's SE-ratio test could not separate correct from stale code: the stale SE differed from analytic by +0.04% on the pinned DGP while correct code varied by up to 3.5% across seeds, and rev 3's quoted SE figures are withdrawn). The planted defect is detected by the unit test.
+6. IE: `ie_estimate` equals `a·theta_M(h)` exactly for the plugin and MBCO and matches `medfit`'s `nie` at `h = 1` (`pie = a·b`); for the draw-mean methods it is within 3 bootstrap SE of `a·theta_M(h)`.
+7. Slope-helper unit test, no RNG: `.b_eff()` for fixed coefficient vectors and for a matrix of draws, for `X:M` and `M:X` orders (`Y ~ X + M + X:M` and `Y ~ M*X`), with and without one covariate; the vcov block equals the model-coefficient submatrix of the medfit `vcov`.
+8. Guards: `I(M^2)`, `X:C`, `M:C`, `X:M:C`, `log(X)`, `I(X*M)`, `X:I(M^2)`, `log(X):M` stop; `X:M` or `X:C` in the **mediator** formula stops; a binary outcome or mediator with `X:M` (including `family_y = binomial` given as a function) stops with probmed's message (assert the text); `hold_at = "x_ref"` with a binary model stops; a plain `MediationData` listing `X:M` without the marker stops.
+9. Sensitivity: `pmed_probability_sensitivity()` on an interaction `PmedResult` and on `res@source_extract` stops with the existing V1 message (assert the text; no "Can't find property" and no "unweighted fits only"). Update `test-sensitivity-probability.R:134-140` only if the wording changes.
+10. Smoke: end-to-end nonparametric bootstrap on the DGP returns a finite estimate and an interval, and its mean-of-draws estimate is within 3 bootstrap SE of the closed form (bracketing the estimate proves nothing here, since the estimate is the mean of the draws); a covariate model with main effects only (no covariate interaction) runs for the plugin, parametric bootstrap and MBCO.
+11. `.design_column()` returns the product for `X:M` and `M:X` on a fixture where a range would differ.
+12. Planted defects: drop `d·h` from `.b_eff()` and require tests 1 and 6 to fail; leave the column stale in `model_bootstrap` and require test 5's unit test to fail; center at 0 and require test 4 to fail.
 
 ## Documentation update
 
-Change each file in the same PR as the code, then `grep -rniE "interaction|additive single-mediator"` over `R/ man/ vignettes/ NEWS.md README.qmd CLAUDE.md _pkgdown.yml tests/` to confirm none still says `X:M` is rejected where it is now supported. Line numbers are from `origin/dev` at `2547062`; re-grep before editing. `man/` is regenerated with `devtools::document()`, never edited by hand.
+Change each file in the same PR as the code, then `grep -rniE "interaction|additive single-mediator"` over `R/ man/ vignettes/ NEWS.md README.qmd CLAUDE.md _pkgdown.yml inst/ tests/` to confirm none still says `X:M` is rejected where it is now supported. Line numbers are from `origin/dev` at `2547062`; re-grep before editing. `man/` is regenerated with `devtools::document()`, never edited by hand.
 
 | File | Change |
 |---|---|
-| `R/methods-pmed.R` (roxygen of the three methods, the note near `:77`, and the MBCO null paragraph) | document `hold_at`, the accepted `X:M` term and the Gaussian-only scope; in the MBCO paragraph state that the null is `theta_M(h) = 0` and what `branch_lr` means then |
-| `R/methods-print.R:77-82` | the interpretation text follows `held_at`; show the held level |
+| `R/methods-pmed.R` (roxygen of the three methods plus the new `InteractionMediationData` method, the note near `:77`, and the MBCO null paragraph) | document `hold_at`, the accepted `X:M` term and the Gaussian-only scope; in the MBCO paragraph state that the null is `theta_M(h) = 0` and what `branch_lr` means then |
+| `R/methods-print.R:35`, `:77-82` | the "Product of Coefficients" label and the interpretation text follow `held_at`; show the held level |
 | `R/generics.R:33`, `:47`, `:64` | `:33` and `:47`: the cancellation and IE statements hold only for additive models, add the interaction case; `:64` is the latent-mediator sentence, check it still reads correctly |
 | `R/classes.R:36-37` | indirect effect: with `X:M` it depends on the held level |
-| `R/compute-core.R:74` (`ie_est <- a * b`) and the `.pmed_core_simple` header at `:117` | comment that callers pass the held-level slope; no signature change, so no `dot-pmed_core_simple.Rd` change |
-| `R/support-guard.R` header, the `:31` example list and both error messages | say a treatment-by-mediator term on the outcome side is supported for Gaussian models; covariate interactions and transformed terms are not |
+| `R/compute-core.R:49`, `:74`, header `:117` | comment that the slope comes from `.b_eff()`; no signature change, so no `dot-pmed_core_simple.Rd` change |
+| `R/support-guard.R` header, the `:31` example list and both error messages | a treatment-by-mediator term on the outcome side is supported for Gaussian models; covariate interactions and transformed terms are not |
 | `R/standardize.R:7` and `.design_column` | the "Gaussian additive models are not standardized" sentence; document the product column |
 | `R/sensitivity-catalog.R:30` | "no interaction" stays true for the sensitivity tools; state it and name #192 |
-| `R/sensitivity-probability.R:323-324` and the roxygen near `:770` | keep the V1 limit; add that `pmed()` supports `X:M` for Gaussian models |
-| `vignettes/troubleshooting.qmd:41-46` | the error example is exactly `X:M`; replace with `X:C` or `I(M^2)` and update cause and fix; add the Gaussian-only message |
+| `R/sensitivity-probability.R:323-324`, the roxygen near `:712` and `:770` | keep the V1 limit; add that `pmed()` supports `X:M` for Gaussian models |
+| `vignettes/troubleshooting.qmd:41-46` | the error example is exactly `X:M`; replace with `X:C` or `I(M^2)`, update cause and fix, add the Gaussian-only message |
 | `vignettes/cookbook.qmd:85` | remove interactions from the rejected list; add a worked example with `hold_at` |
 | `vignettes/introduction.qmd:28`, `vignettes/technical-note-estimand.qmd:34` | keep the additive statement, add one sentence on the interaction case |
-| `vignettes/technical-note-estimand.qmd` (new section) | derive `P_med(h)`, both levels, the adapter's `b_eff`, the MBCO centering and the IE definition |
+| `vignettes/technical-note-estimand.qmd` (new section) | derive `P_med(h)`, both levels, `b_eff`, the MBCO centering and the IE definition |
 | `vignettes/sensitivity-analysis.qmd:74-76` | claim unchanged; confirm the wording |
 | `tests/testthat/test-support-guard.R:65`, `test-sensitivity-probability.R:134-140` | update as in tests 8 and 9 |
 | `NEWS.md` | bullet under "# probmed (development version)": `X:M`, `hold_at`, Gaussian only, parallel and sensitivity paths unchanged. Leave the historical line near `:367` |
 | `README.qmd` (then render `README.md`) | edit only if it lists supported model structures; check first and say so if it does not. Never edit `README.md` directly |
+| `inst/WORDLIST` | add any new term the spell check flags |
 | `_pkgdown.yml` | no new topic expected; confirm the reference index still builds |
-| `CLAUDE.md` | one line on `X:M` (Gaussian only, covariate interactions unsupported) and the MBCO centering; update the Testing file count if a test file is added |
+| `CLAUDE.md` | one line on `X:M` (Gaussian only, covariate interactions unsupported), the MBCO centering, and the code map if a new `R/` file is added; update the Testing file count if a test file is added |
 | `.STATUS` | feature, release target, worktree |
 | `tasks/todo.md:104` | keep the checked item as history; add a dated note |
 
@@ -106,5 +118,5 @@ Doc currency check before editing: `git log -1 -- <file>` for each file, and rep
 - Layer B (`scripts/parity-manuscript.R`) unchanged: 22 rows, 0 accuracy FAIL, 0 DRIFT on macOS.
 - `rcmdcheck::rcmdcheck(args = "--no-manual", error_on = "error")` and the vignette build.
 - Mutation checks as in test 12.
-- A blind `probmed-reviewer` pass on this rev 3 before code, and on the diff before the PR.
+- A blind `probmed-reviewer` pass on this rev 4 before code, and on the diff before the PR.
 - No CRAN, release or merge-to-`main` step is part of this spec.
