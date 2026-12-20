@@ -239,7 +239,11 @@ testthat::test_that("run_release_gate passes a patch-version tree with no new su
   desc <- readLines(file.path(tree, "DESCRIPTION"))
   writeLines(sub("^Version: .*", "Version: 0.6.1", desc), file.path(tree, "DESCRIPTION"))
   news <- readLines(file.path(tree, "NEWS.md"))
-  writeLines(c("# probmed 0.6.1", news[-1L]), file.path(tree, "NEWS.md"))
+  # Replace the first section with fixed text, so the planted defect below does not
+  # depend on what the real first NEWS section happens to name.
+  heads <- grep("^# probmed", news)
+  writeLines(c("# probmed 0.6.1", "", "* Patch release with no new surface.", "", news[heads[2]:length(news)]),
+             file.path(tree, "NEWS.md"))
   ns <- readLines(file.path(tree, "NAMESPACE"))
   base_exports <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", ns, value = TRUE))
   data_files <- list.files(file.path(tree, "data"))

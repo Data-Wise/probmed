@@ -1,6 +1,20 @@
-# probmed (development version)
+# probmed 0.6.2
 
-* No user-visible changes since 0.6.1 yet.
+* Patch release: documentation and internal fixes, with no function or data set added or removed and no change
+  to any estimate or interval.
+
+* Documentation: the 0.5.0 note below no longer says that `pmed_probability_sensitivity()`,
+  `sensitivity_catalog()` and `sensitivity_info()` are in v0.4.2. They first appear in 0.6.0; v0.4.2 holds the
+  extension estimators, `pmed_sensitivity()`, the parallel-mediation method and `multilevel_designs`.
+  The help page of `pmed_probability_sensitivity()` now states that the `range_class_a` scenario gives the
+  Makarov (1982) bounds over all couplings of the two potential outcomes.
+
+* Internal: the package defined `.onLoad()` twice (`R/aaa-imports.R` and `R/zzz.R`); R keeps the later
+  definition, so behavior is unchanged, and the dead copy is removed. A test now fails if a second `.onLoad()`
+  is added.
+
+* Development tooling (not part of the installed package): `scripts/parity-manuscript.R` checks probmed against
+  the manuscript's Imagery values, and a new test file covers its pure functions.
 
 # probmed 0.6.1
 
