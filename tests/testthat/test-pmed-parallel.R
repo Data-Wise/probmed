@@ -643,6 +643,8 @@ test_that("a lavaan GLS parallel fit stops exactly when a residual SD leaves the
       info <- paste("seed", s, method, "ratios", paste(round(ratio, 5), collapse = "/"))
       if (stopped) {
         expect_match(res, "does not reproduce", fixed = TRUE, info = info)
+        # The slopes match OLS, so the message points at the residual SDs and names the GLS cause.
+        expect_match(res, "lavaan `estimator = \"GLS\"`", fixed = TRUE, info = info)
         n_stop <- n_stop + 1L
       } else {
         n_pass <- n_pass + 1L
@@ -1027,4 +1029,21 @@ test_that("a failed fit at an interior probe blanks the endpoint", {
   # Only the upper scan reaches the failing probe; the failed endpoint blanks both bounds.
   expect_identical(unname(res$endpoint_status["upper"]), "profile_failure")
   expect_true(all(is.na(res$bounds)))
+})
+
+test_that("the GLS hint appears only when the slopes match and a residual SD does not", {
+  d <- generate_parallel_data(n = 200, seed = 1)
+  ex <- extract_parallel(d)
+  # Slopes off: the message is the general one, without the GLS hint.
+  bad <- ex
+  bad@a_paths <- bad@a_paths * 1.05
+  msg <- tryCatch(probmed:::.pmed_parallel_require_reproducible(bad, "mbco"), error = conditionMessage)
+  expect_match(msg, "does not reproduce", fixed = TRUE)
+  expect_false(grepl("GLS", msg, fixed = TRUE))
+  # Slopes right, a residual SD scaled by 10%: the hint appears.
+  off <- ex
+  off@sigma_y <- off@sigma_y * 1.1
+  msg2 <- tryCatch(probmed:::.pmed_parallel_require_reproducible(off, "mbco"), error = conditionMessage)
+  expect_match(msg2, "does not reproduce", fixed = TRUE)
+  expect_match(msg2, "lavaan `estimator = \"GLS\"`", fixed = TRUE)
 })
