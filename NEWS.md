@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.6.2 yet.
+
 # probmed 0.6.2
 
 * Patch release: documentation and internal fixes, with no function or data set added or removed and no change
