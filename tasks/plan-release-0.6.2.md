@@ -18,7 +18,7 @@ duplicate `.onLoad()` removed, the Layer B parity script and its test. No export
 
 ## Steps
 
-- [x] **R1. NEWS header and notes.** `# probmed (development version)` became `# probmed 0.6.2` with the four bullets above.
+- [x] **R1. NEWS header and notes.** `# probmed (development version)` became `# probmed 0.6.2` with four bullets: patch scope, the documentation fixes, the `.onLoad` cleanup and the tooling note.
 - [x] **R2. Version bump.** `DESCRIPTION` `Version: 0.6.2`. The `CLAUDE.md` Version line waits for R11.
 - [x] **R3. `.STATUS` entry.**
 - [x] **R4. Local checks on this tree (done 2026-12-20)** (full suite with `NOT_CRAN=true`, the no-skip runner, `scripts/release-gate.R`
@@ -41,4 +41,6 @@ hosted run of `test-parity-manuscript.R` (no-skip list in `release-gate.yaml`) f
 ## Release record
 
 - R4 (macOS arm64, R 4.6.2): `NOT_CRAN=true devtools::test()` FAIL 0, SKIP 1, PASS 5771 (the skip is `test-release-version.R`, which runs only for a PR into `main`). The no-skip runner with `GITHUB_BASE_REF=main` on the six release-gate files: 89 tests in 6 files, none failed or skipped. `scripts/release-gate.R . --base-version 0.6.1` with `origin/main`'s NAMESPACE and data list: "Release gate passed." The first full run failed `test-release-gate.R:254` because the new NEWS section names `sensitivity_info()`, which hid the planted defect; the test now replaces the first NEWS section with fixed text.
+- R6 (adversarial review of head `3ce22af`): PASS, no blocker or major. Checked: every NEWS claim (the Makarov bound equals an independent LP and formula; the `.onLoad` removed only called `S7::methods_register()`, which `zzz.R` also does, and `zzz.R` already loaded last), versions, planted defects (G4 disabled and a second `.onLoad` both fail their tests), leak scan, tarball contents (excludes `scripts/`, `tasks/`, `docs/`, `.github/`). Its minor findings are fixed in the next commit: the NEWS wording on `multilevel_designs` (first shipped in v0.4.0, not v0.3.0), the plan's R1 wording, the `.STATUS` `next:` line and this record.
+- T6 checklist, maintainer machine (macOS arm64): `Rscript scripts/parity-manuscript.R` on this tree: 0 accuracy FAIL, 0 DRIFT.
 - R5: (hosted run on the release PR; fill in)
