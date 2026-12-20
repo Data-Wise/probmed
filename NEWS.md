@@ -1,6 +1,11 @@
 # probmed (development version)
 
-* No user-visible changes since 0.6.2 yet.
+* The error that `method = "nonparametric_bootstrap"` and `method = "mbco"` raise for a parallel fit that
+  the refit does not reproduce now says so when the a and b paths match and only a residual SD is outside the
+  accepted band, the pattern of a lavaan `estimator = "GLS"` parallel fit (or of weights constant within
+  treatment groups). The check itself is unchanged: such fits still stop. On the package's simulated parallel
+  data at n = 200 (100 seeds), 48 GLS fits stopped, and the plug-in P_med of a GLS extract differed from the
+  OLS refit's by at most 0.0022.
 
 # probmed 0.6.2
 
