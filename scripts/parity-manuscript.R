@@ -40,6 +40,13 @@ parity_exit_status <- function(rows) {
   as.integer(any(rows$kind == "accuracy" & rows$status == "FAIL"))
 }
 
+#' Tolerances of the accuracy rows. Pinned in test-parity-manuscript.R, so
+#' loosening one is a deliberate edit to the test as well.
+parity_tolerances <- function() {
+  list(pin = 1e-8, sigma = 1e-8, mbco_limit = 1e-6, mbco_lr = 1e-6,
+       plugin_n_sim = 2e7, binary_n_sim = 2e6, se_mult = 4)
+}
+
 #' Pinned drift baselines with provenance (D1 of the grill ledger).
 parity_baselines <- function() {
   list(
@@ -130,6 +137,10 @@ parity_run <- function() {
   # probmed is installed; PARITY_USE_INSTALLED=true uses the installed package.
   if (identical(Sys.getenv("PARITY_USE_INSTALLED"), "true") ||
         !requireNamespace("pkgload", quietly = TRUE)) {
+    if (!identical(Sys.getenv("PARITY_USE_INSTALLED"), "true")) {
+      warning("pkgload is not installed; testing the INSTALLED probmed, not this checkout.",
+        call. = FALSE)
+    }
     suppressPackageStartupMessages(library(probmed))
   } else {
     suppressMessages(pkgload::load_all(here(), quiet = TRUE))
@@ -139,13 +150,14 @@ parity_run <- function() {
   d <- parity_imagery_data(me)
   k <- parity_imagery_constants()
   bl <- parity_baselines()
+  tl <- parity_tolerances()
   rows <- list()
   add <- function(r) rows[[length(rows) + 1L]] <<- r
 
   # Dataset pin: a changed memory_exp voids every later drift row.
   s <- parity_suff_stats(d)
   for (nm in c("n", "a", "b", "sse_m", "sse_y", "sxx")) {
-    add(parity_row(paste("dataset pin:", nm), s[[nm]], k[[nm]], 1e-8))
+    add(parity_row(paste("dataset pin:", nm), s[[nm]], k[[nm]], tl$pin))
   }
 
   # Sigma convention (deterministic): the residual SDs probmed actually uses
@@ -163,17 +175,17 @@ parity_run <- function() {
   set.seed(2024)
   res_sigma <- call_me(method = "plugin", n_sim = 1000)
   add(parity_row("sigma_m used by probmed (OLS)",
-    res_sigma@source_extract@sigma_m, k$sigma_m_ols, 1e-8))
+    res_sigma@source_extract@sigma_m, k$sigma_m_ols, tl$sigma))
   add(parity_row("sigma_y used by probmed (OLS)",
-    res_sigma@source_extract@sigma_y, k$sigma_y_ols, 1e-8))
+    res_sigma@source_extract@sigma_y, k$sigma_y_ols, tl$sigma))
 
-  # Plugin accuracy at n_sim = 2e6 against the closed form (OLS sigma).
+  # Plugin accuracy at n_sim = 2e7 against the closed form (OLS sigma).
   truth <- parity_closed_form(k$a, k$b, k$sigma_m_ols, k$sigma_y_ols)
-  n_sim <- 2e6
+  n_sim <- tl$plugin_n_sim
   set.seed(2024)
   acc <- call_me(method = "plugin", n_sim = n_sim)@estimate
-  add(parity_row("plugin P_med, n_sim = 2e6 vs closed form", acc, truth,
-    4 * sqrt(truth * (1 - truth) / n_sim)))
+  add(parity_row("plugin P_med, n_sim = 2e7 vs closed form", acc, truth,
+    tl$se_mult * sqrt(truth * (1 - truth) / n_sim)))
 
   # Manuscript calls (default n_sim, seed 2024): drift only.
   set.seed(2024)
@@ -192,9 +204,9 @@ parity_run <- function() {
   set.seed(2024)
   bacc <- pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
     treatment = "x", mediator = "imagery", family_y = "binomial",
-    method = "plugin", n_sim = n_sim)@estimate
+    method = "plugin", n_sim = tl$binary_n_sim)@estimate
   add(parity_row("binary plugin, n_sim = 2e6 vs exact integral", bacc, bref,
-    4 * sqrt(bref * (1 - bref) / n_sim)))
+    tl$se_mult * sqrt(bref * (1 - bref) / tl$binary_n_sim)))
   set.seed(2024)
   bplug <- pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
     treatment = "x", mediator = "imagery", family_y = "binomial",
@@ -208,14 +220,14 @@ parity_run <- function() {
   mb <- pmed(recall ~ x + imagery, formula_m = imagery ~ x, data = me01,
     treatment = "x", mediator = "imagery", method = "mbco")
   ref <- parity_mbco_interval(parity_suff_stats(d))
-  add(parity_row("MBCO lower vs independent solver", mb@ci_lower, ref[["lower"]], 1e-6))
-  add(parity_row("MBCO upper vs independent solver", mb@ci_upper, ref[["upper"]], 1e-6))
+  add(parity_row("MBCO lower vs independent solver", mb@ci_lower, ref[["lower"]], tl$mbco_limit))
+  add(parity_row("MBCO upper vs independent solver", mb@ci_upper, ref[["upper"]], tl$mbco_limit))
   crit <- stats::qchisq(0.95, 1)
   ll_free <- parity_raw_free_ll(d)
   for (side in c("lower", "upper")) {
     lim <- if (side == "lower") mb@ci_lower else mb@ci_upper
     lr <- 2 * (ll_free - parity_raw_profile_ll(d, lim))
-    add(parity_row(paste("MBCO", side, "raw-data LR vs cutoff"), lr, crit, 1e-6))
+    add(parity_row(paste("MBCO", side, "raw-data LR vs cutoff"), lr, crit, tl$mbco_lr))
   }
   add(parity_row("MBCO lower vs manuscript baseline (baseline uniroot tol 1e-4)",
     mb@ci_lower, bl$mbco_lower_manuscript, 1e-4, "drift"))

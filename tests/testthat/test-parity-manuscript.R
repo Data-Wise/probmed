@@ -6,6 +6,18 @@ script <- testthat::test_path("..", "..", "scripts", "parity-manuscript.R")
 skip_if_not(file.exists(script), "scripts/ is not available (installed or built package)")
 source(script, local = TRUE)
 
+test_that("the accuracy tolerances are pinned", {
+  expect_identical(
+    parity_tolerances(),
+    list(pin = 1e-8, sigma = 1e-8, mbco_limit = 1e-6, mbco_lr = 1e-6,
+         plugin_n_sim = 2e7, binary_n_sim = 2e6, se_mult = 4)
+  )
+  # At n_sim = 2e7 the 4 SE band is below the 6.4e-4 gap between the OLS and ML
+  # sigma conventions, so the plugin row can see that change.
+  p <- 0.679
+  expect_lt(4 * sqrt(p * (1 - p) / parity_tolerances()$plugin_n_sim), 6.4e-4)
+})
+
 test_that("row statuses follow the kind and the tolerance", {
   expect_identical(parity_row("a", 1, 1.0000001, 1e-6)$status, "PASS")
   expect_identical(parity_row("a", 1, 1.01, 1e-6)$status, "FAIL")
