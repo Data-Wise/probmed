@@ -1,6 +1,6 @@
 # SPEC: treatment-by-mediator interaction (`X:M`) in `pmed()` (#192)
 
-Status: draft rev 4, 2026-12-20. Review history: rev 1 NOT READY (2 blockers, 6 majors); rev 2 NOT READY (3 majors); rev 3 NOT READY (3 majors: the adapter that overwrote `y_M` broke MBCO, `model_bootstrap` and the nonparametric bootstrap; test 5 could not fail; `.pps_check_eligible` has no `PmedResult`). Rev 4 replaces the adapter with an explicit slope helper and has not been re-reviewed. Not implemented. Source: issue #192 and the code on `origin/dev` at `2547062`. The manuscript was not checked for an interaction result.
+Status: draft rev 5, 2026-12-20. Review history: rev 1 NOT READY (2 blockers, 6 majors); rev 2 NOT READY (3 majors); rev 3 NOT READY (3 majors: the adapter that overwrote `y_M` broke MBCO, `model_bootstrap` and the nonparametric bootstrap; test 5 could not fail; `.pps_check_eligible` has no `PmedResult`); rev 4 NOT READY (2 majors: the stale-column defect was undetectable because one `dy` feeds both the simulation and the refit; a stale marker `h` gave a silent wrong answer). Rev 5 fixes both and has not been re-reviewed. Not implemented. Source: issue #192, the code on `origin/dev` at `2547062`, and the manuscript (`~/projects/research/pmed/pmed.qmd:344-411`, read-only, branch `draft`).
 
 ## Goal
 
@@ -21,6 +21,8 @@ For `E[Y | X, M] = i + c'·X + b·M + d·X·M`, the mediator slope at held level
 
 `P_med(h) = Phi( a·(x_value - x_ref)·theta_M(h) / sqrt(2·(theta_M(h)^2·sigma_M^2 + sigma_Y^2)) )`.
 
+The manuscript states this result for binary treatment `x in {0,1}` (`pmed.qmd:393-411`): `theta_M(x) = theta_2 + theta_3·x`, `sigma_{D_x}^2 = 2{theta_M(x)^2·sigma_M^2 + sigma_{Y,x}^2}`, `P_med(x) = Phi(beta_1·theta_M(x) / sigma_{D_x})`, with `psi_NIE(1) = beta_1(theta_2 + theta_3)`. This spec matches it at `x_ref = 0`, `x_value = 1`; a continuous treatment and a general contrast `x_value - x_ref` are an extension beyond the manuscript, to be stated as such in NEWS and the vignette. The manuscript allows arm-specific outcome variance `sigma_{Y,x}`; the package fits one residual SD, so v1 uses `sigma_Y`. The manuscript's proof (Supplementary Appendix I) was not checked.
+
 Hold at `x_value` is Definition 1 and the default. Hold at `x_ref` is `P(Y(x*, M(x)) > Y(x*, M(x*)))`. With `d = 0` the two holds coincide for Gaussian models only. The IE reported with a result is `a·theta_M(h)`.
 
 ## Scope (v1: Gaussian mediator and outcome)
@@ -37,17 +39,17 @@ Hold at `x_value` is Definition 1 and the default. Hold at `x_ref` is `P(Y(x*, M
 
 ## Design
 
-**Held-level extract.** One internal function, `.xm_as_mediation(ix, h)`, converts an `InteractionMediationData` into an ordinary `MediationData` that keeps the **raw** coefficients: `estimates` (the model coefficients only, including `y_M` and the interaction coefficient `y_X:M` or `y_M:X`), the matching `vcov` block with the derived rows dropped, `outcome_predictors` including the interaction label, sigmas, data, and `gaussian()` families. It then sets two attributes: `probmed_xm = list(label = <"X:M" or "M:X">, h = <numeric>)`, which is the marker, and, as the formula method already does, `probmed_design` (the constructor drops attributes, so set both after construction). `h` is `x_value` or `x_ref` according to `hold_at`.
+**Held-level extract.** One internal function, `.xm_as_mediation(ix, h)`, converts an `InteractionMediationData` into an ordinary `MediationData` that keeps the **raw** coefficients: `estimates` (the model coefficients only, including `y_M` and the interaction coefficient `y_X:M` or `y_M:X`), the matching `vcov` block with the derived rows dropped, `outcome_predictors` including the interaction label, sigmas, data, and `gaussian()` families. It stops with a message naming the offending term unless the outcome formula contains exactly one of `X:M` or `M:X` and the mediator formula has no interaction (medfit also returns the interaction class for an `X:C`, which probmed does not support). It then sets two attributes: `probmed_xm = list(label = <"X:M" or "M:X">, hold_at = <"x_value" or "x_ref">)`, which is the marker, and, as the formula method already does, `probmed_design` (the constructor drops attributes, so set both after construction). The marker holds **no numeric `h`**: the level is resolved at every compute call from the contrast, so an extract reused with a different `x_value` cannot carry a stale level (rev 4 M2).
 
-**Slope helper.** `.b_eff(coefs, extract)` returns `coefs[[med]] + coefs[[label]]·h` when the marker is present and `coefs[[med]]` otherwise, where `coefs` is any named coefficient vector, a fitted vector or one bootstrap draw. It is the only place `h` is applied. Call sites (`origin/dev`, re-grep before editing):
+**Slope helper.** `.xm_hold(extract, x_ref, x_value)` returns the held level (`x_value` or `x_ref` per the marker's `hold_at`, `NA` when unmarked). `.b_eff(slope, inter, h)` is arithmetic only, `slope + inter·h`, and returns `slope` when `h` is `NA`; `slope` and `inter` are numbers or vectors of draws that the caller has already looked up (each site keeps its own naming convention: prefixed `y_M` in `estimates` and `theta_star`, bare `M` in refit coefficient vectors). `h` is applied only through `.b_eff()`. Whenever a marked extract is computed, `.pmed_compute()` stops if `hold_at` is not a valid choice, so a `pmed(res@source_extract, x_value = 2)` call recomputes `h` from the new contrast and gives the correct estimate for it. Call sites (`origin/dev`, re-grep before editing):
 
 | Site | Use |
 |---|---|
-| `compute-core.R:49` (`b <- extract@b_path`) and `:74` (`ie_est`) | `b <- .b_eff(extract@estimates, extract)`; `ie_est <- a * b` follows |
-| `compute-bootstrap.R:24-27` and `:74` (parametric) | `b_s <- theta_star[, nm_b] + h * theta_star[, nm_xm]` when marked; `ie_boot_estimates <- a_s * b_s` and the finiteness check at `:66` use it |
-| `compute-bootstrap.R:182` and `:220` (nonparametric) | `b_boot <- .b_eff(cy, extract)` from the refit coefficient vector. The refit design is rebuilt from the resampled rows, so `.design_column()` must return the product column for the interaction label (today `:` is evaluated as a range) |
-| `compute-model-bootstrap.R:63`, `:77`, `:139`, `:145` | `cy[[med]]` becomes `.b_eff(cy, extract)` in `p_u`, `ie_point` and the loop. The simulation at `:55` keeps `co$y` (raw) |
-| `compute-model-bootstrap.R:92` (`dy[, med] <- m_star`) | recompute the interaction column from `m_star` before refitting; expose this as a small helper, `.xm_refresh_column(dy, extract, m_star)`, so a unit test can call it |
+| `compute-core.R:49` (`b <- extract@b_path`) and `:74` (`ie_est`) | `b <- .b_eff(<y_M>, <y_X:M>, h)`; `ie_est <- a * b` follows |
+| `compute-bootstrap.R:24-27` and `:74` (parametric) | `b_s <- .b_eff(theta_star[, nm_b], theta_star[, nm_xm], h)`; `ie_boot_estimates <- a_s * b_s` and the finiteness check at `:66` use it |
+| `compute-bootstrap.R:182` and `:220` (nonparametric) | `b_boot <- .b_eff(cy[extract@mediator], cy[label], h)` from the refit coefficient vector. The design is built once and rows are resampled, so this path does not call `.design_column()` |
+| `compute-model-bootstrap.R:63`, `:77`, `:139`, `:145` | `cy[[med]]` becomes `.b_eff(cy[[med]], cy[[label]], h)` in `p_u`, `ie_point` and the loop. The simulation at `:93` (`eta_y <- drop(dy %*% co$y)`) keeps the raw `co$y` |
+| `compute-model-bootstrap.R:92-93` (`dy[, med] <- m_star`, then `eta_y`) | recompute the interaction column of `dy` immediately after line 92 and **before** `eta_y` at line 93 (done after, mean `theta_M` was 0.574 against 0.8365). One `dy` feeds both the simulation and the refit, so a stale column is self-consistent and invisible in the estimates (rev 4 M1: 200 draws gave mean `theta_M(1)` 0.8369 stale against 0.8345 correct). To make it testable, extract the per-draw simulate-and-refit step of the loop into an internal function, `.mb_draw(extract, design, coefs, sigmas, ...)`, that returns the refit coefficients and attaches the `dy` it used; the unit test asserts `dy[, label] == dy[, treatment] * dy[, mediator]` on that return |
 | `compute-mbco.R:282-299` | run `.mbco_free_fit`'s reproducibility check on the **uncentered** design, then refit on the design with the interaction column centered at `h`, `(X - h)·M`. Take `b_hat` and `se_b` from that second fit (the check cannot be reused on it). Point estimate uses ML variances (`rss/n`) |
 
 Gaussian `c'` cancels, so `.pmed_core_simple()` gets no new argument and no change.
@@ -60,26 +62,26 @@ Gaussian `c'` cancels, so `.pmed_core_simple()` gets no new argument and no chan
 
 ## Open questions
 
-1. Is the extension in the manuscript? Not checked. If Definition 1 is stated for additive models only, NEWS and the vignette must say this is an extension.
+1. Resolved: the manuscript states the interaction result for binary treatment (see Estimand). Continuous treatment, a general contrast and `hold_at = "x_ref"` as a named option are extensions; NEWS and the vignette say so.
 2. Release target: recommendation 0.7.0 (new argument, new accepted class, new estimand variant).
-3. Do `pmed()` and `.pmed_compute()` read any slot of the converted extract that the conversion leaves stale (for example `c_prime`, `b_path`)? Rev 4 keeps `b_path` and `c_prime` raw; the build must grep every remaining `@b_path` read (`sensitivity-probability.R:256`, `:338` are guarded by the marker).
+3. Do `pmed()` and `.pmed_compute()` read any slot of the converted extract that the conversion leaves stale (for example `c_prime`, `b_path`)? The conversion keeps `b_path` and `c_prime` raw; the build must grep every remaining `@b_path` read (`sensitivity-probability.R:256`, `:338` are guarded by the marker). The rev 4 review found no missed slope read.
 
 ## Tests (test first; every DGP and tolerance is pinned)
 
 Common DGP: continuous `X ~ N(0, 1)`, `M = 0.5·X + e_M`, `Y = 0.3·X + 0.4·M + 0.4·X·M + e_Y`, `sigma_M = sigma_Y = 1`, `n = 5000`, fixed seed. Two contrasts, because `theta_M(-1) = 0` makes the truth at `hold_at = "x_ref"` exactly 0.5 for the first: (A) `x_ref = -1`, `x_value = 1`; (B) `x_ref = 0`, `x_value = 2`. Sampling SD of the estimate about 0.0051 (reviewer: max error 0.019 over 2000 replicates).
 
-1. Closed form, plugin, both `hold_at` levels, both contrasts: `|estimate - closed form at the fitted parameters| < 4 SE` of the Monte Carlo draw, computed in the test from `n_sim` (5e6).
+1. Closed form (at the fitted parameters throughout, except test 2 which uses the truth), plugin, both `hold_at` levels, both contrasts: `|estimate - closed form| < 4 SE` of the Monte Carlo draw, computed in the test from `n_sim` (5e6).
 2. Positive control: `|estimate - truth| < 0.03` (about 5 sampling SD), both levels, both contrasts.
 3. `d = 0` DGP: the two holds differ by less than 0.03 (SD 0.0052, max 0.018 observed), and both are within 0.03 of the additive model's estimate. Do not condition on the fitted `d`.
 4. MBCO at both levels: limits within 1e-6 of a new independent oracle that builds the constrained fit from the design with the interaction column (`parity_mbco_interval()` takes sufficient statistics for a two-regressor design and cannot be reused); point estimate equals the closed form with ML variances to 1e-12. Planted defect: center at 0 instead of `h` and require this test to fail.
-5. `model_bootstrap` column refresh: unit-test `.xm_refresh_column()` on a seeded `m_star` (the refreshed column equals `X * m_star`; a stale one does not). Plus one end-to-end run whose mean `theta_M(h)` over the draws is compared with the fitted value; **pin that tolerance from a measured run before the test is written** (rev 3's SE-ratio test could not separate correct from stale code: the stale SE differed from analytic by +0.04% on the pinned DGP while correct code varied by up to 3.5% across seeds, and rev 3's quoted SE figures are withdrawn). The planted defect is detected by the unit test.
-6. IE: `ie_estimate` equals `a·theta_M(h)` exactly for the plugin and MBCO and matches `medfit`'s `nie` at `h = 1` (`pie = a·b`); for the draw-mean methods it is within 3 bootstrap SE of `a·theta_M(h)`.
-7. Slope-helper unit test, no RNG: `.b_eff()` for fixed coefficient vectors and for a matrix of draws, for `X:M` and `M:X` orders (`Y ~ X + M + X:M` and `Y ~ M*X`), with and without one covariate; the vcov block equals the model-coefficient submatrix of the medfit `vcov`.
+5. `model_bootstrap` column refresh: call `.mb_draw()` on a seeded fixture and assert the returned `dy` has `dy[, label] == dy[, treatment] * dy[, mediator]` and that the refit coefficient `theta_M(h)` is finite. This is the only test of the refresh; end-to-end estimates have no power against a stale column (rev 4: mean `theta_M` 0.8369 stale against 0.8345 correct, SE of the mean about 0.001; SD of `theta_M` moves from 0.0169 to 0.0188 but is not exposed). A separate smoke run checks that `model_bootstrap` on the DGP returns a finite estimate and interval. Planted defect: remove the refresh from `.mb_draw()` and require the assertion to fail.
+6. IE, all at the fitted parameters: `ie_estimate` equals `a·theta_M(h)` exactly for the plugin and MBCO; at `h = 1` this equals `medfit`'s `nie` (`a·(b + d)` = 0.36598 on the reviewer's fixture), while `medfit`'s `pie` is `a·b` (0.18709) and is not the reported IE; for the draw-mean methods it is within 3 bootstrap SE of `a·theta_M(h)`. Stale-marker check (M2): `pmed(res@source_extract, x_value = 2)` equals a fresh `pmed(fit, x_value = 2)` to Monte Carlo error.
+7. Helper unit tests, no RNG: `.b_eff()` for scalars and a vector of draws, and `NA` `h` returns the slope unchanged; `.xm_hold()` for both `hold_at` values and an unmarked extract; the converter for `X:M` and `M:X` orders (`Y ~ X + M + X:M` and `Y ~ M*X`), with and without one covariate, where the converted `vcov` equals the model-coefficient submatrix of the medfit `vcov`; the converter stops for an outcome `X:C` without `X:M`, a mediator-side `X:C`, and two interaction terms.
 8. Guards: `I(M^2)`, `X:C`, `M:C`, `X:M:C`, `log(X)`, `I(X*M)`, `X:I(M^2)`, `log(X):M` stop; `X:M` or `X:C` in the **mediator** formula stops; a binary outcome or mediator with `X:M` (including `family_y = binomial` given as a function) stops with probmed's message (assert the text); `hold_at = "x_ref"` with a binary model stops; a plain `MediationData` listing `X:M` without the marker stops.
 9. Sensitivity: `pmed_probability_sensitivity()` on an interaction `PmedResult` and on `res@source_extract` stops with the existing V1 message (assert the text; no "Can't find property" and no "unweighted fits only"). Update `test-sensitivity-probability.R:134-140` only if the wording changes.
 10. Smoke: end-to-end nonparametric bootstrap on the DGP returns a finite estimate and an interval, and its mean-of-draws estimate is within 3 bootstrap SE of the closed form (bracketing the estimate proves nothing here, since the estimate is the mean of the draws); a covariate model with main effects only (no covariate interaction) runs for the plugin, parametric bootstrap and MBCO.
-11. `.design_column()` returns the product for `X:M` and `M:X` on a fixture where a range would differ.
-12. Planted defects: drop `d·h` from `.b_eff()` and require tests 1 and 6 to fail; leave the column stale in `model_bootstrap` and require test 5's unit test to fail; center at 0 and require test 4 to fail.
+11. `.design_column()` returns the product for `X:M` and `M:X` on a fixture where a range would differ. This matters for any bare extract whose design is rebuilt from the data without `probmed_design`, in all three refit paths; it is not needed when the design was built once.
+12. Planted defects: drop `inter·h` from `.b_eff()` and require tests 1 and 6 to fail; remove the column refresh from `.mb_draw()` and require test 5's assertion to fail; center at 0 and require test 4 to fail; bake a numeric `h` into the marker and require test 6's stale-marker check to fail.
 
 ## Documentation update
 
@@ -108,6 +110,8 @@ Change each file in the same PR as the code, then `grep -rniE "interaction|addit
 | `_pkgdown.yml` | no new topic expected; confirm the reference index still builds |
 | `CLAUDE.md` | one line on `X:M` (Gaussian only, covariate interactions unsupported), the MBCO centering, and the code map if a new `R/` file is added; update the Testing file count if a test file is added |
 | `.STATUS` | feature, release target, worktree |
+| `tests/testthat/test-pmed-print.R` | cover the held-level display and the interpretation text for `hold_at = "x_ref"` |
+| `docs/ideas/probmed-paper-gap.md` | it lists the interaction slice as a gap; note its status after the feature ships (currency check first) |
 | `tasks/todo.md:104` | keep the checked item as history; add a dated note |
 
 Doc currency check before editing: `git log -1 -- <file>` for each file, and report which were already current.
@@ -115,7 +119,7 @@ Doc currency check before editing: `git log -1 -- <file>` for each file, and rep
 ## Verification before a PR
 
 - Full suite with `NOT_CRAN=true` in this worktree, with counts; `scripts/run-tests-no-skip.R` on the release-gate files.
-- Layer B (`scripts/parity-manuscript.R`) unchanged: 22 rows, 0 accuracy FAIL, 0 DRIFT on macOS.
+- Layer B (`scripts/parity-manuscript.R`) unchanged. Recorded 2026-12-20 on macOS arm64 (`tasks/plan-parity-gate.md`): 22 rows, 0 accuracy FAIL, 0 DRIFT; rerun before the PR and quote the output.
 - `rcmdcheck::rcmdcheck(args = "--no-manual", error_on = "error")` and the vignette build.
 - Mutation checks as in test 12.
 - A blind `probmed-reviewer` pass on this rev 4 before code, and on the diff before the PR.
