@@ -1,0 +1,63 @@
+# Release plan: probmed v0.7.0 (GitHub release only)
+
+Requested by the author 2026-12-21 ("Record + plan 0.7.0"), after the additive IE coverage check (see the
+2026-12-21 (coverage) entry in `.STATUS`) found the open coverage shortfall consistent with sampling variation. **This plan prepares the
+release branch and the release PR.** Merging the PR, tagging and creating the GitHub release each wait for the author's
+go-ahead at that step. Not authorized and not part of this plan: CRAN submission, win-builder, the pmed manuscript.
+
+Template: `tasks/plan-release-0.6.2.md` (mechanics in memory `release-mechanics-and-badge-route`). Gate: ADR-004
+(G0, G1, G2, G4, G5, G9, G10). `release-gate` and `ubuntu-latest (release)` are required checks on `main`.
+
+## Scope (all on `dev`, 18 commits ahead of `origin/main` at `f89d434`)
+
+A minor release (spec `tasks/SPEC-xm-interaction-2026-12-20.md`, open question 2: new argument, new accepted class,
+new estimand variant):
+
+- #192: `pmed()` accepts a treatment-by-mediator term for a Gaussian mediator and outcome under all five methods
+  (PRs #204, #205, #206); new argument `hold_at`; `pmed()` accepts a medfit `InteractionMediationData`.
+- The clearer parallel-fit refit error (GLS pattern) already in the development NEWS section.
+- No export or data set is added or removed (`NAMESPACE` and `data/` equal `origin/main`), so G4 needs no new names.
+
+## Steps
+
+- [ ] **R0. Release branch.** After the review fixes are on `dev`, create `release/0.7.0` from verified `dev`;
+  it is the head of the release PR into `main` (as for #186 and #197). R1 to R4 are commits on this branch.
+- [ ] **R1. NEWS header.** `# probmed (development version)` becomes `# probmed 0.7.0`; add a lead bullet naming the
+  minor-release scope. Check every claim in the section against the code.
+- [ ] **R2. Version bump.** `DESCRIPTION` `Version: 0.7.0`; then grep the repo for `0.6.2.9000` and fix any
+  live reference (history in `.STATUS`, `NEWS.md` and `tasks/` stays).
+- [ ] **R3. `.STATUS` entry** for the release branch.
+- [ ] **R4. Local checks on this tree.** Full suite with `NOT_CRAN=true`, `scripts/run-tests-no-skip.R` with
+  `GITHUB_BASE_REF=main`, `scripts/release-gate.R . --base-version 0.6.2` with `origin/main`'s NAMESPACE and data
+  list, `rcmdcheck --no-manual`, and `Rscript scripts/parity-manuscript.R` (report every DRIFT row in the PR).
+  Record counts in the release record.
+  Then a local `pkgdown::build_site()` and a read of the rendered `pmed()` help (interaction section) and the three
+  articles that describe `X:M`.
+- [ ] **R5. Release PR** `release/0.7.0` into `main`, titled `Release: v0.7.0`. Hosted matrix, `release-gate` and
+  `parity-manuscript` (the PR touches MBCO and core code) green on the PR head. If anything fails, fix on `dev`,
+  merge `dev` into the branch (no force-push), re-run. Do not merge red.
+- [ ] **R6. Adversarial review before merge** (global rule); fix or triage its findings first.
+- [ ] **R7. Merge into `main` with a merge commit and `--match-head-commit` (Author).** Never squash.
+- [ ] **R8. Tag and GitHub release `v0.7.0` (Author).** Notes drafted from NEWS, leak-scanned.
+- [ ] **R9. Verify site deploy and a clean install of `v0.7.0`**, including a seeded `X:M` fit with `method = "plugin"`.
+- [ ] **R10. Post-release.** `release/post-0.7.0-dev-bump` (merge `main` into `dev`, bump to `0.7.0.9000`) as a merge
+  commit; update the `CLAUDE.md` Version line and `.STATUS`; CRAN stays unauthorized.
+
+## Evidence already in hand (dev `f89d434`)
+
+- #192 build: suite 6189 expectations, 0 failed; rcmdcheck 0/0/0; parity 0 FAIL 0 DRIFT; blind-review coverage of the
+  interaction cells 0.942 to 0.970 (500 reps, n = 400).
+- Additive IE coverage (2026-12-21 (coverage)): mbco 0.9480, model_bootstrap 0.9495 on 2000 fresh reps (MCSE about
+  0.005), against 0.9495 for an independent Monte Carlo reference; paired McNemar p = 0.55 and 1 (no difference
+  detected; equivalence not established).
+
+## Release record
+
+- Pre-R0 review (Codex, read-only, 2026-12-21, `dev` `f89d434` plus this plan and `.STATUS`): NOT READY, no blocker,
+  five majors. Accepted: (1) `ie_estimate` is per unit of X and the bootstraps report the draw mean, so the NIE for
+  a contrast is `(x_value - x_ref) * a * theta_M(h)`; (2) one pooled outcome residual SD, where the manuscript allows
+  `sigma_{Y,x}` per arm; (4) the `pmed()` help says `near_double_null` means `a = theta_M(h) = 0`, but it means both
+  branch LR statistics are below the cutoff; (5) the coverage wording overstated the result, and R0 was missing
+  (both fixed in this plan and `.STATUS`); minors on `hold_at` with binary models, register and the README and home
+  page. Declined: (3) the shared `c_prime * x_value` term in the Gaussian simulation cancels in `y_t > y_c` up to
+  floating-point rounding; `test-pmed-estimand.R` checks c'-invariance and the code is unchanged since 0.6.2.
