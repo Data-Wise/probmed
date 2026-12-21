@@ -1,0 +1,190 @@
+#' Refit agreement check for bare additive extracts (#209)
+#'
+#' `medfit::MediationData` records no weights, offset, row index or formula, so
+#' `pmed()` refits each equation without weights on `extract@data`, using the
+#' design that the computing methods rebuild (`.design_column()`), and compares
+#' every coefficient (and, for a Gaussian equation, the residual SD) with the
+#' extract. Agreement is not proof: weights or an offset that leave every
+#' compared quantity unchanged pass (for example, constant weights in a binary
+#' equation change only its covariance, which is compared but only warns).
+#'
+#' @param extract A `medfit::MediationData` without the `probmed_xm` marker.
+#' @return A list: `status` (`TRUE` agrees, `FALSE` does not, `NA` cannot be
+#'   checked), `reason` (why not, for `FALSE` or `NA`) and `vcov_agrees`
+#'   (binary equations' model-based covariance; `NA` when not compared).
+#' @name refit-check
+#' @keywords internal
+NULL
+
+#' @rdname refit-check
+#' @keywords internal
+.refit_agreement <- function(extract, strict = FALSE) {
+  na <- function(reason) list(status = NA, reason = reason, vcov_agrees = NA)
+  pkg <- extract@source_package
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats")) {
+    return(na(paste0("extracts from \"", paste(pkg, collapse = ""), "\" are not checked")))
+  }
+  dat <- extract@data
+  if (!is.data.frame(dat)) return(na("the extract stores no data"))
+  # A formula term named `(weights)` or `(offset)` makes lm()/glm() reuse it as
+  # case weights or an offset (#211).
+  reserved <- c("(weights)", "(offset)")
+  preds <- gsub("`", "", c(extract@mediator_predictors, extract@outcome_predictors), fixed = TRUE)
+  if (any(preds %in% reserved)) {
+    return(list(status = FALSE, vcov_agrees = NA,
+                reason = "a predictor named `(weights)` or `(offset)` was used as weights or an offset"))
+  }
+  # Check both equations: a mismatch in one outranks an unverifiable other.
+  fits <- list(m = .refit_equation(extract, "m", strict = strict),
+               y = .refit_equation(extract, "y", strict = strict))
+  for (res in fits) if (isFALSE(res$status)) return(res)
+  for (res in fits) if (is.na(res$status)) return(res)
+  # The plug-in reads the path slots, not `@estimates`; an edited slot must not pass.
+  slot_ok <- function(slot, nm) {
+    v <- extract@estimates[nm]
+    !is.na(v) && length(slot) == 1L && is.finite(slot) &&
+      abs(slot - v) <= 1e-6 * max(1, abs(v))
+  }
+  if (!slot_ok(extract@a_path, paste0("m_", extract@treatment)) ||
+      !slot_ok(extract@b_path, paste0("y_", extract@mediator))) {
+    return(list(status = FALSE, vcov_agrees = NA,
+                reason = "the `a_path` or `b_path` slot differs from the stored coefficients"))
+  }
+  if (isTRUE(strict)) {
+    # Two separate least-squares fits have no cross-equation covariance.
+    cross <- extract@vcov[fits$m$names, fits$y$names, drop = FALSE]
+    if (!isTRUE(all(abs(cross) <= 1e-6 * max(fits$m$scale, fits$y$scale)))) {
+      return(list(status = FALSE, vcov_agrees = FALSE,
+                  reason = "the covariance matrix has a nonzero cross-equation block"))
+    }
+  }
+  vc <- c(fits$m$vcov_agrees, fits$y$vcov_agrees)
+  list(status = TRUE, reason = NA_character_,
+       vcov_agrees = if (any(vc %in% FALSE)) FALSE else if (all(is.na(vc))) NA else TRUE)
+}
+
+#' @rdname refit-check
+#' @param eq `"m"` (mediator equation) or `"y"` (outcome equation).
+#' @param strict Also require each equation's covariance block to equal the
+#'   model-based one and a zero cross-equation block (the `X:M` path, #211).
+#' @keywords internal
+.refit_equation <- function(extract, eq, strict = FALSE) {
+  na <- function(reason) list(status = NA, reason = reason, vcov_agrees = NA)
+  dat <- extract@data
+  prefix <- paste0(eq, "_")
+  what <- if (eq == "m") "mediator" else "outcome"
+  response <- if (eq == "m") extract@mediator else extract@outcome
+  family <- if (eq == "m") extract@family_m else extract@family_y
+  preds <- if (eq == "m") extract@mediator_predictors else extract@outcome_predictors
+  if (!response %in% names(dat)) {
+    return(na(paste0("the stored data lack the ", what, " `", response, "`")))
+  }
+  gaussian <- .is_gaussian(family)
+  binomial <- !gaussian && inherits(family, "family") && identical(family$family, "binomial")
+  if (!gaussian && !binomial) return(na(paste0("the ", what, " family is not checked")))
+  labels <- setdiff(preds, "(Intercept)")
+  coded <- vapply(dat, function(v) is.factor(v) && !is.null(attr(v, "contrasts")), logical(1))
+  if (any(coded) && any(vapply(labels, function(l) length(intersect(.label_vars(l, dat), names(dat)[coded])) > 0L, logical(1)))) {
+    return(na(paste0("the ", what, " design uses a factor with non-default contrasts")))
+  }
+  has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)
+  if (isTRUE(strict) && !has_int) {
+    # The X:M path supports models with an intercept only (#211).
+    return(list(status = FALSE, vcov_agrees = NA,
+                reason = paste0("the ", what, " model has no intercept")))
+  }
+  # Same resolver as the computing methods; any ambiguity or unknown term
+  # (poly(), splines, a name with two possible sources) is unverifiable.
+  cols <- tryCatch(lapply(labels, .design_column, data = dat),
+                   error = function(e) e)
+  if (inherits(cols, "error")) {
+    return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (",
+                     conditionMessage(cols), ")")))
+  }
+  X <- do.call(cbind, c(if (has_int) list(rep(1, nrow(dat))), cols))
+  if (is.null(X)) X <- matrix(numeric(0), nrow(dat), 0)
+  colnames(X) <- c(if (has_int) "(Intercept)", labels)
+  y <- dat[[response]]
+  if (binomial && is.factor(y)) y <- as.numeric(y != levels(y)[1L])
+  y <- as.numeric(y)
+  ok <- stats::complete.cases(X) & !is.na(y)
+  X <- X[ok, , drop = FALSE]
+  y <- y[ok]
+  nm <- paste0(prefix, colnames(X))
+  if (!all(nm %in% names(extract@estimates))) {
+    return(na(paste0("the ", what, " coefficients do not match the rebuilt design")))
+  }
+  fit <- tryCatch(
+    if (gaussian) stats::lm.fit(X, y) else stats::glm.fit(X, y, family = family),
+    error = function(e) NULL, warning = function(w) NULL
+  )
+  if (is.null(fit) || anyNA(fit$coefficients) || fit$rank < ncol(X)) {
+    return(na(paste0("the ", what, " equation could not be refitted")))
+  }
+  cf <- fit$coefficients
+  want <- unname(extract@estimates[nm])
+  mismatch <- list(status = FALSE, vcov_agrees = NA,
+                   reason = paste0("the ", what, " model's refitted coefficients differ from the extract"))
+  if (!isTRUE(all(abs(cf - want) <= 1e-6 * pmax(1, abs(cf))))) return(mismatch)
+  vf <- chol2inv(fit$qr$qr[seq_len(fit$rank), seq_len(fit$rank), drop = FALSE])
+  vf <- vf[order(fit$qr$pivot), order(fit$qr$pivot), drop = FALSE]
+  if (gaussian) {
+    sd_fit <- sqrt(sum(fit$residuals^2) / (length(y) - fit$rank))
+    sd_want <- if (eq == "m") extract@sigma_m else extract@sigma_y
+    if (length(sd_want) != 1L || !is.finite(sd_want) ||
+        abs(sd_fit - sd_want) > 1e-6 * max(1, sd_want)) {
+      mismatch$reason <- paste0("the ", what, " model's refitted residual SD differs from the extract")
+      return(mismatch)
+    }
+    vf <- sd_fit^2 * vf
+  }
+  V <- extract@vcov
+  vcov_agrees <- if (!is.null(rownames(V)) && all(nm %in% rownames(V))) {
+    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * max(abs(vf))))
+  } else NA
+  if (isTRUE(strict) && !isTRUE(vcov_agrees)) {
+    if (is.na(vcov_agrees)) return(na(paste0("the ", what, " covariance block cannot be matched")))
+    mismatch$reason <- paste0("the ", what, " model's covariance differs from the model-based one")
+    return(mismatch)
+  }
+  # Outside the strict path a Gaussian covariance is not compared (a robust
+  # covariance is allowed); a binary mismatch only warns (spec Q3).
+  if (gaussian && !isTRUE(strict)) vcov_agrees <- NA
+  list(status = TRUE, reason = NA_character_, vcov_agrees = vcov_agrees,
+       names = nm, scale = max(abs(vf)))
+}
+
+#' Stop on a refit mismatch (before any computation)
+#' @rdname refit-check
+#' @param check The list from `.refit_agreement()`.
+#' @keywords internal
+.refit_stop <- function(check) {
+  if (isFALSE(check$status)) {
+    stop("pmed() cannot use this extract: ", check$reason, ". An unweighted refit ",
+         "of the stored data does not reproduce it (weights, an offset, a `subset`, ",
+         "models fitted to different rows, non-default contrasts, or an edited ",
+         "extract?). Use the formula ",
+         "interface of pmed(), which fits both models itself (GitHub #209).",
+         call. = FALSE)
+  }
+  invisible(check)
+}
+
+#' Warn about an unverifiable extract (after the computation succeeded, so a
+#' later guard's error is not preceded by a warning)
+#' @rdname refit-check
+#' @keywords internal
+.refit_warn <- function(check) {
+  if (is.na(check$status)) {
+    warning("pmed() could not check this extract for weights or an offset: ",
+            check$reason, ". The estimate assumes unweighted fits without offsets; ",
+            "the formula interface of pmed() checks this (GitHub #209).",
+            call. = FALSE)
+  } else if (isFALSE(check$vcov_agrees)) {
+    warning("The covariance matrix of a binary equation differs from its model-based ",
+            "covariance (a robust covariance, or weights?). Coefficients agree, so ",
+            "pmed() continues; check the fit if no robust covariance was intended ",
+            "(GitHub #209).", call. = FALSE)
+  }
+  invisible(check)
+}

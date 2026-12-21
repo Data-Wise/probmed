@@ -130,7 +130,7 @@ a/b/SD check.
 - Binary mediator with non-constant weights or an offset: stop. Valid binary extract: passes, estimate
   unchanged.
 - `(weights)` and `(offset)` reserved columns: stop.
-- Name collision (`F` plus a raw `Fb`): the existing ambiguity error, before any estimate.
+- Name collision (`F` plus a raw `Fb`): NA with the warning (D2), never verified.
 - Valid extracts pass with seeded estimates identical to before: covariates, factor covariate, logical
   covariate, `I(C^2)`, `log(C)`, numeric `C1:C2`, robust `vcov_fun`, binary mediator, binary outcome.
 - NA cases (Q1 behavior, never a stop as "weighted"): `subset =`, different NA rows per equation, no
@@ -148,3 +148,18 @@ a/b/SD check.
 
 Parallel extracts (separate path; nonparametric and MBCO already refit), #210, CRAN, and medfit changes
 (Q2).
+
+## Implementation notes (2026-12-21, feature/209-additive-refit-check)
+
+- **Deviation from D2: `subset` and different rows stop.** medfit stores the full supplied data with
+  `n_obs` equal to its row count for a `subset =` fit, so the row-count test cannot see the subset. The
+  refit then mismatches and stops. That is kept on purpose: the nonparametric bootstrap, MBCO and the
+  model bootstrap refit on `@data`, so such an extract already gives a point estimate and an interval
+  for different samples. The stop message names `subset` and different rows.
+- The "could not check" warning is issued after the computation succeeds, so a later guard's error
+  (MBCO without data, an ambiguous design) is not preceded by it.
+- Strict mode (X:M) also requires an intercept in both equations, as before (#211).
+- `.factor_dummy_sources()` now treats a logical column `L` as the source of `LTRUE`, for the check and
+  for the methods that rebuild the design.
+- `.pps_unweighted_check()` is unchanged; its `strict` branch is no longer called by the X:M converter.
+

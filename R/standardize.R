@@ -24,13 +24,18 @@ NULL
   # Factor dummy column: <variable><level>
   is_cat <- vapply(data, function(v) is.factor(v) || is.character(v), logical(1))
   cands <- names(data)[is_cat]
-  cands[vapply(cands, function(v) startsWith(label, v), logical(1))]
+  is_lgl <- vapply(data, is.logical, logical(1))
+  c(cands[vapply(cands, function(v) startsWith(label, v), logical(1))],
+    names(data)[is_lgl][paste0(names(data)[is_lgl], "TRUE") == label])
 }
 
 #' Categorical variables whose `<variable><level>` dummy name equals `label`
+#'
+#' A logical column `L` enters a model matrix as the dummy `LTRUE`.
 #' @keywords internal
 .factor_dummy_sources <- function(label, data) {
-  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v), logical(1))
+  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v) || is.logical(v),
+                   logical(1))
   out <- character(0)
   for (v in names(data)[is_cat]) {
     if (startsWith(label, v) && nchar(label) > nchar(v) &&
@@ -48,6 +53,9 @@ NULL
   dummy_of <- .factor_dummy_sources(label, data)
   is_num_col <- label %in% names(data) &&
     (is.numeric(data[[label]]) || is.logical(data[[label]]))
+  # A raw column named `LTRUE` keeps the meaning it had before logical dummies
+  # were rebuilt (0.7.0); only factor and character sources are ambiguous with it.
+  if (is_num_col) dummy_of <- dummy_of[!vapply(dummy_of, function(v) is.logical(data[[v]]), logical(1))]
   if (length(dummy_of) > 1L) {
     stop("Ambiguous factor column ", label, ". Use the formula interface.", call. = FALSE)
   }
