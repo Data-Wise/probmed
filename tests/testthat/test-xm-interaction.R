@@ -616,9 +616,13 @@ xm_ie_delta_sd <- function(dat, h) {
 }
 
 # A wide contrast (x_ref = 0, x_value = 3) at hold_at = "x_value" holds h = 3, so
-# d enters theta_M(h) with weight 3 and its draw matters. With n_boot = 1500 the SD
-# of a sample SD is about SD / sqrt(2 * 1499) = 1.8% of SD; the 8% tolerance is more
-# than 4 such SEs, while freezing d at its estimate cuts the SD by well over 8%.
+# d enters theta_M(h) with weight 3 and its draw matters. Freezing d at its estimate
+# puts the ratio sd / delta-method SD near 0.82 for both bootstraps. Parametric: the
+# ratio targets 1 (over 40 seeds mean 0.996, min 0.950), band [0.90, 1.10].
+# Nonparametric: resampling rows targets a variance near the sandwich, not the OLS
+# vcov, so on this data the ratio sits lower (40 seeds: mean 0.943, SD 0.017, min
+# 0.920; a hand-written pairs bootstrap gives 0.947), band [0.88, 1.08]. Both bands
+# exclude the frozen-d mutant (about 0.81 to 0.83).
 test_that("bootstrap IE spread matches the delta-method SD, so the d draw is used", {
   skip_on_cran()
   dat <- xm_dgp(n = 1500L)
@@ -627,7 +631,9 @@ test_that("bootstrap IE spread matches the delta-method SD, so the d draw is use
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap")) {
     res <- xm_pmed(dat, ct, "x_value", method = m, n_boot = 1500L,
                    n_sim = 300L, seed = 31L)
-    got <- stats::sd(res@ie_boot_estimates)
-    expect_lt(abs(got / want - 1), 0.08, label = paste(m, "relative SD error"))
+    ratio <- stats::sd(res@ie_boot_estimates) / want
+    band <- if (m == "parametric_bootstrap") c(0.90, 1.10) else c(0.88, 1.08)
+    expect_gt(ratio, band[1], label = paste(m, "SD ratio"))
+    expect_lt(ratio, band[2], label = paste(m, "SD ratio"))
   }
 })
