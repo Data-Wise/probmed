@@ -11,7 +11,9 @@ Named numeric vector \code{c(a0 = , b0 = )}.
 }
 \description{
 Nested-model LR statistics with ML variances and the linear nuisance terms
-profiled, matching \code{.mbco_ll_null()}. When both are below the interval's
+profiled, matching \code{.mbco_ll_null()}. With an \code{X:M} term the outcome design
+carries the interaction column centered at the held level h, so \code{b0} tests
+\code{theta_M(h) = b + d * h = 0}, not \code{b = 0} (#192). When both are below the interval's
 chi-square(1) cutoff, neither path is individually significant: the data sit
 near the double null a = b = 0, where the profile LR at p* = 0.5 is the
 minimum of these two statistics and the chi-square(1) interval is

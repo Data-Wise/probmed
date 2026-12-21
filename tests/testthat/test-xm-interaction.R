@@ -328,23 +328,6 @@ test_that("pmed_probability_sensitivity() stops with the V1 message on an intera
   }
 })
 
-# ---- Non-plugin methods stop in this slice ------------------------------------
-test_that("methods other than plugin stop for an X:M extract before any RNG draw", {
-  dat <- xm_dgp(n = 600L)
-  for (m in c("mbco", "model_bootstrap")) {
-    set.seed(9)
-    before <- .Random.seed
-    expect_error(xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", method = m,
-                         n_boot = 20L),
-                 paste0("X:M is not yet supported for method = \"", m, "\""),
-                 fixed = TRUE, info = m)
-    expect_error(pmed(xm_extract(dat), method = m, n_boot = 20L),
-                 "not yet supported", info = m)
-    expect_identical(.Random.seed, before)
-  }
-})
-
-# ---- Test 11 (slice 2, T1): .design_column() builds the product for A:B ------
 test_that(".design_column() returns the product for X:M and M:X, not the range operator", {
   d <- data.frame(X = c(0.5, 1.5, -2, 3), M = c(2, 4, 1.5, -1), Z = c("a", "b", "a", "b"))
   # As a range, 0.5:2 would give 0.5, 1.5 (length 2): never the product.
@@ -636,4 +619,268 @@ test_that("bootstrap IE spread matches the delta-method SD, so the d draw is use
     expect_gt(ratio, band[1], label = paste(m, "SD ratio"))
     expect_lt(ratio, band[2], label = paste(m, "SD ratio"))
   }
+})
+
+# ---- Slice 3, S3-T2: model_bootstrap (spec tests 5 and 6) --------------------
+# One draw of .mb_draw() on a formula-built extract, with the interaction column
+# refreshed from the simulated mediator. The returned design must hold the
+# product, and eta_y must be built from that design: a refresh placed after
+# eta_y returns the right dy but a stale eta_y.
+xm_mb_draw <- function(formula_y, label, seed = 13L) {
+  dat <- xm_dgp(n = 1500L)
+  ex <- pmed(formula_y, formula_m = M ~ X, data = dat, treatment = "X",
+             mediator = "M", method = "plugin", n_sim = 100L)@source_extract
+  design <- .design_matrices(ex)
+  co <- .split_coefs(ex@estimates, design)
+  eta_m <- drop(design$m %*% co$m)
+  set.seed(seed)
+  dr <- .mb_draw(design, co, eta_m, ex@sigma_m, ex@sigma_y, stats::gaussian(),
+                 stats::gaussian(), "X", "M", label = label)
+  list(dr = dr, co = co, design = design)
+}
+
+test_that(".mb_draw() refreshes the interaction column before eta_y, both label orders", {
+  for (case in list(list(Y ~ X + M + X:M, "X:M"), list(Y ~ M * X, "M:X"))) {
+    h <- 1
+    out <- xm_mb_draw(case[[1]], case[[2]])
+    dr <- out$dr
+    lab <- case[[2]]
+    expect_true(is.na(dr$reason), info = lab)
+    expect_identical(unname(dr$dy[, lab]), unname(dr$dy[, "X"] * dr$dy[, "M"]),
+                     info = lab)
+    # The mediator column really changed, so a stale product would differ.
+    expect_gt(max(abs(dr$dy[, lab] - out$design$y[, lab])), 0.1, label = lab)
+    expect_identical(dr$eta_y, drop(dr$dy %*% out$co$y), info = lab)
+    theta <- dr$coef_y[["M"]] + dr$coef_y[[lab]] * h
+    expect_true(is.finite(theta), info = lab)
+  }
+})
+
+test_that("model_bootstrap reports ie_estimate = a * theta_M(h) exactly, h != 0 cells", {
+  dat <- xm_dgp(n = 1500L)
+  fp <- xm_fit_parts(dat)
+  cells <- list(list("A", "x_value"), list("A", "x_ref"), list("B", "x_value"))
+  for (cell in cells) {
+    ct <- xm_contrasts[[cell[[1]]]]
+    h <- xm_held(ct, cell[[2]])
+    res <- xm_pmed(dat, ct, cell[[2]], method = "model_bootstrap",
+                   n_boot = 20L, n_sim = 500L, seed = 3L)
+    lab <- paste(cell, collapse = " ")
+    expect_equal(res@ie_estimate, fp$a * (fp$b + fp$d * h), tolerance = 1e-12,
+                 label = lab)
+    expect_identical(res@diagnostics$held_at, h)
+    expect_true(res@diagnostics$interaction)
+  }
+})
+
+test_that("model_bootstrap IE draws center on ie_estimate (end to end)", {
+  skip_on_cran()
+  dat <- xm_dgp()
+  for (cn in names(xm_contrasts)) {
+    ct <- xm_contrasts[[cn]]
+    res <- xm_pmed(dat, ct, "x_value", method = "model_bootstrap",
+                   n_boot = 200L, n_sim = 2000L, seed = 17L)
+    expect_identical(res@diagnostics$interval_status, "ok")
+    xm_expect_draw_mean(res@ie_boot_estimates, res@ie_estimate, cn)
+    expect_true(res@ci_lower < res@estimate && res@estimate < res@ci_upper,
+                label = cn)
+  }
+})
+
+# Delta-method SD of the closed-form P_med(h) over (a, b, d, Vm, Vy), with the
+# (b, d) block of the outcome vcov and Var(V_hat) = 2 V^2 / df; the two
+# equations are fitted separately, so the cross blocks are 0.
+xm_pmed_delta_sd <- function(dat, h, delta) {
+  fm <- stats::lm(M ~ X, dat)
+  fy <- stats::lm(Y ~ X + M + X:M, dat)
+  th <- c(unname(stats::coef(fm)["X"]), unname(stats::coef(fy)["M"]),
+          unname(stats::coef(fy)["X:M"]), stats::sigma(fm)^2, stats::sigma(fy)^2)
+  g <- function(t) {
+    s <- t[2] + t[3] * h
+    stats::pnorm(t[1] * delta * s / sqrt(2 * (s^2 * t[4] + t[5])))
+  }
+  grad <- vapply(1:5, function(j) {
+    e <- replace(numeric(5), j, 1e-6 * max(1, abs(th[j])))
+    (g(th + e) - g(th - e)) / (2 * e[j])
+  }, numeric(1))
+  v <- matrix(0, 5, 5)
+  v[1, 1] <- stats::vcov(fm)["X", "X"]
+  v[2:3, 2:3] <- stats::vcov(fy)[c("M", "X:M"), c("M", "X:M")]
+  v[4, 4] <- 2 * th[4]^2 / fm$df.residual
+  v[5, 5] <- 2 * th[5]^2 / fy$df.residual
+  sqrt(drop(t(grad) %*% v %*% grad))
+}
+
+# Spread check: a raw slope in p_u alone keeps the center right (the control
+# variate re-centers each draw on the point) but changes the spread. Contrast B
+# at h = 2, n = 2000, n_boot = 400: over 8 seeds the SD ratio to the
+# delta-method SD is 0.922 to 1.014 (mean 0.986) and 0.696 to 0.788 (mean 0.731)
+# for the raw-slope mutant, so the band [0.88, 1.12] separates them. (With the
+# parametric bootstrap SD as the reference at n_boot = 200 the two ranges
+# overlapped: 0.83 to 1.09 against 0.66 to 0.86.)
+test_that("model_bootstrap draw spread matches the delta-method SD (raw p_u slope fails)", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 2000L)
+  ct <- xm_contrasts$B
+  ref <- xm_pmed_delta_sd(dat, h = ct[["x_value"]], delta = ct[["x_value"]] - ct[["x_ref"]])
+  mb <- xm_pmed(dat, ct, "x_value", method = "model_bootstrap",
+                n_boot = 400L, n_sim = 20000L, seed = 23L)
+  ratio <- stats::sd(mb@boot_estimates) / ref
+  expect_gt(ratio, 0.88)
+  expect_lt(ratio, 1.12)
+})
+
+test_that("a stale-marker extract reused with model_bootstrap recomputes h", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 3000L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value",
+                  method = "model_bootstrap", n_boot = 50L, n_sim = 2000L, seed = 5L)
+  re <- pmed(res1@source_extract, x_value = 2, method = "model_bootstrap",
+             n_boot = 50L, n_sim = 2000L, seed = 5L)
+  fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
+                   method = "model_bootstrap", n_boot = 50L, n_sim = 2000L, seed = 5L)
+  expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
+  expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
+  expect_equal(re@ie_estimate, fresh@ie_estimate, tolerance = 1e-12)
+  expect_identical(re@diagnostics$held_at, 2)
+  expect_gt(abs(re@estimate - res1@estimate), 0.01)
+})
+
+# ---- Slice 3, S3-T3: MBCO (spec tests 4, 6 and 10) ----------------------------
+# The interval is the LR inversion with the interaction column centered at h,
+# so the M coefficient of the outcome fit is theta_M(h). The oracle in
+# helper-mbco.R works in the raw parameters with no centering.
+xm_mbco_cache <- new.env(parent = emptyenv())
+xm_mbco_cached <- function(contrast_name, hold_at) {
+  key <- paste(contrast_name, hold_at)
+  if (is.null(xm_mbco_cache[[key]])) {
+    xm_mbco_cache[[key]] <- xm_pmed(xm_dgp(), xm_contrasts[[contrast_name]],
+                                    hold_at, method = "mbco")
+  }
+  xm_mbco_cache[[key]]
+}
+
+test_that("MBCO limits sit where the raw-parameter oracle LR equals the cutoff, all four cells", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  dat <- xm_dgp()
+  o <- oracle_xm_setup(dat)
+  crit <- stats::qchisq(0.95, df = 1)
+  vm <- mean(stats::residuals(stats::lm(M ~ X, dat))^2)
+  vy <- mean(stats::residuals(stats::lm(Y ~ X + M + X:M, dat))^2)
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    ct <- xm_contrasts[[cn]]
+    h <- xm_held(ct, hold)
+    delta <- ct[["x_value"]] - ct[["x_ref"]]
+    lab <- paste(cn, hold)
+    res <- xm_mbco_cached(cn, hold)
+    # A failed inversion (NA limits) must fail loudly here, not in the oracle.
+    expect_true(isTRUE(res@converged), label = lab)
+    expect_identical(res@diagnostics$pmed$status, "ok", label = lab)
+    expect_true(all(is.finite(c(res@ci_lower, res@ci_upper))), label = lab)
+    # Point: the closed form at the fitted parameters with ML variances.
+    cf <- xm_closed_form(o$a, o$b, o$d, h, delta, sqrt(vm), sqrt(vy))
+    expect_lt(abs(res@estimate - cf), 1e-12, label = lab)
+    expect_identical(res@diagnostics$held_at, h)
+    for (lim in c(res@ci_lower, res@ci_upper)) {
+      expect_lt(abs(oracle_xm_lr(o, lim, h, delta) - crit), 1e-6,
+                label = paste(lab, "limit", format(lim, digits = 6)))
+    }
+  }
+})
+
+test_that("MBCO reports ie_estimate = a * theta_M(h) and a verified IE interval", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  fp <- xm_fit_parts(xm_dgp())
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    h <- xm_held(xm_contrasts[[cn]], hold)
+    res <- xm_mbco_cached(cn, hold)
+    lab <- paste(cn, hold)
+    expect_equal(res@ie_estimate, fp$a * (fp$b + fp$d * h), tolerance = 1e-12,
+                 label = lab)
+    expect_true(isTRUE(res@diagnostics$ie$verified), label = lab)
+    expect_true(res@ie_ci_lower < res@ie_estimate &&
+                  res@ie_estimate < res@ie_ci_upper, label = lab)
+  }
+})
+
+test_that("MBCO runs for the M:X order and a main-effect covariate (spec test 10)", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  dat <- xm_dgp(n = 1500L)
+  ct <- c(x_ref = 0, x_value = 1)
+  for (fy in list(Y ~ M * X, Y ~ X + M + C + X:M)) {
+    fm <- if (any(all.vars(fy) == "C")) M ~ X + C else M ~ X
+    res <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                x_ref = 0, x_value = 1, method = "mbco")
+    lab <- deparse(fy)
+    expect_true(isTRUE(res@converged), label = lab)
+    expect_true(res@ci_lower < res@estimate && res@estimate < res@ci_upper,
+                label = lab)
+    lm_m <- stats::lm(fm, dat)
+    lm_y <- stats::lm(fy, dat)
+    lab_xm <- grep(":", names(stats::coef(lm_y)), value = TRUE)
+    theta <- stats::coef(lm_y)[["M"]] + stats::coef(lm_y)[[lab_xm]] * 1
+    a <- stats::coef(lm_m)[["X"]]
+    cf <- stats::pnorm(a * theta / sqrt(2 * (theta^2 * mean(stats::residuals(lm_m)^2) +
+                                              mean(stats::residuals(lm_y)^2))))
+    expect_lt(abs(res@estimate - cf), 1e-10, label = lab)
+    expect_equal(res@ie_estimate, a * theta, tolerance = 1e-10, label = lab)
+  }
+})
+
+test_that("X:M MBCO with a covariate equals an additive model with the column (X - h) * M", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  dat <- xm_dgp(n = 1500L)
+  # In the additive fit the slope of M is theta_M(h) = b + d * h exactly.
+  cells <- list(list(ct = c(x_ref = 0, x_value = 2), h = 2),
+                list(ct = c(x_ref = -1, x_value = 1), h = 1))
+  for (cell in cells) for (fy in list(Y ~ X + M + C + X:M, Y ~ M * X + C)) {
+    ct <- cell$ct
+    h <- cell$h
+    lab <- paste(deparse(fy), "h =", h)
+    dat$XMc <- (dat$X - h) * dat$M
+    xm <- pmed(fy, formula_m = M ~ X + C, data = dat, treatment = "X",
+               mediator = "M", x_ref = ct[["x_ref"]], x_value = ct[["x_value"]],
+               hold_at = "x_value", method = "mbco")
+    ad <- pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
+               treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
+               x_value = ct[["x_value"]], method = "mbco")
+    expect_true(isTRUE(xm@converged) && isTRUE(ad@converged), label = lab)
+    expect_lt(abs(xm@estimate - ad@estimate), 1e-8, label = lab)
+    expect_lt(abs(xm@ci_lower - ad@ci_lower), 1e-8, label = lab)
+    expect_lt(abs(xm@ci_upper - ad@ci_upper), 1e-8, label = lab)
+    expect_lt(abs(xm@ie_estimate - ad@ie_estimate), 1e-8, label = lab)
+    expect_lt(abs(xm@ie_ci_lower - ad@ie_ci_lower), 1e-8, label = lab)
+    expect_lt(abs(xm@ie_ci_upper - ad@ie_ci_upper), 1e-8, label = lab)
+  }
+})
+
+test_that("a stale-marker extract reused with MBCO recomputes h", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  dat <- xm_dgp(n = 1500L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", method = "mbco")
+  re <- pmed(res1@source_extract, x_value = 2, method = "mbco")
+  fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value", method = "mbco")
+  expect_equal(c(re@estimate, re@ci_lower, re@ci_upper),
+               c(fresh@estimate, fresh@ci_lower, fresh@ci_upper), tolerance = 1e-10)
+  expect_equal(re@ie_estimate, fresh@ie_estimate, tolerance = 1e-12)
+  expect_identical(re@diagnostics$held_at, 2)
+  expect_gt(abs(re@estimate - res1@estimate), 0.01)
+})
+
+test_that("the MBCO near-null note names theta_M(h) for an interaction", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  dat <- xm_dgp(n = 1500L)
+  res <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", method = "mbco")
+  d <- res@diagnostics
+  d$pmed$near_double_null <- TRUE
+  res@diagnostics <- d
+  out <- paste(utils::capture.output(print(res)), collapse = "\n")
+  expect_match(out, "near a = theta_M(h) = 0", fixed = TRUE)
+  expect_false(grepl("near a = b = 0", out, fixed = TRUE))
 })

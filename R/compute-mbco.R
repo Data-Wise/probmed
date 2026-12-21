@@ -59,7 +59,9 @@
 #' Branch likelihood-ratio statistics for H0: a = 0 and H0: b = 0
 #'
 #' Nested-model LR statistics with ML variances and the linear nuisance terms
-#' profiled, matching `.mbco_ll_null()`. When both are below the interval's
+#' profiled, matching `.mbco_ll_null()`. With an `X:M` term the outcome design
+#' carries the interaction column centered at the held level h, so `b0` tests
+#' `theta_M(h) = b + d * h = 0`, not `b = 0` (#192). When both are below the interval's
 #' chi-square(1) cutoff, neither path is individually significant: the data sit
 #' near the double null a = b = 0, where the profile LR at p* = 0.5 is the
 #' minimum of these two statistics and the chi-square(1) interval is
@@ -133,7 +135,8 @@
   }
   prep <- .mbco_prep(extract, x_ref, x_value)
 
-  # Use prep's own refit (a_hat, b_hat, Vm_hat, Vy_hat) for the point estimate,
+  # Use prep's own refit (a_hat, b_hat, Vm_hat, Vy_hat) for the point estimate
+  # (with X:M, b_hat is theta_M(h) from the centered fit),
   # NOT extract@a_path / extract@b_path. The CI is inverted around prep$ll_free
   # (from the same lm refits), so centering the estimate on prep guarantees the
   # interval brackets it by construction -- immune to any divergence in how
@@ -272,14 +275,22 @@
   X <- unname(Dm_full[, tx])
 
   Dm <- Dm_full[, colnames(Dm_full) != tx, drop = FALSE]
-  Dy <- Dy_full[, colnames(Dy_full) != med, drop = FALSE]
 
   # Free fits (full M and Y equations) for warm starts, point estimates, scale.
   # Each must reproduce the extract's coefficients: if it does not, the rebuilt
-  # design is a different model and no interval is returned for it.
+  # design is a different model and no interval is returned for it. With an
+  # X:M term the check runs on the uncentered design.
   n <- nrow(data)
   fm <- .mbco_free_fit(Dm_full, M, extract, "m_", "mediator", extract@sigma_m)
   fy <- .mbco_free_fit(Dy_full, Y, extract, "y_", "outcome", extract@sigma_y)
+  # X:M (#192): center the interaction column at the held level h, so the M
+  # coefficient of the outcome fit is theta_M(h) = b + d * h. Everything on the
+  # outcome side (quad_y, the null and branch likelihoods, the IE constraint,
+  # b_hat, se_b) comes from this design; the reparameterization leaves the
+  # residuals, so rss and ll_free, unchanged.
+  fy <- .mbco_center_xm(Dy_full, Y, extract, x_ref, x_value, fy)
+  Dy_full <- fy$design
+  Dy <- Dy_full[, colnames(Dy_full) != med, drop = FALSE]
   a_hat <- unname(fm$coef[tx])
   b_hat <- unname(fy$coef[med])
   se_a <- fm$se[[tx]]
@@ -297,6 +308,46 @@
     ll_free = .mbco_gll(fm$rss, fm$rss / n, n) + .mbco_gll(fy$rss, fy$rss / n, n),
     # delta-method SD of a*b, for the IE inversion search scale
     sd_ie = sqrt(b_hat^2 * se_a^2 + a_hat^2 * se_b^2)
+  )
+}
+
+#' Center the X:M column of the outcome design at the held level (#192)
+#'
+#' For an extract carrying the `probmed_xm` marker, replaces the interaction
+#' column of `Dy_full` (checked to equal `X * M`) with `(X - h) * M`, where `h`
+#' is the held level of this call's contrast, and refits by `lm.fit()` (the
+#' reproducibility check of `.mbco_free_fit()` ran on the uncentered design and
+#' would reject the changed M coefficient). The M coefficient is then
+#' `theta_M(h)`, and `se` follows the same `chol2inv` path as `.mbco_free_fit()`.
+#' Returns `fy` with `design = Dy_full` unchanged for an additive extract.
+#' @keywords internal
+.mbco_center_xm <- function(Dy_full, Y, extract, x_ref, x_value, fy) {
+  marker <- attr(extract, "probmed_xm", exact = TRUE)
+  if (is.null(marker)) return(c(fy, list(design = Dy_full)))
+  tx <- extract@treatment
+  med <- extract@mediator
+  label <- marker$label
+  if (!label %in% colnames(Dy_full) ||
+      !isTRUE(all.equal(unname(Dy_full[, label]),
+                        unname(Dy_full[, tx] * Dy_full[, med]), tolerance = 1e-12))) {
+    stop("method = \"mbco\" found that the interaction column `", label,
+      "` of the outcome design is not the product of `", tx, "` and `", med,
+      "`.", call. = FALSE)
+  }
+  h <- .xm_hold(extract, x_ref, x_value)
+  Dy_full[, label] <- (Dy_full[, tx] - h) * Dy_full[, med]
+  fit <- stats::lm.fit(Dy_full, Y)
+  p <- ncol(Dy_full)
+  if (fit$rank < p || !identical(as.integer(fit$qr$pivot), seq_len(p))) {
+    stop("method = \"mbco\": the centered outcome design is rank deficient.",
+      call. = FALSE)
+  }
+  rss <- sum(fit$residuals^2)
+  vinv <- chol2inv(fit$qr$qr[seq_len(p), seq_len(p), drop = FALSE])
+  se <- sqrt(rss / (nrow(Dy_full) - p) * diag(vinv))
+  list(
+    coef = stats::setNames(unname(fit$coefficients), colnames(Dy_full)), rss = rss,
+    se = stats::setNames(se, colnames(Dy_full)), design = Dy_full
   )
 }
 

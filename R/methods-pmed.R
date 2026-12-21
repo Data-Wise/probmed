@@ -41,11 +41,13 @@
 #' binary-treatment result in the manuscript. Covariate interactions,
 #' transformed treatment or mediator terms, weighted fits, binary models and
 #' parallel mediators with an interaction are not supported. The term works with
-#' `method = "plugin"`, `"parametric_bootstrap"` and `"nonparametric_bootstrap"`;
-#' `"mbco"` and `"model_bootstrap"` stop with a message and come in a later
-#' release. A mediator or outcome that is not numeric or has two or fewer
-#' distinct values (for example a linear-probability fit of a 0/1 variable) also
-#' stops (GitHub #192).
+#' every method: `"plugin"`, `"parametric_bootstrap"`,
+#' `"nonparametric_bootstrap"`, `"mbco"` and `"model_bootstrap"`. A mediator or
+#' outcome that is not numeric or has two or fewer distinct values (for example
+#' a linear-probability fit of a 0/1 variable) stops (GitHub #192). With the
+#' interaction, `"mbco"` re-centers the interaction column at `h` as
+#' `(X - h) * M`, so the outcome M coefficient is `theta_M(h)`, and
+#' `"model_bootstrap"` refreshes the interaction column for each draw.
 #'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -97,12 +99,18 @@
 #' a degenerate design (e.g. a non-finite delta-method scale for `a*b`) even when
 #' the P_med interval converges; check `ie_ci_lower` / `ie_ci_upper` directly.
 #'
-#' **Composite null.** No mediation is the union of a = 0 and b = 0. At the
+#' **Composite null.** No mediation is the union of a = 0 and b = 0. (With a
+#' treatment-by-mediator term the null is the union of a = 0 and
+#' `theta_M(h) = 0` at the held level `h`: MBCO centers the interaction column
+#' at `h`, so `branch_lr` holds the LR statistics for a = 0 and for
+#' `theta_M(h) = 0`, and `near_double_null` means a = theta_M(h) = 0.) At the
 #' double null a = b = 0, the profile LR at P_med = 0.5 is the minimum of the
 #' two branch statistics, so the chi-square(1) interval is conservative:
 #' calibration coverage was 0.997 to 0.998 at the 95% level, and about 0.994
 #' near the origin. `@diagnostics$pmed$branch_lr` holds the LR statistics for
-#' a = 0 and b = 0. `@diagnostics$pmed$near_double_null` is `TRUE` when both
+#' a = 0 and for the mediator branch (b = 0 in an additive model,
+#' theta_M(h) = b + d*h = 0 with an `X:M` term).
+#' `@diagnostics$pmed$near_double_null` is `TRUE` when both
 #' are below the cutoff (neither path individually significant), and `print()`
 #' then notes that the interval is conservative. Minimum observed coverage
 #' on the tested lattice was 0.9415, not a uniform coverage guarantee.

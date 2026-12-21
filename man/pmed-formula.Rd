@@ -85,11 +85,13 @@ continuous treatment or a general contrast \code{x_value - x_ref} extends the
 binary-treatment result in the manuscript. Covariate interactions,
 transformed treatment or mediator terms, weighted fits, binary models and
 parallel mediators with an interaction are not supported. The term works with
-\code{method = "plugin"}, \code{"parametric_bootstrap"} and \code{"nonparametric_bootstrap"};
-\code{"mbco"} and \code{"model_bootstrap"} stop with a message and come in a later
-release. A mediator or outcome that is not numeric or has two or fewer
-distinct values (for example a linear-probability fit of a 0/1 variable) also
-stops (GitHub #192).
+every method: \code{"plugin"}, \code{"parametric_bootstrap"},
+\code{"nonparametric_bootstrap"}, \code{"mbco"} and \code{"model_bootstrap"}. A mediator or
+outcome that is not numeric or has two or fewer distinct values (for example
+a linear-probability fit of a 0/1 variable) stops (GitHub #192). With the
+interaction, \code{"mbco"} re-centers the interaction column at \code{h} as
+\code{(X - h) * M}, so the outcome M coefficient is \code{theta_M(h)}, and
+\code{"model_bootstrap"} refreshes the interaction column for each draw.
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -141,12 +143,18 @@ separately and may be \code{NA} on
 a degenerate design (e.g. a non-finite delta-method scale for \code{a*b}) even when
 the P_med interval converges; check \code{ie_ci_lower} / \code{ie_ci_upper} directly.
 
-\strong{Composite null.} No mediation is the union of a = 0 and b = 0. At the
+\strong{Composite null.} No mediation is the union of a = 0 and b = 0. (With a
+treatment-by-mediator term the null is the union of a = 0 and
+\code{theta_M(h) = 0} at the held level \code{h}: MBCO centers the interaction column
+at \code{h}, so \code{branch_lr} holds the LR statistics for a = 0 and for
+\code{theta_M(h) = 0}, and \code{near_double_null} means a = theta_M(h) = 0.) At the
 double null a = b = 0, the profile LR at P_med = 0.5 is the minimum of the
 two branch statistics, so the chi-square(1) interval is conservative:
 calibration coverage was 0.997 to 0.998 at the 95\% level, and about 0.994
 near the origin. \verb{@diagnostics$pmed$branch_lr} holds the LR statistics for
-a = 0 and b = 0. \verb{@diagnostics$pmed$near_double_null} is \code{TRUE} when both
+a = 0 and for the mediator branch (b = 0 in an additive model,
+theta_M(h) = b + d*h = 0 with an \code{X:M} term).
+\verb{@diagnostics$pmed$near_double_null} is \code{TRUE} when both
 are below the cutoff (neither path individually significant), and \code{print()}
 then notes that the interval is conservative. Minimum observed coverage
 on the tested lattice was 0.9415, not a uniform coverage guarantee.
