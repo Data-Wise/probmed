@@ -39,7 +39,9 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-family_label.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-is_gaussian.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-label_vars.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mb_draw.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_branch_lr.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_center_xm.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_fit_pmed.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_gll.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_invert.html</loc></url>
@@ -123,7 +125,6 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-supported_family.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_as_mediation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_check_continuous.html</loc></url>
-<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_check_method.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_coef_name.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_hold.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-xm_inter.html</loc></url>

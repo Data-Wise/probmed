@@ -9,15 +9,15 @@
 slope theta_M(h) = b + d * h at treatment level h. P_med holds the
 treatment at h (the treated value by default, hold_at = &quot;x_value&quot;, or the
 control value, &quot;x_ref&quot;) for both potential outcomes, so only the mediator
-input varies and the direct effect still cancels. The plug-in, parametric
-bootstrap and nonparametric bootstrap methods support the interaction;
-&quot;mbco&quot; and &quot;model_bootstrap&quot; stop until a later release."><meta property="og:description" content="A Gaussian outcome model E[Y | X, M] = i + c'X + bM + dXM has the mediator
+input varies and the direct effect still cancels. Every pmed() method
+supports the interaction; MBCO centers the interaction column at h, so its
+outcome M coefficient is theta_M(h)."><meta property="og:description" content="A Gaussian outcome model E[Y | X, M] = i + c'X + bM + dXM has the mediator
 slope theta_M(h) = b + d * h at treatment level h. P_med holds the
 treatment at h (the treated value by default, hold_at = &quot;x_value&quot;, or the
 control value, &quot;x_ref&quot;) for both potential outcomes, so only the mediator
-input varies and the direct effect still cancels. The plug-in, parametric
-bootstrap and nonparametric bootstrap methods support the interaction;
-&quot;mbco&quot; and &quot;model_bootstrap&quot; stop until a later release."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+input varies and the direct effect still cancels. Every pmed() method
+supports the interaction; MBCO centers the interaction column at h, so its
+outcome M coefficient is theta_M(h)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -92,9 +92,9 @@ bootstrap and nonparametric bootstrap methods support the interaction;
 slope <code>theta_M(h) = b + d * h</code> at treatment level <code>h</code>. P_med holds the
 treatment at <code>h</code> (the treated value by default, <code>hold_at = "x_value"</code>, or the
 control value, <code>"x_ref"</code>) for both potential outcomes, so only the mediator
-input varies and the direct effect still cancels. The plug-in, parametric
-bootstrap and nonparametric bootstrap methods support the interaction;
-<code>"mbco"</code> and <code>"model_bootstrap"</code> stop until a later release.</p>
+input varies and the direct effect still cancels. Every <code><a href="pmed.html">pmed()</a></code> method
+supports the interaction; MBCO centers the interaction column at <code>h</code>, so its
+outcome M coefficient is <code>theta_M(h)</code>.</p>
     </div>
 
 

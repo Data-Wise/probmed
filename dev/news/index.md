@@ -5,14 +5,15 @@
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   accepts a treatment-by-mediator term (`X:M`, `M:X` or `Y ~ M * X`) in
   the outcome formula for a Gaussian mediator and outcome (GitHub
-  [\#192](https://github.com/data-wise/probmed/issues/192);
-  `method = "plugin"`, `"parametric_bootstrap"` and
-  `"nonparametric_bootstrap"`). The mediator slope is
-  `theta_M(h) = b + d * h` at the held treatment level `h`, and the new
-  argument `hold_at` (`"x_value"`, the default and Definition 1, or
-  `"x_ref"`) chooses `h`. `ie_estimate` is `a * theta_M(h)`, and
-  `@diagnostics$held_at` and `@diagnostics$interaction` record the held
-  level; [`print()`](https://rdrr.io/r/base/print.html) and
+  [\#192](https://github.com/data-wise/probmed/issues/192); all five
+  methods: `"plugin"`, `"parametric_bootstrap"`,
+  `"nonparametric_bootstrap"`, `"mbco"` and `"model_bootstrap"`). The
+  mediator slope is `theta_M(h) = b + d * h` at the held treatment level
+  `h`, and the new argument `hold_at` (`"x_value"`, the default and
+  Definition 1, or `"x_ref"`) chooses `h`. `ie_estimate` is
+  `a * theta_M(h)`, and `@diagnostics$held_at` and
+  `@diagnostics$interaction` record the held level;
+  [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) show it. A medfit
   `InteractionMediationData` is now accepted by
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
@@ -20,13 +21,15 @@
   formula; a continuous treatment and a general contrast
   `x_value - x_ref` extend it. Covariate interactions, transformed
   terms, weighted fits and binary mediators or outcomes with `X:M` still
-  stop with a message, as do `"mbco"` and `"model_bootstrap"` (they
-  follow in a later release). A mediator or outcome that is not numeric
-  or has two or fewer distinct values, such as a linear-probability fit
-  of a 0/1 variable with an interaction, stops with a message, as does a
-  residual standard deviation that is not finite and positive. The
-  nonparametric bootstrap refits the data and uses the held-level
-  mediator slope.
+  stop with a message. MBCO re-centers the interaction column at the
+  held level, `(X - h) * M`, so its null is `theta_M(h) = 0` and the b0
+  statistic in `@diagnostics$pmed$branch_lr` tests that;
+  `"model_bootstrap"` refreshes the interaction column for every draw. A
+  mediator or outcome that is not numeric or has two or fewer distinct
+  values, such as a linear-probability fit of a 0/1 variable with an
+  interaction, stops with a message, as does a residual standard
+  deviation that is not finite and positive. The nonparametric bootstrap
+  refits the data and uses the held-level mediator slope.
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   still needs an additive model and keeps its message for these results.
 
