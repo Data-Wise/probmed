@@ -2,8 +2,9 @@
 
 Converts a
 [`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html)
-(a Gaussian outcome model with a treatment-by-mediator term) into a
-held-level extract, then continues as the `MediationData` method.
+(a Gaussian outcome model with a treatment-by-mediator term) into an
+extract evaluated at the outcome-model treatment level, then continues
+as the `MediationData` method.
 
 ## Usage
 
@@ -37,3 +38,8 @@ check needs the data stored in the object and is skipped when `@data` is
 `NULL` or lacks the column), or when either residual standard deviation
 is not finite and positive. A linear-probability fit of a binary
 mediator or outcome with an interaction is therefore not supported.
+
+The outcome-model treatment level, the closed form, the scale of
+`ie_estimate` and the single outcome residual variance are described
+under "Treatment-by-mediator interaction" in
+[pmed-formula](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md).

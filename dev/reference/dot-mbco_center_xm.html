@@ -91,9 +91,9 @@ Returns fy with design = Dy_full unchanged for an additive extract."><meta prope
     <p>For an extract carrying the <code>probmed_xm</code> marker, replaces the interaction
 column of <code>Dy_full</code> (checked to equal <code>X * M</code>) with <code>(X - h) * M</code>, where <code>h</code>
 is the held level of this call's contrast, and refits by <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code> (the
-reproducibility check of <code>.mbco_free_fit()</code> ran on the uncentered design and
+reproducibility check of <code><a href="dot-mbco_free_fit.html">.mbco_free_fit()</a></code> ran on the uncentered design and
 would reject the changed M coefficient). The M coefficient is then
-<code>theta_M(h)</code>, and <code>se</code> follows the same <code>chol2inv</code> path as <code>.mbco_free_fit()</code>.
+<code>theta_M(h)</code>, and <code>se</code> follows the same <code>chol2inv</code> path as <code><a href="dot-mbco_free_fit.html">.mbco_free_fit()</a></code>.
 Returns <code>fy</code> with <code>design = Dy_full</code> unchanged for an additive extract.</p>
     </div>
 
