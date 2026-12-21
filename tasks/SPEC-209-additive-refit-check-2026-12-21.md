@@ -14,9 +14,11 @@ installed medfit 0.21.3.9000):
 
 1. The additive path has no weights or offset check. `.pps_unweighted_check()` runs only in
    `pmed_probability_sensitivity()` and in the interaction converter.
-2. medfit no longer sets the `medfit_weights` attribute, even for a weighted mediator model; a weighted
-   mediator fit was accepted (plug-in 0.5337). The attribute checks in `R/sensitivity-probability.R` and
-   `R/xm-interaction.R` are dead with current medfit; only the refit check catches weights.
+2. medfit does not set the `medfit_weights` attribute on an additive extract, even for a weighted
+   mediator model; a weighted mediator fit was accepted (plug-in 0.5337). (Corrected 2026-12-21: medfit
+   does set it on an `InteractionMediationData` with a weighted mediator, so the check in
+   `R/xm-interaction.R` is live; the one in `R/sensitivity-probability.R` never fires for additive
+   extracts.) For additive extracts only the refit check catches weights.
 3. `MediationData` stores no formula, terms, weights, offset or row index: only coefficient names
    (`mediator_predictors`, `outcome_predictors`), `estimates`, `vcov`, the two sigmas, families, `data`,
    `n_obs` and `source_package`.

@@ -162,8 +162,9 @@ NULL
   if (isFALSE(check$status)) {
     stop("pmed() cannot use this extract: ", check$reason, ". An unweighted refit ",
          "of the stored data does not reproduce it (weights, an offset, a `subset`, ",
-         "models fitted to different rows, non-default contrasts, or an edited ",
-         "extract?). Use the formula ",
+         "models fitted to different rows, non-default contrasts, a function such ",
+         "as log() redefined when the model was fitted, or an edited extract?). ",
+         "Use the formula ",
          "interface of pmed(), which fits both models itself (GitHub #209).",
          call. = FALSE)
   }

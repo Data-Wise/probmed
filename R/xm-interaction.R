@@ -249,7 +249,8 @@ NULL
       stop("pmed() does not support weighted fits with a treatment-by-mediator ",
            "interaction in v1: an unweighted refit of both equations from the ",
            "stored data does not reproduce this extract (non-unit weights, an ",
-           "offset, a robust covariance matrix or a model without an intercept?). ",
+           "offset, a robust covariance matrix, a model without an intercept or a ",
+           "function such as log() redefined when the model was fitted?). ",
            "Use the formula interface of pmed().", call. = FALSE)
     }
     if (is.na(ok)) {

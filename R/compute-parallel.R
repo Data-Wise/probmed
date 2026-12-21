@@ -153,7 +153,8 @@
     }
     stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
          "supplied a and b paths and residual SDs, so ", what, " would give intervals for a different model ",
-         "(for example the fit used weights, no intercept or another estimator).", hint, " Use ",
+         "(for example the fit used weights, no intercept, another estimator or a function such as ",
+         "log() redefined when the model was fitted).", hint, " Use ",
          "method = \"plugin\" or \"parametric_bootstrap\" for this fit.", call. = FALSE)
   }
   invisible(NULL)
