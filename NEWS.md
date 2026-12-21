@@ -1,5 +1,17 @@
 # probmed (development version)
 
+* No user-visible changes since 0.7.0 yet.
+
+# probmed 0.7.0
+
+* Minor release: `pmed()` accepts a treatment-by-mediator interaction in the outcome model of a Gaussian
+  mediator and outcome, through a new argument (`outcome_treatment`) and a newly accepted medfit class
+  (`InteractionMediationData`). No function or data set is added or removed. For models without the
+  interaction, seeded estimates and intervals matched those of 0.6.2 exactly in a check of all five methods
+  (formula interface, binary treatment, one covariate, Gaussian mediator and outcome, n = 300) and of the
+  parametric bootstrap with a binary mediator. The one intended change for such models is that a formula
+  term named `(weights)` or `(offset)` now stops (see below).
+
 * `pmed()` accepts a treatment-by-mediator interaction (`X:M`, `M:X` or `Y ~ M * X`) in the outcome model
   of a Gaussian mediator and outcome, under all five methods (`"plugin"`, `"parametric_bootstrap"`,
   `"nonparametric_bootstrap"`, `"mbco"` and `"model_bootstrap"`; GitHub #192). With outcome model
@@ -32,6 +44,10 @@
   of a 0/1 variable therefore stops), and a residual standard deviation that is not finite and positive
   also stops. `pmed_probability_sensitivity()` still
   requires an additive model.
+
+* `print()` no longer states as fact that the MBCO interval covers about 1 - alpha^2 when neither path is
+  individually significant; it notes that the interval may be conservative there and that the figure comes from
+  additive-model simulations at the double null.
 
 * The formula interface of `pmed()` stops when a data column named `(weights)` or `(offset)` appears in a
   formula: `glm()` would use it as prior weights or an offset, which the simulation core ignores. A
