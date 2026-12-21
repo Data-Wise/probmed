@@ -344,3 +344,29 @@ test_that("methods other than plugin stop for an X:M extract before any RNG draw
     expect_identical(.Random.seed, before)
   }
 })
+
+# ---- Test 11 (slice 2, T1): .design_column() builds the product for A:B ------
+test_that(".design_column() returns the product for X:M and M:X, not the range operator", {
+  d <- data.frame(X = c(0.5, 1.5, -2, 3), M = c(2, 4, 1.5, -1), Z = c("a", "b", "a", "b"))
+  # As a range, 0.5:2 would give 0.5, 1.5 (length 2): never the product.
+  expect_equal(.design_column("X:M", d), d$X * d$M)
+  expect_equal(.design_column("M:X", d), d$X * d$M)
+  expect_error(.design_column("X:Q", d), "cannot rebuild the model column")
+  # Existing stops are kept: a numeric column literally named "X:M" is ambiguous.
+  d2 <- d
+  d2[["X:M"]] <- c(9, 8, 7, 6)
+  expect_error(.design_column("X:M", d2), "cannot tell whether")
+})
+
+test_that("a bare marked extract rebuilds its design with the product column", {
+  dat <- xm_dgp(n = 300L)
+  ex <- .xm_as_mediation(xm_extract(dat), "x_value")
+  expect_null(attr(ex, "probmed_design"))
+  des <- .design_matrices(ex)
+  expect_true("X:M" %in% colnames(des$y))
+  expect_equal(unname(des$y[, "X:M"]), dat$X * dat$M)
+  ref <- stats::model.matrix(Y ~ X + M + X:M, dat)
+  expect_equal(unname(des$y), unname(ref), ignore_attr = TRUE)
+  exm <- .xm_as_mediation(xm_extract(dat, formula_y = Y ~ M * X), "x_value")
+  expect_equal(unname(.design_matrices(exm)$y[, "M:X"]), dat$X * dat$M)
+})
