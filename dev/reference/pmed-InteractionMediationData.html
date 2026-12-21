@@ -123,10 +123,12 @@ equations from the data stored in it must reproduce every coefficient, the
 covariance matrix and both residual standard deviations. Otherwise <code><a href="pmed.html">pmed()</a></code>
 stops, because it cannot verify that the fit has no non-unit weights and no
 offset. The check therefore also rejects a robust (sandwich) covariance
-matrix and an outcome model without an intercept. It cannot be run when
-<code>@data</code> is <code>NULL</code> or with a factor covariate or <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> terms (their
-coefficient names are not columns of the data); the formula interface of
-<code><a href="pmed.html">pmed()</a></code> fits both models itself and covers those two cases.</p>
+matrix and an outcome model without an intercept. Factor and logical
+covariates with default contrasts are rebuilt from their coefficient names. The check cannot be run
+when <code>@data</code> is <code>NULL</code>, with <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> or spline terms, or when a coefficient
+name could be either a data column or a factor level; <code><a href="pmed.html">pmed()</a></code> then stops.
+The formula interface of <code><a href="pmed.html">pmed()</a></code> fits both models itself and covers these
+cases.</p>
 <p>The outcome-model treatment level, the closed form, the scale of <code>ie_estimate</code> and
 the single outcome residual variance are described under
 "Treatment-by-mediator interaction" in <a href="pmed-formula.html">pmed-formula</a>.</p>

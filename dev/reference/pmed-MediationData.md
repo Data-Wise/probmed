@@ -1,6 +1,22 @@
 # Compute P_med from MediationData
 
-Compute P_med from MediationData
+A
+[`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
+object records no case weights, offset, row index or formula, and
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+assumes unweighted fits without offsets. Before any computation,
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+therefore refits each equation without weights on the data stored in the
+object (`@data`), rebuilding factor, logical and transformed predictors
+from their coefficient names, and compares every coefficient and, for a
+Gaussian equation, the residual standard deviation. A binary equation is
+refitted with its own family and link. This is an agreement check, not a
+record of how the model was fitted: it detects weights, offsets, a
+`subset`, models fitted to different rows and edited extracts (including
+the `a_path` and `b_path` slots) when they change a compared quantity,
+not in every case. A factor coded with a custom contrast matrix passed
+to `lm(contrasts = )` is not recorded in the extract and can stop as
+well.
 
 ## Usage
 
@@ -20,3 +36,28 @@ pmed(
   ...
 )
 ```
+
+## Details
+
+- A mismatch stops and points to the formula interface of
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md),
+  which fits both models itself.
+
+- When the check cannot be run (no stored data, a variable missing from
+  it, [`poly()`](https://rdrr.io/r/stats/poly.html) or spline terms, a
+  coefficient name with two possible meanings, a factor with stored
+  non-default contrasts, or an extract from a source other than `stats`,
+  such as lavaan),
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  computes the estimate, warns once and
+  [`print()`](https://rdrr.io/r/base/print.html) notes it; if the
+  computation stops, no warning is given.
+
+- A binary equation whose covariance matrix differs from its model-based
+  covariance (a robust covariance matrix, or constant weights, which
+  leave the coefficients unchanged) also warns; a Gaussian equation's
+  covariance matrix is not compared, so a robust covariance matrix is
+  accepted.
+
+The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or
+`NA`), `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.

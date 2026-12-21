@@ -2,7 +2,40 @@
 
 ## probmed (development version)
 
-- No user-visible changes since 0.7.0 yet.
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  on a bare additive
+  [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
+  now checks that the extract agrees with an unweighted refit of its
+  stored data (GitHub
+  [\#209](https://github.com/data-wise/probmed/issues/209)). Before, an
+  outcome model fitted with `weights =` or an
+  [`offset()`](https://rdrr.io/r/stats/offset.html) returned a P_med for
+  a different model without an error. Each equation is refitted with its
+  own family and link on the design the computing methods rebuild, and
+  every coefficient (and a Gaussian residual standard deviation) is
+  compared. A mismatch stops and points to the formula interface.
+  Because medfit stores the full supplied data, this usually also stops
+  a `subset =` fit and models fitted to different rows (their stored
+  data are not the fitted sample), and it can stop a factor coded with a
+  custom contrast matrix passed to `lm(contrasts = )`. When the check
+  cannot be run (no stored data,
+  [`poly()`](https://rdrr.io/r/stats/poly.html) terms, an ambiguous
+  coefficient name, a factor with stored non-default contrasts, lavaan
+  and other non-`stats` sources),
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  warns once after a successful computation (no warning precedes an
+  error) and [`print()`](https://rdrr.io/r/base/print.html) reports it.
+  The check finds weights and offsets that change a compared quantity,
+  not every weighted fit: constant weights in a binary equation change
+  only its covariance, which warns. Results are recorded in
+  `@diagnostics$refit_verified`, `refit_reason` and `refit_vcov_agrees`.
+  Estimates for extracts that pass the check are unchanged.
+- A logical covariate (`LTRUE` in the model matrix) is now rebuilt from
+  the stored data, so binary models with one no longer stop for a bare
+  extract.
+- A bare `InteractionMediationData` with a factor (default contrasts) or
+  logical covariate is now checked instead of stopping; it passes when
+  the refit agrees.
 
 ## probmed 0.7.0
 
