@@ -152,7 +152,9 @@ double null a = b = 0, the profile LR at P_med = 0.5 is the minimum of the
 two branch statistics, so the chi-square(1) interval is conservative:
 calibration coverage was 0.997 to 0.998 at the 95\% level, and about 0.994
 near the origin. \verb{@diagnostics$pmed$branch_lr} holds the LR statistics for
-a = 0 and b = 0. \verb{@diagnostics$pmed$near_double_null} is \code{TRUE} when both
+a = 0 and for the mediator branch (b = 0 in an additive model,
+theta_M(h) = b + d*h = 0 with an \code{X:M} term).
+\verb{@diagnostics$pmed$near_double_null} is \code{TRUE} when both
 are below the cutoff (neither path individually significant), and \code{print()}
 then notes that the interval is conservative. Minimum observed coverage
 on the tested lattice was 0.9415, not a uniform coverage guarantee.

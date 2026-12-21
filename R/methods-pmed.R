@@ -108,7 +108,9 @@
 #' two branch statistics, so the chi-square(1) interval is conservative:
 #' calibration coverage was 0.997 to 0.998 at the 95% level, and about 0.994
 #' near the origin. `@diagnostics$pmed$branch_lr` holds the LR statistics for
-#' a = 0 and b = 0. `@diagnostics$pmed$near_double_null` is `TRUE` when both
+#' a = 0 and for the mediator branch (b = 0 in an additive model,
+#' theta_M(h) = b + d*h = 0 with an `X:M` term).
+#' `@diagnostics$pmed$near_double_null` is `TRUE` when both
 #' are below the cutoff (neither path individually significant), and `print()`
 #' then notes that the interval is conservative. Minimum observed coverage
 #' on the tested lattice was 0.9415, not a uniform coverage guarantee.

@@ -830,6 +830,34 @@ test_that("MBCO runs for the M:X order and a main-effect covariate (spec test 10
   }
 })
 
+test_that("X:M MBCO with a covariate equals an additive model with the column (X - h) * M", {
+  skip_on_cran()
+  skip_if_not_installed("nloptr")
+  dat <- xm_dgp(n = 1500L)
+  # In the additive fit the slope of M is theta_M(h) = b + d * h exactly.
+  cells <- list(list(ct = c(x_ref = 0, x_value = 2), h = 2),
+                list(ct = c(x_ref = -1, x_value = 1), h = 1))
+  for (cell in cells) for (fy in list(Y ~ X + M + C + X:M, Y ~ M * X + C)) {
+    ct <- cell$ct
+    h <- cell$h
+    lab <- paste(deparse(fy), "h =", h)
+    dat$XMc <- (dat$X - h) * dat$M
+    xm <- pmed(fy, formula_m = M ~ X + C, data = dat, treatment = "X",
+               mediator = "M", x_ref = ct[["x_ref"]], x_value = ct[["x_value"]],
+               hold_at = "x_value", method = "mbco")
+    ad <- pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
+               treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
+               x_value = ct[["x_value"]], method = "mbco")
+    expect_true(isTRUE(xm@converged) && isTRUE(ad@converged), label = lab)
+    expect_lt(abs(xm@estimate - ad@estimate), 1e-8, label = lab)
+    expect_lt(abs(xm@ci_lower - ad@ci_lower), 1e-8, label = lab)
+    expect_lt(abs(xm@ci_upper - ad@ci_upper), 1e-8, label = lab)
+    expect_lt(abs(xm@ie_estimate - ad@ie_estimate), 1e-8, label = lab)
+    expect_lt(abs(xm@ie_ci_lower - ad@ie_ci_lower), 1e-8, label = lab)
+    expect_lt(abs(xm@ie_ci_upper - ad@ie_ci_upper), 1e-8, label = lab)
+  }
+})
+
 test_that("a stale-marker extract reused with MBCO recomputes h", {
   skip_on_cran()
   skip_if_not_installed("nloptr")
