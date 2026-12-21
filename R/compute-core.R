@@ -13,7 +13,6 @@
   if (!is.null(hold_at)) .check_hold_at(hold_at)
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (!is.null(marker)) {
-    .xm_check_method(extract, method)
     effective <- if (is.null(hold_at)) marker$hold_at else hold_at
     .check_hold_at(effective)
     # Record the effective rule in this call's marker (the level is not stored).

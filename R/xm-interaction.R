@@ -4,9 +4,9 @@
 #' slope `theta_M(h) = b + d * h` at treatment level `h`. P_med holds the
 #' treatment at `h` (the treated value by default, `hold_at = "x_value"`, or the
 #' control value, `"x_ref"`) for both potential outcomes, so only the mediator
-#' input varies and the direct effect still cancels. The plug-in, parametric
-#' bootstrap, nonparametric bootstrap and model-based bootstrap methods support
-#' the interaction; `"mbco"` stops until a later release.
+#' input varies and the direct effect still cancels. Every `pmed()` method
+#' supports the interaction; MBCO centers the interaction column at `h`, so its
+#' outcome M coefficient is `theta_M(h)`.
 #'
 #' `medfit::InteractionMediationData` cannot reach the compute paths as is
 #' (it has no family slots and its estimates carry derived entries), so
@@ -224,20 +224,4 @@ NULL
   }
   attr(ex, "probmed_xm") <- list(label = inter, hold_at = hold_at)
   ex
-}
-
-#' Stop when a method that does not handle `X:M` yet meets a marked extract
-#' @keywords internal
-.xm_check_method <- function(extract, method) {
-  if (!is.null(attr(extract, "probmed_xm", exact = TRUE)) &&
-      !method %in% c("plugin", "parametric_bootstrap", "nonparametric_bootstrap",
-                     "model_bootstrap")) {
-    stop("X:M is not yet supported for method = \"", method, "\". ",
-         "Use method = \"plugin\", \"parametric_bootstrap\", ",
-         "\"nonparametric_bootstrap\" or \"model_bootstrap\" for a ",
-         "treatment-by-mediator interaction ",
-         "(GitHub #192).",
-         call. = FALSE)
-  }
-  invisible(TRUE)
 }

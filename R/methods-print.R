@@ -56,7 +56,8 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
     cat("Interval status (P_med / IE):", x@diagnostics$pmed$status,
         "/", x@diagnostics$ie$status, "\n")
     if (isTRUE(x@diagnostics$pmed$near_double_null)) {
-      cat("Note: neither path is individually significant (near a = b = 0);",
+      cat("Note: neither path is individually significant",
+          if (interaction) "(near a = theta_M(h) = 0);" else "(near a = b = 0);",
           "the MBCO interval is conservative here (coverage near 1 - alpha^2).\n")
     }
   }
