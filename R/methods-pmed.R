@@ -211,9 +211,24 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
   # Store call
   call <- match.call()
   
-  # Fit models
+  # Fit models. A Gaussian identity family is refitted with the standard
+  # stats::gaussian(): a modified `initialize` can change the offset or prior
+  # weights inside glm.fit() without glm() reporting either.
+  std_gauss <- function(f) {
+    if (inherits(f, "family") && identical(f$family, "gaussian") &&
+        identical(f$link, "identity")) stats::gaussian() else f
+  }
+  family_m <- std_gauss(family_m)
+  family_y <- std_gauss(family_y)
   fit_m <- stats::glm(formula_m, data = data, family = family_m)
   fit_y <- stats::glm(object, data = data, family = family_y)
+  # A data column named `(weights)` or `(offset)` used in a formula becomes glm
+  # prior weights or an offset; the simulation core would ignore either.
+  if (any(fit_m$prior.weights != 1) || any(fit_y$prior.weights != 1) ||
+      !is.null(fit_m$offset) || !is.null(fit_y$offset)) {
+    stop("pmed() fitted prior weights or an offset (a column named `(weights)` ",
+         "or `(offset)` in a formula); rename the column.", call. = FALSE)
+  }
   
   design <- list(m = stats::model.matrix(fit_m), y = stats::model.matrix(fit_y),
                  variables = unique(c(all.vars(formula_m), all.vars(object))))
@@ -230,7 +245,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     data = data
   )
   if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
-    extract <- .xm_as_mediation(extract, outcome_treatment)
+    # Both models were fitted here without weights or offsets.
+    extract <- .xm_as_mediation(extract, outcome_treatment, verified = TRUE)
   }
   # Keep both fitted matrices with the result so covariate
   # standardization never has to guess column meanings from names.
@@ -312,6 +328,16 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' residual standard deviation is not finite and positive. A linear-probability
 #' fit of a binary mediator or outcome with an interaction is therefore not
 #' supported.
+#'
+#' The object must also pass a consistency check: an unweighted refit of both
+#' equations from the data stored in it must reproduce every coefficient, the
+#' covariance matrix and both residual standard deviations. Otherwise `pmed()`
+#' stops, because it cannot verify that the fit has no non-unit weights and no
+#' offset. The check therefore also rejects a robust (sandwich) covariance
+#' matrix and an outcome model without an intercept. It cannot be run when
+#' `@data` is `NULL` or with a factor covariate or `poly()` terms (their
+#' coefficient names are not columns of the data); the formula interface of
+#' [pmed()] fits both models itself and covers those two cases.
 #'
 #' The outcome-model treatment level, the closed form, the scale of `ie_estimate` and
 #' the single outcome residual variance are described under

@@ -1398,3 +1398,17 @@ test_that("rounding in the normal CDF cannot move a scenario outside its range",
     expect_equal(perfect, stats::pnorm(a * delta / (2 * sm)))
   }
 })
+
+test_that("an additive extract with a robust covariance matrix stays eligible", {
+  set.seed(11)
+  n <- 300
+  d <- data.frame(X = stats::rnorm(n), C = stats::rnorm(n))
+  d$M <- 0.5 * d$X + 0.2 * d$C + stats::rnorm(n)
+  d$Y <- 0.4 * d$M + 0.2 * d$X + 0.2 * d$C + stats::rnorm(n)
+  ex <- medfit::extract_mediation(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
+                                  model_y = stats::lm(Y ~ X + M + C, d), data = d,
+                                  vcov_fun = function(m) 1.5 * stats::vcov(m))
+  expect_true(isTRUE(.pps_unweighted_check(ex)))
+  expect_false(isTRUE(.pps_unweighted_check(ex, strict = TRUE)))
+  expect_no_error(pmed_probability_sensitivity(ex))
+})

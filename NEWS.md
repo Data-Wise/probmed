@@ -23,11 +23,21 @@
   simulated mediator, and `"nonparametric_bootstrap"` refits both models to each resample. `pmed()` also
   accepts a medfit `InteractionMediationData` object. The interaction requires Gaussian identity-link
   models; other terms involving the treatment or mediator must be main effects, and weighted fits still
-  stop with an error. As a package restriction, when the response columns are available, the mediator and
+  stop with an error. A bare `InteractionMediationData` must pass a consistency check: an unweighted refit of
+  both equations from its stored data must reproduce every coefficient, the covariance matrix and both
+  residual standard deviations. When the refit differs (non-unit weights, an offset, a robust covariance
+  matrix or a model without an intercept) or cannot be run (no stored data, a factor covariate or `poly()`
+  terms), `pmed()` stops and points to the formula interface, which fits both models itself. As a package restriction, when the response columns are available, the mediator and
   the outcome must each be numeric with more than two distinct non-missing values (a linear-probability fit
   of a 0/1 variable therefore stops), and a residual standard deviation that is not finite and positive
   also stops. `pmed_probability_sensitivity()` still
   requires an additive model.
+
+* The formula interface of `pmed()` stops when a data column named `(weights)` or `(offset)` appears in a
+  formula: `glm()` would use it as prior weights or an offset, which the simulation core ignores. A
+  Gaussian identity-link family is fitted with the standard `stats::gaussian()`, so a modified
+  `initialize` expression cannot add an offset that `glm()` does not report. Estimates for standard
+  families are unchanged.
 
 * The error that `method = "nonparametric_bootstrap"` and `method = "mbco"` raise for a parallel fit that
   the refit does not reproduce now says so when the a and b paths match and only a residual SD is outside the
