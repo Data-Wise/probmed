@@ -29,7 +29,10 @@ coefficient and, for a Gaussian equation, the residual standard deviation.
 A binary equation is refitted with its own family and link. This is an
 agreement check, not a record of how the model was fitted: it detects
 weights, offsets, a \code{subset}, models fitted to different rows and edited
-extracts when they change a compared quantity, not in every case.
+extracts (including the \code{a_path} and \code{b_path} slots) when they change a
+compared quantity, not in every case. A factor coded with a custom contrast
+matrix passed to \code{lm(contrasts = )} is not recorded in the extract and can
+stop as well.
 }
 \details{
 \itemize{
@@ -37,8 +40,9 @@ extracts when they change a compared quantity, not in every case.
 fits both models itself.
 \item When the check cannot be run (no stored data, a variable missing from it,
 \code{poly()} or spline terms, a coefficient name with two possible meanings,
-or an extract from a source other than \code{stats}, such as lavaan), \code{pmed()}
-computes the estimate and then warns once.
+a factor with stored non-default contrasts, or an extract from a source
+other than \code{stats}, such as lavaan), \code{pmed()} computes the estimate, warns
+once and \code{print()} notes it; if the computation stops, no warning is given.
 \item A binary equation whose covariance matrix differs from its model-based
 covariance (a robust covariance matrix, or constant weights, which leave
 the coefficients unchanged) also warns; a Gaussian equation's covariance

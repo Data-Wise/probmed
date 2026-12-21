@@ -34,11 +34,21 @@ NULL
     return(list(status = FALSE, vcov_agrees = NA,
                 reason = "a predictor named `(weights)` or `(offset)` was used as weights or an offset"))
   }
-  fits <- list()
-  for (eq in c("m", "y")) {
-    res <- .refit_equation(extract, eq, strict = strict)
-    if (!isTRUE(res$status)) return(res)
-    fits[[eq]] <- res
+  # Check both equations: a mismatch in one outranks an unverifiable other.
+  fits <- list(m = .refit_equation(extract, "m", strict = strict),
+               y = .refit_equation(extract, "y", strict = strict))
+  for (res in fits) if (isFALSE(res$status)) return(res)
+  for (res in fits) if (is.na(res$status)) return(res)
+  # The plug-in reads the path slots, not `@estimates`; an edited slot must not pass.
+  slot_ok <- function(slot, nm) {
+    v <- extract@estimates[nm]
+    !is.na(v) && length(slot) == 1L && is.finite(slot) &&
+      abs(slot - v) <= 1e-6 * max(1, abs(v))
+  }
+  if (!slot_ok(extract@a_path, paste0("m_", extract@treatment)) ||
+      !slot_ok(extract@b_path, paste0("y_", extract@mediator))) {
+    return(list(status = FALSE, vcov_agrees = NA,
+                reason = "the `a_path` or `b_path` slot differs from the stored coefficients"))
   }
   if (isTRUE(strict)) {
     # Two separate least-squares fits have no cross-equation covariance.
@@ -73,6 +83,10 @@ NULL
   binomial <- !gaussian && inherits(family, "family") && identical(family$family, "binomial")
   if (!gaussian && !binomial) return(na(paste0("the ", what, " family is not checked")))
   labels <- setdiff(preds, "(Intercept)")
+  coded <- vapply(dat, function(v) is.factor(v) && !is.null(attr(v, "contrasts")), logical(1))
+  if (any(coded) && any(vapply(labels, function(l) length(intersect(.label_vars(l, dat), names(dat)[coded])) > 0L, logical(1)))) {
+    return(na(paste0("the ", what, " design uses a factor with non-default contrasts")))
+  }
   has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)
   if (isTRUE(strict) && !has_int) {
     # The X:M path supports models with an intercept only (#211).
@@ -111,7 +125,7 @@ NULL
   want <- unname(extract@estimates[nm])
   mismatch <- list(status = FALSE, vcov_agrees = NA,
                    reason = paste0("the ", what, " model's refitted coefficients differ from the extract"))
-  if (!isTRUE(all(abs(cf - want) <= 1e-6 * pmax(1, abs(want))))) return(mismatch)
+  if (!isTRUE(all(abs(cf - want) <= 1e-6 * pmax(1, abs(cf))))) return(mismatch)
   vf <- chol2inv(fit$qr$qr[seq_len(fit$rank), seq_len(fit$rank), drop = FALSE])
   vf <- vf[order(fit$qr$pivot), order(fit$qr$pivot), drop = FALSE]
   if (gaussian) {
@@ -148,7 +162,8 @@ NULL
   if (isFALSE(check$status)) {
     stop("pmed() cannot use this extract: ", check$reason, ". An unweighted refit ",
          "of the stored data does not reproduce it (weights, an offset, a `subset`, ",
-         "models fitted to different rows, or an edited extract?). Use the formula ",
+         "models fitted to different rows, non-default contrasts, or an edited ",
+         "extract?). Use the formula ",
          "interface of pmed(), which fits both models itself (GitHub #209).",
          call. = FALSE)
   }

@@ -164,3 +164,35 @@ test_that("the warning comes after the computation, so a later stop is not prece
   ex@data <- NULL
   expect_no_warning(expect_error(pmed(ex, method = "mbco"), "data"))
 })
+
+test_that("an unverifiable equation does not hide a mismatch in the other (Codex review)", {
+  d <- rc_data()
+  ex <- rc_extract(stats::lm(M ~ X + poly(C, 2), d),
+                   stats::lm(Y ~ X + M + C + offset(0.5 * M), d), d)
+  expect_error(rc_plugin(ex), "outcome model's refitted coefficients")
+})
+
+test_that("edited path slots stop even when `@estimates` agree", {
+  d <- rc_data()
+  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + C, d), d)
+  ex@b_path <- ex@b_path + 0.3
+  expect_error(rc_plugin(ex), "`b_path` slot differs")
+})
+
+test_that("a factor with stored non-default contrasts is unverifiable, not a mismatch", {
+  d <- rc_data()
+  stats::contrasts(d$F) <- 2 * stats::contr.treatment(3)
+  colnames(attr(d$F, "contrasts")) <- c("b", "c")
+  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + F, d), d)
+  expect_warning(res <- rc_plugin(ex), "non-default contrasts")
+  expect_output(print(res), "Refit check: not run")
+})
+
+test_that("a raw `LTRUE` column next to a logical `L` keeps its 0.7.0 meaning", {
+  d <- rc_data()
+  d$LTRUE <- stats::rnorm(nrow(d))
+  ex <- rc_extract(stats::glm(Mb ~ X + LTRUE, stats::binomial(), d),
+                   stats::glm(Y ~ X + Mb + LTRUE, stats::gaussian(), d), d, mediator = "Mb")
+  expect_no_error(res <- rc_plugin(ex))
+  expect_true(isTRUE(res@diagnostics$refit_verified))
+})
