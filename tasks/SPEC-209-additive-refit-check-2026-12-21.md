@@ -17,8 +17,10 @@ installed medfit 0.21.3.9000):
 2. medfit does not set the `medfit_weights` attribute on an additive extract, even for a weighted
    mediator model; a weighted mediator fit was accepted (plug-in 0.5337). (Corrected 2026-12-21: medfit
    does set it on an `InteractionMediationData` with a weighted mediator, so the check in
-   `R/xm-interaction.R` is live; the one in `R/sensitivity-probability.R` never fires for additive
-   extracts.) For additive extracts only the refit check catches weights.
+   `R/xm-interaction.R` is live for a weighted mediator model; the one in
+   `R/sensitivity-probability.R` does not fire for extracts from medfit's additive `lm`/`glm`
+   extractor.) For those extracts, and for outcome-only weights on either path, only the refit check
+   catches weights.
 3. `MediationData` stores no formula, terms, weights, offset or row index: only coefficient names
    (`mediator_predictors`, `outcome_predictors`), `estimates`, `vcov`, the two sigmas, families, `data`,
    `n_obs` and `source_package`.

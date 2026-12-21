@@ -11,6 +11,7 @@ mf_data <- function(n = 300, seed = 210) {
   d$M2 <- 0.4 * d$X + stats::rnorm(n)
   d$Y <- 0.4 * d$M + 0.3 * d$M2 + 0.2 * d$X + 0.2 * log(d$C) + stats::rnorm(n)
   d$Mb <- stats::rbinom(n, 1, stats::plogis(0.6 * d$X + 0.3 * log(d$C)))
+  d$Yb <- stats::rbinom(n, 1, stats::plogis(0.5 * d$M + 0.2 * d$X + 0.3 * log(d$C)))
   d
 }
 
@@ -39,13 +40,21 @@ test_that("a single-mediator extract fitted with a masked function stops on ever
     model_y = stats::lm(Y ~ X + M + log(C), d), data = d))
   for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap",
               "mbco", "model_bootstrap")) {
-    expect_error(mf_run(ex, m), "redefined when the model was fitted", info = m)
+    msg <- tryCatch(mf_run(ex, m), error = conditionMessage)
+    expect_match(msg, "refitted coefficients differ", info = m)
+    expect_match(msg, "redefined when the model was fitted", info = m)
   }
   exb <- mf_fit_masked(medfit::extract_mediation(
     stats::glm(Mb ~ X + log(C), stats::binomial(), d), treatment = "X", mediator = "Mb",
     model_y = stats::glm(Y ~ X + Mb + log(C), stats::gaussian(), d), data = d))
   for (m in c("nonparametric_bootstrap", "model_bootstrap")) {
     expect_error(mf_run(exb, m), "refitted coefficients differ", info = m)
+  }
+  exy <- mf_fit_masked(medfit::extract_mediation(
+    stats::lm(M ~ X + log(C), d), treatment = "X", mediator = "M",
+    model_y = stats::glm(Yb ~ X + M + log(C), stats::binomial(), d), data = d))
+  for (m in c("nonparametric_bootstrap", "model_bootstrap")) {
+    expect_error(mf_run(exy, m), "refitted coefficients differ", info = m)
   }
 })
 
@@ -65,8 +74,15 @@ test_that("an X:M extract fitted with a masked function stops", {
     model_y = stats::lm(Y ~ X + M + X:M + log(C), d), data = d))
   for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap",
               "mbco", "model_bootstrap")) {
-    expect_error(mf_run(ex, m), "redefined when the model was fitted", info = m)
+    msg <- tryCatch(mf_run(ex, m), error = conditionMessage)
+    expect_match(msg, "refitted coefficients differ", info = m)
+    expect_match(msg, "redefined when the model was fitted", info = m)
   }
+  # Control: the same X:M fit with base log() runs.
+  ok <- medfit::extract_mediation(
+    stats::lm(M ~ X + log(C), d), treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M + log(C), d), data = d)
+  expect_no_error(mf_run(ok, "nonparametric_bootstrap"))
 })
 
 test_that("a parallel extract fitted with a masked function stops on the refitting methods", {
@@ -78,9 +94,24 @@ test_that("a parallel extract fitted with a masked function stops on the refitti
     mediator_models = list(stats::lm(M2 ~ X + log(C), d)),
     structure = "parallel", data = d))
   for (m in c("nonparametric_bootstrap", "mbco")) {
+    expect_error(mf_run(ex, m), "does not reproduce the supplied a and b paths", info = m)
     expect_error(mf_run(ex, m), "redefined when the model was fitted", info = m)
   }
-  # The plug-in and parametric bootstrap read only the stored coefficients and
-  # never rebuild the design, so #210 does not reach them.
-  expect_no_error(mf_run(ex, "plugin"))
+  # The plug-in and parametric bootstrap read only the stored coefficients, so
+  # they run, but their residual-correlation diagnostic must not use the
+  # rebuilt (different) mediator models.
+  for (m in c("plugin", "parametric_bootstrap")) {
+    res <- mf_run(ex, m)
+    expect_false(res@diagnostics$parallel$residual_correlation_checked, info = m)
+    expect_match(res@diagnostics$parallel$reason, "do not reproduce the extract's a paths", info = m)
+  }
+  # Control: the same parallel fit with base log() passes both checks.
+  ok <- medfit::extract_mediation(
+    object = stats::lm(M ~ X + log(C), d),
+    model_y = stats::lm(Y ~ X + M + M2 + log(C), d),
+    treatment = "X", mediator = c("M", "M2"),
+    mediator_models = list(stats::lm(M2 ~ X + log(C), d)),
+    structure = "parallel", data = d)
+  expect_no_error(res <- mf_run(ok, "nonparametric_bootstrap"))
+  expect_true(res@diagnostics$parallel$residual_correlation_checked)
 })

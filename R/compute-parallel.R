@@ -168,7 +168,8 @@
 #' a warning is raised if the two differ by more than 0.01. The result is recorded in
 #' `@diagnostics$parallel`. Without data, or when the mediator models cannot be rebuilt from
 #' the data (a factor covariate, `poly()`), the check cannot run: the diagnostics then say
-#' `residual_correlation_checked = FALSE` with the reason.
+#' `residual_correlation_checked = FALSE` with the reason. The same holds when the rebuilt
+#' mediator models do not reproduce the extract's a paths (GitHub #210).
 #'
 #' @keywords internal
 .pmed_parallel_residual_check <- function(res, extract, x_ref, x_value) {
@@ -193,6 +194,18 @@
   )
   if (is.null(fits)) {
     return(unchecked("the mediator models could not be rebuilt from the data"))
+  }
+  # The rebuilt mediator models must be the fitted ones (GitHub #210: a function such as log()
+  # redefined when the model was fitted gives a different design). Compare the a paths with the
+  # tolerance of the reproducibility check; the residual SDs are not compared, so a lavaan GLS fit,
+  # whose slopes match OLS, keeps the check.
+  tx <- extract@treatment
+  a_re <- vapply(fits, function(fm) unname(stats::coef(fm)[tx]), numeric(1))
+  sd_col <- function(v) stats::sd(extract@data[[v]], na.rm = TRUE)
+  scale_a <- vapply(extract@mediators, function(m) sd_col(m) / sd_col(tx), numeric(1))
+  tol_a <- 1e-4 * pmax(abs(extract@a_paths), abs(a_re), 1e-3 * scale_a, na.rm = TRUE)
+  if (anyNA(a_re) || any(abs(a_re - extract@a_paths) > tol_a)) {
+    return(unchecked("the mediator models rebuilt from the data do not reproduce the extract's a paths"))
   }
   # Rows dropped by na.omit differ by model; align on the rows every model kept.
   resid_list <- lapply(fits, stats::residuals)
