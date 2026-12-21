@@ -917,3 +917,143 @@ test_that("diagnostics carry the rule and the level under the new names only", {
   expect_setequal(names(attr(res@source_extract, "probmed_xm")),
                   c("label", "outcome_treatment"))
 })
+
+test_that("a bare interaction extract must be verified as an unweighted fit without an offset", {
+  dat <- xm_dgp(n = 600L)
+  dat$F <- factor(rep(c("a", "b", "c"), length.out = nrow(dat)))
+  dat$w <- stats::runif(nrow(dat), 0.2, 3)
+  why <- "does not reproduce this extract"
+  why_na <- "an unweighted refit from the stored data could not be run"
+  fm <- stats::lm(M ~ X + F, dat)
+  # A factor covariate makes the refit check inconclusive; that must not pass.
+  w_out <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M + F, dat, weights = w), data = dat)
+  expect_error(pmed(w_out, method = "plugin", n_sim = 200L), why_na, fixed = TRUE)
+  off <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M + F + offset(0.5 * M), dat), data = dat)
+  expect_error(pmed(off, method = "plugin", n_sim = 200L), why_na, fixed = TRUE)
+  # Without a factor the check is conclusive and an offset still stops.
+  off2 <- medfit::extract_mediation(stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M + offset(0.5 * M), dat), data = dat)
+  expect_error(pmed(off2, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # A no-intercept outcome model is not reproduced by the refit either.
+  noint <- medfit::extract_mediation(stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ 0 + X + M + X:M, dat), data = dat)
+  expect_error(pmed(noint, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # The message points to the formula interface, which fits both models itself.
+  expect_error(pmed(off, method = "plugin", n_sim = 200L), "formula interface", fixed = TRUE)
+})
+
+test_that("the formula interface accepts a factor covariate with an interaction under every method", {
+  dat <- xm_dgp(n = 400L)
+  dat$F <- factor(rep(c("a", "b", "c"), length.out = nrow(dat)))
+  for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "mbco",
+              "model_bootstrap")) {
+    res <- pmed(Y ~ X + M + X:M + F, formula_m = M ~ X + F, data = dat, treatment = "X",
+                mediator = "M", method = m, n_boot = 20L, n_sim = 500L, seed = 1L)
+    expect_true(is.finite(res@estimate), info = m)
+    expect_true(isTRUE(res@diagnostics$interaction), info = m)
+  }
+})
+
+test_that("the refit check compares every coefficient, so an offset or weights that move only d stop", {
+  dat <- xm_dgp(n = 600L)
+  why <- "does not reproduce this extract"
+  fm <- stats::lm(M ~ X, dat)
+  # An offset on X*M shifts only the interaction coefficient d: a, b and both SDs are unchanged.
+  fy_off <- stats::lm(Y ~ X + M + X:M + offset(0.5 * X * M), dat)
+  fy_ref <- stats::lm(Y ~ X + M + X:M, dat)
+  expect_equal(unname(stats::coef(fy_off)["M"]), unname(stats::coef(fy_ref)["M"]), tolerance = 1e-10)
+  expect_equal(stats::sigma(fy_off), stats::sigma(fy_ref), tolerance = 1e-10)
+  off <- medfit::extract_mediation(fm, treatment = "X", mediator = "M", model_y = fy_off, data = dat)
+  expect_error(pmed(off, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # Weights in the treated arm only (binary X) change the treated-arm slope b + d, not b.
+  bdat <- dat
+  bdat$X <- as.numeric(bdat$X > stats::median(bdat$X))
+  bdat$w <- ifelse(bdat$X == 1, stats::runif(nrow(bdat), 0.2, 3), 1)
+  fy_w <- stats::lm(Y ~ X + M + X:M, bdat, weights = w)
+  fy_u <- stats::lm(Y ~ X + M + X:M, bdat)
+  expect_equal(unname(stats::coef(fy_w)["M"]), unname(stats::coef(fy_u)["M"]), tolerance = 1e-8)
+  arm <- medfit::extract_mediation(stats::lm(M ~ X, bdat), treatment = "X", mediator = "M",
+                                   model_y = fy_w, data = bdat)
+  expect_error(pmed(arm, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # The unmodified fit still passes, with the same estimate as the formula interface.
+  ok <- medfit::extract_mediation(fm, treatment = "X", mediator = "M", model_y = fy_ref, data = dat)
+  via_ex <- pmed(ok, method = "plugin", n_sim = 2000L, seed = 3L)
+  via_f <- pmed(Y ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X", mediator = "M",
+                method = "plugin", n_sim = 2000L, seed = 3L)
+  expect_equal(via_ex@estimate, via_f@estimate, tolerance = 1e-12)
+})
+
+test_that("the formula interface stops when a reserved column name supplies weights or an offset", {
+  dat <- xm_dgp(n = 200L)
+  dat[["(weights)"]] <- stats::runif(nrow(dat), 0.2, 3)
+  dat[["(offset)"]] <- dat$M
+  msg <- "prior weights or an offset"
+  expect_error(pmed(Y ~ X + M + X:M + `(weights)`, formula_m = M ~ X, data = dat, treatment = "X",
+                    mediator = "M", method = "plugin", n_sim = 200L), msg, fixed = TRUE)
+  expect_error(pmed(Y ~ X + M + `(offset)`, formula_m = M ~ X, data = dat, treatment = "X",
+                    mediator = "M", method = "plugin", n_sim = 200L), msg, fixed = TRUE)
+  expect_error(pmed(Y ~ X + M, formula_m = M ~ X + `(weights)`, data = dat, treatment = "X",
+                    mediator = "M", method = "plugin", n_sim = 200L), msg, fixed = TRUE)
+  # The columns are inert when no formula uses them.
+  expect_no_error(pmed(Y ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+                       mediator = "M", method = "plugin", n_sim = 200L))
+})
+
+test_that("the refit check rejects reserved columns, a changed covariance and a robust covariance", {
+  dat <- xm_dgp(n = 400L)
+  why <- "does not reproduce this extract"
+  fm <- stats::lm(M ~ X, dat)
+  # lm() turns a formula term named `(weights)` or `(offset)` into weights or an
+  # offset, and so would the refit; the check must not accept its own reuse.
+  dat[["(weights)"]] <- stats::runif(nrow(dat), 0.2, 3)
+  dat[["(offset)"]] <- 0.5 * dat$M
+  for (term in c("`(weights)`", "`(offset)`")) {
+    fy <- stats::lm(stats::as.formula(paste("Y ~ X + M + X:M +", term)), dat)
+    ex <- medfit::extract_mediation(fm, treatment = "X", mediator = "M", model_y = fy, data = dat)
+    expect_error(pmed(ex, method = "plugin", n_sim = 200L), why, fixed = TRUE, info = term)
+  }
+  ok <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
+                                  model_y = stats::lm(Y ~ X + M + X:M, dat), data = dat)
+  expect_no_error(pmed(ok, method = "plugin", n_sim = 200L))
+  # Same coefficients and SDs, but a different covariance block, still stops.
+  V <- ok@vcov
+  yn <- grep("^y_", rownames(V))
+  V2 <- V
+  V2[yn, yn] <- 2 * V[yn, yn]
+  scaled <- ok
+  scaled@vcov <- V2
+  expect_error(pmed(scaled, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # A nonzero cross-equation block is not two separate least-squares fits.
+  mn <- grep("^m_", rownames(V))
+  V3 <- V
+  V3[mn[2], yn[2]] <- V3[yn[2], mn[2]] <- 0.1 * sqrt(V[mn[2], mn[2]] * V[yn[2], yn[2]])
+  crossed <- ok
+  crossed@vcov <- V3
+  expect_error(pmed(crossed, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # A robust (here inflated) covariance matrix is not the one the formula interface would use.
+  hc <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
+                                  model_y = stats::lm(Y ~ X + M + X:M, dat), data = dat,
+                                  vcov_fun = function(m) 1.5 * stats::vcov(m))
+  expect_error(pmed(hc, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+})
+
+test_that("the formula interface refits a Gaussian identity family with the standard family", {
+  dat <- xm_dgp(n = 300L)
+  # A modified initializer can set an offset inside glm.fit() that glm() does not report.
+  fam <- stats::gaussian()
+  # The offset is on the last model-matrix column, X:M, so it moves d (a
+  # constant offset would move only the intercept, which cancels in P_med).
+  fam$initialize <- expression({ n <- rep.int(1, nobs); mustart <- y; offset <- 0.5 * x[, ncol(x)] })
+  args <- list(Y ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+               mediator = "M", method = "plugin", n_sim = 2000L, seed = 4L)
+  std <- do.call(pmed, args)
+  fit <- stats::glm(Y ~ X + M + X:M, data = dat, family = fam)
+  expect_null(fit$offset)
+  expect_gt(abs(stats::coef(fit)[["X:M"]] -
+                stats::coef(stats::lm(Y ~ X + M + X:M, dat))[["X:M"]]), 0.4)
+  mod <- do.call(pmed, c(args, list(family_y = fam)))
+  expect_identical(mod@estimate, std@estimate)
+  expect_identical(mod@ie_estimate, std@ie_estimate)
+})
