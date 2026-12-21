@@ -2,6 +2,23 @@
 
 ## probmed (development version)
 
+- No user-visible changes since 0.7.0 yet.
+
+## probmed 0.7.0
+
+- Minor release:
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  accepts a treatment-by-mediator interaction in the outcome model of a
+  Gaussian mediator and outcome, through a new argument
+  (`outcome_treatment`) and a newly accepted medfit class
+  (`InteractionMediationData`). No function or data set is added or
+  removed. For models without the interaction, seeded estimates and
+  intervals matched those of 0.6.2 exactly in a check of all five
+  methods (formula interface, binary treatment, one covariate, Gaussian
+  mediator and outcome, n = 300) and of the parametric bootstrap with a
+  binary mediator. The one intended change for such models is that a
+  formula term named `(weights)` or `(offset)` now stops (see below).
+
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   accepts a treatment-by-mediator interaction (`X:M`, `M:X` or
   `Y ~ M * X`) in the outcome model of a Gaussian mediator and outcome,
@@ -57,6 +74,12 @@
   is not finite and positive also stops.
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   still requires an additive model.
+
+- [`print()`](https://rdrr.io/r/base/print.html) no longer states as
+  fact that the MBCO interval covers about 1 - alpha^2 when neither path
+  is individually significant; it notes that the interval may be
+  conservative there and that the figure comes from additive-model
+  simulations at the double null.
 
 - The formula interface of
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
