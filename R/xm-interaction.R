@@ -45,6 +45,21 @@ NULL
   .named_or(extract@estimates, paste0("y_", marker$label), default = NA_real_)
 }
 
+#' Name of the interaction coefficient in `@estimates` (`NULL` when unmarked)
+#'
+#' Follows the marker's label, so both `X:M` and `M:X` orders work.
+#' @keywords internal
+.xm_coef_name <- function(extract) {
+  marker <- attr(extract, "probmed_xm", exact = TRUE)
+  if (is.null(marker)) return(NULL)
+  nm <- paste0("y_", marker$label)
+  if (!nm %in% names(extract@estimates)) {
+    stop("pmed() could not find the interaction coefficient `", nm,
+         "` in the extract.", call. = FALSE)
+  }
+  nm
+}
+
 #' Check one `hold_at` value
 #' @keywords internal
 .check_hold_at <- function(hold_at) {
@@ -167,9 +182,10 @@ NULL
 #' @keywords internal
 .xm_check_method <- function(extract, method) {
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE)) &&
-      !identical(method, "plugin")) {
+      !method %in% c("plugin", "parametric_bootstrap")) {
     stop("X:M is not yet supported for method = \"", method, "\". ",
-         "Use method = \"plugin\" for a treatment-by-mediator interaction (GitHub #192).",
+         "Use method = \"plugin\" or \"parametric_bootstrap\" for a ",
+         "treatment-by-mediator interaction (GitHub #192).",
          call. = FALSE)
   }
   invisible(TRUE)

@@ -24,8 +24,13 @@
   nm_b <- paste0("y_", extract@mediator)
   nm_c <- paste0("y_", extract@treatment)
   a_s <- theta_star[, nm_a]
-  b_s <- theta_star[, nm_b]
   c_s <- theta_star[, nm_c]
+  # Mediator slope at the held treatment level: b + d * h per draw (the plain
+  # slope for an additive model). The level comes from this call's contrast.
+  nm_xm <- .xm_coef_name(extract)
+  b_s <- .b_eff(theta_star[, nm_b],
+                if (is.null(nm_xm)) 0 else theta_star[, nm_xm],
+                .xm_hold(extract, x_ref, x_value))
   cn <- colnames(theta_star)
   iy_s <- if ("y_(Intercept)" %in% cn) theta_star[, "y_(Intercept)"] else rep(0, n_boot)
   im_s <- if ("m_(Intercept)" %in% cn) theta_star[, "m_(Intercept)"] else rep(0, n_boot)
