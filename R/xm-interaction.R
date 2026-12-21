@@ -244,13 +244,16 @@ NULL
          "interaction in v1.", call. = FALSE)
   }
   if (!isTRUE(verified)) {
-    ok <- .refit_agreement(ex, strict = TRUE)$status
+    chk <- .refit_agreement(ex, strict = TRUE)
+    ok <- chk$status
     if (isFALSE(ok)) {
       stop("pmed() does not support weighted fits with a treatment-by-mediator ",
            "interaction in v1: an unweighted refit of both equations from the ",
-           "stored data does not reproduce this extract (non-unit weights, an ",
-           "offset, a robust covariance matrix or a model without an intercept?). ",
-           "Use the formula interface of pmed().", call. = FALSE)
+           "stored data does not reproduce this extract (", chk$reason, "). ",
+           "Possible causes: non-unit weights, an offset, a robust covariance ",
+           "matrix, a model without an intercept or a function such as log() ",
+           "redefined when the model was fitted. Use the formula interface of ",
+           "pmed().", call. = FALSE)
     }
     if (is.na(ok)) {
       stop("pmed() cannot check this treatment-by-mediator extract for weights ",
