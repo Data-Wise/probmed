@@ -1,4 +1,9 @@
-# probmed (development version)
+# probmed 0.7.0
+
+* Minor release: `pmed()` accepts a treatment-by-mediator interaction in the outcome model of a Gaussian
+  mediator and outcome, through a new argument (`outcome_treatment`) and a newly accepted medfit class
+  (`InteractionMediationData`). No function or data set is added or removed. For models without the
+  interaction, seeded estimates and intervals equal those of 0.6.2 under all five methods.
 
 * `pmed()` accepts a treatment-by-mediator interaction (`X:M`, `M:X` or `Y ~ M * X`) in the outcome model
   of a Gaussian mediator and outcome, under all five methods (`"plugin"`, `"parametric_bootstrap"`,
@@ -28,6 +33,10 @@
   of a 0/1 variable therefore stops), and a residual standard deviation that is not finite and positive
   also stops. `pmed_probability_sensitivity()` still
   requires an additive model.
+
+* `print()` no longer states as fact that the MBCO interval covers about 1 - alpha^2 when neither path is
+  individually significant; it notes that the interval may be conservative there and that the figure comes from
+  additive-model simulations at the double null.
 
 * The error that `method = "nonparametric_bootstrap"` and `method = "mbco"` raise for a parallel fit that
   the refit does not reproduce now says so when the a and b paths match and only a residual SD is outside the

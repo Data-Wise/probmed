@@ -24,13 +24,13 @@ new estimand variant):
 - [x] **Pre-R0. Rename `hold_at` to `outcome_treatment`** (author's decision 2026-12-21; PR into `dev`). Result
   fields `outcome_treatment` (rule) and `outcome_treatment_level` (value of `h`); the `print()` MBCO note on
   near-double-null coverage is hedged (Codex review 2, open finding).
-- [ ] **R0. Release branch.** After the review fixes are on `dev`, create `release/0.7.0` from verified `dev`;
+- [x] **R0. Release branch.** After the review fixes are on `dev`, create `release/0.7.0` from verified `dev`;
   it is the head of the release PR into `main` (as for #186 and #197). R1 to R4 are commits on this branch.
-- [ ] **R1. NEWS header.** `# probmed (development version)` becomes `# probmed 0.7.0`; add a lead bullet naming the
+- [x] **R1. NEWS header.** `# probmed (development version)` becomes `# probmed 0.7.0`; add a lead bullet naming the
   minor-release scope. Check every claim in the section against the code.
-- [ ] **R2. Version bump.** `DESCRIPTION` `Version: 0.7.0`; then grep the repo for `0.6.2.9000` and fix any
+- [x] **R2. Version bump.** `DESCRIPTION` `Version: 0.7.0`; then grep the repo for `0.6.2.9000` and fix any
   live reference (history in `.STATUS`, `NEWS.md` and `tasks/` stays).
-- [ ] **R3. `.STATUS` entry** for the release branch.
+- [x] **R3. `.STATUS` entry** for the release branch.
 - [ ] **R4. Local checks on this tree.** Full suite with `NOT_CRAN=true`, `scripts/run-tests-no-skip.R` with
   `GITHUB_BASE_REF=main`, `scripts/release-gate.R . --base-version 0.6.2` with `origin/main`'s NAMESPACE and data
   list, `rcmdcheck --no-manual`, and `Rscript scripts/parity-manuscript.R` (report every DRIFT row in the PR).
