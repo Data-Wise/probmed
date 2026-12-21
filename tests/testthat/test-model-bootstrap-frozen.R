@@ -49,3 +49,24 @@ test_that("model_bootstrap matches the frozen loop on a binary run with separate
                          ci_level = 0.95, seed = 11L, n_sim = 500L)
   expect_gt(r@diagnostics$failures[["separated"]], 0L)
 })
+
+test_that(".mb_draw() returns one draw's refits and a reason", {
+  set.seed(41)
+  n <- 200
+  d <- data.frame(X = stats::rnorm(n))
+  d$M <- 0.5 * d$X + stats::rnorm(n)
+  d$Y <- 0.3 * d$X + 0.4 * d$M + stats::rnorm(n)
+  ex <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
+             mediator = "M", method = "plugin", n_sim = 100L)@source_extract
+  design <- .design_matrices(ex)
+  co <- .split_coefs(ex@estimates, design)
+  eta_m <- drop(design$m %*% co$m)
+  set.seed(5)
+  dr <- .mb_draw(design, co, eta_m, ex@sigma_m, ex@sigma_y,
+                 stats::gaussian(), stats::gaussian(), "X", "M")
+  expect_named(dr, c("coef_m", "coef_y", "dy", "eta_y", "sigma_m_hat",
+                     "sigma_y_hat", "reason"))
+  expect_true(is.na(dr$reason))
+  expect_identical(dr$eta_y, drop(dr$dy %*% co$y))
+  expect_true(all(is.finite(c(dr$coef_m, dr$coef_y, dr$sigma_m_hat, dr$sigma_y_hat))))
+})

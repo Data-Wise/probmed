@@ -47,7 +47,6 @@
 
   design <- .design_matrices(extract)
   co <- .split_coefs(extract@estimates, design)
-  n <- nrow(design$m)
   sigma_m <- extract@sigma_m
   sigma_y <- extract@sigma_y
   needs_std <- .needs_standardization(extract)
@@ -82,57 +81,16 @@
   ie_boot <- rep(NA_real_, n_boot)
 
   for (i in seq_len(n_boot)) {
-    # Simulate M | X, C, then Y | X, M*, C on the observed rows.
-    m_star <- if (gaussian_m) {
-      eta_m + stats::rnorm(n, 0, sigma_m)
-    } else {
-      stats::rbinom(n, 1, family_m$linkinv(eta_m))
-    }
-    dy <- design$y
-    dy[, med] <- m_star
-    eta_y <- drop(dy %*% co$y)
-    y_star <- if (gaussian_y) {
-      eta_y + stats::rnorm(n, 0, sigma_y)
-    } else {
-      stats::rbinom(n, 1, family_y$linkinv(eta_y))
-    }
-
-    sep <- c(if (!gaussian_m) .detect_separation(design$m, m_star),
-             if (!gaussian_y) .detect_separation(dy, y_star))
-    if (any(sep == "separated")) {
-      reasons[i] <- "separated"
+    dr <- .mb_draw(design, co, eta_m, sigma_m, sigma_y, family_m, family_y,
+                   tx, med)
+    if (!is.na(dr$reason)) {
+      reasons[i] <- dr$reason
       next
     }
-    if (any(sep != "ok")) {
-      reasons[i] <- "unchecked"
-      next
-    }
-
-    fit_m <- tryCatch(suppressWarnings(
-      stats::glm.fit(design$m, m_star, family = family_m)), error = function(e) NULL)
-    fit_y <- tryCatch(suppressWarnings(
-      stats::glm.fit(dy, y_star, family = family_y)), error = function(e) NULL)
-    if (is.null(fit_m) || is.null(fit_y)) {
-      reasons[i] <- "fit_error"
-      next
-    }
-    if (!isTRUE(fit_m$converged) || !isTRUE(fit_y$converged)) {
-      reasons[i] <- "nonconvergence"
-      next
-    }
-    if (fit_m$rank < ncol(design$m) || fit_y$rank < ncol(dy)) {
-      reasons[i] <- "rank_loss"
-      next
-    }
-    cm <- fit_m$coefficients
-    cy <- fit_y$coefficients
-    if (!all(is.finite(cm)) || !all(is.finite(cy))) {
-      reasons[i] <- "nonfinite"
-      next
-    }
-
-    sm <- if (gaussian_m) sqrt(fit_m$deviance / fit_m$df.residual) else NA_real_
-    sy <- if (gaussian_y) sqrt(fit_y$deviance / fit_y$df.residual) else NA_real_
+    cm <- dr$coef_m
+    cy <- dr$coef_y
+    sm <- dr$sigma_m_hat
+    sy <- dr$sigma_y_hat
     # Standardized over the ORIGINAL covariate rows (fixed target).
     est <- tryCatch(p_u(cm, cy, sm, sy) - anchor + point,
                     error = function(e) NA_real_)
@@ -192,4 +150,73 @@
       n_sim = as.integer(n_sim)
     )
   )
+}
+
+#' One draw of the model-based response bootstrap
+#'
+#' Simulates `M*` from the fitted mediator model, assigns it into the outcome
+#' design, computes the outcome linear predictor `eta_y` with the fitted
+#' (raw) outcome coefficients, simulates `Y*`, checks separation and refits
+#' both equations on the same rows. The RNG calls are those of the loop in
+#' `.pmed_model_boot()`, in the same order.
+#'
+#' @return `list(coef_m, coef_y, dy, eta_y, sigma_m_hat, sigma_y_hat, reason)`:
+#'   the refit coefficients, the outcome design used for this draw, its linear
+#'   predictor, the refit residual SDs (`NA` for a non-Gaussian equation), and
+#'   `reason`, `NA` for a usable draw or the failure the loop records.
+#' @keywords internal
+.mb_draw <- function(design, co, eta_m, sigma_m, sigma_y, family_m, family_y,
+                     tx, med) {
+  gaussian_m <- .is_gaussian(family_m)
+  gaussian_y <- .is_gaussian(family_y)
+  n <- nrow(design$m)
+  out <- function(reason, fit_m = NULL, fit_y = NULL) {
+    list(
+      coef_m = if (is.null(fit_m)) NULL else fit_m$coefficients,
+      coef_y = if (is.null(fit_y)) NULL else fit_y$coefficients,
+      dy = dy, eta_y = eta_y,
+      sigma_m_hat = if (gaussian_m && !is.null(fit_m)) {
+        sqrt(fit_m$deviance / fit_m$df.residual)
+      } else NA_real_,
+      sigma_y_hat = if (gaussian_y && !is.null(fit_y)) {
+        sqrt(fit_y$deviance / fit_y$df.residual)
+      } else NA_real_,
+      reason = reason
+    )
+  }
+  # Simulate M | X, C, then Y | X, M*, C on the observed rows.
+  m_star <- if (gaussian_m) {
+    eta_m + stats::rnorm(n, 0, sigma_m)
+  } else {
+    stats::rbinom(n, 1, family_m$linkinv(eta_m))
+  }
+  dy <- design$y
+  dy[, med] <- m_star
+  eta_y <- drop(dy %*% co$y)
+  y_star <- if (gaussian_y) {
+    eta_y + stats::rnorm(n, 0, sigma_y)
+  } else {
+    stats::rbinom(n, 1, family_y$linkinv(eta_y))
+  }
+
+  sep <- c(if (!gaussian_m) .detect_separation(design$m, m_star),
+           if (!gaussian_y) .detect_separation(dy, y_star))
+  if (any(sep == "separated")) return(out("separated"))
+  if (any(sep != "ok")) return(out("unchecked"))
+
+  fit_m <- tryCatch(suppressWarnings(
+    stats::glm.fit(design$m, m_star, family = family_m)), error = function(e) NULL)
+  fit_y <- tryCatch(suppressWarnings(
+    stats::glm.fit(dy, y_star, family = family_y)), error = function(e) NULL)
+  if (is.null(fit_m) || is.null(fit_y)) return(out("fit_error"))
+  if (!isTRUE(fit_m$converged) || !isTRUE(fit_y$converged)) {
+    return(out("nonconvergence"))
+  }
+  if (fit_m$rank < ncol(design$m) || fit_y$rank < ncol(dy)) {
+    return(out("rank_loss"))
+  }
+  if (!all(is.finite(fit_m$coefficients)) || !all(is.finite(fit_y$coefficients))) {
+    return(out("nonfinite"))
+  }
+  out(NA_character_, fit_m, fit_y)
 }
