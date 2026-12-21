@@ -131,6 +131,8 @@ NULL
   data <- ix@data
   for (role in c("mediator", "outcome")) {
     col <- S7::prop(ix, role)
+    # Plugin and parametric paths need no data, so a fit without stored data
+    # skips the column check; the residual-SD check below still runs.
     if (is.null(data) || !col %in% names(data)) next
     v <- data[[col]]
     if (!is.numeric(v)) {

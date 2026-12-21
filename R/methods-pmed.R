@@ -45,7 +45,7 @@
 #' `"mbco"` and `"model_bootstrap"` stop with a message and come in a later
 #' release. A mediator or outcome that is not numeric or has two or fewer
 #' distinct values (for example a linear-probability fit of a 0/1 variable) also
-#' stops (GitHub #192).
+#' stops (GitHub #192); this column check needs the data stored in the fit.
 #'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -273,7 +273,8 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' already rejects a non-Gaussian or non-identity family with an interaction;
 #' `pmed()` adds its own check on the stored data and stops, naming GitHub #192,
 #' when the mediator or outcome column is not numeric (factor, logical or
-#' character) or has at most two distinct non-missing values, or when either
+#' character) or has at most two distinct non-missing values (this column check
+#' needs the data stored in the object and is skipped when `@data` is `NULL`), or when either
 #' residual standard deviation is not finite and positive. A linear-probability
 #' fit of a binary mediator or outcome with an interaction is therefore not
 #' supported.

@@ -89,7 +89,7 @@ parallel mediators with an interaction are not supported. The term works with
 \code{"mbco"} and \code{"model_bootstrap"} stop with a message and come in a later
 release. A mediator or outcome that is not numeric or has two or fewer
 distinct values (for example a linear-probability fit of a 0/1 variable) also
-stops (GitHub #192).
+stops (GitHub #192); this column check needs the data stored in the fit.
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid

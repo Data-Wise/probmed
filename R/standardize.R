@@ -147,6 +147,7 @@ NULL
 #' contributions removed, one value per analysis row.
 #' @keywords internal
 .std_linear_predictors <- function(design, coef_m, coef_y, treatment, mediator) {
+  # Binary path only; X:M models are Gaussian (guarded), so `X:M` never reaches here as a covariate.
   keep_m <- setdiff(colnames(design$m), treatment)
   keep_y <- setdiff(colnames(design$y), c(treatment, mediator))
   list(

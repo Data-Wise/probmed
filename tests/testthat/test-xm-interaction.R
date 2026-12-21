@@ -598,3 +598,36 @@ test_that("the guard leaves the Gaussian DGP untouched and counts only non-missi
   ix@data <- d
   expect_error(.xm_check_continuous(ix), "not supported")
 })
+
+# ---- Slice 2 review: the bootstraps must carry the interaction draw's spread ---
+# Delta-method SD of IE(h) = a (b + d h) from the fitted coefficients and their
+# vcov: gradient (b + d h, a, a h) for (a, b, d). The mediator equation and the
+# outcome equation are fitted separately, so the (a, (b, d)) covariance block is 0.
+xm_ie_delta_sd <- function(dat, h) {
+  fm <- stats::lm(M ~ X, dat)
+  fy <- stats::lm(Y ~ X + M + X:M, dat)
+  a <- unname(stats::coef(fm)["X"])
+  b <- unname(stats::coef(fy)["M"])
+  d <- unname(stats::coef(fy)["X:M"])
+  va <- stats::vcov(fm)["X", "X"]
+  vby <- stats::vcov(fy)[c("M", "X:M"), c("M", "X:M")]
+  g_by <- c(a, a * h)
+  sqrt((b + d * h)^2 * va + drop(t(g_by) %*% vby %*% g_by))
+}
+
+# A wide contrast (x_ref = 0, x_value = 3) at hold_at = "x_value" holds h = 3, so
+# d enters theta_M(h) with weight 3 and its draw matters. With n_boot = 1500 the SD
+# of a sample SD is about SD / sqrt(2 * 1499) = 1.8% of SD; the 8% tolerance is more
+# than 4 such SEs, while freezing d at its estimate cuts the SD by well over 8%.
+test_that("bootstrap IE spread matches the delta-method SD, so the d draw is used", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 1500L)
+  ct <- c(x_ref = 0, x_value = 3)
+  want <- xm_ie_delta_sd(dat, h = ct[["x_value"]])
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap")) {
+    res <- xm_pmed(dat, ct, "x_value", method = m, n_boot = 1500L,
+                   n_sim = 300L, seed = 31L)
+    got <- stats::sd(res@ie_boot_estimates)
+    expect_lt(abs(got / want - 1), 0.08, label = paste(m, "relative SD error"))
+  }
+})
