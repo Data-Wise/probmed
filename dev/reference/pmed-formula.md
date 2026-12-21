@@ -122,8 +122,12 @@ and a continuous treatment or a general contrast `x_value - x_ref`
 extends the binary-treatment result in the manuscript. Covariate
 interactions, transformed treatment or mediator terms, weighted fits,
 binary models and parallel mediators with an interaction are not
-supported; in this release only `method = "plugin"` accepts the term,
-and the other methods stop with a message (GitHub \#192).
+supported. The term works with `method = "plugin"`,
+`"parametric_bootstrap"` and `"nonparametric_bootstrap"`; `"mbco"` and
+`"model_bootstrap"` stop with a message and come in a later release. A
+mediator or outcome that is not numeric or has two or fewer distinct
+values (for example a linear-probability fit of a 0/1 variable) also
+stops (GitHub \#192).
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -250,11 +254,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.533 ,  0.618 ]
+#> 95% CI: [ 0.532 ,  0.618 ]
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.065 ,  0.248 ]
+#> 95% CI: [ 0.0629 ,  0.249 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 200 

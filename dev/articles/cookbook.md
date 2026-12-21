@@ -83,9 +83,19 @@ A rare outcome (about 5%) at small N often returns
 declining to report, not an error. Poisson, ordinal and other families,
 interactions and transformed treatment or mediator terms are rejected.
 The one exception is a treatment-by-mediator term `X:M` in the outcome
-of a Gaussian model, which `method = "plugin"` accepts (`hold_at`
-chooses the held treatment level); the other methods follow in later
-releases (see `NEWS.md`).
+of a Gaussian model, which `method = "plugin"`, `"parametric_bootstrap"`
+and `"nonparametric_bootstrap"` accept (`hold_at` chooses the held
+treatment level). `"mbco"` and `"model_bootstrap"` stop for it and come
+in a later release (see `NEWS.md`). A binary mediator or outcome,
+including a linear-probability fit of a 0/1 variable, stops when the
+model has an interaction.
+
+``` r
+
+pmed(Y ~ X * M + C, formula_m = M ~ X + C, data = d,
+     treatment = "X", mediator = "M",
+     method = "parametric_bootstrap", n_boot = 200, seed = 1)
+```
 
 ## From a fitted lavaan or mediation object
 

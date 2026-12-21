@@ -43,11 +43,12 @@ Columns that neither model uses may contain missing values.
 **Cause:** the formula has an interaction involving the treatment or
 mediator, or a transformed treatment or mediator such as `I(M^2)`. (An
 outcome-side `X:M` with a Gaussian mediator and outcome is accepted by
-`method = "plugin"`; the other methods, a binary model and every other
-interaction still stop with this message or a message naming \#192.)
-**Fix:** fit the additive model `Y ~ X + M + C` with `M ~ X + C`.
-Covariates may be transformed (for example `stats::poly(C, 2)`); the
-treatment and mediator may not.
+`method = "plugin"`, `"parametric_bootstrap"` and
+`"nonparametric_bootstrap"`; `"mbco"`, `"model_bootstrap"`, a binary
+model and every other interaction still stop with this message or a
+message naming \#192.) **Fix:** fit the additive model `Y ~ X + M + C`
+with `M ~ X + C`. Covariates may be transformed (for example
+`stats::poly(C, 2)`); the treatment and mediator may not.
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 handles one mediator. A formula with
 [`offset()`](https://rdrr.io/r/stats/offset.html) stops for a similar
@@ -56,6 +57,17 @@ reason:
 > pmed() does not support
 > [`offset()`](https://rdrr.io/r/stats/offset.html) terms: the
 > simulation core would ignore them.
+
+## An interaction with a binary mediator or outcome
+
+> pmed() supports a treatment-by-mediator interaction only for a
+> continuous Gaussian mediator and outcome: the outcome `Y` has at most
+> two distinct values. A linear-probability fit of a binary mediator or
+> outcome with an interaction is not supported (GitHub \#192).
+
+**Cause:** the mediator or outcome is not numeric or has two or fewer
+distinct values, so a linear model with `X:M` is not a Gaussian model.
+**Fix:** drop the interaction, or use a continuous mediator and outcome.
 
 ## The outcome or mediator family is not supported
 

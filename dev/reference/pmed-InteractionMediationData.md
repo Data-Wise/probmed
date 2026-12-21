@@ -23,3 +23,17 @@ pmed(
   ...
 )
 ```
+
+## Details
+
+The mediator and outcome must be continuous Gaussian variables. `medfit`
+already rejects a non-Gaussian or non-identity family with an
+interaction;
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+adds its own check on the stored data and stops, naming GitHub \#192,
+when the mediator or outcome column is not numeric (factor, logical or
+character) or has at most two distinct non-missing values (this column
+check needs the data stored in the object and is skipped when `@data` is
+`NULL` or lacks the column), or when either residual standard deviation
+is not finite and positive. A linear-probability fit of a binary
+mediator or outcome with an interaction is therefore not supported.

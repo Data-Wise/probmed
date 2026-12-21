@@ -103,8 +103,22 @@ the <code>MediationData</code> method.</p>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The mediator and outcome must be continuous Gaussian variables. <code>medfit</code>
+already rejects a non-Gaussian or non-identity family with an interaction;
+<code><a href="pmed.html">pmed()</a></code> adds its own check on the stored data and stops, naming GitHub #192,
+when the mediator or outcome column is not numeric (factor, logical or
+character) or has at most two distinct non-missing values (this column check
+needs the data stored in the object and is skipped when <code>@data</code> is <code>NULL</code> or
+lacks the column), or when either
+residual standard deviation is not finite and positive. A linear-probability
+fit of a binary mediator or outcome with an interaction is therefore not
+supported.</p>
+    </div>
 
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
