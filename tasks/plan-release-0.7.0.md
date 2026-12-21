@@ -14,12 +14,16 @@ A minor release (spec `tasks/SPEC-xm-interaction-2026-12-20.md`, open question 2
 new estimand variant):
 
 - #192: `pmed()` accepts a treatment-by-mediator term for a Gaussian mediator and outcome under all five methods
-  (PRs #204, #205, #206); new argument `hold_at`; `pmed()` accepts a medfit `InteractionMediationData`.
+  (PRs #204, #205, #206); new argument `outcome_treatment` (named `hold_at` until the pre-release rename on
+  `feature/outcome-treatment`, which stops on the old name); `pmed()` accepts a medfit `InteractionMediationData`.
 - The clearer parallel-fit refit error (GLS pattern) already in the development NEWS section.
 - No export or data set is added or removed (`NAMESPACE` and `data/` equal `origin/main`), so G4 needs no new names.
 
 ## Steps
 
+- [x] **Pre-R0. Rename `hold_at` to `outcome_treatment`** (author's decision 2026-12-21; PR into `dev`). Result
+  fields `outcome_treatment` (rule) and `outcome_treatment_level` (value of `h`); the `print()` MBCO note on
+  near-double-null coverage is hedged (Codex review 2, open finding).
 - [ ] **R0. Release branch.** After the review fixes are on `dev`, create `release/0.7.0` from verified `dev`;
   it is the head of the release PR into `main` (as for #186 and #197). R1 to R4 are commits on this branch.
 - [ ] **R1. NEWS header.** `# probmed (development version)` becomes `# probmed 0.7.0`; add a lead bullet naming the

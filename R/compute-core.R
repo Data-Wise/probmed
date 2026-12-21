@@ -1,25 +1,26 @@
 #' Core P_med Computation Dispatcher
 #'
-#' `hold_at` is `NULL` when the caller did not supply it. For an extract
+#' `outcome_treatment` is `NULL` when the caller did not supply it. For an extract
 #' carrying the `probmed_xm` marker the effective rule is the supplied value,
-#' else the marker's, else `"x_value"`; the held level is resolved here from
-#' this call's contrast and recorded in `@diagnostics$held_at`.
+#' else the marker's, else `"x_value"`; the outcome-model treatment level is
+#' resolved here from this call's contrast and recorded in `@diagnostics$outcome_treatment_level`.
 #'
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
-                          n_sim = 10000, hold_at = NULL, ...) {
+                          n_sim = 10000, outcome_treatment = NULL, ...) {
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
-  if (!is.null(hold_at)) .check_hold_at(hold_at)
+  .stop_renamed_hold_at(...names())
+  if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (!is.null(marker)) {
-    effective <- if (is.null(hold_at)) marker$hold_at else hold_at
-    .check_hold_at(effective)
+    effective <- if (is.null(outcome_treatment)) marker$outcome_treatment else outcome_treatment
+    .check_outcome_treatment(effective)
     # Record the effective rule in this call's marker (the level is not stored).
-    attr(extract, "probmed_xm") <- list(label = marker$label, hold_at = effective)
-  } else if (!is.null(hold_at) && !identical(hold_at, "x_value") &&
+    attr(extract, "probmed_xm") <- list(label = marker$label, outcome_treatment = effective)
+  } else if (!is.null(outcome_treatment) && !identical(outcome_treatment, "x_value") &&
              !(.is_gaussian(extract@family_m) && .is_gaussian(extract@family_y))) {
-    stop("`hold_at = \"", hold_at, "\"` applies to Gaussian models only: a ",
+    stop("`outcome_treatment = \"", outcome_treatment, "\"` applies to Gaussian models only: a ",
          "binary mediator or outcome has no treatment-by-mediator interaction ",
          "to hold (GitHub #192).", call. = FALSE)
   }
@@ -56,8 +57,8 @@
   if (!is.null(marker)) {
     diagnostics <- result@diagnostics
     diagnostics$interaction <- TRUE
-    diagnostics$hold_at <- attr(extract, "probmed_xm", exact = TRUE)$hold_at
-    diagnostics$held_at <- .xm_hold(extract, x_ref, x_value)
+    diagnostics$outcome_treatment <- attr(extract, "probmed_xm", exact = TRUE)$outcome_treatment
+    diagnostics$outcome_treatment_level <- .xm_level(extract, x_ref, x_value)
     result@diagnostics <- diagnostics
   }
   result
@@ -72,7 +73,7 @@
   # Extract parameters
   a <- extract@a_path
   # Mediator slope at the held level (the plain slope for an additive model).
-  b <- .b_eff(extract@b_path, .xm_inter(extract), .xm_hold(extract, x_ref, x_value))
+  b <- .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
   c_prime <- extract@c_prime
   sigma_y <- extract@sigma_y
   sigma_m <- extract@sigma_m

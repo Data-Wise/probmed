@@ -30,7 +30,7 @@
   nm_xm <- .xm_coef_name(extract)
   b_s <- .b_eff(theta_star[, nm_b],
                 if (is.null(nm_xm)) 0 else theta_star[, nm_xm],
-                .xm_hold(extract, x_ref, x_value))
+                .xm_level(extract, x_ref, x_value))
   cn <- colnames(theta_star)
   iy_s <- if ("y_(Intercept)" %in% cn) theta_star[, "y_(Intercept)"] else rep(0, n_boot)
   im_s <- if ("m_(Intercept)" %in% cn) theta_star[, "m_(Intercept)"] else rep(0, n_boot)
@@ -133,7 +133,7 @@
   # Held-level mediator slope per refit: b + d * h (the plain slope when additive).
   nm_xm <- .xm_coef_name(extract)
   nm_xm <- if (is.null(nm_xm)) NULL else sub("^y_", "", nm_xm)
-  h <- .xm_hold(extract, x_ref, x_value)
+  h <- .xm_level(extract, x_ref, x_value)
   binary <- !(.is_gaussian(family_m) && .is_gaussian(family_y))
   separated_draws <- 0L
 

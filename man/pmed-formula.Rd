@@ -21,7 +21,7 @@
   ci_level = 0.95,
   seed = NULL,
   n_sim = 10000,
-  hold_at = c("x_value", "x_ref"),
+  outcome_treatment = c("x_value", "x_ref"),
   ...
 )}
 }
@@ -60,14 +60,15 @@ core (default 10000). Used by the plug-in and bootstrap methods per
 evaluation. \code{"model_bootstrap"} uses \code{100 * n_sim} pairs for its point
 estimate. Ignored by \code{"mbco"}, which uses numerical likelihood-ratio inversion. Distinct from \code{n_boot}.}
 
-\item{hold_at}{The outcome-model treatment level, at which treatment is
-fixed in both potential outcomes when the outcome model has a
-treatment-by-mediator interaction: \code{"x_value"}
-(default, Definition 1) or \code{"x_ref"}. For an additive Gaussian model the two
+\item{outcome_treatment}{Which contrast level serves as the outcome-model
+treatment level, at which treatment is fixed in both potential outcomes when
+the outcome model has a treatment-by-mediator interaction: \code{"x_value"}
+(default, Definition 1) or \code{"x_ref"}. This argument was named \code{hold_at}
+before release 0.7.0; the old name raises an error. For an additive Gaussian model the two
 values give the same estimate. With a binary mediator or outcome,
-\code{hold_at = "x_ref"} raises an error.
+\code{outcome_treatment = "x_ref"} raises an error.
 For a marked extract passed again (\code{pmed(result@source_extract)}) an
-unsupplied \code{hold_at} repeats the earlier rule and a supplied one replaces it.}
+unsupplied \code{outcome_treatment} repeats the earlier rule and a supplied one replaces it.}
 
 \item{...}{Additional arguments}
 }
@@ -86,8 +87,9 @@ written \code{X:M}, \code{M:X} or \code{Y ~ M * X}. With mediator model
 \code{d = theta_3}), fixing treatment at the outcome-model treatment level \code{h} in
 both potential outcomes gives the mediator slope \code{theta_M(h) = b + d * h} and
 \code{P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))}.
-The argument \code{hold_at} sets \code{h} to \code{x_value} (Definition 1) or \code{x_ref}, and
-\verb{@diagnostics$held_at} records it. The outcome model has a single residual
+The argument \code{outcome_treatment} sets \code{h} to \code{x_value} (Definition 1) or \code{x_ref};
+\verb{@diagnostics$outcome_treatment} records the rule and
+\verb{@diagnostics$outcome_treatment_level} the value of \code{h}. The outcome model has a single residual
 variance \code{sigma_Y^2} at both treatment levels; the arm-specific variance
 \verb{sigma_\{Y,x\}^2} that the manuscript allows is not implemented.
 \code{ie_estimate} reports the per-unit product \code{a * theta_M(h)}: the plug-in and
@@ -98,7 +100,7 @@ nonparametric bootstrap reports the mean of the valid products when at least
 \code{ie_estimate} by \code{x_value - x_ref} gives the natural indirect effect (NIE)
 for the contrast. For \code{x_ref = 0} and \code{x_value = 1}, \code{ie_estimate} is on the
 NIE scale, and \code{P_med(h)} specializes to the manuscript's common-variance
-interaction result with treatment fixed at 1 (\code{hold_at = "x_value"}) or at
+interaction result with treatment fixed at 1 (\code{outcome_treatment = "x_value"}) or at
 0 (\code{"x_ref"}); a continuous treatment and a general contrast extend that
 result. Every method accepts the interaction: \code{"plugin"},
 \code{"parametric_bootstrap"}, \code{"nonparametric_bootstrap"}, \code{"mbco"} and

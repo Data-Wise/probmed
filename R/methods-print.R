@@ -32,7 +32,7 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
   }
 
   interaction <- isTRUE(x@diagnostics$interaction)
-  held <- x@diagnostics$held_at
+  held <- x@diagnostics$outcome_treatment_level
   if (!is.na(x@ie_estimate)) {
     if (interaction) {
       cat("\nProduct of Coefficients, a * theta_M(h) at h =", format(held, digits = digits),
@@ -58,7 +58,8 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
     if (isTRUE(x@diagnostics$pmed$near_double_null)) {
       cat("Note: neither path is individually significant",
           if (interaction) "(near a = theta_M(h) = 0);" else "(near a = b = 0);",
-          "the MBCO interval is conservative here (coverage near 1 - alpha^2).\n")
+          "the MBCO interval may be conservative here (in additive-model simulations\n",
+          "at the double null, coverage approached 1 - alpha^2).\n")
     }
   }
   .print_parallel_diagnostics(x@diagnostics$parallel)
@@ -86,8 +87,8 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
     cat(
       "  Compare Y(", held, ", M(", x@x_value, ")) with Y(",
       held, ", M(", x@x_ref, ")).\n",
-      "  The treatment is held at X = ", held, " (hold_at = \"",
-      x@diagnostics$hold_at, "\"), where the mediator slope is b + d * X.\n",
+      "  The outcome-model treatment level is X = ", held, " (outcome_treatment = \"",
+      x@diagnostics$outcome_treatment, "\"), where the mediator slope is b + d * X.\n",
       "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
       sep = ""
     )

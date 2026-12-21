@@ -88,7 +88,7 @@ treatment-by-mediator interaction described in the next section.
 ## Gaussian mediator and outcome with a treatment-by-mediator interaction
 
 For a Gaussian mediator and outcome, every method accepts a treatment-by-mediator interaction `X:M` in the
-outcome model. `hold_at` chooses the outcome-model treatment level, at which treatment is fixed in both potential outcomes: the treated
+outcome model. `outcome_treatment` chooses the outcome-model treatment level, at which treatment is fixed in both potential outcomes: the treated
 level `x_value` (the default, Definition 1) or the reference level `x_ref`. The mediator slope at the
 outcome-model treatment level `h` is `theta_M(h) = b + d * h`, and `ie_estimate` reports the per-unit product `a * theta_M(h)`;
 multiply it by `x_value - x_ref` for the natural indirect effect of the contrast. The outcome model has one

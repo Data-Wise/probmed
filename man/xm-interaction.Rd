@@ -6,7 +6,7 @@
 \description{
 A Gaussian outcome model \verb{E[Y | X, M] = i + c'X + bM + dXM} has the mediator
 slope \code{theta_M(h) = b + d * h} at treatment level \code{h}. P_med holds the
-treatment at \code{h} (the treated value by default, \code{hold_at = "x_value"}, or the
+treatment at \code{h} (the treated value by default, \code{outcome_treatment = "x_value"}, or the
 control value, \code{"x_ref"}) for both potential outcomes, so only the mediator
 input varies and the direct effect still cancels. Every \code{pmed()} method
 supports the interaction; MBCO centers the interaction column at \code{h}, so its

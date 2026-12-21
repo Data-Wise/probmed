@@ -63,8 +63,8 @@ $$P_{med}(h) = \Phi\!\left(\frac{a \Delta\, \theta_M(h)}{\sqrt{2\,(\theta_M(h)^2
 
 The two outcome-model treatment levels are
 
-- $h = x_{value}$ (Definition 1, the default `hold_at = "x_value"`): $\theta_M = b + d\,x_{value}$.
-- $h = x_{ref}$ (`hold_at = "x_ref"`): $\theta_M = b + d\,x_{ref}$.
+- $h = x_{value}$ (Definition 1, the default `outcome_treatment = "x_value"`): $\theta_M = b + d\,x_{value}$.
+- $h = x_{ref}$ (`outcome_treatment = "x_ref"`): $\theta_M = b + d\,x_{ref}$.
 
 The result reports `ie_estimate`, the indirect effect per unit of treatment, $a\,\theta_M(h)$; for the
 parametric bootstrap it is the mean of the draw-wise products and for a complete nonparametric bootstrap

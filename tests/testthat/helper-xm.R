@@ -12,7 +12,7 @@ xm_dgp <- function(d = 0.4, n = 5000L, seed = 20201220L) {
   dat
 }
 
-# Two contrasts: theta_M(-1) = 0 makes the truth at hold_at = "x_ref" exactly
+# Two contrasts: theta_M(-1) = 0 makes the truth at outcome_treatment = "x_ref" exactly
 # 0.5 for contrast A, so B is added.
 xm_contrasts <- list(A = c(x_ref = -1, x_value = 1), B = c(x_ref = 0, x_value = 2))
 
@@ -22,8 +22,8 @@ xm_closed_form <- function(a, b, d, h, delta, sigma_m = 1, sigma_y = 1) {
   stats::pnorm(a * delta * theta / sqrt(2 * (theta^2 * sigma_m^2 + sigma_y^2)))
 }
 
-xm_held <- function(contrast, hold_at) {
-  if (identical(hold_at, "x_value")) contrast[["x_value"]] else contrast[["x_ref"]]
+xm_held <- function(contrast, outcome_treatment) {
+  if (identical(outcome_treatment, "x_value")) contrast[["x_value"]] else contrast[["x_ref"]]
 }
 
 # Fitted parameters of the raw lm fits, read independently of probmed.
@@ -35,11 +35,11 @@ xm_fit_parts <- function(dat) {
        sigma_y = stats::sigma(fy))
 }
 
-xm_pmed <- function(dat, contrast, hold_at, formula_y = Y ~ X + M + X:M,
+xm_pmed <- function(dat, contrast, outcome_treatment, formula_y = Y ~ X + M + X:M,
                     method = "plugin", ...) {
   pmed(formula_y, formula_m = M ~ X, data = dat, treatment = "X",
        mediator = "M", x_ref = contrast[["x_ref"]],
-       x_value = contrast[["x_value"]], hold_at = hold_at, method = method, ...)
+       x_value = contrast[["x_value"]], outcome_treatment = outcome_treatment, method = method, ...)
 }
 
 # A medfit InteractionMediationData for the common DGP (optionally with a covariate)

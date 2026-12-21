@@ -21,14 +21,15 @@
 #'   core (default 10000). Used by the plug-in and bootstrap methods per
 #'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
 #'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
-#' @param hold_at The outcome-model treatment level, at which treatment is
-#'   fixed in both potential outcomes when the outcome model has a
-#'   treatment-by-mediator interaction: `"x_value"`
-#'   (default, Definition 1) or `"x_ref"`. For an additive Gaussian model the two
+#' @param outcome_treatment Which contrast level serves as the outcome-model
+#'   treatment level, at which treatment is fixed in both potential outcomes when
+#'   the outcome model has a treatment-by-mediator interaction: `"x_value"`
+#'   (default, Definition 1) or `"x_ref"`. This argument was named `hold_at`
+#'   before release 0.7.0; the old name raises an error. For an additive Gaussian model the two
 #'   values give the same estimate. With a binary mediator or outcome,
-#'   `hold_at = "x_ref"` raises an error.
+#'   `outcome_treatment = "x_ref"` raises an error.
 #'   For a marked extract passed again (`pmed(result@source_extract)`) an
-#'   unsupplied `hold_at` repeats the earlier rule and a supplied one replaces it.
+#'   unsupplied `outcome_treatment` repeats the earlier rule and a supplied one replaces it.
 #' @param ... Additional arguments
 #'
 #' @return PmedResult object
@@ -42,8 +43,9 @@
 #' `d = theta_3`), fixing treatment at the outcome-model treatment level `h` in
 #' both potential outcomes gives the mediator slope `theta_M(h) = b + d * h` and
 #' `P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))`.
-#' The argument `hold_at` sets `h` to `x_value` (Definition 1) or `x_ref`, and
-#' `@diagnostics$held_at` records it. The outcome model has a single residual
+#' The argument `outcome_treatment` sets `h` to `x_value` (Definition 1) or `x_ref`;
+#' `@diagnostics$outcome_treatment` records the rule and
+#' `@diagnostics$outcome_treatment_level` the value of `h`. The outcome model has a single residual
 #' variance `sigma_Y^2` at both treatment levels; the arm-specific variance
 #' `sigma_{Y,x}^2` that the manuscript allows is not implemented.
 #' `ie_estimate` reports the per-unit product `a * theta_M(h)`: the plug-in and
@@ -54,7 +56,7 @@
 #' `ie_estimate` by `x_value - x_ref` gives the natural indirect effect (NIE)
 #' for the contrast. For `x_ref = 0` and `x_value = 1`, `ie_estimate` is on the
 #' NIE scale, and `P_med(h)` specializes to the manuscript's common-variance
-#' interaction result with treatment fixed at 1 (`hold_at = "x_value"`) or at
+#' interaction result with treatment fixed at 1 (`outcome_treatment = "x_value"`) or at
 #' 0 (`"x_ref"`); a continuous treatment and a general contrast extend that
 #' result. Every method accepts the interaction: `"plugin"`,
 #' `"parametric_bootstrap"`, `"nonparametric_bootstrap"`, `"mbco"` and
@@ -195,12 +197,12 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
                                                 ci_level = 0.95,
                                                 seed = NULL,
                                                 n_sim = 10000,
-                                                hold_at = c("x_value", "x_ref"),
+                                                outcome_treatment = c("x_value", "x_ref"),
                                                 ...) {
 
   method <- match.arg(method)
-  hold_supplied <- !missing(hold_at)
-  hold_at <- match.arg(hold_at)
+  ot_supplied <- !missing(outcome_treatment)
+  outcome_treatment <- match.arg(outcome_treatment)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
   .check_supported_formulas(object, formula_m, treatment, mediator,
                             family_y = family_y, family_m = family_m)
@@ -228,7 +230,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     data = data
   )
   if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
-    extract <- .xm_as_mediation(extract, hold_at)
+    extract <- .xm_as_mediation(extract, outcome_treatment)
   }
   # Keep both fitted matrices with the result so covariate
   # standardization never has to guess column meanings from names.
@@ -246,7 +248,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
-    hold_at = if (hold_supplied) hold_at,
+    outcome_treatment = if (ot_supplied) outcome_treatment,
     ...
   )
   
@@ -271,12 +273,12 @@ S7::method(pmed, medfit::MediationData) <- function(object,
                                                      ci_level = 0.95,
                                                      seed = NULL,
                                                      n_sim = 10000,
-                                                     hold_at = c("x_value", "x_ref"),
+                                                     outcome_treatment = c("x_value", "x_ref"),
                                                      ...) {
 
   method <- match.arg(method)
-  hold_supplied <- !missing(hold_at)
-  hold_at <- match.arg(hold_at)
+  ot_supplied <- !missing(outcome_treatment)
+  outcome_treatment <- match.arg(outcome_treatment)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
 
   .pmed_compute(
@@ -288,7 +290,7 @@ S7::method(pmed, medfit::MediationData) <- function(object,
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
-    hold_at = if (hold_supplied) hold_at,
+    outcome_treatment = if (ot_supplied) outcome_treatment,
     ...
   )
 }
@@ -328,16 +330,16 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
                                                                 ci_level = 0.95,
                                                                 seed = NULL,
                                                                 n_sim = 10000,
-                                                                hold_at = c("x_value", "x_ref"),
+                                                                outcome_treatment = c("x_value", "x_ref"),
                                                                 ...) {
 
   method <- match.arg(method)
-  hold_supplied <- !missing(hold_at)
-  hold_at <- match.arg(hold_at)
+  ot_supplied <- !missing(outcome_treatment)
+  outcome_treatment <- match.arg(outcome_treatment)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
 
   .pmed_compute(
-    extract = .xm_as_mediation(object, hold_at),
+    extract = .xm_as_mediation(object, outcome_treatment),
     x_ref = x_ref,
     x_value = x_value,
     method = method,
@@ -345,7 +347,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
-    hold_at = if (hold_supplied) hold_at,
+    outcome_treatment = if (ot_supplied) outcome_treatment,
     ...
   )
 }
@@ -406,6 +408,7 @@ S7::method(pmed, medfit::ParallelMediationData) <- function(
     seed = NULL,
     ...) {
   method <- match.arg(method)
+  .stop_renamed_hold_at(...names())
   # Parallel P_med is closed form: no n_sim, so validate the rest only.
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim = 1L, method)
 

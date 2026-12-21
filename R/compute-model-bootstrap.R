@@ -54,7 +54,7 @@
   # level comes from this call's contrast, the label from the marker.
   label <- .xm_coef_name(extract)
   label <- if (is.null(label)) NULL else sub("^y_", "", label)
-  h <- .xm_hold(extract, x_ref, x_value)
+  h <- .xm_level(extract, x_ref, x_value)
   slope <- function(cy) .b_eff(cy[[med]], if (is.null(label)) 0 else cy[[label]], h)
 
   # Point estimate: the fitted-model (standardized) plug-in.
