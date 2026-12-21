@@ -141,10 +141,19 @@
   }
   sigma_match <- all(vapply(seq_along(meds), function(j) sigma_ok(extract@sigma_mediators[j], fits$m[[j]]), logical(1))) &&
     sigma_ok(extract@sigma_y, fits$y)
-  if (anyNA(refit) || any(abs(refit - given) > tol) || !sigma_match) {
+  slopes_ok <- !anyNA(refit) && all(abs(refit - given) <= tol)
+  if (!slopes_ok || !sigma_match) {
+    # The slopes match but a residual SD does not: name the known cause of that pattern.
+    hint <- if (slopes_ok) {
+      paste0(" The a and b paths match but a residual SD lies outside the accepted band; this is the ",
+             "pattern of a lavaan `estimator = \"GLS\"` parallel fit (its mediator residual variances ",
+             "absorb the sample residual correlation) or of weights that are constant within treatment groups.")
+    } else {
+      ""
+    }
     stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
          "supplied a and b paths and residual SDs, so ", what, " would give intervals for a different model ",
-         "(for example the fit used weights, no intercept or another estimator). Use ",
+         "(for example the fit used weights, no intercept or another estimator).", hint, " Use ",
          "method = \"plugin\" or \"parametric_bootstrap\" for this fit.", call. = FALSE)
   }
   invisible(NULL)

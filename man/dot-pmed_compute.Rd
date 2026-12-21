@@ -13,10 +13,14 @@
   ci_level,
   seed,
   n_sim = 10000,
+  outcome_treatment = NULL,
   ...
 )
 }
 \description{
-Core P_med Computation Dispatcher
+\code{outcome_treatment} is \code{NULL} when the caller did not supply it. For an extract
+carrying the \code{probmed_xm} marker the effective rule is the supplied value,
+else the marker's, else \code{"x_value"}; the outcome-model treatment level is
+resolved here from this call's contrast and recorded in \verb{@diagnostics$outcome_treatment_level}.
 }
 \keyword{internal}

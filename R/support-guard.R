@@ -64,11 +64,22 @@ NULL
 
 #' Reject structures a formula would fit but the core cannot represent
 #'
-#' Called by the formula method before any model is fitted.
+#' Called by the formula method before any model is fitted. The literal
+#' labels `X:M` or `M:X` (treatment and mediator) are accepted on the outcome
+#' side only, and only for a Gaussian (identity) mediator and outcome; the
+#' mediator formula still rejects every interaction. Covariate interactions
+#' and transformed treatment/mediator terms stay unsupported.
 #' @keywords internal
-.check_supported_formulas <- function(formula_y, formula_m, treatment, mediator) {
+.check_supported_formulas <- function(formula_y, formula_m, treatment, mediator,
+                                      family_y = stats::gaussian(),
+                                      family_m = stats::gaussian()) {
   vars <- c(treatment, mediator)
-  bad_y <- .offending_terms(attr(stats::terms(formula_y), "term.labels"), vars)
+  xm_labels <- c(paste0(treatment, ":", mediator), paste0(mediator, ":", treatment))
+  labels_y <- attr(stats::terms(formula_y), "term.labels")
+  bad_y <- setdiff(.offending_terms(labels_y, vars), xm_labels)
+  if (any(labels_y %in% xm_labels)) {
+    .check_xm_families(family_y, family_m, labels_y[labels_y %in% xm_labels][1L])
+  }
   bad_m <- .offending_terms(attr(stats::terms(formula_m), "term.labels"), vars)
   if (!is.null(attr(stats::terms(formula_y), "offset")) ||
       !is.null(attr(stats::terms(formula_m), "offset"))) {
@@ -81,8 +92,9 @@ NULL
       "pmed() supports additive single-mediator models only: the treatment `",
       treatment, "` and mediator `", mediator, "` must enter as main effects. ",
       "Unsupported term(s): ", paste0("`", unique(bad), "`", collapse = ", "),
-      ". Interactions and transformed treatment/mediator terms are not ",
-      "implemented.",
+      ". Covariate interactions and transformed treatment/mediator terms are ",
+      "not implemented; a treatment-by-mediator term (`", xm_labels[1L], "`) is ",
+      "accepted on the outcome side for Gaussian models.",
       call. = FALSE
     )
   }
@@ -118,10 +130,19 @@ NULL
          ") with a binary mediator or outcome.", call. = FALSE)
   }
   vars <- c(extract@treatment, extract@mediator)
-  bad <- c(
-    .offending_terms(extract@mediator_predictors, vars),
-    .offending_terms(extract@outcome_predictors, vars)
-  )
+  # The treatment-by-mediator label is accepted only on an extract carrying the
+  # marker; a plain extract listing it would silently drop the d * h term.
+  marker <- attr(extract, "probmed_xm", exact = TRUE)
+  bad_y <- .offending_terms(extract@outcome_predictors, vars)
+  if (!is.null(marker)) {
+    if (!marker$label %in% extract@outcome_predictors ||
+        !paste0("y_", marker$label) %in% names(extract@estimates)) {
+      stop("The treatment-by-mediator marker does not match the extract's ",
+           "outcome terms.", call. = FALSE)
+    }
+    bad_y <- setdiff(bad_y, marker$label)
+  }
+  bad <- c(.offending_terms(extract@mediator_predictors, vars), bad_y)
   if (length(bad)) {
     stop(
       "pmed() supports additive single-mediator models only. Unsupported ",

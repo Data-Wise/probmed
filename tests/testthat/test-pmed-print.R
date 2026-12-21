@@ -102,3 +102,27 @@ test_that("binary print and summary count ties with treatment held fixed", {
     expect_false(any(grepl("better off|P[(]Y[(]", out)))
   }
 })
+
+test_that("print() shows the outcome-model treatment level and interpretation for an X:M result", {
+  d <- .pp_data(n = 300)
+  d$Y <- d$Y + 0.3 * d$X * d$M
+  fit <- function(outcome_treatment) {
+    pmed(Y ~ X + M + X:M, formula_m = M ~ X, data = d, treatment = "X",
+         mediator = "M", x_ref = -1, x_value = 2, outcome_treatment = outcome_treatment,
+         method = "plugin", n_sim = 2000, seed = 1)
+  }
+  out_val <- capture.output(print(fit("x_value")))
+  expect_true(any(grepl("a * theta_M(h) at h = 2", out_val, fixed = TRUE)))
+  expect_true(any(grepl("Compare Y(2, M(2)) with Y(2, M(-1))", out_val, fixed = TRUE)))
+  expect_true(any(grepl("outcome_treatment = \"x_value\"", out_val, fixed = TRUE)))
+  expect_true(any(grepl("The outcome-model treatment level is X = 2", out_val, fixed = TRUE)))
+  expect_false(any(grepl("held at", out_val, fixed = TRUE)))
+  out_ref <- capture.output(summary(fit("x_ref")))
+  expect_true(any(grepl("a * theta_M(h) at h = -1", out_ref, fixed = TRUE)))
+  expect_true(any(grepl("Compare Y(-1, M(2)) with Y(-1, M(-1))", out_ref, fixed = TRUE)))
+  expect_true(any(grepl("outcome_treatment = \"x_ref\"", out_ref, fixed = TRUE)))
+  # An additive result keeps the original wording.
+  out_add <- capture.output(print(.pp_fit("plugin")))
+  expect_true(any(grepl("Product of Coefficients (fitted scales)", out_add, fixed = TRUE)))
+  expect_false(any(grepl("outcome_treatment", out_add)))
+})

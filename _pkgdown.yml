@@ -122,6 +122,7 @@ reference:
       - pmed
       - pmed-formula
       - pmed-MediationData
+      - pmed-InteractionMediationData
       - pmed-ParallelMediationData
       - extract_mediation
 

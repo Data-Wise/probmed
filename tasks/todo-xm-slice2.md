@@ -1,0 +1,8 @@
+- [ ] T1 .design_column product
+- [ ] T2 parametric bootstrap
+- [ ] T3 nonparametric bootstrap
+- [ ] T4 extract-path family contract tests
+- [ ] T5 docs
+- [ ] Full suite + no-skip + rcmdcheck
+- [ ] Blind review of diff
+- [ ] PR -> dev

@@ -1,10 +1,29 @@
 #' Core P_med Computation Dispatcher
 #'
+#' `outcome_treatment` is `NULL` when the caller did not supply it. For an extract
+#' carrying the `probmed_xm` marker the effective rule is the supplied value,
+#' else the marker's, else `"x_value"`; the outcome-model treatment level is
+#' resolved here from this call's contrast and recorded in `@diagnostics$outcome_treatment_level`.
+#'
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
-                          n_sim = 10000, ...) {
+                          n_sim = 10000, outcome_treatment = NULL, ...) {
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
+  .stop_renamed_hold_at(...names())
+  if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
+  marker <- attr(extract, "probmed_xm", exact = TRUE)
+  if (!is.null(marker)) {
+    effective <- if (is.null(outcome_treatment)) marker$outcome_treatment else outcome_treatment
+    .check_outcome_treatment(effective)
+    # Record the effective rule in this call's marker (the level is not stored).
+    attr(extract, "probmed_xm") <- list(label = marker$label, outcome_treatment = effective)
+  } else if (!is.null(outcome_treatment) && !identical(outcome_treatment, "x_value") &&
+             !(.is_gaussian(extract@family_m) && .is_gaussian(extract@family_y))) {
+    stop("`outcome_treatment = \"", outcome_treatment, "\"` applies to Gaussian models only: a ",
+         "binary mediator or outcome has no treatment-by-mediator interaction ",
+         "to hold (GitHub #192).", call. = FALSE)
+  }
   # A separated binary fit has no MLE; stop rather than simulate from it.
   separation <- .check_original_separation(extract)
   if (method %in% c("nonparametric_bootstrap", "model_bootstrap") &&
@@ -35,6 +54,13 @@
     diagnostics$separation <- separation
     result@diagnostics <- diagnostics
   }
+  if (!is.null(marker)) {
+    diagnostics <- result@diagnostics
+    diagnostics$interaction <- TRUE
+    diagnostics$outcome_treatment <- attr(extract, "probmed_xm", exact = TRUE)$outcome_treatment
+    diagnostics$outcome_treatment_level <- .xm_level(extract, x_ref, x_value)
+    result@diagnostics <- diagnostics
+  }
   result
 }
 
@@ -46,7 +72,8 @@
   if (!is.null(seed)) set.seed(seed)
   # Extract parameters
   a <- extract@a_path
-  b <- extract@b_path
+  # Mediator slope at the held level (the plain slope for an additive model).
+  b <- .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
   c_prime <- extract@c_prime
   sigma_y <- extract@sigma_y
   sigma_m <- extract@sigma_m
@@ -70,7 +97,7 @@
     lp_y0 = std$y
   )
 
-  # Compute Indirect Effect (a * b)
+  # Compute Indirect Effect (a * b; a * theta_M(h) with an interaction)
   ie_est <- a * b
 
   PmedResult(

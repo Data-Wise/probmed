@@ -30,11 +30,11 @@ a tie as 0.5 and a lower outcome as 0.
 
 ## Which function do I need?
 
-`pmed()` computes $P_{med}$ from model formulas or from a `MediationData` object returned by `extract_mediation()`. The result is a `PmedResult`, with `print()`, `summary()` and `plot()` methods.
+`pmed()` computes $P_{med}$ from model formulas, from a `MediationData` object returned by `extract_mediation()`, or from a medfit `InteractionMediationData` object. The result is a `PmedResult`, with `print()`, `summary()` and `plot()` methods.
 
 ## Status and known limitations
 
-`pmed()` supports Gaussian and binary models. Check for missing values before fitting either model. The package requires `medfit` 0.21.3 or later.
+`pmed()` supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction `X:M`, with the outcome-model treatment level set by `outcome_treatment`. Check for missing values before fitting either model. The package requires `medfit` 0.21.3 or later.
 
 ## What is $P_{med}$?
 
@@ -120,4 +120,4 @@ return missing interval bounds.
 
 For Gaussian models, use an identity link. For binary models, use logit or probit. Estimates for binary models average over the observed covariate rows.
 
-The [interval guide](https://data-wise.github.io/probmed/articles/confidence-intervals.html) compares the parametric, nonparametric and model-based bootstrap with MBCO for Gaussian models.
+The [interval guide](https://data-wise.github.io/probmed/articles/confidence-intervals.html) compares the parametric, nonparametric and model-based bootstrap with MBCO for Gaussian models; `method = "model_bootstrap"` also supports binary models with logit or probit links.

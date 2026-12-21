@@ -1,0 +1,49 @@
+# Layer B of the parity gate (tasks/plan-parity-gate.md, T5 and T6): runs
+# scripts/parity-manuscript.R on Linux and Windows. The R-CMD-check jobs test the built
+# package, which has no scripts/ folder, so test-parity-manuscript.R skips there and the
+# script's rows (1e-6 MBCO margin, 2e7-draw plugin row) were measured on macOS arm64 only.
+# The script exits 1 when an accuracy row fails; DRIFT rows are informational.
+on:
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - 'scripts/parity-manuscript.R'
+      - 'tests/testthat/helper-parity.R'
+      - 'R/compute-core.R'
+      - 'R/compute-mbco*.R'
+      - 'R/standardize.R'
+      - '.github/workflows/parity-manuscript.yaml'
+  workflow_dispatch:
+
+name: parity-manuscript
+
+permissions: read-all
+
+jobs:
+  parity-manuscript:
+    runs-on: ${{ matrix.os }}
+
+    name: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgload, any::RMediation
+
+      - name: Run the manuscript parity script
+        run: Rscript scripts/parity-manuscript.R

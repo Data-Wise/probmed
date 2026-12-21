@@ -31,8 +31,15 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
     )
   }
 
+  interaction <- isTRUE(x@diagnostics$interaction)
+  held <- x@diagnostics$outcome_treatment_level
   if (!is.na(x@ie_estimate)) {
-    cat("\nProduct of Coefficients (fitted scales):\n")
+    if (interaction) {
+      cat("\nProduct of Coefficients, a * theta_M(h) at h =", format(held, digits = digits),
+          "(fitted scales):\n")
+    } else {
+      cat("\nProduct of Coefficients (fitted scales):\n")
+    }
     cat("Estimate:", format(x@ie_estimate, digits = digits), "\n")
     if (!is.na(x@ie_ci_lower)) {
       cat(
@@ -49,8 +56,10 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
     cat("Interval status (P_med / IE):", x@diagnostics$pmed$status,
         "/", x@diagnostics$ie$status, "\n")
     if (isTRUE(x@diagnostics$pmed$near_double_null)) {
-      cat("Note: neither path is individually significant (near a = b = 0);",
-          "the MBCO interval is conservative here (coverage near 1 - alpha^2).\n")
+      cat("Note: neither path is individually significant",
+          if (interaction) "(near a = theta_M(h) = 0);" else "(near a = b = 0);",
+          "the MBCO interval may be conservative here (in additive-model simulations\n",
+          "at the double null, coverage approached 1 - alpha^2).\n")
     }
   }
   .print_parallel_diagnostics(x@diagnostics$parallel)
@@ -74,12 +83,23 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
 
   cat("\nTreatment contrast: X =", x@x_value, "vs. X* =", x@x_ref, "\n")
   cat("\nInterpretation:\n")
-  cat(
-    "  Compare Y(", x@x_value, ", M(", x@x_value, ")) with Y(",
-    x@x_value, ", M(", x@x_ref, ")).\n",
-    "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
-    sep = ""
-  )
+  if (interaction) {
+    cat(
+      "  Compare Y(", held, ", M(", x@x_value, ")) with Y(",
+      held, ", M(", x@x_ref, ")).\n",
+      "  The outcome-model treatment level is X = ", held, " (outcome_treatment = \"",
+      x@diagnostics$outcome_treatment, "\"), where the mediator slope is b + d * X.\n",
+      "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
+      sep = ""
+    )
+  } else {
+    cat(
+      "  Compare Y(", x@x_value, ", M(", x@x_value, ")) with Y(",
+      x@x_value, ", M(", x@x_ref, ")).\n",
+      "  P_med = P(first outcome is higher) + 0.5 * P(tie).\n\n",
+      sep = ""
+    )
+  }
 
   invisible(x)
 }

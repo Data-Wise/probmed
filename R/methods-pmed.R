@@ -21,11 +21,55 @@
 #'   core (default 10000). Used by the plug-in and bootstrap methods per
 #'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
 #'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
+#' @param outcome_treatment Which contrast level serves as the outcome-model
+#'   treatment level, at which treatment is fixed in both potential outcomes when
+#'   the outcome model has a treatment-by-mediator interaction: `"x_value"`
+#'   (default, Definition 1) or `"x_ref"`. This argument was named `hold_at`
+#'   before release 0.7.0; the old name raises an error. For an additive Gaussian model the two
+#'   values give the same estimate. With a binary mediator or outcome,
+#'   `outcome_treatment = "x_ref"` raises an error.
+#'   For a marked extract passed again (`pmed(result@source_extract)`) an
+#'   unsupplied `outcome_treatment` repeats the earlier rule and a supplied one replaces it.
 #' @param ... Additional arguments
 #'
 #' @return PmedResult object
 #'
 #' @details
+#' **Treatment-by-mediator interaction (`X:M`).** For a Gaussian mediator and
+#' outcome, the outcome formula may include a treatment-by-mediator interaction,
+#' written `X:M`, `M:X` or `Y ~ M * X`. With mediator model
+#' `M = i_M + a X + e_M` and outcome model `Y = i_Y + c' X + b M + d X M + e_Y`
+#' (in the manuscript's notation, `a = beta_1`, `b = theta_2` and
+#' `d = theta_3`), fixing treatment at the outcome-model treatment level `h` in
+#' both potential outcomes gives the mediator slope `theta_M(h) = b + d * h` and
+#' `P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))`.
+#' The argument `outcome_treatment` sets `h` to `x_value` (Definition 1) or `x_ref`;
+#' `@diagnostics$outcome_treatment` records the rule and
+#' `@diagnostics$outcome_treatment_level` the value of `h`. The outcome model has a single residual
+#' variance `sigma_Y^2` at both treatment levels; the arm-specific variance
+#' `sigma_{Y,x}^2` that the manuscript allows is not implemented.
+#' `ie_estimate` reports the per-unit product `a * theta_M(h)`: the plug-in and
+#' MBCO methods and the model-based bootstrap report the fitted product, the
+#' parametric bootstrap reports the mean of the draw-wise products, and the
+#' nonparametric bootstrap reports the mean of the valid products when at least
+#' 99% of resamples are valid and otherwise the fitted product. Multiplying
+#' `ie_estimate` by `x_value - x_ref` gives the natural indirect effect (NIE)
+#' for the contrast. For `x_ref = 0` and `x_value = 1`, `ie_estimate` is on the
+#' NIE scale, and `P_med(h)` specializes to the manuscript's common-variance
+#' interaction result with treatment fixed at 1 (`outcome_treatment = "x_value"`) or at
+#' 0 (`"x_ref"`); a continuous treatment and a general contrast extend that
+#' result. Every method accepts the interaction: `"plugin"`,
+#' `"parametric_bootstrap"`, `"nonparametric_bootstrap"`, `"mbco"` and
+#' `"model_bootstrap"`. For `"mbco"` the interaction column is centered at `h`,
+#' `(X - h) * M`, so that the coefficient of `M` is `theta_M(h)`; for
+#' `"model_bootstrap"` the interaction column is recomputed from each simulated
+#' mediator. The interaction requires Gaussian identity-link models; other terms
+#' involving the treatment or mediator must be main effects, and weighted fits
+#' and parallel mediators are not supported. As a further package restriction,
+#' when the extract stores the response columns, the mediator and the outcome
+#' must each be numeric with more than two distinct non-missing values (a
+#' linear-probability fit of a 0/1 variable therefore stops; GitHub #192).
+#'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
 #' draw mean or, if incomplete, the original plug-in estimates. It stops
@@ -76,18 +120,27 @@
 #' a degenerate design (e.g. a non-finite delta-method scale for `a*b`) even when
 #' the P_med interval converges; check `ie_ci_lower` / `ie_ci_upper` directly.
 #'
-#' **Composite null.** No mediation is the union of a = 0 and b = 0. At the
-#' double null a = b = 0, the profile LR at P_med = 0.5 is the minimum of the
-#' two branch statistics, so the chi-square(1) interval is conservative:
-#' calibration coverage was 0.997 to 0.998 at the 95% level, and about 0.994
-#' near the origin. `@diagnostics$pmed$branch_lr` holds the LR statistics for
-#' a = 0 and b = 0. `@diagnostics$pmed$near_double_null` is `TRUE` when both
-#' are below the cutoff (neither path individually significant), and `print()`
-#' then notes that the interval is conservative. Minimum observed coverage
-#' on the tested lattice was 0.9415, not a uniform coverage guarantee.
-#' It stays conservative until one path is about
-#' 4 standard errors from zero, so a single null with a weak other path is
-#' conservative too, and the flag can be `FALSE` there.
+#' **Composite null.** MBCO inverts profile likelihood-ratio tests over
+#' candidate values of P_med. For a nonzero contrast, the test of P_med = 0.5
+#' uses the union null a = 0 or b = 0 in an additive model and a = 0 or
+#' `theta_M(h) = 0` at the outcome-model treatment level `h` with an interaction;
+#' because MBCO centers the interaction column at `h`, its second branch
+#' statistic tests `theta_M(h) = 0`. At the double null a = b = 0,
+#' the profile LR at P_med = 0.5 is the minimum of the two branch statistics, so
+#' the chi-square(1) interval is conservative: in the package's additive
+#' Gaussian calibration simulations, coverage was 0.997 to 0.998 at the 95%
+#' level, and about 0.994 near the origin. These values were not re-estimated
+#' for the interaction model. `@diagnostics$pmed$branch_lr` holds the LR statistics for
+#' a = 0 and for the mediator branch (b = 0 in an additive model,
+#' theta_M(h) = b + d*h = 0 with an `X:M` term).
+#' `@diagnostics$pmed$near_double_null` is `TRUE` when both branch LR
+#' statistics are finite and strictly below the chi-square(1) cutoff of the
+#' interval (neither path individually significant), and `print()` then adds a
+#' note. The flag describes the fitted data; it does not establish coverage for
+#' an individual fit. In the same simulations the minimum observed coverage on
+#' the tested lattice was 0.9415, which is not a uniform coverage guarantee, and
+#' the interval remained conservative until one path was about 4 standard
+#' errors from zero, so the flag can be `FALSE` in conservative configurations.
 #'
 #' @examples
 #' # Toy example: Simple mediation model
@@ -144,19 +197,38 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
                                                 ci_level = 0.95,
                                                 seed = NULL,
                                                 n_sim = 10000,
+                                                outcome_treatment = c("x_value", "x_ref"),
                                                 ...) {
 
   method <- match.arg(method)
+  ot_supplied <- !missing(outcome_treatment)
+  outcome_treatment <- match.arg(outcome_treatment)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
-  .check_supported_formulas(object, formula_m, treatment, mediator)
+  .check_supported_formulas(object, formula_m, treatment, mediator,
+                            family_y = family_y, family_m = family_m)
   .check_formula_data_complete(object, formula_m, data)
 
   # Store call
   call <- match.call()
   
-  # Fit models
+  # Fit models. A Gaussian identity family is refitted with the standard
+  # stats::gaussian(): a modified `initialize` can change the offset or prior
+  # weights inside glm.fit() without glm() reporting either.
+  std_gauss <- function(f) {
+    if (inherits(f, "family") && identical(f$family, "gaussian") &&
+        identical(f$link, "identity")) stats::gaussian() else f
+  }
+  family_m <- std_gauss(family_m)
+  family_y <- std_gauss(family_y)
   fit_m <- stats::glm(formula_m, data = data, family = family_m)
   fit_y <- stats::glm(object, data = data, family = family_y)
+  # A data column named `(weights)` or `(offset)` used in a formula becomes glm
+  # prior weights or an offset; the simulation core would ignore either.
+  if (any(fit_m$prior.weights != 1) || any(fit_y$prior.weights != 1) ||
+      !is.null(fit_m$offset) || !is.null(fit_y$offset)) {
+    stop("pmed() fitted prior weights or an offset (a column named `(weights)` ",
+         "or `(offset)` in a formula); rename the column.", call. = FALSE)
+  }
   
   design <- list(m = stats::model.matrix(fit_m), y = stats::model.matrix(fit_y),
                  variables = unique(c(all.vars(formula_m), all.vars(object))))
@@ -172,6 +244,10 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     model_y = fit_y,
     data = data
   )
+  if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
+    # Both models were fitted here without weights or offsets.
+    extract <- .xm_as_mediation(extract, outcome_treatment, verified = TRUE)
+  }
   # Keep both fitted matrices with the result so covariate
   # standardization never has to guess column meanings from names.
   # Serialize the data so by-reference edits cannot alter the fitted snapshot.
@@ -188,6 +264,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
+    outcome_treatment = if (ot_supplied) outcome_treatment,
     ...
   )
   
@@ -212,9 +289,12 @@ S7::method(pmed, medfit::MediationData) <- function(object,
                                                      ci_level = 0.95,
                                                      seed = NULL,
                                                      n_sim = 10000,
+                                                     outcome_treatment = c("x_value", "x_ref"),
                                                      ...) {
 
   method <- match.arg(method)
+  ot_supplied <- !missing(outcome_treatment)
+  outcome_treatment <- match.arg(outcome_treatment)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
 
   .pmed_compute(
@@ -226,6 +306,74 @@ S7::method(pmed, medfit::MediationData) <- function(object,
     ci_level = ci_level,
     seed = seed,
     n_sim = n_sim,
+    outcome_treatment = if (ot_supplied) outcome_treatment,
+    ...
+  )
+}
+
+#' Compute P_med from InteractionMediationData
+#'
+#' Converts a `medfit::InteractionMediationData` (a Gaussian outcome model with
+#' a treatment-by-mediator term) into an extract evaluated at the outcome-model
+#' treatment level, then continues as
+#' the `MediationData` method.
+#'
+#' The mediator and outcome must be continuous Gaussian variables. `medfit`
+#' already rejects a non-Gaussian or non-identity family with an interaction;
+#' `pmed()` adds its own check on the stored data and stops, naming GitHub #192,
+#' when the mediator or outcome column is not numeric (factor, logical or
+#' character) or has at most two distinct non-missing values (this column check
+#' needs the data stored in the object and is skipped when `@data` is `NULL` or
+#' lacks the column), or when either
+#' residual standard deviation is not finite and positive. A linear-probability
+#' fit of a binary mediator or outcome with an interaction is therefore not
+#' supported.
+#'
+#' The object must also pass a consistency check: an unweighted refit of both
+#' equations from the data stored in it must reproduce every coefficient, the
+#' covariance matrix and both residual standard deviations. Otherwise `pmed()`
+#' stops, because it cannot verify that the fit has no non-unit weights and no
+#' offset. The check therefore also rejects a robust (sandwich) covariance
+#' matrix and an outcome model without an intercept. It cannot be run when
+#' `@data` is `NULL` or with a factor covariate or `poly()` terms (their
+#' coefficient names are not columns of the data); the formula interface of
+#' [pmed()] fits both models itself and covers those two cases.
+#'
+#' The outcome-model treatment level, the closed form, the scale of `ie_estimate` and
+#' the single outcome residual variance are described under
+#' "Treatment-by-mediator interaction" in [pmed-formula].
+#'
+#' @name pmed-InteractionMediationData
+S7::method(pmed, medfit::InteractionMediationData) <- function(object,
+                                                                x_ref = 0,
+                                                                x_value = 1,
+                                                                method = c("parametric_bootstrap",
+                                                                          "nonparametric_bootstrap",
+                                                                          "plugin",
+                                                                          "mbco",
+                                                                          "model_bootstrap"),
+                                                                n_boot = 1000,
+                                                                ci_level = 0.95,
+                                                                seed = NULL,
+                                                                n_sim = 10000,
+                                                                outcome_treatment = c("x_value", "x_ref"),
+                                                                ...) {
+
+  method <- match.arg(method)
+  ot_supplied <- !missing(outcome_treatment)
+  outcome_treatment <- match.arg(outcome_treatment)
+  .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+
+  .pmed_compute(
+    extract = .xm_as_mediation(object, outcome_treatment),
+    x_ref = x_ref,
+    x_value = x_value,
+    method = method,
+    n_boot = n_boot,
+    ci_level = ci_level,
+    seed = seed,
+    n_sim = n_sim,
+    outcome_treatment = if (ot_supplied) outcome_treatment,
     ...
   )
 }
@@ -286,6 +434,7 @@ S7::method(pmed, medfit::ParallelMediationData) <- function(
     seed = NULL,
     ...) {
   method <- match.arg(method)
+  .stop_renamed_hold_at(...names())
   # Parallel P_med is closed form: no n_sim, so validate the rest only.
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim = 1L, method)
 

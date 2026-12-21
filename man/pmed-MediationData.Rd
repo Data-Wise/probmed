@@ -15,6 +15,7 @@
   ci_level = 0.95,
   seed = NULL,
   n_sim = 10000,
+  outcome_treatment = c("x_value", "x_ref"),
   ...
 )}
 }
