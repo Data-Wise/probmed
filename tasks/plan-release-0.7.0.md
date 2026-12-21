@@ -31,7 +31,7 @@ new estimand variant):
 - [x] **R2. Version bump.** `DESCRIPTION` `Version: 0.7.0`; then grep the repo for `0.6.2.9000` and fix any
   live reference (history in `.STATUS`, `NEWS.md` and `tasks/` stays).
 - [x] **R3. `.STATUS` entry** for the release branch.
-- [ ] **R4. Local checks on this tree.** Full suite with `NOT_CRAN=true`, `scripts/run-tests-no-skip.R` with
+- [x] **R4. Local checks on this tree.** Full suite with `NOT_CRAN=true`, `scripts/run-tests-no-skip.R` with
   `GITHUB_BASE_REF=main`, `scripts/release-gate.R . --base-version 0.6.2` with `origin/main`'s NAMESPACE and data
   list, `rcmdcheck --no-manual`, and `Rscript scripts/parity-manuscript.R` (report every DRIFT row in the PR).
   Record counts in the release record.
@@ -65,3 +65,15 @@ new estimand variant):
   (both fixed in this plan and `.STATUS`); minors on `hold_at` with binary models, register and the README and home
   page. Declined: (3) the shared `c_prime * x_value` term in the Gaussian simulation cancels in `y_t > y_c` up to
   floating-point rounding; `test-pmed-estimand.R` checks c'-invariance and the code is unchanged since 0.6.2.
+- R4 (2026-12-21, `release/0.7.0` at `b1c3838`, macOS, R 4.6): full suite with `NOT_CRAN=true` FAIL 0, ERR 0,
+  SKIP 1 (`test-release-version.R:22`, runs only on pull requests into `main`), PASS 6198;
+  `scripts/run-tests-no-skip.R` with `GITHUB_BASE_REF=main` on the workflow's six files: 89 tests, none failed or
+  skipped; `scripts/release-gate.R . --base-version 0.6.2` with `origin/main`'s NAMESPACE and data list: passed;
+  `rcmdcheck --no-manual`: 0 errors, 0 warnings, 0 notes; `scripts/parity-manuscript.R`: 0 accuracy FAIL, 0 DRIFT.
+  Both site flavors built with `scripts/build-flavor-sites.sh`; `scripts/check-built-site.R` (G9) passed once the
+  tree was installed in the build library. Built against the default library, G9 failed on 26 NEWS links to v0.4.x
+  functions, because downlit resolved them through the locally installed probmed 0.4.2; hosted CI has no such install.
+  Rendered `pmed()` help and the technical note, cookbook and home page use `outcome_treatment`; `hold_at` appears
+  only in the rename note and the internal `.stop_renamed_hold_at()` page.
+- Additive invariance (R1 claim): seeded fits (n = 300 with a covariate; all five methods and a binary-mediator
+  parametric bootstrap) give identical estimate, interval and `ie_estimate` under `v0.6.2` and this branch.
