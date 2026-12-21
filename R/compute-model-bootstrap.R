@@ -50,6 +50,12 @@
   sigma_m <- extract@sigma_m
   sigma_y <- extract@sigma_y
   needs_std <- .needs_standardization(extract)
+  # Held-level mediator slope b + d * h (the plain slope when additive): the
+  # level comes from this call's contrast, the label from the marker.
+  label <- .xm_coef_name(extract)
+  label <- if (is.null(label)) NULL else sub("^y_", "", label)
+  h <- .xm_hold(extract, x_ref, x_value)
+  slope <- function(cy) .b_eff(cy[[med]], if (is.null(label)) 0 else cy[[label]], h)
 
   # Point estimate: the fitted-model (standardized) plug-in.
   point <- .pmed_plugin(extract, x_ref, x_value, n_sim = 100L * n_sim)@estimate
@@ -59,7 +65,7 @@
       .std_linear_predictors(design, cm, cy, tx, med)
     } else list(m = NULL, y = NULL)
     .pmed_core_simple(
-      a = cm[[tx]], b = cy[[med]],
+      a = cm[[tx]], b = slope(cy),
       c_prime = if (tx %in% names(cy)) cy[[tx]] else 0,
       x_ref = x_ref, x_value = x_value,
       sigma_y = sy, sigma_m = sm, n_sim = n_sim,
@@ -73,7 +79,7 @@
   anchor <- p_u(co$m, co$y,
                 if (gaussian_m) sigma_m else NA_real_,
                 if (gaussian_y) sigma_y else NA_real_)
-  ie_point <- unname(co$m[[tx]] * co$y[[med]])
+  ie_point <- unname(co$m[[tx]] * slope(co$y))
 
   eta_m <- drop(design$m %*% co$m)
   reasons <- character(n_boot)
@@ -82,7 +88,7 @@
 
   for (i in seq_len(n_boot)) {
     dr <- .mb_draw(design, co, eta_m, sigma_m, sigma_y, family_m, family_y,
-                   tx, med)
+                   tx, med, label)
     if (!is.na(dr$reason)) {
       reasons[i] <- dr$reason
       next
@@ -94,13 +100,13 @@
     # Standardized over the ORIGINAL covariate rows (fixed target).
     est <- tryCatch(p_u(cm, cy, sm, sy) - anchor + point,
                     error = function(e) NA_real_)
-    if (!is.finite(est) || !is.finite(cm[[tx]] * cy[[med]]) ||
+    if (!is.finite(est) || !is.finite(cm[[tx]] * slope(cy)) ||
         (gaussian_m && !is.finite(sm)) || (gaussian_y && !is.finite(sy))) {
       reasons[i] <- "nonfinite"
       next
     }
     boot_estimates[i] <- min(max(est, 0), 1)
-    ie_boot[i] <- cm[[tx]] * cy[[med]]
+    ie_boot[i] <- cm[[tx]] * slope(cy)
     reasons[i] <- "ok"
   }
 
@@ -155,10 +161,13 @@
 #' One draw of the model-based response bootstrap
 #'
 #' Simulates `M*` from the fitted mediator model, assigns it into the outcome
-#' design, computes the outcome linear predictor `eta_y` with the fitted
-#' (raw) outcome coefficients, simulates `Y*`, checks separation and refits
+#' design, refreshes the interaction column `label` (`X:M` or `M:X`, `NULL`
+#' when additive) from `M*`, computes the outcome linear predictor `eta_y`
+#' with the fitted (raw) outcome coefficients, simulates `Y*`, checks separation and refits
 #' both equations on the same rows. The RNG calls are those of the loop in
-#' `.pmed_model_boot()`, in the same order.
+#' `.pmed_model_boot()`, in the same order. The refresh must come before
+#' `eta_y`: one `dy` feeds both the simulation and the refit, so a stale column
+#' is self-consistent and invisible in the estimates (#192).
 #'
 #' @return `list(coef_m, coef_y, dy, eta_y, sigma_m_hat, sigma_y_hat, reason)`:
 #'   the refit coefficients, the outcome design used for this draw, its linear
@@ -166,7 +175,7 @@
 #'   `reason`, `NA` for a usable draw or the failure the loop records.
 #' @keywords internal
 .mb_draw <- function(design, co, eta_m, sigma_m, sigma_y, family_m, family_y,
-                     tx, med) {
+                     tx, med, label = NULL) {
   gaussian_m <- .is_gaussian(family_m)
   gaussian_y <- .is_gaussian(family_y)
   n <- nrow(design$m)
@@ -192,6 +201,7 @@
   }
   dy <- design$y
   dy[, med] <- m_star
+  if (!is.null(label)) dy[, label] <- dy[, tx] * m_star
   eta_y <- drop(dy %*% co$y)
   y_star <- if (gaussian_y) {
     eta_y + stats::rnorm(n, 0, sigma_y)

@@ -5,8 +5,8 @@
 #' treatment at `h` (the treated value by default, `hold_at = "x_value"`, or the
 #' control value, `"x_ref"`) for both potential outcomes, so only the mediator
 #' input varies and the direct effect still cancels. The plug-in, parametric
-#' bootstrap and nonparametric bootstrap methods support the interaction;
-#' `"mbco"` and `"model_bootstrap"` stop until a later release.
+#' bootstrap, nonparametric bootstrap and model-based bootstrap methods support
+#' the interaction; `"mbco"` stops until a later release.
 #'
 #' `medfit::InteractionMediationData` cannot reach the compute paths as is
 #' (it has no family slots and its estimates carry derived entries), so
@@ -230,10 +230,12 @@ NULL
 #' @keywords internal
 .xm_check_method <- function(extract, method) {
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE)) &&
-      !method %in% c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
+      !method %in% c("plugin", "parametric_bootstrap", "nonparametric_bootstrap",
+                     "model_bootstrap")) {
     stop("X:M is not yet supported for method = \"", method, "\". ",
-         "Use method = \"plugin\", \"parametric_bootstrap\" or ",
-         "\"nonparametric_bootstrap\" for a treatment-by-mediator interaction ",
+         "Use method = \"plugin\", \"parametric_bootstrap\", ",
+         "\"nonparametric_bootstrap\" or \"model_bootstrap\" for a ",
+         "treatment-by-mediator interaction ",
          "(GitHub #192).",
          call. = FALSE)
   }

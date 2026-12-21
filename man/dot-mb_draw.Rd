@@ -4,7 +4,18 @@
 \alias{.mb_draw}
 \title{One draw of the model-based response bootstrap}
 \usage{
-.mb_draw(design, co, eta_m, sigma_m, sigma_y, family_m, family_y, tx, med)
+.mb_draw(
+  design,
+  co,
+  eta_m,
+  sigma_m,
+  sigma_y,
+  family_m,
+  family_y,
+  tx,
+  med,
+  label = NULL
+)
 }
 \value{
 \code{list(coef_m, coef_y, dy, eta_y, sigma_m_hat, sigma_y_hat, reason)}:
@@ -14,9 +25,12 @@ predictor, the refit residual SDs (\code{NA} for a non-Gaussian equation), and
 }
 \description{
 Simulates \verb{M*} from the fitted mediator model, assigns it into the outcome
-design, computes the outcome linear predictor \code{eta_y} with the fitted
-(raw) outcome coefficients, simulates \verb{Y*}, checks separation and refits
+design, refreshes the interaction column \code{label} (\code{X:M} or \code{M:X}, \code{NULL}
+when additive) from \verb{M*}, computes the outcome linear predictor \code{eta_y}
+with the fitted (raw) outcome coefficients, simulates \verb{Y*}, checks separation and refits
 both equations on the same rows. The RNG calls are those of the loop in
-\code{.pmed_model_boot()}, in the same order.
+\code{.pmed_model_boot()}, in the same order. The refresh must come before
+\code{eta_y}: one \code{dy} feeds both the simulation and the refit, so a stale column
+is self-consistent and invisible in the estimates (#192).
 }
 \keyword{internal}
