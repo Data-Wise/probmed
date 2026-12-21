@@ -40,7 +40,23 @@ new estimand variant):
 - [ ] **R5. Release PR** `release/0.7.0` into `main`, titled `Release: v0.7.0`. Hosted matrix, `release-gate` and
   `parity-manuscript` (the PR touches MBCO and core code) green on the PR head. If anything fails, fix on `dev`,
   merge `dev` into the branch (no force-push), re-run. Do not merge red.
-- [ ] **R6. Adversarial review before merge** (global rule); fix or triage its findings first.
+- [x] **R6. Adversarial review before merge** (global rule); fix or triage its findings first.
+  Record (2026-12-21): the Codex release review of PR #208 returned NOT READY. Blocker (reproduced): a bare
+  `InteractionMediationData` with a factor covariate and outcome-only weights or `offset(0.5 * M)` was accepted
+  (b used -0.098 against about 0.40). Fixed on `feature/xm-verify-unweighted`, PR #211 (squash 0b5540f into
+  `dev`), after two Codex review rounds of the fix: a bare interaction extract must pass a strict consistency
+  check (every coefficient, each equation's covariance block, a zero cross-equation block, both residual SDs),
+  the refit no longer reuses a `(weights)` or `(offset)` term, strict matching is scoped to interaction
+  extracts, and the formula interface stops on `glm()` prior weights or an offset and fits Gaussian
+  identity families with `stats::gaussian()`. Evidence: full suite 6237 pass, 0 fail, 1 expected skip;
+  rcmdcheck 0/0/0; six mutation checks each fail their test. Present in v0.6.2 too, so filed rather than
+  fixed: #209 (additive bare extracts with weights or an offset) and #210 (a masked base function such as
+  `log` in the bootstrap design rebuild). Narrowed: the NEWS lead bullet's 0.6.2 invariance claim now names
+  the cases checked (re-run on the merged branch: max difference 0). Declined: an offset equal to twice the
+  residuals (the numbers then equal the unweighted fit's), the marked-extract round trip (internal marker),
+  and the private-content note on `tasks/` and `docs/` (already public on `dev`). Noted: a lavaan fit with an
+  interaction column is an additive extract with `XM` as a covariate, as in 0.6.2. `dev` merged into the
+  branch as db5d933.
 - [ ] **R7. Merge into `main` with a merge commit and `--match-head-commit` (Author).** Never squash.
 - [ ] **R8. Tag and GitHub release `v0.7.0` (Author).** Notes drafted from NEWS, leak-scanned.
 - [ ] **R9. Verify site deploy and a clean install of `v0.7.0`**, including a seeded `X:M` fit with `method = "plugin"`.
