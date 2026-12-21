@@ -331,7 +331,7 @@ test_that("pmed_probability_sensitivity() stops with the V1 message on an intera
 # ---- Non-plugin methods stop in this slice ------------------------------------
 test_that("methods other than plugin stop for an X:M extract before any RNG draw", {
   dat <- xm_dgp(n = 600L)
-  for (m in c("nonparametric_bootstrap", "mbco", "model_bootstrap")) {
+  for (m in c("mbco", "model_bootstrap")) {
     set.seed(9)
     before <- .Random.seed
     expect_error(xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", method = m,
@@ -429,6 +429,81 @@ test_that("a stale-marker extract reused with parametric bootstrap recomputes h"
   fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
                    method = "parametric_bootstrap", n_boot = 200L, n_sim = 4000L, seed = 5L)
   expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
+  expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
+  expect_identical(re@diagnostics$held_at, 2)
+  expect_gt(abs(re@estimate - res1@estimate), 0.01)
+})
+
+# ---- Slice 2, T3: nonparametric bootstrap (spec test 10) ----------------------
+test_that("nonparametric bootstrap draws center on the closed form, both holds and contrasts", {
+  skip_on_cran()
+  dat <- xm_dgp()
+  fp <- xm_fit_parts(dat)
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    ct <- xm_contrasts[[cn]]
+    h <- xm_held(ct, hold)
+    res <- xm_pmed(dat, ct, hold, method = "nonparametric_bootstrap",
+                   n_boot = 200L, n_sim = 4000L, seed = 31L)
+    cf <- xm_closed_form(fp$a, fp$b, fp$d, h, ct[["x_value"]] - ct[["x_ref"]],
+                         fp$sigma_m, fp$sigma_y)
+    lab <- paste(cn, hold)
+    expect_true(res@converged, label = lab)
+    expect_true(all(is.finite(res@boot_estimates)), label = lab)
+    xm_expect_draw_mean(res@boot_estimates, cf, lab)
+    xm_expect_draw_mean(res@ie_boot_estimates, fp$a * (fp$b + fp$d * h), lab)
+    plug <- xm_pmed(dat, ct, hold, n_sim = 2e5, seed = 3L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.02, label = lab)
+    expect_identical(res@diagnostics$held_at, h)
+    expect_true(all(is.finite(c(res@ci_lower, res@ci_upper))))
+  }
+})
+
+test_that("nonparametric bootstrap runs for both label orders, a covariate and a bare extract", {
+  dat <- xm_dgp(n = 1500L)
+  ct <- c(x_ref = 0, x_value = 1)
+  for (fy in list(Y ~ M * X, Y ~ X + M + C + X:M, Y ~ M * X + C)) {
+    fm <- if (any(all.vars(fy) == "C")) M ~ X + C else M ~ X
+    res <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                x_ref = 0, x_value = 1, method = "nonparametric_bootstrap",
+                n_boot = 40L, n_sim = 1000L, seed = 6L)
+    expect_true(all(is.finite(res@boot_estimates)))
+    plug <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                 x_ref = 0, x_value = 1, method = "plugin", n_sim = 1e5, seed = 6L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.05)
+    expect_lt(abs(res@ie_estimate - plug@ie_estimate), 0.05)
+  }
+  # A bare extract (no stored design) rebuilds X:M and M:X from the data.
+  for (fy in list(Y ~ X + M + X:M, Y ~ M * X)) {
+    ix <- xm_extract(dat, formula_y = fy)
+    expect_null(attr(.xm_as_mediation(ix), "probmed_design"))
+    res <- pmed(ix, x_ref = 0, x_value = 1, method = "nonparametric_bootstrap",
+                n_boot = 40L, n_sim = 1000L, seed = 6L)
+    expect_true(all(is.finite(res@boot_estimates)))
+    plug <- pmed(ix, x_ref = 0, x_value = 1, method = "plugin", n_sim = 1e5, seed = 6L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.05)
+    expect_lt(abs(res@ie_estimate - plug@ie_estimate), 0.05)
+  }
+})
+
+test_that("a bare extract and a formula fit give the same nonparametric draws", {
+  dat <- xm_dgp(n = 800L)
+  a <- pmed(xm_extract(dat), x_ref = 0, x_value = 2, method = "nonparametric_bootstrap",
+            n_boot = 30L, n_sim = 500L, seed = 8L)
+  b <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
+               method = "nonparametric_bootstrap", n_boot = 30L, n_sim = 500L, seed = 8L)
+  expect_equal(a@boot_estimates, b@boot_estimates, tolerance = 1e-10)
+  expect_equal(a@ie_boot_estimates, b@ie_boot_estimates, tolerance = 1e-10)
+})
+
+test_that("a stale-marker extract reused with nonparametric bootstrap recomputes h", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 3000L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value",
+                  method = "nonparametric_bootstrap", n_boot = 100L, n_sim = 4000L, seed = 5L)
+  re <- pmed(res1@source_extract, x_value = 2, method = "nonparametric_bootstrap",
+             n_boot = 100L, n_sim = 4000L, seed = 5L)
+  fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
+                   method = "nonparametric_bootstrap", n_boot = 100L, n_sim = 4000L, seed = 5L)
   expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
   expect_identical(re@diagnostics$held_at, 2)
   expect_gt(abs(re@estimate - res1@estimate), 0.01)

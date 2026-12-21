@@ -130,6 +130,10 @@
   m_resp <- as.numeric(data[[extract@mediator]])
   y_resp <- as.numeric(data[[extract@outcome]])
   needs_std <- .needs_standardization(extract)
+  # Held-level mediator slope per refit: b + d * h (the plain slope when additive).
+  nm_xm <- .xm_coef_name(extract)
+  nm_xm <- if (is.null(nm_xm)) NULL else sub("^y_", "", nm_xm)
+  h <- .xm_hold(extract, x_ref, x_value)
   binary <- !(.is_gaussian(family_m) && .is_gaussian(family_y))
   separated_draws <- 0L
 
@@ -184,7 +188,8 @@
 
     # Extract parameters (residual SD only meaningful for Gaussian)
     a_boot <- cm[extract@treatment]
-    b_boot <- cy[extract@mediator]
+    b_boot <- .b_eff(cy[extract@mediator],
+                     if (is.null(nm_xm)) 0 else cy[nm_xm], h)
     c_boot <- cy[extract@treatment]
     im_boot <- if ("(Intercept)" %in% names(cm)) cm[["(Intercept)"]] else 0
     iy_boot <- if ("(Intercept)" %in% names(cy)) cy[["(Intercept)"]] else 0

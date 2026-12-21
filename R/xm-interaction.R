@@ -182,10 +182,11 @@ NULL
 #' @keywords internal
 .xm_check_method <- function(extract, method) {
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE)) &&
-      !method %in% c("plugin", "parametric_bootstrap")) {
+      !method %in% c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     stop("X:M is not yet supported for method = \"", method, "\". ",
-         "Use method = \"plugin\" or \"parametric_bootstrap\" for a ",
-         "treatment-by-mediator interaction (GitHub #192).",
+         "Use method = \"plugin\", \"parametric_bootstrap\" or ",
+         "\"nonparametric_bootstrap\" for a treatment-by-mediator interaction ",
+         "(GitHub #192).",
          call. = FALSE)
   }
   invisible(TRUE)
