@@ -8,7 +8,9 @@ A Gaussian outcome model \verb{E[Y | X, M] = i + c'X + bM + dXM} has the mediato
 slope \code{theta_M(h) = b + d * h} at treatment level \code{h}. P_med holds the
 treatment at \code{h} (the treated value by default, \code{hold_at = "x_value"}, or the
 control value, \code{"x_ref"}) for both potential outcomes, so only the mediator
-input varies and the direct effect still cancels.
+input varies and the direct effect still cancels. The plug-in, parametric
+bootstrap and nonparametric bootstrap methods support the interaction;
+\code{"mbco"} and \code{"model_bootstrap"} stop until a later release.
 }
 \details{
 \code{medfit::InteractionMediationData} cannot reach the compute paths as is
