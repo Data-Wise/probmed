@@ -22,15 +22,19 @@ NULL
   direct <- intersect(direct, names(data))
   if (length(direct)) return(direct)
   # Factor dummy column: <variable><level>
-  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v), logical(1))
+  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v) || is.logical(v),
+                   logical(1))
   cands <- names(data)[is_cat]
   cands[vapply(cands, function(v) startsWith(label, v), logical(1))]
 }
 
 #' Categorical variables whose `<variable><level>` dummy name equals `label`
+#'
+#' A logical column `L` enters a model matrix as the dummy `LTRUE`.
 #' @keywords internal
 .factor_dummy_sources <- function(label, data) {
-  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v), logical(1))
+  is_cat <- vapply(data, function(v) is.factor(v) || is.character(v) || is.logical(v),
+                   logical(1))
   out <- character(0)
   for (v in names(data)[is_cat]) {
     if (startsWith(label, v) && nchar(label) > nchar(v) &&

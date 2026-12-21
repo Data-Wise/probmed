@@ -925,13 +925,25 @@ test_that("a bare interaction extract must be verified as an unweighted fit with
   why <- "does not reproduce this extract"
   why_na <- "an unweighted refit from the stored data could not be run"
   fm <- stats::lm(M ~ X + F, dat)
-  # A factor covariate makes the refit check inconclusive; that must not pass.
+  # A factor covariate is rebuilt from the stored data (#209), so weights or an
+  # offset with one are caught as a mismatch.
   w_out <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + X:M + F, dat, weights = w), data = dat)
-  expect_error(pmed(w_out, method = "plugin", n_sim = 200L), why_na, fixed = TRUE)
+  expect_error(pmed(w_out, method = "plugin", n_sim = 200L), why, fixed = TRUE)
   off <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + X:M + F + offset(0.5 * M), dat), data = dat)
-  expect_error(pmed(off, method = "plugin", n_sim = 200L), why_na, fixed = TRUE)
+  expect_error(pmed(off, method = "plugin", n_sim = 200L), why, fixed = TRUE)
+  # The valid factor fit passes and equals the formula interface.
+  ok_f <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
+    model_y = stats::lm(Y ~ X + M + X:M + F, dat), data = dat)
+  ref <- pmed(Y ~ X + M + X:M + F, formula_m = M ~ X + F, data = dat, treatment = "X",
+              mediator = "M", method = "plugin", n_sim = 200L, seed = 1)
+  expect_identical(pmed(ok_f, method = "plugin", n_sim = 200L, seed = 1)@estimate, ref@estimate)
+  # A poly() term cannot be rebuilt; that must not pass.
+  dat$Z <- stats::rnorm(nrow(dat))
+  pol <- medfit::extract_mediation(stats::lm(M ~ X + poly(Z, 2), dat), treatment = "X",
+    mediator = "M", model_y = stats::lm(Y ~ X + M + X:M, dat), data = dat)
+  expect_error(pmed(pol, method = "plugin", n_sim = 200L), why_na, fixed = TRUE)
   # Without a factor the check is conclusive and an offset still stops.
   off2 <- medfit::extract_mediation(stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + X:M + offset(0.5 * M), dat), data = dat)

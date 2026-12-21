@@ -7,6 +7,6 @@
 .factor_dummy_sources(label, data)
 }
 \description{
-Categorical variables whose \verb{<variable><level>} dummy name equals \code{label}
+A logical column \code{L} enters a model matrix as the dummy \code{LTRUE}.
 }
 \keyword{internal}
