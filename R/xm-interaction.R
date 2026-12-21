@@ -108,6 +108,49 @@ NULL
   invisible(TRUE)
 }
 
+#' Stop when the mediator or outcome is not a continuous Gaussian variable
+#'
+#' `medfit::extract_mediation()` already rejects a non-Gaussian or non-identity
+#' family with an interaction, but a hand-built or modified
+#' `InteractionMediationData` carries no family slot. This is probmed's own
+#' check on the data: the mediator and outcome columns must be numeric with
+#' more than two distinct non-missing values, and both residual scales must be
+#' finite and positive. A linear-probability fit of a binary mediator or outcome
+#' with an interaction passes medfit but is not a Gaussian model, so it stops
+#' here (GitHub #192).
+#' @keywords internal
+.xm_check_continuous <- function(ix) {
+  msg <- function(what) {
+    stop("pmed() supports a treatment-by-mediator interaction only for a ",
+         "continuous Gaussian mediator and outcome: ", what, ". A ",
+         "linear-probability fit of a binary mediator or outcome with an ",
+         "interaction is not supported (GitHub #192).", call. = FALSE)
+  }
+  data <- ix@data
+  for (role in c("mediator", "outcome")) {
+    col <- S7::prop(ix, role)
+    if (is.null(data) || !col %in% names(data)) next
+    v <- data[[col]]
+    if (!is.numeric(v)) {
+      msg(paste0("the ", role, " `", col, "` is ", class(v)[1L], ", not numeric"))
+    }
+    if (length(unique(v[!is.na(v)])) <= 2L) {
+      msg(paste0("the ", role, " `", col, "` has at most two distinct values"))
+    }
+  }
+  for (nm in c("sigma_m", "sigma_y")) {
+    v <- S7::prop(ix, nm)
+    if (length(v) != 1L || !is.numeric(v) || !is.finite(v) || v <= 0) {
+      stop("pmed() needs a finite, positive residual standard deviation for ",
+           "the mediator and the outcome (`", nm, "` is ",
+           paste(format(v), collapse = ", "), "). A linear-probability fit of ",
+           "a binary mediator or outcome with an interaction is not supported ",
+           "(GitHub #192).", call. = FALSE)
+    }
+  }
+  invisible(TRUE)
+}
+
 #' Convert a `medfit::InteractionMediationData` into a held-level extract
 #'
 #' Keeps the raw coefficients (including the mediator slope `y_M` and the
@@ -117,6 +160,7 @@ NULL
 #' @keywords internal
 .xm_as_mediation <- function(ix, hold_at = "x_value") {
   .check_hold_at(hold_at)
+  .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator
   vars <- c(trt, med)

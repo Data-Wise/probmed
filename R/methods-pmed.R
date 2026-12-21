@@ -266,6 +266,15 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' a treatment-by-mediator term) into a held-level extract, then continues as
 #' the `MediationData` method.
 #'
+#' The mediator and outcome must be continuous Gaussian variables. `medfit`
+#' already rejects a non-Gaussian or non-identity family with an interaction;
+#' `pmed()` adds its own check on the stored data and stops, naming GitHub #192,
+#' when the mediator or outcome column is not numeric (factor, logical or
+#' character) or has at most two distinct non-missing values, or when either
+#' residual standard deviation is not finite and positive. A linear-probability
+#' fit of a binary mediator or outcome with an interaction is therefore not
+#' supported.
+#'
 #' @name pmed-InteractionMediationData
 S7::method(pmed, medfit::InteractionMediationData) <- function(object,
                                                                 x_ref = 0,

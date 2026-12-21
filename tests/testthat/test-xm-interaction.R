@@ -508,3 +508,93 @@ test_that("a stale-marker extract reused with nonparametric bootstrap recomputes
   expect_identical(re@diagnostics$held_at, 2)
   expect_gt(abs(re@estimate - res1@estimate), 0.01)
 })
+
+# ---- Slice 2, T4: family contract and probmed's own data guard ----------------
+test_that("medfit rejects an interaction with a non-Gaussian or non-identity family (pinned contract)", {
+  set.seed(77)
+  n <- 600L
+  d <- data.frame(X = stats::rnorm(n))
+  d$Mb <- stats::rbinom(n, 1, stats::plogis(0.5 * d$X))
+  d$Mp <- stats::rpois(n, exp(0.2 + 0.3 * d$X))
+  d$Ml <- exp(0.2 + 0.3 * d$X + 0.2 * stats::rnorm(n))
+  d$Yb <- stats::rbinom(n, 1, stats::plogis(0.3 * d$X + 0.4 * d$Mb))
+  d$Y <- 0.3 * d$X + 0.2 * d$Ml + stats::rnorm(n)
+  fits <- list(
+    binomial_mediator = function() {
+      d$Y <- 0.3 * d$X + 0.4 * d$Mb + stats::rnorm(n)
+      medfit::extract_mediation(stats::glm(Mb ~ X, binomial(), d), treatment = "X",
+        mediator = "Mb", model_y = stats::lm(Y ~ X * Mb, d), data = d)
+    },
+    binomial_outcome = function() {
+      d$M <- 0.5 * d$X + stats::rnorm(n)
+      medfit::extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+        model_y = stats::glm(Yb ~ X * M, binomial(), d), data = d)
+    },
+    poisson_mediator = function() {
+      medfit::extract_mediation(stats::glm(Mp ~ X, poisson(), d), treatment = "X",
+        mediator = "Mp", model_y = stats::lm(Y ~ X * Mp, d), data = d)
+    },
+    log_link_gaussian_mediator = function() {
+      medfit::extract_mediation(stats::glm(Ml ~ X, gaussian(link = "log"), d),
+        treatment = "X", mediator = "Ml",
+        model_y = stats::lm(Y ~ X * Ml, d), data = d)
+    }
+  )
+  for (nm in names(fits)) {
+    expect_error(fits[[nm]](), "Four-way decomposition", info = nm)
+  }
+})
+
+xm_modified <- function(...) {
+  ix <- xm_extract(xm_dgp(n = 300L))
+  args <- list(...)
+  for (nm in names(args)) {
+    if (nm %in% c("M", "Y")) {
+      d <- ix@data
+      d[[nm]] <- args[[nm]](d[[nm]])
+      ix@data <- d
+    } else {
+      # Bypass the S7 validator, which rejects NA and negative scales.
+      attr(ix, nm) <- args[[nm]]
+    }
+  }
+  ix
+}
+
+test_that("probmed's guard stops a binary or non-numeric mediator or outcome with an interaction", {
+  msg <- "linear-probability fit of a binary mediator or outcome with an interaction is not supported"
+  bad <- list(
+    binary_mediator = xm_modified(M = function(v) as.numeric(v > 0)),
+    binary_outcome = xm_modified(Y = function(v) as.numeric(v > 0)),
+    factor_mediator = xm_modified(M = function(v) factor(v > 0)),
+    logical_outcome = xm_modified(Y = function(v) v > 0),
+    character_mediator = xm_modified(M = function(v) as.character(v > 0))
+  )
+  for (nm in names(bad)) {
+    e <- expect_error(.xm_as_mediation(bad[[nm]]), msg, fixed = TRUE, info = nm)
+    expect_match(conditionMessage(e), "GitHub #192", fixed = TRUE, info = nm)
+    expect_error(pmed(bad[[nm]], method = "plugin"), msg, fixed = TRUE, info = nm)
+  }
+})
+
+test_that("probmed's guard stops a missing or non-positive residual scale", {
+  for (val in list(NA_real_, NaN, Inf, 0, -1)) {
+    expect_error(.xm_as_mediation(xm_modified(sigma_m = val)),
+                 "residual standard deviation", info = format(val))
+    expect_error(.xm_as_mediation(xm_modified(sigma_y = val)),
+                 "residual standard deviation", info = format(val))
+  }
+})
+
+test_that("the guard leaves the Gaussian DGP untouched and counts only non-missing values", {
+  ix <- xm_extract(xm_dgp(n = 300L))
+  expect_s3_class(.xm_as_mediation(ix), "S7_object")
+  expect_true(.xm_check_continuous(ix))
+  d <- ix@data
+  d$M[1:3] <- NA
+  ix@data <- d
+  expect_true(.xm_check_continuous(ix))
+  d$M <- c(rep(0, 100), rep(1, 100), rep(NA, nrow(d) - 200L))
+  ix@data <- d
+  expect_error(.xm_check_continuous(ix), "not supported")
+})
