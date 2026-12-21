@@ -11,11 +11,12 @@
   outcome model `Y = i + c' X + b M + d X M + e` (in the manuscript’s
   notation, `b = theta_2` and `d = theta_3`), fixing treatment at the
   outcome-model treatment level `h` in both potential outcomes gives the
-  mediator slope `theta_M(h) = b + d * h`. The new argument `hold_at`
-  sets `h` to `x_value` (the default, Definition 1) or `x_ref`;
-  `@diagnostics$held_at` records the outcome-model treatment level,
-  `@diagnostics$interaction` indicates that the model includes the
-  interaction, and [`print()`](https://rdrr.io/r/base/print.html) and
+  mediator slope `theta_M(h) = b + d * h`. The new argument
+  `outcome_treatment` sets `h` to `x_value` (the default, Definition 1)
+  or `x_ref`; `@diagnostics$outcome_treatment` records the rule,
+  `@diagnostics$outcome_treatment_level` the value of `h` and
+  `@diagnostics$interaction` that the model includes the interaction,
+  and [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) report the level.
   `ie_estimate` reports the per-unit product `a * theta_M(h)` (the
   fitted product for the plug-in, MBCO and model-based bootstrap

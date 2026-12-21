@@ -3,9 +3,9 @@
 A Gaussian outcome model `E[Y | X, M] = i + c'X + bM + dXM` has the
 mediator slope `theta_M(h) = b + d * h` at treatment level `h`. P_med
 holds the treatment at `h` (the treated value by default,
-`hold_at = "x_value"`, or the control value, `"x_ref"`) for both
-potential outcomes, so only the mediator input varies and the direct
-effect still cancels. Every
+`outcome_treatment = "x_value"`, or the control value, `"x_ref"`) for
+both potential outcomes, so only the mediator input varies and the
+direct effect still cancels. Every
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 method supports the interaction; MBCO centers the interaction column at
 `h`, so its outcome M coefficient is `theta_M(h)`.

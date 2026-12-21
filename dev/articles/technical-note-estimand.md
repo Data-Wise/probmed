@@ -65,9 +65,9 @@ mediator contrast is \\M(x\_{value}) - M(x\_{ref}) \sim N(a\Delta,\\
 
 The two outcome-model treatment levels are
 
-- \\h = x\_{value}\\ (Definition 1, the default `hold_at = "x_value"`):
-  \\\theta_M = b + d\\x\_{value}\\.
-- \\h = x\_{ref}\\ (`hold_at = "x_ref"`): \\\theta_M = b +
+- \\h = x\_{value}\\ (Definition 1, the default
+  `outcome_treatment = "x_value"`): \\\theta_M = b + d\\x\_{value}\\.
+- \\h = x\_{ref}\\ (`outcome_treatment = "x_ref"`): \\\theta_M = b +
   d\\x\_{ref}\\.
 
 The result reports `ie_estimate`, the indirect effect per unit of

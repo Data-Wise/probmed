@@ -153,9 +153,9 @@
 <p>The two outcome-model treatment levels are</p>
 <ul>
 <li>
-<span class="math inline">\(h = x_{value}\)</span> (Definition 1, the default <code>hold_at = "x_value"</code>): <span class="math inline">\(\theta_M = b + d\,x_{value}\)</span>.</li>
+<span class="math inline">\(h = x_{value}\)</span> (Definition 1, the default <code>outcome_treatment = "x_value"</code>): <span class="math inline">\(\theta_M = b + d\,x_{value}\)</span>.</li>
 <li>
-<span class="math inline">\(h = x_{ref}\)</span> (<code>hold_at = "x_ref"</code>): <span class="math inline">\(\theta_M = b + d\,x_{ref}\)</span>.</li>
+<span class="math inline">\(h = x_{ref}\)</span> (<code>outcome_treatment = "x_ref"</code>): <span class="math inline">\(\theta_M = b + d\,x_{ref}\)</span>.</li>
 </ul>
 <p>The result reports <code>ie_estimate</code>, the indirect effect per unit of treatment, <span class="math inline">\(a\,\theta_M(h)\)</span>; for the parametric bootstrap it is the mean of the draw-wise products and for a complete nonparametric bootstrap the mean of the valid products. The natural indirect effect (NIE) for the contrast is <span class="math inline">\(\Delta\, a\,\theta_M(h)\)</span>. With <span class="math inline">\(d = 0\)</span> both outcome-model treatment levels give the additive formula above.</p>
 <p>For <span class="math inline">\(x_{ref} = 0\)</span> and <span class="math inline">\(x_{value} = 1\)</span>, <span class="math inline">\(\Delta = 1\)</span>, and the two expressions are the manuscript’s common-variance results for the interaction model with treatment fixed at the treated level (<span class="math inline">\(h = 1\)</span>) and at the control level (<span class="math inline">\(h = 0\)</span>). A continuous treatment and a general contrast <span class="math inline">\(x_{value} - x_{ref}\)</span> extend these results. The manuscript also allows the outcome residual variance to differ by arm, <span class="math inline">\(\sigma_{Y,x}^2\)</span>; <code><a href="../reference/pmed.html">pmed()</a></code> estimates one pooled residual variance, so it assumes a common variance across arms.</p>

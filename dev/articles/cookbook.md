@@ -88,19 +88,19 @@ next section.
 ## Gaussian mediator and outcome with a treatment-by-mediator interaction
 
 For a Gaussian mediator and outcome, every method accepts a
-treatment-by-mediator interaction `X:M` in the outcome model. `hold_at`
-chooses the outcome-model treatment level, at which treatment is fixed
-in both potential outcomes: the treated level `x_value` (the default,
-Definition 1) or the reference level `x_ref`. The mediator slope at the
-outcome-model treatment level `h` is `theta_M(h) = b + d * h`, and
-`ie_estimate` reports the per-unit product `a * theta_M(h)`; multiply it
-by `x_value - x_ref` for the natural indirect effect of the contrast.
-The outcome model has one residual variance at both treatment levels.
-For MBCO, the interaction column is centered at `h`, and the test of
-`P_med = 0.5` uses the union null `a = 0` or `theta_M(h) = 0`. As a
-package restriction, a binary mediator or outcome, including a
-linear-probability fit of a 0/1 variable, stops with an error when the
-model has an interaction.
+treatment-by-mediator interaction `X:M` in the outcome model.
+`outcome_treatment` chooses the outcome-model treatment level, at which
+treatment is fixed in both potential outcomes: the treated level
+`x_value` (the default, Definition 1) or the reference level `x_ref`.
+The mediator slope at the outcome-model treatment level `h` is
+`theta_M(h) = b + d * h`, and `ie_estimate` reports the per-unit product
+`a * theta_M(h)`; multiply it by `x_value - x_ref` for the natural
+indirect effect of the contrast. The outcome model has one residual
+variance at both treatment levels. For MBCO, the interaction column is
+centered at `h`, and the test of `P_med = 0.5` uses the union null
+`a = 0` or `theta_M(h) = 0`. As a package restriction, a binary mediator
+or outcome, including a linear-probability fit of a 0/1 variable, stops
+with an error when the model has an interaction.
 
 ``` r
 

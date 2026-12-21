@@ -101,7 +101,7 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 supports Gaussian and binary models. For a Gaussian mediator and outcome
 it also accepts a treatment-by-mediator interaction `X:M`, with the
-outcome-model treatment level set by `hold_at`, and a
+outcome-model treatment level set by `outcome_treatment`, and a
 [`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html)
 object. Check for missing values before fitting. See the guides for
 [lavaan](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md)

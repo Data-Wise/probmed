@@ -1,4 +1,4 @@
-# Convert a `medfit::InteractionMediationData` into a held-level extract
+# Convert a `medfit::InteractionMediationData` into a marked extract
 
 Keeps the raw coefficients (including the mediator slope `y_M` and the
 interaction coefficient), drops the derived entries and their `vcov`
@@ -9,5 +9,5 @@ the data.
 ## Usage
 
 ``` r
-.xm_as_mediation(ix, hold_at = "x_value")
+.xm_as_mediation(ix, outcome_treatment = "x_value")
 ```
