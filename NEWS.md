@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.7.0 yet.
+
 # probmed 0.7.0
 
 * Minor release: `pmed()` accepts a treatment-by-mediator interaction in the outcome model of a Gaussian

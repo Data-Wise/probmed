@@ -57,11 +57,19 @@ new estimand variant):
   and the private-content note on `tasks/` and `docs/` (already public on `dev`). Noted: a lavaan fit with an
   interaction column is an additive extract with `XM` as a covariate, as in 0.6.2. `dev` merged into the
   branch as db5d933.
-- [ ] **R7. Merge into `main` with a merge commit and `--match-head-commit` (Author).** Never squash.
-- [ ] **R8. Tag and GitHub release `v0.7.0` (Author).** Notes drafted from NEWS, leak-scanned.
-- [ ] **R9. Verify site deploy and a clean install of `v0.7.0`**, including a seeded `X:M` fit with `method = "plugin"`.
-- [ ] **R10. Post-release.** `release/post-0.7.0-dev-bump` (merge `main` into `dev`, bump to `0.7.0.9000`) as a merge
+- [x] **R7. Merge into `main` with a merge commit and `--match-head-commit` (Author).** Never squash.
+- [x] **R8. Tag and GitHub release `v0.7.0` (Author).** Notes drafted from NEWS, leak-scanned.
+- [x] **R9. Verify site deploy and a clean install of `v0.7.0`**, including a seeded `X:M` fit with `method = "plugin"`.
+- [x] **R10. Post-release.** `release/post-0.7.0-dev-bump` (merge `main` into `dev`, bump to `0.7.0.9000`) as a merge
   commit; update the `CLAUDE.md` Version line and `.STATUS`; CRAN stays unauthorized.
+  Record (2026-12-21): all eight checks green on PR #208 head 0ae6928 (hosted matrix release/devel/oldrel-1 on
+  Ubuntu, macOS and Windows release, `release-gate`, parity on Ubuntu and Windows). R7: merged with a merge commit,
+  8877976, `--match-head-commit` 0ae6928. R8: GitHub release and tag `v0.7.0` on 8877976, notes from NEWS,
+  leak-scanned. R9: the `main` pkgdown run on 8877976 succeeded; the live home page shows 0.7.0 and the
+  `pmed-formula` reference page documents `outcome_treatment`; `remotes::install_github("Data-Wise/probmed@v0.7.0")`
+  into an empty library gives version 0.7.0, and a seeded `X:M` plug-in fit (n = 400, `seed = 1`) returns
+  estimate 0.5686, `ie_estimate` 0.355 (a = 0.5, theta_M(1) = 0.7 in the simulation), rule `x_value`, h = 1.
+  R10: `release/post-0.7.0-dev-bump` merges `main` into `dev` and bumps to 0.7.0.9000.
 
 ## Evidence already in hand (dev `f89d434`)
 
