@@ -40,9 +40,12 @@
 #' continuous treatment or a general contrast `x_value - x_ref` extends the
 #' binary-treatment result in the manuscript. Covariate interactions,
 #' transformed treatment or mediator terms, weighted fits, binary models and
-#' parallel mediators with an interaction are not supported; in this release
-#' only `method = "plugin"` accepts the term, and the other methods stop with
-#' a message (GitHub #192).
+#' parallel mediators with an interaction are not supported. The term works with
+#' `method = "plugin"`, `"parametric_bootstrap"` and `"nonparametric_bootstrap"`;
+#' `"mbco"` and `"model_bootstrap"` stop with a message and come in a later
+#' release. A mediator or outcome that is not numeric or has two or fewer
+#' distinct values (for example a linear-probability fit of a 0/1 variable) also
+#' stops (GitHub #192).
 #'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -265,6 +268,17 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' Converts a `medfit::InteractionMediationData` (a Gaussian outcome model with
 #' a treatment-by-mediator term) into a held-level extract, then continues as
 #' the `MediationData` method.
+#'
+#' The mediator and outcome must be continuous Gaussian variables. `medfit`
+#' already rejects a non-Gaussian or non-identity family with an interaction;
+#' `pmed()` adds its own check on the stored data and stops, naming GitHub #192,
+#' when the mediator or outcome column is not numeric (factor, logical or
+#' character) or has at most two distinct non-missing values (this column check
+#' needs the data stored in the object and is skipped when `@data` is `NULL` or
+#' lacks the column), or when either
+#' residual standard deviation is not finite and positive. A linear-probability
+#' fit of a binary mediator or outcome with an interaction is therefore not
+#' supported.
 #'
 #' @name pmed-InteractionMediationData
 S7::method(pmed, medfit::InteractionMediationData) <- function(object,

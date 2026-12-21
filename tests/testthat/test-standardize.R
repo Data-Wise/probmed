@@ -154,3 +154,8 @@ test_that("standardization fails loudly when it cannot rebuild the design or lac
   io@mediator_predictors <- character(0)
   expect_identical(colnames(.design_matrices(io)$m), "(Intercept)")
 })
+
+test_that(".design_column() builds a covariate product C:D as C * D", {
+  d <- data.frame(C = c(1.5, -2, 0.5, 3), D = c(2, 4, -1, 0.25))
+  expect_equal(.design_column("C:D", d), d$C * d$D)
+})

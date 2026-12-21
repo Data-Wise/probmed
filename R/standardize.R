@@ -66,6 +66,14 @@ NULL
          "Use the formula interface.", call. = FALSE)
   }
   if (is_num_col) return(as.numeric(data[[label]]))
+  # `A:B` with two numeric data columns is their product; evaluating it would
+  # run R's sequence operator instead.
+  parts <- strsplit(label, ":", fixed = TRUE)[[1L]]
+  if (length(parts) == 2L && all(parts %in% names(data)) &&
+      all(vapply(parts, function(p) is.numeric(data[[p]]) || is.logical(data[[p]]),
+                 logical(1)))) {
+    return(as.numeric(data[[parts[1L]]]) * as.numeric(data[[parts[2L]]]))
+  }
   if (is.call(expr) && length(dummy_of)) {
     stop("pmed() cannot tell whether the model column `", label,
          "` is a transformed predictor or a factor indicator. ",
@@ -139,6 +147,7 @@ NULL
 #' contributions removed, one value per analysis row.
 #' @keywords internal
 .std_linear_predictors <- function(design, coef_m, coef_y, treatment, mediator) {
+  # Binary path only; X:M models are Gaussian (guarded), so `X:M` never reaches here as a covariate.
   keep_m <- setdiff(colnames(design$m), treatment)
   keep_y <- setdiff(colnames(design$y), c(treatment, mediator))
   list(

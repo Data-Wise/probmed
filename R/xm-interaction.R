@@ -4,7 +4,9 @@
 #' slope `theta_M(h) = b + d * h` at treatment level `h`. P_med holds the
 #' treatment at `h` (the treated value by default, `hold_at = "x_value"`, or the
 #' control value, `"x_ref"`) for both potential outcomes, so only the mediator
-#' input varies and the direct effect still cancels.
+#' input varies and the direct effect still cancels. The plug-in, parametric
+#' bootstrap and nonparametric bootstrap methods support the interaction;
+#' `"mbco"` and `"model_bootstrap"` stop until a later release.
 #'
 #' `medfit::InteractionMediationData` cannot reach the compute paths as is
 #' (it has no family slots and its estimates carry derived entries), so
@@ -43,6 +45,21 @@ NULL
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (is.null(marker)) return(0)
   .named_or(extract@estimates, paste0("y_", marker$label), default = NA_real_)
+}
+
+#' Name of the interaction coefficient in `@estimates` (`NULL` when unmarked)
+#'
+#' Follows the marker's label, so both `X:M` and `M:X` orders work.
+#' @keywords internal
+.xm_coef_name <- function(extract) {
+  marker <- attr(extract, "probmed_xm", exact = TRUE)
+  if (is.null(marker)) return(NULL)
+  nm <- paste0("y_", marker$label)
+  if (!nm %in% names(extract@estimates)) {
+    stop("pmed() could not find the interaction coefficient `", nm,
+         "` in the extract.", call. = FALSE)
+  }
+  nm
 }
 
 #' Check one `hold_at` value
@@ -93,6 +110,51 @@ NULL
   invisible(TRUE)
 }
 
+#' Stop when the mediator or outcome is not a continuous Gaussian variable
+#'
+#' `medfit::extract_mediation()` already rejects a non-Gaussian or non-identity
+#' family with an interaction, but a hand-built or modified
+#' `InteractionMediationData` carries no family slot. This is probmed's own
+#' check on the data: the mediator and outcome columns must be numeric with
+#' more than two distinct non-missing values, and both residual scales must be
+#' finite and positive. A linear-probability fit of a binary mediator or outcome
+#' with an interaction passes medfit but is not a Gaussian model, so it stops
+#' here (GitHub #192).
+#' @keywords internal
+.xm_check_continuous <- function(ix) {
+  msg <- function(what) {
+    stop("pmed() supports a treatment-by-mediator interaction only for a ",
+         "continuous Gaussian mediator and outcome: ", what, ". A ",
+         "linear-probability fit of a binary mediator or outcome with an ",
+         "interaction is not supported (GitHub #192).", call. = FALSE)
+  }
+  data <- ix@data
+  for (role in c("mediator", "outcome")) {
+    col <- S7::prop(ix, role)
+    # Plugin and parametric paths need no data, so a fit without stored data
+    # skips the column check; the residual-SD check below still runs.
+    if (is.null(data) || !col %in% names(data)) next
+    v <- data[[col]]
+    if (!is.numeric(v)) {
+      msg(paste0("the ", role, " `", col, "` is ", class(v)[1L], ", not numeric"))
+    }
+    if (length(unique(v[!is.na(v)])) <= 2L) {
+      msg(paste0("the ", role, " `", col, "` has at most two distinct values"))
+    }
+  }
+  for (nm in c("sigma_m", "sigma_y")) {
+    v <- S7::prop(ix, nm)
+    if (length(v) != 1L || !is.numeric(v) || !is.finite(v) || v <= 0) {
+      stop("pmed() needs a finite, positive residual standard deviation for ",
+           "the mediator and the outcome (`", nm, "` is ",
+           paste(format(v), collapse = ", "), "). A linear-probability fit of ",
+           "a binary mediator or outcome with an interaction is not supported ",
+           "(GitHub #192).", call. = FALSE)
+    }
+  }
+  invisible(TRUE)
+}
+
 #' Convert a `medfit::InteractionMediationData` into a held-level extract
 #'
 #' Keeps the raw coefficients (including the mediator slope `y_M` and the
@@ -102,6 +164,7 @@ NULL
 #' @keywords internal
 .xm_as_mediation <- function(ix, hold_at = "x_value") {
   .check_hold_at(hold_at)
+  .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator
   vars <- c(trt, med)
@@ -167,9 +230,11 @@ NULL
 #' @keywords internal
 .xm_check_method <- function(extract, method) {
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE)) &&
-      !identical(method, "plugin")) {
+      !method %in% c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     stop("X:M is not yet supported for method = \"", method, "\". ",
-         "Use method = \"plugin\" for a treatment-by-mediator interaction (GitHub #192).",
+         "Use method = \"plugin\", \"parametric_bootstrap\" or ",
+         "\"nonparametric_bootstrap\" for a treatment-by-mediator interaction ",
+         "(GitHub #192).",
          call. = FALSE)
   }
   invisible(TRUE)

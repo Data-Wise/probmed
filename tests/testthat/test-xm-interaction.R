@@ -331,8 +331,7 @@ test_that("pmed_probability_sensitivity() stops with the V1 message on an intera
 # ---- Non-plugin methods stop in this slice ------------------------------------
 test_that("methods other than plugin stop for an X:M extract before any RNG draw", {
   dat <- xm_dgp(n = 600L)
-  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco",
-              "model_bootstrap")) {
+  for (m in c("mbco", "model_bootstrap")) {
     set.seed(9)
     before <- .Random.seed
     expect_error(xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", method = m,
@@ -342,5 +341,299 @@ test_that("methods other than plugin stop for an X:M extract before any RNG draw
     expect_error(pmed(xm_extract(dat), method = m, n_boot = 20L),
                  "not yet supported", info = m)
     expect_identical(.Random.seed, before)
+  }
+})
+
+# ---- Test 11 (slice 2, T1): .design_column() builds the product for A:B ------
+test_that(".design_column() returns the product for X:M and M:X, not the range operator", {
+  d <- data.frame(X = c(0.5, 1.5, -2, 3), M = c(2, 4, 1.5, -1), Z = c("a", "b", "a", "b"))
+  # As a range, 0.5:2 would give 0.5, 1.5 (length 2): never the product.
+  expect_equal(.design_column("X:M", d), d$X * d$M)
+  expect_equal(.design_column("M:X", d), d$X * d$M)
+  expect_error(.design_column("X:Q", d), "cannot rebuild the model column")
+  # Existing stops are kept: a numeric column literally named "X:M" is ambiguous.
+  d2 <- d
+  d2[["X:M"]] <- c(9, 8, 7, 6)
+  expect_error(.design_column("X:M", d2), "cannot tell whether")
+})
+
+test_that("a bare marked extract rebuilds its design with the product column", {
+  dat <- xm_dgp(n = 300L)
+  ex <- .xm_as_mediation(xm_extract(dat), "x_value")
+  expect_null(attr(ex, "probmed_design"))
+  des <- .design_matrices(ex)
+  expect_true("X:M" %in% colnames(des$y))
+  expect_equal(unname(des$y[, "X:M"]), dat$X * dat$M)
+  ref <- stats::model.matrix(Y ~ X + M + X:M, dat)
+  expect_equal(unname(des$y), unname(ref), ignore_attr = TRUE)
+  exm <- .xm_as_mediation(xm_extract(dat, formula_y = Y ~ M * X), "x_value")
+  expect_equal(unname(.design_matrices(exm)$y[, "M:X"]), dat$X * dat$M)
+})
+
+# ---- Slice 2, T2: parametric bootstrap ----------------------------------------
+# Draw-mean check: the mean of the draws is within 3 bootstrap SE of the target.
+xm_expect_draw_mean <- function(draws, target, label) {
+  draws <- draws[is.finite(draws)]
+  se <- stats::sd(draws) / sqrt(length(draws))
+  expect_lt(abs(mean(draws) - target), 3 * se, label = label)
+}
+
+test_that("parametric bootstrap draws center on the closed form, both holds and contrasts", {
+  skip_on_cran()
+  dat <- xm_dgp()
+  fp <- xm_fit_parts(dat)
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    ct <- xm_contrasts[[cn]]
+    h <- xm_held(ct, hold)
+    res <- xm_pmed(dat, ct, hold, method = "parametric_bootstrap",
+                   n_boot = 300L, n_sim = 4000L, seed = 21L)
+    cf <- xm_closed_form(fp$a, fp$b, fp$d, h, ct[["x_value"]] - ct[["x_ref"]],
+                         fp$sigma_m, fp$sigma_y)
+    lab <- paste(cn, hold)
+    xm_expect_draw_mean(res@boot_estimates, cf, lab)
+    # The point estimate is the draw mean, so it sits on the plugin value too.
+    plug <- xm_pmed(dat, ct, hold, n_sim = 2e5, seed = 3L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.02, label = lab)
+    # IE draws center on a * theta_M(h).
+    xm_expect_draw_mean(res@ie_boot_estimates, fp$a * (fp$b + fp$d * h), lab)
+    expect_identical(res@diagnostics$held_at, h)
+    expect_true(res@diagnostics$interaction)
+    expect_true(all(is.finite(c(res@ci_lower, res@ci_upper))))
+  }
+})
+
+test_that("parametric bootstrap works for both label orders and a main-effect covariate", {
+  dat <- xm_dgp(n = 1500L)
+  ct <- c(x_ref = 0, x_value = 1)
+  for (fy in list(Y ~ M * X, Y ~ X + M + C + X:M, Y ~ M * X + C)) {
+    fm <- if (any(all.vars(fy) == "C")) M ~ X + C else M ~ X
+    res <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                x_ref = 0, x_value = 1, method = "parametric_bootstrap",
+                n_boot = 60L, n_sim = 1000L, seed = 4L)
+    expect_true(all(is.finite(res@boot_estimates)))
+    expect_true(all(is.finite(res@ie_boot_estimates)))
+    plug <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                 x_ref = 0, x_value = 1, method = "plugin", n_sim = 1e5, seed = 4L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.05)
+    expect_lt(abs(res@ie_estimate - plug@ie_estimate), 0.05)
+  }
+})
+
+test_that("a stale-marker extract reused with parametric bootstrap recomputes h", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 3000L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value",
+                  method = "parametric_bootstrap", n_boot = 200L, n_sim = 4000L, seed = 5L)
+  re <- pmed(res1@source_extract, x_value = 2, method = "parametric_bootstrap",
+             n_boot = 200L, n_sim = 4000L, seed = 5L)
+  fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
+                   method = "parametric_bootstrap", n_boot = 200L, n_sim = 4000L, seed = 5L)
+  expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
+  expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
+  expect_identical(re@diagnostics$held_at, 2)
+  expect_gt(abs(re@estimate - res1@estimate), 0.01)
+})
+
+# ---- Slice 2, T3: nonparametric bootstrap (spec test 10) ----------------------
+test_that("nonparametric bootstrap draws center on the closed form, both holds and contrasts", {
+  skip_on_cran()
+  dat <- xm_dgp()
+  fp <- xm_fit_parts(dat)
+  for (cn in names(xm_contrasts)) for (hold in c("x_value", "x_ref")) {
+    ct <- xm_contrasts[[cn]]
+    h <- xm_held(ct, hold)
+    res <- xm_pmed(dat, ct, hold, method = "nonparametric_bootstrap",
+                   n_boot = 200L, n_sim = 4000L, seed = 31L)
+    cf <- xm_closed_form(fp$a, fp$b, fp$d, h, ct[["x_value"]] - ct[["x_ref"]],
+                         fp$sigma_m, fp$sigma_y)
+    lab <- paste(cn, hold)
+    expect_true(res@converged, label = lab)
+    expect_true(all(is.finite(res@boot_estimates)), label = lab)
+    xm_expect_draw_mean(res@boot_estimates, cf, lab)
+    xm_expect_draw_mean(res@ie_boot_estimates, fp$a * (fp$b + fp$d * h), lab)
+    plug <- xm_pmed(dat, ct, hold, n_sim = 2e5, seed = 3L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.02, label = lab)
+    expect_identical(res@diagnostics$held_at, h)
+    expect_true(all(is.finite(c(res@ci_lower, res@ci_upper))))
+  }
+})
+
+test_that("nonparametric bootstrap runs for both label orders, a covariate and a bare extract", {
+  dat <- xm_dgp(n = 1500L)
+  ct <- c(x_ref = 0, x_value = 1)
+  for (fy in list(Y ~ M * X, Y ~ X + M + C + X:M, Y ~ M * X + C)) {
+    fm <- if (any(all.vars(fy) == "C")) M ~ X + C else M ~ X
+    res <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                x_ref = 0, x_value = 1, method = "nonparametric_bootstrap",
+                n_boot = 40L, n_sim = 1000L, seed = 6L)
+    expect_true(all(is.finite(res@boot_estimates)))
+    plug <- pmed(fy, formula_m = fm, data = dat, treatment = "X", mediator = "M",
+                 x_ref = 0, x_value = 1, method = "plugin", n_sim = 1e5, seed = 6L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.05)
+    expect_lt(abs(res@ie_estimate - plug@ie_estimate), 0.05)
+  }
+  # A bare extract (no stored design) rebuilds X:M and M:X from the data.
+  for (fy in list(Y ~ X + M + X:M, Y ~ M * X)) {
+    ix <- xm_extract(dat, formula_y = fy)
+    expect_null(attr(.xm_as_mediation(ix), "probmed_design"))
+    res <- pmed(ix, x_ref = 0, x_value = 1, method = "nonparametric_bootstrap",
+                n_boot = 40L, n_sim = 1000L, seed = 6L)
+    expect_true(all(is.finite(res@boot_estimates)))
+    plug <- pmed(ix, x_ref = 0, x_value = 1, method = "plugin", n_sim = 1e5, seed = 6L)
+    expect_lt(abs(res@estimate - plug@estimate), 0.05)
+    expect_lt(abs(res@ie_estimate - plug@ie_estimate), 0.05)
+  }
+})
+
+test_that("a bare extract and a formula fit give the same nonparametric draws", {
+  dat <- xm_dgp(n = 800L)
+  a <- pmed(xm_extract(dat), x_ref = 0, x_value = 2, method = "nonparametric_bootstrap",
+            n_boot = 30L, n_sim = 500L, seed = 8L)
+  b <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
+               method = "nonparametric_bootstrap", n_boot = 30L, n_sim = 500L, seed = 8L)
+  expect_equal(a@boot_estimates, b@boot_estimates, tolerance = 1e-10)
+  expect_equal(a@ie_boot_estimates, b@ie_boot_estimates, tolerance = 1e-10)
+})
+
+test_that("a stale-marker extract reused with nonparametric bootstrap recomputes h", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 3000L)
+  res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value",
+                  method = "nonparametric_bootstrap", n_boot = 100L, n_sim = 4000L, seed = 5L)
+  re <- pmed(res1@source_extract, x_value = 2, method = "nonparametric_bootstrap",
+             n_boot = 100L, n_sim = 4000L, seed = 5L)
+  fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
+                   method = "nonparametric_bootstrap", n_boot = 100L, n_sim = 4000L, seed = 5L)
+  expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
+  expect_identical(re@diagnostics$held_at, 2)
+  expect_gt(abs(re@estimate - res1@estimate), 0.01)
+})
+
+# ---- Slice 2, T4: family contract and probmed's own data guard ----------------
+test_that("medfit rejects an interaction with a non-Gaussian or non-identity family (pinned contract)", {
+  set.seed(77)
+  n <- 600L
+  d <- data.frame(X = stats::rnorm(n))
+  d$Mb <- stats::rbinom(n, 1, stats::plogis(0.5 * d$X))
+  d$Mp <- stats::rpois(n, exp(0.2 + 0.3 * d$X))
+  d$Ml <- exp(0.2 + 0.3 * d$X + 0.2 * stats::rnorm(n))
+  d$Yb <- stats::rbinom(n, 1, stats::plogis(0.3 * d$X + 0.4 * d$Mb))
+  d$Y <- 0.3 * d$X + 0.2 * d$Ml + stats::rnorm(n)
+  fits <- list(
+    binomial_mediator = function() {
+      d$Y <- 0.3 * d$X + 0.4 * d$Mb + stats::rnorm(n)
+      medfit::extract_mediation(stats::glm(Mb ~ X, binomial(), d), treatment = "X",
+        mediator = "Mb", model_y = stats::lm(Y ~ X * Mb, d), data = d)
+    },
+    binomial_outcome = function() {
+      d$M <- 0.5 * d$X + stats::rnorm(n)
+      medfit::extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+        model_y = stats::glm(Yb ~ X * M, binomial(), d), data = d)
+    },
+    poisson_mediator = function() {
+      medfit::extract_mediation(stats::glm(Mp ~ X, poisson(), d), treatment = "X",
+        mediator = "Mp", model_y = stats::lm(Y ~ X * Mp, d), data = d)
+    },
+    log_link_gaussian_mediator = function() {
+      medfit::extract_mediation(stats::glm(Ml ~ X, gaussian(link = "log"), d),
+        treatment = "X", mediator = "Ml",
+        model_y = stats::lm(Y ~ X * Ml, d), data = d)
+    }
+  )
+  for (nm in names(fits)) {
+    expect_error(fits[[nm]](), "Four-way decomposition", info = nm)
+  }
+})
+
+xm_modified <- function(...) {
+  ix <- xm_extract(xm_dgp(n = 300L))
+  args <- list(...)
+  for (nm in names(args)) {
+    if (nm %in% c("M", "Y")) {
+      d <- ix@data
+      d[[nm]] <- args[[nm]](d[[nm]])
+      ix@data <- d
+    } else {
+      # Bypass the S7 validator, which rejects NA and negative scales.
+      attr(ix, nm) <- args[[nm]]
+    }
+  }
+  ix
+}
+
+test_that("probmed's guard stops a binary or non-numeric mediator or outcome with an interaction", {
+  msg <- "linear-probability fit of a binary mediator or outcome with an interaction is not supported"
+  bad <- list(
+    binary_mediator = xm_modified(M = function(v) as.numeric(v > 0)),
+    binary_outcome = xm_modified(Y = function(v) as.numeric(v > 0)),
+    factor_mediator = xm_modified(M = function(v) factor(v > 0)),
+    logical_outcome = xm_modified(Y = function(v) v > 0),
+    character_mediator = xm_modified(M = function(v) as.character(v > 0))
+  )
+  for (nm in names(bad)) {
+    e <- expect_error(.xm_as_mediation(bad[[nm]]), msg, fixed = TRUE, info = nm)
+    expect_match(conditionMessage(e), "GitHub #192", fixed = TRUE, info = nm)
+    expect_error(pmed(bad[[nm]], method = "plugin"), msg, fixed = TRUE, info = nm)
+  }
+})
+
+test_that("probmed's guard stops a missing or non-positive residual scale", {
+  for (val in list(NA_real_, NaN, Inf, 0, -1)) {
+    expect_error(.xm_as_mediation(xm_modified(sigma_m = val)),
+                 "residual standard deviation", info = format(val))
+    expect_error(.xm_as_mediation(xm_modified(sigma_y = val)),
+                 "residual standard deviation", info = format(val))
+  }
+})
+
+test_that("the guard leaves the Gaussian DGP untouched and counts only non-missing values", {
+  ix <- xm_extract(xm_dgp(n = 300L))
+  expect_s3_class(.xm_as_mediation(ix), "S7_object")
+  expect_true(.xm_check_continuous(ix))
+  d <- ix@data
+  d$M[1:3] <- NA
+  ix@data <- d
+  expect_true(.xm_check_continuous(ix))
+  d$M <- c(rep(0, 100), rep(1, 100), rep(NA, nrow(d) - 200L))
+  ix@data <- d
+  expect_error(.xm_check_continuous(ix), "not supported")
+})
+
+# ---- Slice 2 review: the bootstraps must carry the interaction draw's spread ---
+# Delta-method SD of IE(h) = a (b + d h) from the fitted coefficients and their
+# vcov: gradient (b + d h, a, a h) for (a, b, d). The mediator equation and the
+# outcome equation are fitted separately, so the (a, (b, d)) covariance block is 0.
+xm_ie_delta_sd <- function(dat, h) {
+  fm <- stats::lm(M ~ X, dat)
+  fy <- stats::lm(Y ~ X + M + X:M, dat)
+  a <- unname(stats::coef(fm)["X"])
+  b <- unname(stats::coef(fy)["M"])
+  d <- unname(stats::coef(fy)["X:M"])
+  va <- stats::vcov(fm)["X", "X"]
+  vby <- stats::vcov(fy)[c("M", "X:M"), c("M", "X:M")]
+  g_by <- c(a, a * h)
+  sqrt((b + d * h)^2 * va + drop(t(g_by) %*% vby %*% g_by))
+}
+
+# A wide contrast (x_ref = 0, x_value = 3) at hold_at = "x_value" holds h = 3, so
+# d enters theta_M(h) with weight 3 and its draw matters. Freezing d at its estimate
+# puts the ratio sd / delta-method SD near 0.82 for both bootstraps. Parametric: the
+# ratio targets 1 (over 40 seeds mean 0.996, min 0.950), band [0.90, 1.10].
+# Nonparametric: resampling rows targets a variance near the sandwich, not the OLS
+# vcov, so on this data the ratio sits lower (40 seeds: mean 0.943, SD 0.017, min
+# 0.920; a hand-written pairs bootstrap gives 0.947), band [0.88, 1.08]. Both bands
+# exclude the frozen-d mutant (about 0.81 to 0.83).
+test_that("bootstrap IE spread matches the delta-method SD, so the d draw is used", {
+  skip_on_cran()
+  dat <- xm_dgp(n = 1500L)
+  ct <- c(x_ref = 0, x_value = 3)
+  want <- xm_ie_delta_sd(dat, h = ct[["x_value"]])
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap")) {
+    res <- xm_pmed(dat, ct, "x_value", method = m, n_boot = 1500L,
+                   n_sim = 300L, seed = 31L)
+    ratio <- stats::sd(res@ie_boot_estimates) / want
+    band <- if (m == "parametric_bootstrap") c(0.90, 1.10) else c(0.88, 1.08)
+    expect_gt(ratio, band[1], label = paste(m, "SD ratio"))
+    expect_lt(ratio, band[2], label = paste(m, "SD ratio"))
   }
 })
