@@ -21,9 +21,12 @@
 #'   core (default 10000). Used by the plug-in and bootstrap methods per
 #'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
 #'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
-#' @param hold_at Which treatment level is held for both potential outcomes
-#'   when the outcome model has a treatment-by-mediator term: `"x_value"`
-#'   (default, Definition 1) or `"x_ref"`. It has no effect without that term.
+#' @param hold_at The outcome-model treatment level, at which treatment is
+#'   fixed in both potential outcomes when the outcome model has a
+#'   treatment-by-mediator interaction: `"x_value"`
+#'   (default, Definition 1) or `"x_ref"`. For an additive Gaussian model the two
+#'   values give the same estimate. With a binary mediator or outcome,
+#'   `hold_at = "x_ref"` raises an error.
 #'   For a marked extract passed again (`pmed(result@source_extract)`) an
 #'   unsupplied `hold_at` repeats the earlier rule and a supplied one replaces it.
 #' @param ... Additional arguments
@@ -32,22 +35,38 @@
 #'
 #' @details
 #' **Treatment-by-mediator interaction (`X:M`).** For a Gaussian mediator and
-#' outcome the outcome formula may contain the term `X:M` (or `M:X`; `Y ~ M * X`
-#' works). The mediator slope is then `theta_M(h) = b + d * h` at the held
-#' treatment level `h`, and
+#' outcome, the outcome formula may include a treatment-by-mediator interaction,
+#' written `X:M`, `M:X` or `Y ~ M * X`. With mediator model
+#' `M = i_M + a X + e_M` and outcome model `Y = i_Y + c' X + b M + d X M + e_Y`
+#' (in the manuscript's notation, `a = beta_1`, `b = theta_2` and
+#' `d = theta_3`), fixing treatment at the outcome-model treatment level `h` in
+#' both potential outcomes gives the mediator slope `theta_M(h) = b + d * h` and
 #' `P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))`.
-#' `@diagnostics$held_at` records `h`, `ie_estimate` is `a * theta_M(h)`, and a
-#' continuous treatment or a general contrast `x_value - x_ref` extends the
-#' binary-treatment result in the manuscript. Covariate interactions,
-#' transformed treatment or mediator terms, weighted fits, binary models and
-#' parallel mediators with an interaction are not supported. The term works with
-#' every method: `"plugin"`, `"parametric_bootstrap"`,
-#' `"nonparametric_bootstrap"`, `"mbco"` and `"model_bootstrap"`. A mediator or
-#' outcome that is not numeric or has two or fewer distinct values (for example
-#' a linear-probability fit of a 0/1 variable) stops (GitHub #192). With the
-#' interaction, `"mbco"` re-centers the interaction column at `h` as
-#' `(X - h) * M`, so the outcome M coefficient is `theta_M(h)`, and
-#' `"model_bootstrap"` refreshes the interaction column for each draw.
+#' The argument `hold_at` sets `h` to `x_value` (Definition 1) or `x_ref`, and
+#' `@diagnostics$held_at` records it. The outcome model has a single residual
+#' variance `sigma_Y^2` at both treatment levels; the arm-specific variance
+#' `sigma_{Y,x}^2` that the manuscript allows is not implemented.
+#' `ie_estimate` reports the per-unit product `a * theta_M(h)`: the plug-in and
+#' MBCO methods and the model-based bootstrap report the fitted product, the
+#' parametric bootstrap reports the mean of the draw-wise products, and the
+#' nonparametric bootstrap reports the mean of the valid products when at least
+#' 99% of resamples are valid and otherwise the fitted product. Multiplying
+#' `ie_estimate` by `x_value - x_ref` gives the natural indirect effect (NIE)
+#' for the contrast. For `x_ref = 0` and `x_value = 1`, `ie_estimate` is on the
+#' NIE scale, and `P_med(h)` specializes to the manuscript's common-variance
+#' interaction result with treatment fixed at 1 (`hold_at = "x_value"`) or at
+#' 0 (`"x_ref"`); a continuous treatment and a general contrast extend that
+#' result. Every method accepts the interaction: `"plugin"`,
+#' `"parametric_bootstrap"`, `"nonparametric_bootstrap"`, `"mbco"` and
+#' `"model_bootstrap"`. For `"mbco"` the interaction column is centered at `h`,
+#' `(X - h) * M`, so that the coefficient of `M` is `theta_M(h)`; for
+#' `"model_bootstrap"` the interaction column is recomputed from each simulated
+#' mediator. The interaction requires Gaussian identity-link models; other terms
+#' involving the treatment or mediator must be main effects, and weighted fits
+#' and parallel mediators are not supported. As a further package restriction,
+#' when the extract stores the response columns, the mediator and the outcome
+#' must each be numeric with more than two distinct non-missing values (a
+#' linear-probability fit of a 0/1 variable therefore stops; GitHub #192).
 #'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -99,24 +118,27 @@
 #' a degenerate design (e.g. a non-finite delta-method scale for `a*b`) even when
 #' the P_med interval converges; check `ie_ci_lower` / `ie_ci_upper` directly.
 #'
-#' **Composite null.** No mediation is the union of a = 0 and b = 0. (With a
-#' treatment-by-mediator term the null is the union of a = 0 and
-#' `theta_M(h) = 0` at the held level `h`: MBCO centers the interaction column
-#' at `h`, so `branch_lr` holds the LR statistics for a = 0 and for
-#' `theta_M(h) = 0`, and `near_double_null` means a = theta_M(h) = 0.) At the
-#' double null a = b = 0, the profile LR at P_med = 0.5 is the minimum of the
-#' two branch statistics, so the chi-square(1) interval is conservative:
-#' calibration coverage was 0.997 to 0.998 at the 95% level, and about 0.994
-#' near the origin. `@diagnostics$pmed$branch_lr` holds the LR statistics for
+#' **Composite null.** MBCO inverts profile likelihood-ratio tests over
+#' candidate values of P_med. For a nonzero contrast, the test of P_med = 0.5
+#' uses the union null a = 0 or b = 0 in an additive model and a = 0 or
+#' `theta_M(h) = 0` at the outcome-model treatment level `h` with an interaction;
+#' because MBCO centers the interaction column at `h`, its second branch
+#' statistic tests `theta_M(h) = 0`. At the double null a = b = 0,
+#' the profile LR at P_med = 0.5 is the minimum of the two branch statistics, so
+#' the chi-square(1) interval is conservative: in the package's additive
+#' Gaussian calibration simulations, coverage was 0.997 to 0.998 at the 95%
+#' level, and about 0.994 near the origin. These values were not re-estimated
+#' for the interaction model. `@diagnostics$pmed$branch_lr` holds the LR statistics for
 #' a = 0 and for the mediator branch (b = 0 in an additive model,
 #' theta_M(h) = b + d*h = 0 with an `X:M` term).
-#' `@diagnostics$pmed$near_double_null` is `TRUE` when both
-#' are below the cutoff (neither path individually significant), and `print()`
-#' then notes that the interval is conservative. Minimum observed coverage
-#' on the tested lattice was 0.9415, not a uniform coverage guarantee.
-#' It stays conservative until one path is about
-#' 4 standard errors from zero, so a single null with a weak other path is
-#' conservative too, and the flag can be `FALSE` there.
+#' `@diagnostics$pmed$near_double_null` is `TRUE` when both branch LR
+#' statistics are finite and strictly below the chi-square(1) cutoff of the
+#' interval (neither path individually significant), and `print()` then adds a
+#' note. The flag describes the fitted data; it does not establish coverage for
+#' an individual fit. In the same simulations the minimum observed coverage on
+#' the tested lattice was 0.9415, which is not a uniform coverage guarantee, and
+#' the interval remained conservative until one path was about 4 standard
+#' errors from zero, so the flag can be `FALSE` in conservative configurations.
 #'
 #' @examples
 #' # Toy example: Simple mediation model
@@ -274,7 +296,8 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' Compute P_med from InteractionMediationData
 #'
 #' Converts a `medfit::InteractionMediationData` (a Gaussian outcome model with
-#' a treatment-by-mediator term) into a held-level extract, then continues as
+#' a treatment-by-mediator term) into an extract evaluated at the outcome-model
+#' treatment level, then continues as
 #' the `MediationData` method.
 #'
 #' The mediator and outcome must be continuous Gaussian variables. `medfit`
@@ -287,6 +310,10 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' residual standard deviation is not finite and positive. A linear-probability
 #' fit of a binary mediator or outcome with an interaction is therefore not
 #' supported.
+#'
+#' The outcome-model treatment level, the closed form, the scale of `ie_estimate` and
+#' the single outcome residual variance are described under
+#' "Treatment-by-mediator interaction" in [pmed-formula].
 #'
 #' @name pmed-InteractionMediationData
 S7::method(pmed, medfit::InteractionMediationData) <- function(object,

@@ -32,3 +32,4 @@
 ^tasks$
 ^\.token-optimizer$
 ^_agents_workspace$
+^\.codex$

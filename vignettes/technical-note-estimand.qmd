@@ -51,27 +51,37 @@ effect equals $a b$.
 
 ## With a treatment-by-mediator interaction
 
-Let the outcome model be $E[Y \mid X, M] = i + c' X + b M + d X M$, with $\theta_M(h) = b + d h$ the
-mediator slope at treatment level $h$. Hold treatment at $h$ in both potential outcomes. The two draws differ
-only through the mediator, so with $\Delta = x_{value} - x_{ref}$ the mediator contrast is
-$M(x_{value}) - M(x_{ref}) \sim N(a\Delta,\, 2\sigma_m^2)$ and
+Let the outcome model be $E[Y \mid X, M] = i + c' X + b M + d X M$, with a single residual variance
+$\sigma_y^2$ at every treatment level. In the manuscript's notation, $a = \beta_1$, $b = \theta_2$ and
+$d = \theta_3$. When treatment is fixed at the outcome-model treatment level $h$ in both potential outcomes, the mediator slope is
+$\theta_M(h) = b + d h$. The calculation draws the two mediator values independently and uses independent
+Gaussian outcome residuals with the same pooled variance. With $\Delta = x_{value} - x_{ref}$, the mediator
+contrast is $M(x_{value}) - M(x_{ref}) \sim N(a\Delta,\, 2\sigma_m^2)$, the mediated shift $D_h$ has variance
+$2\,(\theta_M(h)^2 \sigma_m^2 + \sigma_y^2)$, and
 
 $$P_{med}(h) = \Phi\!\left(\frac{a \Delta\, \theta_M(h)}{\sqrt{2\,(\theta_M(h)^2 \sigma_m^2 + \sigma_y^2)}}\right).$$
 
-The two holds are
+The two outcome-model treatment levels are
 
 - $h = x_{value}$ (Definition 1, the default `hold_at = "x_value"`): $\theta_M = b + d\,x_{value}$.
 - $h = x_{ref}$ (`hold_at = "x_ref"`): $\theta_M = b + d\,x_{ref}$.
 
-The effective path is $b_{\mathrm{eff}} = b + d h$, and the indirect effect reported with the result is
-$IE = a\,\theta_M(h)$. With $d = 0$ both holds give the additive formula above.
+The result reports `ie_estimate`, the indirect effect per unit of treatment, $a\,\theta_M(h)$; for the
+parametric bootstrap it is the mean of the draw-wise products and for a complete nonparametric bootstrap
+the mean of the valid products. The natural indirect effect (NIE) for the contrast is
+$\Delta\, a\,\theta_M(h)$. With $d = 0$ both outcome-model
+treatment levels give the additive formula above.
+
+For $x_{ref} = 0$ and $x_{value} = 1$, $\Delta = 1$, and the two expressions are the manuscript's
+common-variance results for the interaction model with treatment fixed at the treated level ($h = 1$) and at the control level
+($h = 0$). A continuous treatment and a general contrast $x_{value} - x_{ref}$ extend these
+results. The manuscript also allows the outcome residual variance to differ by arm, $\sigma_{Y,x}^2$;
+`pmed()` estimates one pooled residual variance, so it assumes a common variance across arms.
 
 For MBCO the interaction column is entered as $(X - h) M$. Since $d X M = d (X - h) M + d h M$, the coefficient of
-$M$ in that parameterization is $b + d h = \theta_M(h)$, so the outcome-path null is $\theta_M(h) = 0$ and the b0
-branch statistic of the composite null tests it. Under the additive model it is the test of $b = 0$.
-
-The manuscript states this result for a binary treatment. A continuous treatment and a general contrast
-$x_{value} - x_{ref}$ are an extension, and so is the named option `hold_at = "x_ref"`.
+$M$ in that parameterization is $b + d h = \theta_M(h)$. MBCO inverts profile likelihood-ratio tests over
+candidate values of $P_{med}$; for a nonzero contrast, the test of $P_{med} = 0.5$ uses the union null
+$a = 0$ or $\theta_M(h) = 0$, and the second branch statistic tests $\theta_M(h) = 0$. Under the additive model this is the test of $b = 0$.
 
 ## Identification
 

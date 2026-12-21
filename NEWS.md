@@ -1,22 +1,32 @@
 # probmed (development version)
 
-* `pmed()` accepts a treatment-by-mediator term (`X:M`, `M:X` or `Y ~ M * X`) in the outcome formula for a
-  Gaussian mediator and outcome (GitHub #192; all five methods: `"plugin"`, `"parametric_bootstrap"`, `"nonparametric_bootstrap"`, `"mbco"` and
-  `"model_bootstrap"`). The mediator slope is
-  `theta_M(h) = b + d * h` at the held treatment level `h`, and the new argument `hold_at` (`"x_value"`, the
-  default and Definition 1, or `"x_ref"`) chooses `h`. `ie_estimate` is `a * theta_M(h)`, and
-  `@diagnostics$held_at` and `@diagnostics$interaction` record the held level; `print()` and `summary()`
-  show it. A medfit `InteractionMediationData` is now accepted by `pmed()`. For binary treatment the
-  result is the manuscript's interaction formula; a continuous treatment and a general contrast `x_value - x_ref`
-  extend it. Covariate interactions, transformed terms, weighted fits and binary mediators or outcomes with
-  `X:M` still stop with a message. MBCO re-centers the interaction column at the held level, `(X - h) * M`, so its
-  null is `theta_M(h) = 0` and the b0 statistic in `@diagnostics$pmed$branch_lr` tests that; `"model_bootstrap"`
-  refreshes the interaction column for every draw. A
-  mediator or outcome that is not numeric or has two or fewer distinct values, such as a linear-probability fit
-  of a 0/1 variable with an interaction, stops with a message, as does a residual standard deviation that is not
-  finite and positive. The nonparametric bootstrap refits the data and uses the held-level mediator slope.
-  `pmed_probability_sensitivity()` still needs an additive
-  model and keeps its message for these results.
+* `pmed()` accepts a treatment-by-mediator interaction (`X:M`, `M:X` or `Y ~ M * X`) in the outcome model
+  of a Gaussian mediator and outcome, under all five methods (`"plugin"`, `"parametric_bootstrap"`,
+  `"nonparametric_bootstrap"`, `"mbco"` and `"model_bootstrap"`; GitHub #192). With outcome model
+  `Y = i + c' X + b M + d X M + e` (in the manuscript's notation, `b = theta_2` and `d = theta_3`), fixing
+  treatment at the outcome-model treatment level `h` in both potential outcomes gives the mediator slope
+  `theta_M(h) = b + d * h`. The new argument `hold_at` sets `h` to `x_value` (the default, Definition 1) or
+  `x_ref`; `@diagnostics$held_at` records the outcome-model treatment level, `@diagnostics$interaction`
+  indicates that the model includes the interaction, and `print()` and `summary()` report the level.
+  `ie_estimate` reports the per-unit product `a * theta_M(h)` (the fitted product for the plug-in, MBCO and
+  model-based bootstrap methods; the mean of the draw-wise products for the parametric bootstrap; and, for
+  the nonparametric bootstrap, the mean of the valid products when at least 99% of resamples are valid);
+  multiplying it by `x_value - x_ref` gives the natural indirect effect for the contrast. For `x_ref = 0`
+  and `x_value = 1`, the estimates specialize to the manuscript's common-variance interaction results with
+  treatment fixed at 1 or at 0; a continuous treatment and a general contrast extend them. The outcome model has a single
+  residual variance at both treatment levels; the manuscript's arm-specific variance `sigma_{Y,x}^2` is not
+  implemented. For `"mbco"`, the interaction column is centered at `h`, `(X - h) * M`; the interval inverts
+  profile likelihood-ratio tests over candidate values of P_med, the test of P_med = 0.5 uses the union null
+  `a = 0` or `theta_M(h) = 0`, and the second branch statistic in `@diagnostics$pmed$branch_lr` tests
+  `theta_M(h) = 0`; `"model_bootstrap"` recomputes the interaction column from each
+  simulated mediator, and `"nonparametric_bootstrap"` refits both models to each resample. `pmed()` also
+  accepts a medfit `InteractionMediationData` object. The interaction requires Gaussian identity-link
+  models; other terms involving the treatment or mediator must be main effects, and weighted fits still
+  stop with an error. As a package restriction, when the response columns are available, the mediator and
+  the outcome must each be numeric with more than two distinct non-missing values (a linear-probability fit
+  of a 0/1 variable therefore stops), and a residual standard deviation that is not finite and positive
+  also stops. `pmed_probability_sensitivity()` still
+  requires an additive model.
 
 * The error that `method = "nonparametric_bootstrap"` and `method = "mbco"` raise for a parallel fit that
   the refit does not reproduce now says so when the a and b paths match and only a residual SD is outside the

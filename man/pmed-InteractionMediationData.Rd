@@ -21,7 +21,8 @@
 }
 \description{
 Converts a \code{medfit::InteractionMediationData} (a Gaussian outcome model with
-a treatment-by-mediator term) into a held-level extract, then continues as
+a treatment-by-mediator term) into an extract evaluated at the outcome-model
+treatment level, then continues as
 the \code{MediationData} method.
 }
 \details{
@@ -35,4 +36,8 @@ lacks the column), or when either
 residual standard deviation is not finite and positive. A linear-probability
 fit of a binary mediator or outcome with an interaction is therefore not
 supported.
+
+The outcome-model treatment level, the closed form, the scale of \code{ie_estimate} and
+the single outcome residual variance are described under
+"Treatment-by-mediator interaction" in \link{pmed-formula}.
 }
