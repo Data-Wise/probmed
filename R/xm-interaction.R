@@ -175,8 +175,13 @@ NULL
 #' interaction coefficient), drops the derived entries and their `vcov` rows,
 #' sets Gaussian families and attaches the `probmed_xm` marker. It does not set
 #' `probmed_design`: a bare extract rebuilds its design from the data.
+#' @param ix A `medfit::InteractionMediationData`.
+#' @param outcome_treatment `"x_value"` or `"x_ref"`.
+#' @param verified `TRUE` when the caller fitted both models itself without
+#'   weights or offsets (the formula method); otherwise the extract must be
+#'   reproduced by an unweighted refit from its stored data.
 #' @keywords internal
-.xm_as_mediation <- function(ix, outcome_treatment = "x_value") {
+.xm_as_mediation <- function(ix, outcome_treatment = "x_value", verified = FALSE) {
   .check_outcome_treatment(outcome_treatment)
   .xm_check_continuous(ix)
   trt <- ix@treatment
@@ -230,11 +235,29 @@ NULL
     source_package = ix@source_package
   )
   # medfit sets the weights attribute from the mediator model only, so an
-  # outcome-only weighted fit is caught by refitting both equations unweighted.
-  if (!is.null(attr(ix@data, "medfit_weights")) ||
-      isFALSE(.pps_unweighted_check(ex))) {
+  # outcome-only weighted fit or an outcome offset is caught by refitting both
+  # equations unweighted. A bare extract must pass that check: an inconclusive
+  # refit (a factor covariate, say) is not evidence of an unweighted fit. The
+  # formula method fits both models itself and rejects weights and offsets.
+  if (!is.null(attr(ix@data, "medfit_weights"))) {
     stop("pmed() does not support weighted fits with a treatment-by-mediator ",
          "interaction in v1.", call. = FALSE)
+  }
+  if (!isTRUE(verified)) {
+    ok <- .pps_unweighted_check(ex, strict = TRUE)
+    if (isFALSE(ok)) {
+      stop("pmed() does not support weighted fits with a treatment-by-mediator ",
+           "interaction in v1: an unweighted refit of both equations from the ",
+           "stored data does not reproduce this extract (non-unit weights, an ",
+           "offset, a robust covariance matrix or a model without an intercept?). ",
+           "Use the formula interface of pmed().", call. = FALSE)
+    }
+    if (is.na(ok)) {
+      stop("pmed() cannot check this treatment-by-mediator extract for weights ",
+           "or an offset: an unweighted refit from the stored data could not be ",
+           "run (no stored data, a factor covariate or a poly() term?). Use the ",
+           "formula interface of pmed().", call. = FALSE)
+    }
   }
   attr(ex, "probmed_xm") <- list(label = inter, outcome_treatment = outcome_treatment)
   ex

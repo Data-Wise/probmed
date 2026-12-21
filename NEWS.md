@@ -3,7 +3,10 @@
 * Minor release: `pmed()` accepts a treatment-by-mediator interaction in the outcome model of a Gaussian
   mediator and outcome, through a new argument (`outcome_treatment`) and a newly accepted medfit class
   (`InteractionMediationData`). No function or data set is added or removed. For models without the
-  interaction, seeded estimates and intervals equal those of 0.6.2 under all five methods.
+  interaction, seeded estimates and intervals matched those of 0.6.2 exactly in a check of all five methods
+  (formula interface, binary treatment, one covariate, Gaussian mediator and outcome, n = 300) and of the
+  parametric bootstrap with a binary mediator. The one intended change for such models is that a formula
+  term named `(weights)` or `(offset)` now stops (see below).
 
 * `pmed()` accepts a treatment-by-mediator interaction (`X:M`, `M:X` or `Y ~ M * X`) in the outcome model
   of a Gaussian mediator and outcome, under all five methods (`"plugin"`, `"parametric_bootstrap"`,
@@ -28,7 +31,11 @@
   simulated mediator, and `"nonparametric_bootstrap"` refits both models to each resample. `pmed()` also
   accepts a medfit `InteractionMediationData` object. The interaction requires Gaussian identity-link
   models; other terms involving the treatment or mediator must be main effects, and weighted fits still
-  stop with an error. As a package restriction, when the response columns are available, the mediator and
+  stop with an error. A bare `InteractionMediationData` must pass a consistency check: an unweighted refit of
+  both equations from its stored data must reproduce every coefficient, the covariance matrix and both
+  residual standard deviations. When the refit differs (non-unit weights, an offset, a robust covariance
+  matrix or a model without an intercept) or cannot be run (no stored data, a factor covariate or `poly()`
+  terms), `pmed()` stops and points to the formula interface, which fits both models itself. As a package restriction, when the response columns are available, the mediator and
   the outcome must each be numeric with more than two distinct non-missing values (a linear-probability fit
   of a 0/1 variable therefore stops), and a residual standard deviation that is not finite and positive
   also stops. `pmed_probability_sensitivity()` still
@@ -37,6 +44,12 @@
 * `print()` no longer states as fact that the MBCO interval covers about 1 - alpha^2 when neither path is
   individually significant; it notes that the interval may be conservative there and that the figure comes from
   additive-model simulations at the double null.
+
+* The formula interface of `pmed()` stops when a data column named `(weights)` or `(offset)` appears in a
+  formula: `glm()` would use it as prior weights or an offset, which the simulation core ignores. A
+  Gaussian identity-link family is fitted with the standard `stats::gaussian()`, so a modified
+  `initialize` expression cannot add an offset that `glm()` does not report. Estimates for standard
+  families are unchanged.
 
 * The error that `method = "nonparametric_bootstrap"` and `method = "mbco"` raise for a parallel fit that
   the refit does not reproduce now says so when the a and b paths match and only a residual SD is outside the

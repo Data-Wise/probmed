@@ -37,6 +37,16 @@ residual standard deviation is not finite and positive. A linear-probability
 fit of a binary mediator or outcome with an interaction is therefore not
 supported.
 
+The object must also pass a consistency check: an unweighted refit of both
+equations from the data stored in it must reproduce every coefficient, the
+covariance matrix and both residual standard deviations. Otherwise \code{pmed()}
+stops, because it cannot verify that the fit has no non-unit weights and no
+offset. The check therefore also rejects a robust (sandwich) covariance
+matrix and an outcome model without an intercept. It cannot be run when
+\verb{@data} is \code{NULL} or with a factor covariate or \code{poly()} terms (their
+coefficient names are not columns of the data); the formula interface of
+\code{\link[=pmed]{pmed()}} fits both models itself and covers those two cases.
+
 The outcome-model treatment level, the closed form, the scale of \code{ie_estimate} and
 the single outcome residual variance are described under
 "Treatment-by-mediator interaction" in \link{pmed-formula}.

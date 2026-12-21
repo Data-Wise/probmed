@@ -231,11 +231,18 @@ PmedProbabilitySensitivity <- S7::new_class(
 #'
 #' medfit's `lm` extractor does not record case weights, so they are detected
 #' by refitting both equations without weights on `extract@data` and comparing
-#' `a`, `b` and both residual SDs. Returns `TRUE` (reproduced), `FALSE`
-#' (does not) or `NA` (cannot be checked: no stored data, variables that are not
-#' columns of it, or predictor names that are not formula terms).
+#' `a`, `b` and both residual SDs. With `strict = TRUE` (the interaction path)
+#' every coefficient, the covariance block of each equation and a zero
+#' cross-equation block must match too. This is a consistency check of the
+#' numbers `pmed()` uses, not a record of how the model was fitted. Returns
+#' `TRUE` (reproduced), `FALSE` (does not, or the refit itself picked up weights
+#' or an offset from a column named `(weights)` or `(offset)`) or `NA` (cannot
+#' be checked: no stored data, variables that are not columns of it, or
+#' predictor names that are not formula terms).
+#' @param extract A `medfit::MediationData`.
+#' @param strict Compare every coefficient and the covariance matrix as well.
 #' @keywords internal
-.pps_unweighted_check <- function(extract) {
+.pps_unweighted_check <- function(extract, strict = FALSE) {
   dat <- extract@data
   if (!is.data.frame(dat)) return(NA)
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
@@ -250,12 +257,43 @@ PmedProbabilitySensitivity <- S7::new_class(
   fy <- try(stats::lm(stats::reformulate(op, response = extract@outcome),
                       data = dat), silent = TRUE)
   if (inherits(fm, "try-error") || inherits(fy, "try-error")) return(NA)
+  # A formula term named `(weights)` or `(offset)` makes lm() reuse it as case
+  # weights or an offset, so the refit would reproduce a weighted fit.
+  if (!is.null(fm$weights) || !is.null(fy$weights) ||
+      !is.null(fm$offset) || !is.null(fy$offset)) {
+    return(FALSE)
+  }
   a <- unname(stats::coef(fm)[extract@treatment])
   b <- unname(stats::coef(fy)[extract@mediator])
   got <- c(a, b, stats::sigma(fm), stats::sigma(fy))
   want <- c(extract@a_path, extract@b_path, extract@sigma_m, extract@sigma_y)
   if (anyNA(got) || anyNA(want)) return(NA)
-  isTRUE(all(abs(got - want) <= 1e-6 * pmax(1, abs(want))))
+  if (!isTRUE(all(abs(got - want) <= 1e-6 * pmax(1, abs(want))))) return(FALSE)
+  if (!isTRUE(strict)) return(TRUE)
+  # Every coefficient and the covariance block of each equation must match too:
+  # an offset on X*M, or weights in one treatment arm, can move the interaction
+  # coefficient while a, b and both SDs are unchanged.
+  same_eq <- function(fit, prefix) {
+    cf <- stats::coef(fit)
+    nm <- paste0(prefix, names(cf))
+    if (anyNA(cf) || !all(nm %in% names(extract@estimates))) return(NA)
+    if (!isTRUE(all(abs(cf - extract@estimates[nm]) <= 1e-6 * pmax(1, abs(cf))))) {
+      return(FALSE)
+    }
+    V <- extract@vcov
+    if (is.null(rownames(V)) || !all(nm %in% rownames(V))) return(NA)
+    vf <- stats::vcov(fit)
+    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * max(abs(vf))))
+  }
+  m_ok <- same_eq(fm, "m_")
+  y_ok <- same_eq(fy, "y_")
+  if (isFALSE(m_ok) || isFALSE(y_ok)) return(FALSE)
+  if (is.na(m_ok) || is.na(y_ok)) return(NA)
+  # Two separate least-squares fits have no cross-equation covariance.
+  mn <- paste0("m_", names(stats::coef(fm)))
+  yn <- paste0("y_", names(stats::coef(fy)))
+  cross <- extract@vcov[mn, yn, drop = FALSE]
+  isTRUE(all(abs(cross) <= 1e-6 * max(abs(stats::vcov(fm)), abs(stats::vcov(fy)))))
 }
 
 #' The V1 stop for a treatment-by-mediator interaction
