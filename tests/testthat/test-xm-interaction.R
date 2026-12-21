@@ -6,11 +6,11 @@
 N_SIM <- 5e6
 
 xm_cache <- new.env(parent = emptyenv())
-xm_plugin_cached <- function(contrast_name, hold_at, d = 0.4) {
-  key <- paste(contrast_name, hold_at, d)
+xm_plugin_cached <- function(contrast_name, outcome_treatment, d = 0.4) {
+  key <- paste(contrast_name, outcome_treatment, d)
   if (is.null(xm_cache[[key]])) {
     dat <- xm_dgp(d = d)
-    xm_cache[[key]] <- xm_pmed(dat, xm_contrasts[[contrast_name]], hold_at,
+    xm_cache[[key]] <- xm_pmed(dat, xm_contrasts[[contrast_name]], outcome_treatment,
                                n_sim = N_SIM, seed = 11L)
   }
   xm_cache[[key]]
@@ -85,20 +85,20 @@ test_that("diagnostics record the held level and the interaction", {
   dat <- xm_dgp(n = 800L)
   r1 <- xm_pmed(dat, c(x_ref = -1, x_value = 2), "x_value", n_sim = 500L, seed = 1L)
   r2 <- xm_pmed(dat, c(x_ref = -1, x_value = 2), "x_ref", n_sim = 500L, seed = 1L)
-  expect_identical(r1@diagnostics$held_at, 2)
-  expect_identical(r2@diagnostics$held_at, -1)
+  expect_identical(r1@diagnostics$outcome_treatment_level, 2)
+  expect_identical(r2@diagnostics$outcome_treatment_level, -1)
   expect_true(r1@diagnostics$interaction)
   add <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
               mediator = "M", method = "plugin", n_sim = 500L, seed = 1L)
   expect_null(add@diagnostics$interaction)
-  expect_null(add@diagnostics$held_at)
+  expect_null(add@diagnostics$outcome_treatment_level)
 })
 
-test_that("the marker carries the label and hold_at but no numeric level", {
+test_that("the marker carries the label and outcome_treatment but no numeric level", {
   dat <- xm_dgp(n = 800L)
   res1 <- xm_pmed(dat, c(x_ref = 0, x_value = 1), "x_value", n_sim = 500L, seed = 5L)
   marker <- attr(res1@source_extract, "probmed_xm")
-  expect_setequal(names(marker), c("label", "hold_at"))
+  expect_setequal(names(marker), c("label", "outcome_treatment"))
   expect_false(any(vapply(marker, is.numeric, logical(1))))
 })
 
@@ -110,7 +110,7 @@ test_that("an extract reused with a different x_value recomputes h (stale-marker
              n_sim = 2e6, seed = 5L)
   fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value", n_sim = 2e6, seed = 5L)
   expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
-  expect_identical(re@diagnostics$held_at, 2)
+  expect_identical(re@diagnostics$outcome_treatment_level, 2)
   # The h = 1 estimate differs from the h = 2 one, so a stale level would show.
   expect_gt(abs(re@estimate - res1@estimate), 0.01)
 })
@@ -124,13 +124,13 @@ test_that(".b_eff() is slope + inter * h, and the slope alone when h is NA", {
   expect_identical(.b_eff(c(0.4, 0.5), c(0.1, 0.2), NA_real_), c(0.4, 0.5))
 })
 
-test_that(".xm_hold() returns the held level for both rules and NA when unmarked", {
+test_that(".xm_level() returns the outcome-model treatment level for both rules and NA when unmarked", {
   ex <- .xm_as_mediation(xm_extract(), "x_value")
-  expect_identical(.xm_hold(ex, x_ref = -1, x_value = 2), 2)
+  expect_identical(.xm_level(ex, x_ref = -1, x_value = 2), 2)
   ex_ref <- .xm_as_mediation(xm_extract(), "x_ref")
-  expect_identical(.xm_hold(ex_ref, x_ref = -1, x_value = 2), -1)
+  expect_identical(.xm_level(ex_ref, x_ref = -1, x_value = 2), -1)
   attr(ex, "probmed_xm") <- NULL
-  expect_true(is.na(.xm_hold(ex, x_ref = -1, x_value = 2)))
+  expect_true(is.na(.xm_level(ex, x_ref = -1, x_value = 2)))
 })
 
 test_that("the converter keeps raw coefficients, drops derived rows, and sets the marker (both label orders, with and without a covariate)", {
@@ -149,7 +149,7 @@ test_that("the converter keeps raw coefficients, drops derived rows, and sets th
     expect_true(S7::S7_inherits(ex, medfit::MediationData))
     marker <- attr(ex, "probmed_xm")
     expect_identical(marker$label, cs[[3]])
-    expect_identical(marker$hold_at, "x_value")
+    expect_identical(marker$outcome_treatment, "x_value")
     model <- grep("^(m|y)_", names(ix@estimates), value = TRUE)
     expect_identical(names(ex@estimates), model)
     expect_identical(unname(ex@estimates), unname(ix@estimates[model]))
@@ -213,29 +213,29 @@ test_that("the converter stops on weighted fits with its own message", {
   expect_no_error(.xm_as_mediation(xm_extract(dat), "x_value"))
 })
 
-test_that("hold_at on a marked extract: unsupplied reuses the marker, supplied overrides it", {
+test_that("outcome_treatment on a marked extract: unsupplied reuses the marker, supplied overrides it", {
   dat <- xm_dgp(n = 800L)
   ct <- c(x_ref = 0, x_value = 1)
   res_ref <- xm_pmed(dat, ct, "x_ref", n_sim = 500L, seed = 1L)
-  expect_identical(res_ref@diagnostics$held_at, 0)
+  expect_identical(res_ref@diagnostics$outcome_treatment_level, 0)
   same <- pmed(res_ref@source_extract, method = "plugin", n_sim = 500L, seed = 1L)
-  expect_identical(same@diagnostics$held_at, res_ref@diagnostics$held_at)
-  expect_identical(attr(same@source_extract, "probmed_xm")$hold_at, "x_ref")
-  over <- pmed(res_ref@source_extract, hold_at = "x_value", method = "plugin",
+  expect_identical(same@diagnostics$outcome_treatment_level, res_ref@diagnostics$outcome_treatment_level)
+  expect_identical(attr(same@source_extract, "probmed_xm")$outcome_treatment, "x_ref")
+  over <- pmed(res_ref@source_extract, outcome_treatment = "x_value", method = "plugin",
                n_sim = 500L, seed = 1L)
-  expect_identical(over@diagnostics$held_at, 1)
-  expect_identical(attr(over@source_extract, "probmed_xm")$hold_at, "x_value")
-  expect_error(pmed(res_ref@source_extract, hold_at = "nope", method = "plugin"))
+  expect_identical(over@diagnostics$outcome_treatment_level, 1)
+  expect_identical(attr(over@source_extract, "probmed_xm")$outcome_treatment, "x_value")
+  expect_error(pmed(res_ref@source_extract, outcome_treatment = "nope", method = "plugin"))
 })
 
 test_that("the InteractionMediationData method converts and matches the formula method", {
   dat <- xm_dgp(n = 800L)
   ct <- c(x_ref = 0, x_value = 1)
   via_formula <- xm_pmed(dat, ct, "x_ref", n_sim = 2000L, seed = 2L)
-  via_extract <- pmed(xm_extract(dat), hold_at = "x_ref", method = "plugin",
+  via_extract <- pmed(xm_extract(dat), outcome_treatment = "x_ref", method = "plugin",
                       n_sim = 2000L, seed = 2L)
   expect_equal(via_extract@estimate, via_formula@estimate, tolerance = 1e-12)
-  expect_identical(via_extract@diagnostics$held_at, 0)
+  expect_identical(via_extract@diagnostics$outcome_treatment_level, 0)
 })
 
 # ---- Test 8: guards ---------------------------------------------------------
@@ -288,21 +288,21 @@ test_that("X:M with a non-Gaussian outcome or mediator stops with probmed's mess
     "#192", fixed = TRUE)
 })
 
-test_that("hold_at = 'x_ref' with a binary model stops; the default is harmless", {
+test_that("outcome_treatment = 'x_ref' with a binary model stops; the default is harmless", {
   dat <- xm_dgp(n = 400L)
   dat$Ybin <- as.integer(dat$Y > stats::median(dat$Y))
   expect_error(
     pmed(Ybin ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
-         mediator = "M", family_y = stats::binomial(), hold_at = "x_ref",
+         mediator = "M", family_y = stats::binomial(), outcome_treatment = "x_ref",
          method = "plugin", n_sim = 500L, seed = 1L),
-    "hold_at")
+    "outcome_treatment")
   expect_no_error(
     pmed(Ybin ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
-         mediator = "M", family_y = stats::binomial(), hold_at = "x_value",
+         mediator = "M", family_y = stats::binomial(), outcome_treatment = "x_value",
          method = "plugin", n_sim = 500L, seed = 1L))
-  # Gaussian, no interaction: hold_at has no effect.
+  # Gaussian, no interaction: outcome_treatment has no effect.
   a <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
-            mediator = "M", hold_at = "x_ref", method = "plugin", n_sim = 500L, seed = 1L)
+            mediator = "M", outcome_treatment = "x_ref", method = "plugin", n_sim = 500L, seed = 1L)
   b <- pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
             mediator = "M", method = "plugin", n_sim = 500L, seed = 1L)
   expect_identical(a@estimate, b@estimate)
@@ -379,7 +379,7 @@ test_that("parametric bootstrap draws center on the closed form, both holds and 
     expect_lt(abs(res@estimate - plug@estimate), 0.02, label = lab)
     # IE draws center on a * theta_M(h).
     xm_expect_draw_mean(res@ie_boot_estimates, fp$a * (fp$b + fp$d * h), lab)
-    expect_identical(res@diagnostics$held_at, h)
+    expect_identical(res@diagnostics$outcome_treatment_level, h)
     expect_true(res@diagnostics$interaction)
     expect_true(all(is.finite(c(res@ci_lower, res@ci_upper))))
   }
@@ -413,7 +413,7 @@ test_that("a stale-marker extract reused with parametric bootstrap recomputes h"
                    method = "parametric_bootstrap", n_boot = 200L, n_sim = 4000L, seed = 5L)
   expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
   expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
-  expect_identical(re@diagnostics$held_at, 2)
+  expect_identical(re@diagnostics$outcome_treatment_level, 2)
   expect_gt(abs(re@estimate - res1@estimate), 0.01)
 })
 
@@ -436,7 +436,7 @@ test_that("nonparametric bootstrap draws center on the closed form, both holds a
     xm_expect_draw_mean(res@ie_boot_estimates, fp$a * (fp$b + fp$d * h), lab)
     plug <- xm_pmed(dat, ct, hold, n_sim = 2e5, seed = 3L)
     expect_lt(abs(res@estimate - plug@estimate), 0.02, label = lab)
-    expect_identical(res@diagnostics$held_at, h)
+    expect_identical(res@diagnostics$outcome_treatment_level, h)
     expect_true(all(is.finite(c(res@ci_lower, res@ci_upper))))
   }
 })
@@ -488,7 +488,7 @@ test_that("a stale-marker extract reused with nonparametric bootstrap recomputes
   fresh <- xm_pmed(dat, c(x_ref = 0, x_value = 2), "x_value",
                    method = "nonparametric_bootstrap", n_boot = 100L, n_sim = 4000L, seed = 5L)
   expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
-  expect_identical(re@diagnostics$held_at, 2)
+  expect_identical(re@diagnostics$outcome_treatment_level, 2)
   expect_gt(abs(re@estimate - res1@estimate), 0.01)
 })
 
@@ -598,7 +598,7 @@ xm_ie_delta_sd <- function(dat, h) {
   sqrt((b + d * h)^2 * va + drop(t(g_by) %*% vby %*% g_by))
 }
 
-# A wide contrast (x_ref = 0, x_value = 3) at hold_at = "x_value" holds h = 3, so
+# A wide contrast (x_ref = 0, x_value = 3) at outcome_treatment = "x_value" holds h = 3, so
 # d enters theta_M(h) with weight 3 and its draw matters. Freezing d at its estimate
 # puts the ratio sd / delta-method SD near 0.82 for both bootstraps. Parametric: the
 # ratio targets 1 (over 40 seeds mean 0.996, min 0.950), band [0.90, 1.10].
@@ -668,7 +668,7 @@ test_that("model_bootstrap reports ie_estimate = a * theta_M(h) exactly, h != 0 
     lab <- paste(cell, collapse = " ")
     expect_equal(res@ie_estimate, fp$a * (fp$b + fp$d * h), tolerance = 1e-12,
                  label = lab)
-    expect_identical(res@diagnostics$held_at, h)
+    expect_identical(res@diagnostics$outcome_treatment_level, h)
     expect_true(res@diagnostics$interaction)
   }
 })
@@ -742,7 +742,7 @@ test_that("a stale-marker extract reused with model_bootstrap recomputes h", {
   expect_equal(re@estimate, fresh@estimate, tolerance = 1e-12)
   expect_equal(re@boot_estimates, fresh@boot_estimates, tolerance = 1e-12)
   expect_equal(re@ie_estimate, fresh@ie_estimate, tolerance = 1e-12)
-  expect_identical(re@diagnostics$held_at, 2)
+  expect_identical(re@diagnostics$outcome_treatment_level, 2)
   expect_gt(abs(re@estimate - res1@estimate), 0.01)
 })
 
@@ -751,11 +751,11 @@ test_that("a stale-marker extract reused with model_bootstrap recomputes h", {
 # so the M coefficient of the outcome fit is theta_M(h). The oracle in
 # helper-mbco.R works in the raw parameters with no centering.
 xm_mbco_cache <- new.env(parent = emptyenv())
-xm_mbco_cached <- function(contrast_name, hold_at) {
-  key <- paste(contrast_name, hold_at)
+xm_mbco_cached <- function(contrast_name, outcome_treatment) {
+  key <- paste(contrast_name, outcome_treatment)
   if (is.null(xm_mbco_cache[[key]])) {
     xm_mbco_cache[[key]] <- xm_pmed(xm_dgp(), xm_contrasts[[contrast_name]],
-                                    hold_at, method = "mbco")
+                                    outcome_treatment, method = "mbco")
   }
   xm_mbco_cache[[key]]
 }
@@ -781,7 +781,7 @@ test_that("MBCO limits sit where the raw-parameter oracle LR equals the cutoff, 
     # Point: the closed form at the fitted parameters with ML variances.
     cf <- xm_closed_form(o$a, o$b, o$d, h, delta, sqrt(vm), sqrt(vy))
     expect_lt(abs(res@estimate - cf), 1e-12, label = lab)
-    expect_identical(res@diagnostics$held_at, h)
+    expect_identical(res@diagnostics$outcome_treatment_level, h)
     for (lim in c(res@ci_lower, res@ci_upper)) {
       expect_lt(abs(oracle_xm_lr(o, lim, h, delta) - crit), 1e-6,
                 label = paste(lab, "limit", format(lim, digits = 6)))
@@ -844,7 +844,7 @@ test_that("X:M MBCO with a covariate equals an additive model with the column (X
     dat$XMc <- (dat$X - h) * dat$M
     xm <- pmed(fy, formula_m = M ~ X + C, data = dat, treatment = "X",
                mediator = "M", x_ref = ct[["x_ref"]], x_value = ct[["x_value"]],
-               hold_at = "x_value", method = "mbco")
+               outcome_treatment = "x_value", method = "mbco")
     ad <- pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
                treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
                x_value = ct[["x_value"]], method = "mbco")
@@ -868,7 +868,7 @@ test_that("a stale-marker extract reused with MBCO recomputes h", {
   expect_equal(c(re@estimate, re@ci_lower, re@ci_upper),
                c(fresh@estimate, fresh@ci_lower, fresh@ci_upper), tolerance = 1e-10)
   expect_equal(re@ie_estimate, fresh@ie_estimate, tolerance = 1e-12)
-  expect_identical(re@diagnostics$held_at, 2)
+  expect_identical(re@diagnostics$outcome_treatment_level, 2)
   expect_gt(abs(re@estimate - res1@estimate), 0.01)
 })
 
@@ -883,4 +883,37 @@ test_that("the MBCO near-null note names theta_M(h) for an interaction", {
   out <- paste(utils::capture.output(print(res)), collapse = "\n")
   expect_match(out, "near a = theta_M(h) = 0", fixed = TRUE)
   expect_false(grepl("near a = b = 0", out, fixed = TRUE))
+})
+
+test_that("the pre-release name `hold_at` stops in every method instead of being ignored", {
+  dat <- xm_dgp(n = 400L)
+  msg <- "`hold_at` was renamed `outcome_treatment`"
+  expect_error(
+    pmed(Y ~ X + M + X:M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", hold_at = "x_ref", method = "plugin", n_sim = 200L),
+    msg, fixed = TRUE)
+  expect_error(pmed(xm_extract(dat), hold_at = "x_ref", method = "plugin", n_sim = 200L),
+               msg, fixed = TRUE)
+  marked <- pmed(xm_extract(dat), method = "plugin", n_sim = 200L, seed = 1L)@source_extract
+  expect_error(pmed(marked, hold_at = "x_ref", method = "plugin", n_sim = 200L),
+               msg, fixed = TRUE)
+  # The parallel method does not pass through `.pmed_compute()`; it stops too.
+  par <- extract_parallel(generate_parallel_data(n = 300))
+  expect_error(pmed(par, hold_at = "x_ref", method = "plugin"), msg, fixed = TRUE)
+  # Additive models are covered too: the old name never selects anything silently.
+  expect_error(
+    pmed(Y ~ X + M, formula_m = M ~ X, data = dat, treatment = "X",
+         mediator = "M", hold_at = "x_value", method = "plugin", n_sim = 200L),
+    msg, fixed = TRUE)
+})
+
+test_that("diagnostics carry the rule and the level under the new names only", {
+  dat <- xm_dgp(n = 400L)
+  res <- pmed(xm_extract(dat), x_ref = -1, x_value = 2, outcome_treatment = "x_ref",
+              method = "plugin", n_sim = 200L, seed = 1L)
+  expect_identical(res@diagnostics$outcome_treatment, "x_ref")
+  expect_identical(res@diagnostics$outcome_treatment_level, -1)
+  expect_false(any(c("hold_at", "held_at") %in% names(res@diagnostics)))
+  expect_setequal(names(attr(res@source_extract, "probmed_xm")),
+                  c("label", "outcome_treatment"))
 })

@@ -2,9 +2,9 @@
 % Please edit documentation in R/xm-interaction.R
 \name{.xm_as_mediation}
 \alias{.xm_as_mediation}
-\title{Convert a \code{medfit::InteractionMediationData} into a held-level extract}
+\title{Convert a \code{medfit::InteractionMediationData} into a marked extract}
 \usage{
-.xm_as_mediation(ix, hold_at = "x_value")
+.xm_as_mediation(ix, outcome_treatment = "x_value")
 }
 \description{
 Keeps the raw coefficients (including the mediator slope \code{y_M} and the

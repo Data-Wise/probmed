@@ -2,7 +2,7 @@
 #'
 #' A Gaussian outcome model `E[Y | X, M] = i + c'X + bM + dXM` has the mediator
 #' slope `theta_M(h) = b + d * h` at treatment level `h`. P_med holds the
-#' treatment at `h` (the treated value by default, `hold_at = "x_value"`, or the
+#' treatment at `h` (the treated value by default, `outcome_treatment = "x_value"`, or the
 #' control value, `"x_ref"`) for both potential outcomes, so only the mediator
 #' input varies and the direct effect still cancels. Every `pmed()` method
 #' supports the interaction; MBCO centers the interaction column at `h`, so its
@@ -31,12 +31,12 @@ NULL
   slope + inter * h
 }
 
-#' Held treatment level of a marked extract (`NA` when unmarked)
+#' Outcome-model treatment level of a marked extract (`NA` when unmarked)
 #' @keywords internal
-.xm_hold <- function(extract, x_ref, x_value) {
+.xm_level <- function(extract, x_ref, x_value) {
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (is.null(marker)) return(NA_real_)
-  if (identical(marker$hold_at, "x_ref")) x_ref else x_value
+  if (identical(marker$outcome_treatment, "x_ref")) x_ref else x_value
 }
 
 #' Interaction coefficient of a marked extract (0 when unmarked)
@@ -62,14 +62,28 @@ NULL
   nm
 }
 
-#' Check one `hold_at` value
+#' Check one `outcome_treatment` value
 #' @keywords internal
-.check_hold_at <- function(hold_at) {
-  if (!is.character(hold_at) || length(hold_at) != 1L ||
-      !hold_at %in% c("x_value", "x_ref")) {
-    stop("`hold_at` must be \"x_value\" or \"x_ref\".", call. = FALSE)
+.check_outcome_treatment <- function(outcome_treatment) {
+  if (!is.character(outcome_treatment) || length(outcome_treatment) != 1L ||
+      !outcome_treatment %in% c("x_value", "x_ref")) {
+    stop("`outcome_treatment` must be \"x_value\" or \"x_ref\".", call. = FALSE)
   }
-  invisible(hold_at)
+  invisible(outcome_treatment)
+}
+
+#' Stop on the pre-release argument name `hold_at`
+#'
+#' `hold_at` was renamed `outcome_treatment` before release 0.7.0. Passed
+#' through `...` it would otherwise be ignored without notice.
+#' @param dot_names `...names()` of the caller.
+#' @keywords internal
+.stop_renamed_hold_at <- function(dot_names) {
+  if ("hold_at" %in% dot_names) {
+    stop("`hold_at` was renamed `outcome_treatment` before release 0.7.0; ",
+         "use `outcome_treatment = \"x_value\"` or `\"x_ref\"`.", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 #' Resolve a `family` argument the way `stats::glm()` does
@@ -155,15 +169,15 @@ NULL
   invisible(TRUE)
 }
 
-#' Convert a `medfit::InteractionMediationData` into a held-level extract
+#' Convert a `medfit::InteractionMediationData` into a marked extract
 #'
 #' Keeps the raw coefficients (including the mediator slope `y_M` and the
 #' interaction coefficient), drops the derived entries and their `vcov` rows,
 #' sets Gaussian families and attaches the `probmed_xm` marker. It does not set
 #' `probmed_design`: a bare extract rebuilds its design from the data.
 #' @keywords internal
-.xm_as_mediation <- function(ix, hold_at = "x_value") {
-  .check_hold_at(hold_at)
+.xm_as_mediation <- function(ix, outcome_treatment = "x_value") {
+  .check_outcome_treatment(outcome_treatment)
   .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator
@@ -222,6 +236,6 @@ NULL
     stop("pmed() does not support weighted fits with a treatment-by-mediator ",
          "interaction in v1.", call. = FALSE)
   }
-  attr(ex, "probmed_xm") <- list(label = inter, hold_at = hold_at)
+  attr(ex, "probmed_xm") <- list(label = inter, outcome_treatment = outcome_treatment)
   ex
 }

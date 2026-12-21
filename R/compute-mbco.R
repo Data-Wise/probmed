@@ -334,7 +334,7 @@
       "` of the outcome design is not the product of `", tx, "` and `", med,
       "`.", call. = FALSE)
   }
-  h <- .xm_hold(extract, x_ref, x_value)
+  h <- .xm_level(extract, x_ref, x_value)
   Dy_full[, label] <- (Dy_full[, tx] - h) * Dy_full[, med]
   fit <- stats::lm.fit(Dy_full, Y)
   p <- ncol(Dy_full)
