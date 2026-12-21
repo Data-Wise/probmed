@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -175,7 +175,16 @@
 <span>     treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
 <span>     family_y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"model_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>A rare outcome (about 5%) at small N often returns <code>bootstrap_incomplete</code> instead of an interval. That is the method declining to report, not an error. Poisson, ordinal and other families, interactions and transformed treatment or mediator terms are rejected.</p>
+<p>A rare outcome (about 5%) at small N often returns <code>bootstrap_incomplete</code> instead of an interval. That is the method declining to report, not an error. Poisson, ordinal and other families, interactions and transformed treatment or mediator terms are rejected; the exception is the treatment-by-mediator interaction described in the next section.</p>
+</section><section class="level2"><h2 id="gaussian-mediator-and-outcome-with-a-treatment-by-mediator-interaction">Gaussian mediator and outcome with a treatment-by-mediator interaction<a class="anchor" aria-label="anchor" href="#gaussian-mediator-and-outcome-with-a-treatment-by-mediator-interaction"></a>
+</h2>
+<p>For a Gaussian mediator and outcome, every method accepts a treatment-by-mediator interaction <code>X:M</code> in the outcome model. <code>outcome_treatment</code> chooses the outcome-model treatment level, at which treatment is fixed in both potential outcomes: the treated level <code>x_value</code> (the default, Definition 1) or the reference level <code>x_ref</code>. The mediator slope at the outcome-model treatment level <code>h</code> is <code>theta_M(h) = b + d * h</code>, and <code>ie_estimate</code> reports the per-unit product <code>a * theta_M(h)</code>; multiply it by <code>x_value - x_ref</code> for the natural indirect effect of the contrast. The outcome model has one residual variance at both treatment levels. For MBCO, the interaction column is centered at <code>h</code>, and the test of <code>P_med = 0.5</code> uses the union null <code>a = 0</code> or <code>theta_M(h) = 0</code>. As a package restriction, a binary mediator or outcome, including a linear-probability fit of a 0/1 variable, stops with an error when the model has an interaction.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">*</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">d</span>,</span>
+<span>     treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
+<span>     method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+</div>
 </section><section class="level2"><h2 id="from-a-fitted-lavaan-or-mediation-object">From a fitted lavaan or mediation object<a class="anchor" aria-label="anchor" href="#from-a-fitted-lavaan-or-mediation-object"></a>
 </h2>
 <p><code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returns a <code>MediationData</code> object, and <code><a href="../reference/pmed.html">pmed()</a></code> has a method for it. See <a href="lavaan-integration.html">lavaan integration</a> and <a href="mediation-integration.html">mediation integration</a>.</p>
@@ -183,7 +192,7 @@
 </h2>
 <p><code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> takes the extracted fit and reports how <span class="math inline">\(P_{med}\)</span> moves as the residual correlation <code>rho</code> between the mediator and outcome errors changes, and where it crosses 0.5.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_med</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, <span class="va">d</span><span class="op">)</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
 <span>                             model_y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, <span class="va">d</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
 <span><span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity</a></span><span class="op">(</span><span class="va">fit_med</span><span class="op">)</span></span>
@@ -195,7 +204,7 @@
 </h2>
 <p>For mediators that act together, fit one model per mediator and one outcome model, then extract with <code>structure = "parallel"</code>. <code><a href="../reference/pmed.html">pmed()</a></code> returns the joint <span class="math inline">\(P_{med}\)</span>.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span><span class="op">$</span><span class="va">M2</span> <span class="op">&lt;-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span><span class="va">m1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, <span class="va">d</span><span class="op">)</span></span>
 <span><span class="va">m2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">M2</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, <span class="va">d</span><span class="op">)</span></span>
@@ -209,7 +218,7 @@
 </h2>
 <p><code><a href="../reference/pmed.html">pmed()</a></code> stops if any variable named in either formula has a missing value, before fitting anything. Drop incomplete rows first so both models use the same sample.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_complete</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">d</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X"</span>, <span class="st">"M"</span>, <span class="st">"Y"</span>, <span class="st">"C"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, <span class="op">]</span></span></code></pre></div>
 </div>
 <p>Columns that neither formula uses may contain missing values. Since 0.4.1 this check runs on the data you pass, so it also holds with medfit 0.10 and later.</p>

@@ -5,7 +5,8 @@
 Hold treatment fixed and switch the mediator from its control value to
 its treated value. A higher outcome scores 1, a tie ½ and a lower
 outcome 0. P_(med) is the average score: a probability from 0 to 1 with
-no units, where 0.5 means the mediator does not shift the outcome.
+no units, where 0.5 is neutral: a higher and a lower outcome are equally
+likely.
 
 probmed is on GitHub and not on CRAN. Install it with
 `devtools::install_github("Data-Wise/probmed")`.
@@ -21,12 +22,12 @@ functions](https://data-wise.github.io/probmed/reference/index.md)
 
 - **No units.** The score is a probability, so it does not depend on the
   outcome’s scale.
-- **Bounded.** It runs from 0 to 1, and 0.5 means the mediator does not
-  shift the outcome.
+- **Bounded.** It runs from 0 to 1, and 0.5 is neutral: a higher and a
+  lower outcome are equally likely.
 - **Ties count as one half.** A tie neither helps nor hurts the score.
 - **A choice of interval.** Parametric and nonparametric bootstrap, a
   deterministic MBCO interval for Gaussian models, and a model-based
-  bootstrap for binary models.
+  bootstrap for Gaussian and binary models.
 
 ## Quick example
 
@@ -97,8 +98,11 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
 ## Status and known limitations
 
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
-supports Gaussian and binary models. Check for missing values before
-fitting. See the guides for
+supports Gaussian and binary models. For a Gaussian mediator and outcome
+it also accepts a treatment-by-mediator interaction `X:M`, with the
+outcome-model treatment level set by `outcome_treatment`, and a
+[`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html)
+object. Check for missing values before fitting. See the guides for
 [lavaan](https://data-wise.github.io/probmed/articles/lavaan-integration.md)
 and
 [mediation](https://data-wise.github.io/probmed/articles/mediation-integration.md).

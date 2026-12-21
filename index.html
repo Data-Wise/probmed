@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -114,7 +114,7 @@
 </div>
 <div id="probmed-" class="pm-intro">
 <p><strong>Which way does the mediator shift the outcome?</strong></p>
-<p>Hold treatment fixed and switch the mediator from its control value to its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0. P<sub>med</sub> is the average score: a probability from 0 to 1 with no units, where 0.5 means the mediator does not shift the outcome.</p>
+<p>Hold treatment fixed and switch the mediator from its control value to its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0. P<sub>med</sub> is the average score: a probability from 0 to 1 with no units, where 0.5 is neutral: a higher and a lower outcome are equally likely.</p>
 <p>probmed is on GitHub and not on CRAN. Install it with <code>devtools::install_github("Data-Wise/probmed")</code>.</p>
 <p class="pm-actions">
 <a href="articles/start-here.html">Where to start</a> <a href="reference/index.html">All functions</a> <a href="#installation">Install</a>
@@ -130,11 +130,11 @@
 <li>
 <strong>No units.</strong> The score is a probability, so it does not depend on the outcome’s scale.</li>
 <li>
-<strong>Bounded.</strong> It runs from 0 to 1, and 0.5 means the mediator does not shift the outcome.</li>
+<strong>Bounded.</strong> It runs from 0 to 1, and 0.5 is neutral: a higher and a lower outcome are equally likely.</li>
 <li>
 <strong>Ties count as one half.</strong> A tie neither helps nor hurts the score.</li>
 <li>
-<strong>A choice of interval.</strong> Parametric and nonparametric bootstrap, a deterministic MBCO interval for Gaussian models, and a model-based bootstrap for binary models.</li>
+<strong>A choice of interval.</strong> Parametric and nonparametric bootstrap, a deterministic MBCO interval for Gaussian models, and a model-based bootstrap for Gaussian and binary models.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -208,7 +208,7 @@ With treatment held at 1, the comparison slightly favors a higher outcome under 
 <h2 id="status-and-known-limitations">Status and known limitations<a class="anchor" aria-label="anchor" href="#status-and-known-limitations"></a>
 </h2>
 <p><span id="features"></span></p>
-<p><code><a href="reference/pmed.html">pmed()</a></code> supports Gaussian and binary models. Check for missing values before fitting. See the guides for <a href="articles/lavaan-integration.html">lavaan</a> and <a href="articles/mediation-integration.html">mediation</a>.</p>
+<p><code><a href="reference/pmed.html">pmed()</a></code> supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction <code>X:M</code>, with the outcome-model treatment level set by <code>outcome_treatment</code>, and a <code><a href="https://data-wise.github.io/medfit/reference/InteractionMediationData.html" class="external-link">medfit::InteractionMediationData</a></code> object. Check for missing values before fitting. See the guides for <a href="articles/lavaan-integration.html">lavaan</a> and <a href="articles/mediation-integration.html">mediation</a>.</p>
 <p>This release contains <code><a href="reference/pmed.html">pmed()</a></code>, the sensitivity tools, parallel mediation and the <code>multilevel_designs</code> data. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.</p>
 </div>
 </div>

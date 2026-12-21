@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -98,6 +98,7 @@
 <span>  ci_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_sim <span class="op">=</span> <span class="fl">10000</span>,</span>
+<span>  outcome_treatment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x_value"</span>, <span class="st">"x_ref"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -168,6 +169,18 @@ evaluation. <code>"model_bootstrap"</code> uses <code>100 * n_sim</code> pairs f
 estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio inversion. Distinct from <code>n_boot</code>.</p></dd>
 
 
+<dt id="arg-outcome-treatment">outcome_treatment<a class="anchor" aria-label="anchor" href="#arg-outcome-treatment"></a></dt>
+<dd><p>Which contrast level serves as the outcome-model
+treatment level, at which treatment is fixed in both potential outcomes when
+the outcome model has a treatment-by-mediator interaction: <code>"x_value"</code>
+(default, Definition 1) or <code>"x_ref"</code>. This argument was named <code>hold_at</code>
+before release 0.7.0; the old name raises an error. For an additive Gaussian model the two
+values give the same estimate. With a binary mediator or outcome,
+<code>outcome_treatment = "x_ref"</code> raises an error.
+For a marked extract passed again (<code>pmed(result@source_extract)</code>) an
+unsupplied <code>outcome_treatment</code> repeats the earlier rule and a supplied one replaces it.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments</p></dd>
 
@@ -178,7 +191,41 @@ estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio 
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>For single mediators the parametric bootstrap reports the draw mean and
+    <p><strong>Treatment-by-mediator interaction (<code>X:M</code>).</strong> For a Gaussian mediator and
+outcome, the outcome formula may include a treatment-by-mediator interaction,
+written <code>X:M</code>, <code>M:X</code> or <code>Y ~ M * X</code>. With mediator model
+<code>M = i_M + a X + e_M</code> and outcome model <code>Y = i_Y + c' X + b M + d X M + e_Y</code>
+(in the manuscript's notation, <code>a = beta_1</code>, <code>b = theta_2</code> and
+<code>d = theta_3</code>), fixing treatment at the outcome-model treatment level <code>h</code> in
+both potential outcomes gives the mediator slope <code>theta_M(h) = b + d * h</code> and
+<code>P_med(h) = Phi(a * (x_value - x_ref) * theta_M(h) / sqrt(2 * (theta_M(h)^2 * sigma_M^2 + sigma_Y^2)))</code>.
+The argument <code>outcome_treatment</code> sets <code>h</code> to <code>x_value</code> (Definition 1) or <code>x_ref</code>;
+<code>@diagnostics$outcome_treatment</code> records the rule and
+<code>@diagnostics$outcome_treatment_level</code> the value of <code>h</code>. The outcome model has a single residual
+variance <code>sigma_Y^2</code> at both treatment levels; the arm-specific variance
+<code>sigma_{Y,x}^2</code> that the manuscript allows is not implemented.
+<code>ie_estimate</code> reports the per-unit product <code>a * theta_M(h)</code>: the plug-in and
+MBCO methods and the model-based bootstrap report the fitted product, the
+parametric bootstrap reports the mean of the draw-wise products, and the
+nonparametric bootstrap reports the mean of the valid products when at least
+99% of resamples are valid and otherwise the fitted product. Multiplying
+<code>ie_estimate</code> by <code>x_value - x_ref</code> gives the natural indirect effect (NIE)
+for the contrast. For <code>x_ref = 0</code> and <code>x_value = 1</code>, <code>ie_estimate</code> is on the
+NIE scale, and <code>P_med(h)</code> specializes to the manuscript's common-variance
+interaction result with treatment fixed at 1 (<code>outcome_treatment = "x_value"</code>) or at
+0 (<code>"x_ref"</code>); a continuous treatment and a general contrast extend that
+result. Every method accepts the interaction: <code>"plugin"</code>,
+<code>"parametric_bootstrap"</code>, <code>"nonparametric_bootstrap"</code>, <code>"mbco"</code> and
+<code>"model_bootstrap"</code>. For <code>"mbco"</code> the interaction column is centered at <code>h</code>,
+<code>(X - h) * M</code>, so that the coefficient of <code>M</code> is <code>theta_M(h)</code>; for
+<code>"model_bootstrap"</code> the interaction column is recomputed from each simulated
+mediator. The interaction requires Gaussian identity-link models; other terms
+involving the treatment or mediator must be main effects, and weighted fits
+and parallel mediators are not supported. As a further package restriction,
+when the extract stores the response columns, the mediator and the outcome
+must each be numeric with more than two distinct non-missing values (a
+linear-probability fit of a 0/1 variable therefore stops; GitHub #192).</p>
+<p>For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
 draw mean or, if incomplete, the original plug-in estimates. It stops
 if no draws are valid. The nonparametric and model bootstraps require at
@@ -223,18 +270,27 @@ establish coverage calibration. The indirect-effect interval is reported
 separately and may be <code>NA</code> on
 a degenerate design (e.g. a non-finite delta-method scale for <code>a*b</code>) even when
 the P_med interval converges; check <code>ie_ci_lower</code> / <code>ie_ci_upper</code> directly.</p>
-<p><strong>Composite null.</strong> No mediation is the union of a = 0 and b = 0. At the
-double null a = b = 0, the profile LR at P_med = 0.5 is the minimum of the
-two branch statistics, so the chi-square(1) interval is conservative:
-calibration coverage was 0.997 to 0.998 at the 95% level, and about 0.994
-near the origin. <code>@diagnostics$pmed$branch_lr</code> holds the LR statistics for
-a = 0 and b = 0. <code>@diagnostics$pmed$near_double_null</code> is <code>TRUE</code> when both
-are below the cutoff (neither path individually significant), and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>
-then notes that the interval is conservative. Minimum observed coverage
-on the tested lattice was 0.9415, not a uniform coverage guarantee.
-It stays conservative until one path is about
-4 standard errors from zero, so a single null with a weak other path is
-conservative too, and the flag can be <code>FALSE</code> there.</p>
+<p><strong>Composite null.</strong> MBCO inverts profile likelihood-ratio tests over
+candidate values of P_med. For a nonzero contrast, the test of P_med = 0.5
+uses the union null a = 0 or b = 0 in an additive model and a = 0 or
+<code>theta_M(h) = 0</code> at the outcome-model treatment level <code>h</code> with an interaction;
+because MBCO centers the interaction column at <code>h</code>, its second branch
+statistic tests <code>theta_M(h) = 0</code>. At the double null a = b = 0,
+the profile LR at P_med = 0.5 is the minimum of the two branch statistics, so
+the chi-square(1) interval is conservative: in the package's additive
+Gaussian calibration simulations, coverage was 0.997 to 0.998 at the 95%
+level, and about 0.994 near the origin. These values were not re-estimated
+for the interaction model. <code>@diagnostics$pmed$branch_lr</code> holds the LR statistics for
+a = 0 and for the mediator branch (b = 0 in an additive model,
+theta_M(h) = b + d*h = 0 with an <code>X:M</code> term).
+<code>@diagnostics$pmed$near_double_null</code> is <code>TRUE</code> when both branch LR
+statistics are finite and strictly below the chi-square(1) cutoff of the
+interval (neither path individually significant), and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> then adds a
+note. The flag describes the fitted data; it does not establish coverage for
+an individual fit. In the same simulations the minimum observed coverage on
+the tested lattice was 0.9415, which is not a uniform coverage guarantee, and
+the interval remained conservative until one path was about 4 standard
+errors from zero, so the flag can be <code>FALSE</code> in conservative configurations.</p>
     </div>
 
     <div class="section level2">

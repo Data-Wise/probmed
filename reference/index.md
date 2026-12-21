@@ -11,6 +11,8 @@ structures from fitted statistical models.
   : Compute P_med from Formula
 - [`pmed()`](https://data-wise.github.io/probmed/reference/pmed-MediationData.md)
   : Compute P_med from MediationData
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed-InteractionMediationData.md)
+  : Compute P_med from InteractionMediationData
 - [`pmed()`](https://data-wise.github.io/probmed/reference/pmed-ParallelMediationData.md)
   : Compute parallel (joint) P_med from a ParallelMediationData object
 - [`extract_mediation`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
