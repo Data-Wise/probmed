@@ -41,14 +41,33 @@
   also accepts a medfit `InteractionMediationData` object. The
   interaction requires Gaussian identity-link models; other terms
   involving the treatment or mediator must be main effects, and weighted
-  fits still stop with an error. As a package restriction, when the
-  response columns are available, the mediator and the outcome must each
-  be numeric with more than two distinct non-missing values (a
-  linear-probability fit of a 0/1 variable therefore stops), and a
-  residual standard deviation that is not finite and positive also
-  stops.
+  fits still stop with an error. A bare `InteractionMediationData` must
+  pass a consistency check: an unweighted refit of both equations from
+  its stored data must reproduce every coefficient, the covariance
+  matrix and both residual standard deviations. When the refit differs
+  (non-unit weights, an offset, a robust covariance matrix or a model
+  without an intercept) or cannot be run (no stored data, a factor
+  covariate or [`poly()`](https://rdrr.io/r/stats/poly.html) terms),
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  stops and points to the formula interface, which fits both models
+  itself. As a package restriction, when the response columns are
+  available, the mediator and the outcome must each be numeric with more
+  than two distinct non-missing values (a linear-probability fit of a
+  0/1 variable therefore stops), and a residual standard deviation that
+  is not finite and positive also stops.
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   still requires an additive model.
+
+- The formula interface of
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  stops when a data column named `(weights)` or `(offset)` appears in a
+  formula: [`glm()`](https://rdrr.io/r/stats/glm.html) would use it as
+  prior weights or an offset, which the simulation core ignores. A
+  Gaussian identity-link family is fitted with the standard
+  [`stats::gaussian()`](https://rdrr.io/r/stats/family.html), so a
+  modified `initialize` expression cannot add an offset that
+  [`glm()`](https://rdrr.io/r/stats/glm.html) does not report. Estimates
+  for standard families are unchanged.
 
 - The error that `method = "nonparametric_bootstrap"` and
   `method = "mbco"` raise for a parallel fit that the refit does not

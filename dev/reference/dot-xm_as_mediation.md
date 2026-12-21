@@ -9,5 +9,22 @@ the data.
 ## Usage
 
 ``` r
-.xm_as_mediation(ix, outcome_treatment = "x_value")
+.xm_as_mediation(ix, outcome_treatment = "x_value", verified = FALSE)
 ```
+
+## Arguments
+
+- ix:
+
+  A
+  [`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html).
+
+- outcome_treatment:
+
+  `"x_value"` or `"x_ref"`.
+
+- verified:
+
+  `TRUE` when the caller fitted both models itself without weights or
+  offsets (the formula method); otherwise the extract must be reproduced
+  by an unweighted refit from its stored data.

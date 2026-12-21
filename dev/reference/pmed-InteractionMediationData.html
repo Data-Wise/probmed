@@ -118,6 +118,15 @@ lacks the column), or when either
 residual standard deviation is not finite and positive. A linear-probability
 fit of a binary mediator or outcome with an interaction is therefore not
 supported.</p>
+<p>The object must also pass a consistency check: an unweighted refit of both
+equations from the data stored in it must reproduce every coefficient, the
+covariance matrix and both residual standard deviations. Otherwise <code><a href="pmed.html">pmed()</a></code>
+stops, because it cannot verify that the fit has no non-unit weights and no
+offset. The check therefore also rejects a robust (sandwich) covariance
+matrix and an outcome model without an intercept. It cannot be run when
+<code>@data</code> is <code>NULL</code> or with a factor covariate or <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> terms (their
+coefficient names are not columns of the data); the formula interface of
+<code><a href="pmed.html">pmed()</a></code> fits both models itself and covers those two cases.</p>
 <p>The outcome-model treatment level, the closed form, the scale of <code>ie_estimate</code> and
 the single outcome residual variance are described under
 "Treatment-by-mediator interaction" in <a href="pmed-formula.html">pmed-formula</a>.</p>
