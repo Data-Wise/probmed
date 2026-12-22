@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.7.1 yet.
+
 # probmed 0.7.1
 
 * Patch release of bug fixes in how `pmed()` and `pmed_probability_sensitivity()` check that an
