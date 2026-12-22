@@ -51,6 +51,13 @@
 * A bare `InteractionMediationData` with a factor (default contrasts) or logical covariate is now
   checked instead of stopping; it passes when the refit agrees.
 
+* Documentation: the Troubleshooting article explains the refit check, its stop and warning messages
+  and the `refit_verified`, `refit_reason` and `refit_vcov_agrees` diagnostics. The `mediation` and
+  workflow-comparison articles no longer call `extract_mediation()` on a `mediate()` object, which has
+  no method; they extract from the `lm`/`glm` models with `data =`. The lavaan article lists all five
+  methods and explains the unchecked-extract warning; the comparison table now states what each route
+  supports. The introduction shows the current `print()` output and points to the calibration study.
+
 # probmed 0.7.0
 
 * Minor release: `pmed()` accepts a treatment-by-mediator interaction in the outcome model of a Gaussian
