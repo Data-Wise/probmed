@@ -13,8 +13,7 @@ returns, so pass
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
 the same `lm`/`glm` models that you passed to
 [`mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html). The two
-packages then report complementary summaries of one pair of fitted
-models.
+packages then summarize the same pair of fitted models.
 
 ## Prerequisites
 
@@ -99,13 +98,13 @@ tie.
 Pass `data =` to
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md).
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-then checks the extract against an unweighted refit of those data and
+then checks the extract against an unweighted refit of those data. It
 stops when weights, an offset, a `subset` or different rows changed a
 compared coefficient or residual standard deviation by more than a
-relative tolerance of \\10^{-6}\\ (scaled to the units of the data).
-Weights or an offset whose effect stays within that tolerance are not
-detected. Without `data =`, it warns that it could not run this check
-(see
+relative tolerance of \\10^{-6}\\, scaled to the units of the data;
+smaller changes are not detected. Without `data =`,
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+warns that it could not run this check (see
 [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#the-extract-does-not-match-its-data)).
 The formula interface fits and checks both models in one call:
 
@@ -119,12 +118,8 @@ pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = data,
 ## Supported Models
 
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-supports the models that
-[`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
-accepts and
-[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-can evaluate: a Gaussian or binary (logit or probit) mediator model and
-a Gaussian or binary outcome model, fitted with
+accepts a Gaussian or binary (logit or probit) mediator model and a
+Gaussian or binary outcome model, fitted with
 [`lm()`](https://rdrr.io/r/stats/lm.html) or
 [`glm()`](https://rdrr.io/r/stats/glm.html). Other models that
 [`mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html) accepts,

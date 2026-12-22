@@ -205,7 +205,7 @@ with its own family, and every coefficient and each Gaussian residual
 standard deviation is compared with the extract. The check exists
 because medfit does not record case weights, an offset or a `subset`,
 and the resampling methods refit on the stored data: an extract that the
-stored data do not reproduce would otherwise yield a P_(med) for a
+stored data do not reproduce would otherwise yield \\P\_{med}\\ for a
 different model.
 
 > pmed() cannot use this extract: the outcome model’s refitted
@@ -222,9 +222,9 @@ different rows, or while a function used in the formula (such as
 [`log()`](https://rdrr.io/r/base/Log.html)) was redefined; or the
 extract was edited. **Fix:** fit through the formula interface,
 `pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, ...)`, which fits
-both models on the same rows and stores the design it used. P_(med) for
-a weighted fit is not supported. To analyze a subset, pass that subset
-as `data`.
+both models on the same rows and stores the design it used. \\P\_{med}\\
+for a weighted fit is not supported. To analyze a subset, pass that
+subset as `data`.
 
 > pmed() could not check this extract for weights or an offset: extracts
 > from “lavaan” are not checked. The estimate assumes unweighted fits
@@ -239,12 +239,12 @@ extract without stored data (extract with `data =`), or terms the check
 cannot rebuild ([`poly()`](https://rdrr.io/r/stats/poly.html), an
 unqualified non-base function such as
 [`plogis()`](https://rdrr.io/r/stats/Logistic.html), or a coefficient
-name that matches two design columns). **Fix:** the estimate assumes
-that the models were fitted without weights, an offset or a `subset`;
-the warning records that this assumption was not verified. To have the
-check run, extract with `data =` or use the formula interface.
-[`print()`](https://rdrr.io/r/base/print.html) repeats the reason on a
-line beginning “Refit check: not run”.
+name that matches two design columns). **Fix:** none is needed if the
+models were fitted without weights, an offset or a `subset`. The
+estimate assumes such fits, and the warning records that this assumption
+was not verified. To have the check run, extract with `data =` or use
+the formula interface. [`print()`](https://rdrr.io/r/base/print.html)
+repeats the reason on a line beginning “Refit check: not run”.
 
 > The covariance matrix of a binary equation differs from its
 > model-based covariance (a robust covariance, or weights?).
@@ -256,11 +256,12 @@ but its stored covariance does not. Constant case weights in a logistic
 model change only the covariance. **Fix:** refit without weights if none
 were intended.
 
-The outcome is recorded in the result: `res@diagnostics$refit_verified`
-is `TRUE` when the check passed and `NA` when it could not be run (a
-failed check stops instead), `res@diagnostics$refit_reason` gives the
-reason, and `res@diagnostics$refit_vcov_agrees` reports the covariance
-comparison for binary equations.
+The result records the outcome of the check:
+`res@diagnostics$refit_verified` is `TRUE` when it passed and `NA` when
+it could not be run (a failed check stops instead),
+`res@diagnostics$refit_reason` gives the reason, and
+`res@diagnostics$refit_vcov_agrees` reports the covariance comparison
+for binary equations.
 [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
 applies the same check and records `diagnostics$unweighted_verified`.
 
@@ -273,9 +274,9 @@ Two related stops come from the formula interface and the saved design:
 > The saved design of this extract does not match its predictors or
 > data. Refit with the formula interface of pmed().
 
-The first appears when a term (for example
+The first appears when a term drops rows from a fit, for example
 [`log()`](https://rdrr.io/r/base/Log.html) of a negative value, which
-returns `NaN`) drops rows from a fit; remove those rows before calling
+returns `NaN`; remove those rows before calling
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
 The second appears when a formula result’s `@source_extract` was
 altered.

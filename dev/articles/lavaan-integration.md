@@ -113,9 +113,9 @@ Each call warns once:
 The warning is expected. Since version 0.7.1,
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 checks an `lm`/`glm` extract against an unweighted refit of its stored
-data, but it does not refit lavaan models, so it cannot confirm that a
-lavaan fit used no sampling weights. The estimate is correct when the
-model was fitted without `sampling.weights`; weights are not detected
+data. It does not refit lavaan models, so it cannot confirm that a
+lavaan fit used no sampling weights. The estimate assumes that the model
+was fitted without `sampling.weights`; such weights are not detected
 (GitHub \#219). When the model is an ordinary pair of regressions, the
 formula interface,
 `pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`,
@@ -157,8 +157,9 @@ interface (`Y ~ X * M + C`; see the
 not through lavaan. Do not add a precomputed product column such as
 `XM = X * M` to a lavaan outcome model:
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-would read it as an ordinary covariate and return P_(med) for a model
-without the interaction, with only the warning above (GitHub \#219).
+would treat it as an ordinary covariate and return \\P\_{med}\\ for a
+model without the interaction, with only the warning above (GitHub
+\#219).
 
 ## Standardized Estimates
 

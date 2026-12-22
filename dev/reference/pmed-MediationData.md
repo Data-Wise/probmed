@@ -13,10 +13,10 @@ Gaussian equation, the residual standard deviation. A binary equation is
 refitted with its own family and link. This is an agreement check, not a
 record of how the model was fitted: it detects weights, offsets, a
 `subset`, models fitted to different rows and edited extracts (including
-the `a_path` and `b_path` slots) when they change a compared quantity,
-not in every case. A factor coded with a custom contrast matrix passed
-to `lm(contrasts = )` is not recorded in the extract and can stop as
-well.
+the `a_path`, `b_path` and `c_prime` slots) when they change a compared
+quantity, not in every case. A factor coded with a custom contrast
+matrix passed to `lm(contrasts = )` is not recorded in the extract and
+can stop as well.
 
 ## Usage
 

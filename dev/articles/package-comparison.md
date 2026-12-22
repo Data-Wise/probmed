@@ -6,8 +6,7 @@ Workflows
 **Use this when:** you are choosing how to supply fitted models.
 
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-accepts fitted mediation models in three ways. This article compares
-them:
+accepts a mediation model in three ways, which this article compares:
 
 1.  **Formula interface**:
     [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
@@ -70,7 +69,7 @@ pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")
 
 Pass `data =` so that
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-can check the models against an unweighted refit of the data; without
+can check the models against an unweighted refit of the data. Without
 it,
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 warns that the check could not run.

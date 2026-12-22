@@ -125,7 +125,7 @@
 
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Comparing probmed Workflows</p>
 <p><strong>Use this when:</strong> you are choosing how to supply fitted models.</p>
-<p><code><a href="../reference/pmed.html">pmed()</a></code> accepts fitted mediation models in three ways. This article compares them:</p>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> accepts a mediation model in three ways, which this article compares:</p>
 <ol type="1">
 <li>
 <strong>Formula interface</strong>: <code><a href="../reference/pmed.html">pmed()</a></code> fits both models itself and checks them. Use it when the models are ordinary regressions.</li>
@@ -222,7 +222,7 @@
 <span><span class="co"># The formula interface fits and checks both models in one call</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">data</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>Pass <code>data =</code> so that <code><a href="../reference/pmed.html">pmed()</a></code> can check the models against an unweighted refit of the data; without it, <code><a href="../reference/pmed.html">pmed()</a></code> warns that the check could not run.</p>
+<p>Pass <code>data =</code> so that <code><a href="../reference/pmed.html">pmed()</a></code> can check the models against an unweighted refit of the data. Without it, <code><a href="../reference/pmed.html">pmed()</a></code> warns that the check could not run.</p>
 <p><strong>Pros</strong>: * No extra dependencies. * Full control over model specification.</p>
 <p><strong>Cons</strong>: * Requires managing two model objects. * Both models must be fitted to the same complete rows.</p>
 </section><section class="level2"><h2 id="workflow-2-lavaan">Workflow 2: <code>lavaan</code>
