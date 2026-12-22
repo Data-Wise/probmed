@@ -56,6 +56,9 @@
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .pmed_parallel_require_reproducible(extract, method)
   }
+  # Every method: the plug-in and the parametric bootstrap read stored coefficients, so a
+  # weighted fit would otherwise pass unseen (#218).
+  refit <- .parallel_refit_stop(.parallel_refit_agreement(extract))
   res <- switch(method,
     plugin = .pmed_parallel_plugin(
       extract, x_ref, x_value, ...
@@ -70,7 +73,143 @@
       extract, x_ref, x_value, ci_level = ci_level, ...
     )
   )
-  .pmed_parallel_residual_check(res, extract, x_ref, x_value)
+  res <- .pmed_parallel_residual_check(res, extract, x_ref, x_value)
+  .parallel_refit_warn(refit)
+  res@diagnostics <- c(res@diagnostics, list(
+    refit_verified = refit$status, refit_reason = refit$reason
+  ))
+  res
+}
+
+#' Refit agreement check for parallel extracts (#218)
+#'
+#' A parallel extract is k single-mediator extracts that share one outcome equation, so each
+#' mediator's view goes through `.refit_agreement()` (#209). A mismatch in any view outranks an
+#' unverifiable one. The parametric bootstrap draws from the aliases `a{j}` and `b{j}`, so these
+#' and their covariance block must equal the structural coefficients they copy.
+#'
+#' @param extract A `medfit::ParallelMediationData`.
+#' @return A list with `status` (`TRUE` agrees, `FALSE` does not, `NA` cannot be checked) and
+#'   `reason`.
+#' @name parallel-refit-check
+#' @keywords internal
+.parallel_refit_agreement <- function(extract) {
+  pkg <- extract@source_package
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats") %in% TRUE) {
+    return(list(status = NA, reason = paste0("extracts from \"", paste(pkg, collapse = ""),
+                                             "\" are not checked")))
+  }
+  if (!is.data.frame(extract@data) || nrow(extract@data) == 0L) {
+    return(list(status = NA, reason = "the extract stores no data"))
+  }
+  k <- length(extract@mediators)
+  alias <- .pmed_parallel_coef_names(extract)
+  alias <- c(alias$a, alias$b)
+  source <- c(paste0("m", seq_len(k), "_", extract@treatment), paste0("y_", extract@mediators))
+  est <- extract@estimates
+  V <- extract@vcov
+  unnamed <- list(status = NA, reason = paste0("the extract does not store named coefficients and ",
+                                               "covariances for every equation"))
+  if (is.null(names(est))) return(unnamed)
+  # Every equation has at least one predictor, so an empty list means it was left out.
+  preds <- c(extract@mediator_predictors, list(extract@outcome_predictors))
+  if (any(lengths(preds) == 0L) || !all(vapply(preds, is.character, logical(1)))) {
+    return(list(status = NA, reason = "the extract does not store the predictors of every equation"))
+  }
+  cov_missing <- FALSE
+  # A missing alias has its own stop in the parametric bootstrap.
+  if (all(c(alias, source) %in% names(est))) {
+    bad <- alias[!(unname(est[alias]) == unname(est[source])) %in% TRUE]
+    if (length(bad)) {
+      if (is.na(est[[bad[1L]]])) {
+        return(list(status = FALSE, reason = paste0("the `", bad[1L],
+          "` estimate is missing (collinear predictors?)")))
+      }
+      return(list(status = FALSE, reason = paste0("the `", bad[1L],
+        "` estimate differs from the coefficient it copies")))
+    }
+  }
+  if (all(c(alias, source) %in% rownames(V)) && all(c(alias, source) %in% colnames(V))) {
+    v_alias <- unname(V[alias, alias, drop = FALSE])
+    v_source <- unname(V[source, source, drop = FALSE])
+    # Scale each element by its own SDs: one large-scale mediator must not hide the others.
+    sds <- sqrt(abs(diag(v_source)))
+    # An element missing from both copies cannot be compared; from one copy only, it is an edit.
+    gap <- !is.finite(v_source)
+    same <- abs(v_alias - v_source) <= 1e-8 * outer(sds, sds)
+    cov_missing <- any(gap)
+    if (!identical(gap, !is.finite(v_alias)) || !all(same, na.rm = TRUE)) {
+      return(list(status = FALSE, reason = paste0("the covariance of the `a` and `b` estimates ",
+        "differs from that of the coefficients they copy")))
+    }
+  }
+  prefixes <- c(paste0("m", seq_len(k), "_"), "y_")
+  has_equation <- vapply(prefixes, function(p) any(startsWith(names(est), p)), logical(1))
+  if (!all(has_equation) || !all(names(est) %in% rownames(V)) || !all(names(est) %in% colnames(V))) {
+    return(unnamed)
+  }
+  checks <- lapply(seq_len(k), function(j) {
+    chk <- .refit_agreement(.parallel_view(extract, j))
+    if (!isTRUE(chk$status) && startsWith(chk$reason, "the mediator ")) {
+      chk$reason <- paste0(chk$reason, " (mediator `", extract@mediators[j], "`)")
+    }
+    chk
+  })
+  for (chk in checks) if (isFALSE(chk$status)) return(chk[c("status", "reason")])
+  for (chk in checks) if (is.na(chk$status)) return(chk[c("status", "reason")])
+  if (cov_missing) {
+    return(list(status = NA, reason = "covariances of the `a` and `b` estimates are missing"))
+  }
+  list(status = TRUE, reason = NA_character_)
+}
+
+#' @rdname parallel-refit-check
+#' @param j Index of the mediator.
+#' @keywords internal
+.parallel_view <- function(extract, j) {
+  prefix <- paste0("m", j, "_")
+  all_nm <- names(extract@estimates)
+  nm_m <- all_nm[startsWith(all_nm, prefix)]
+  keep <- c(nm_m, all_nm[startsWith(all_nm, "y_")])
+  nm <- c(paste0("m_", substring(nm_m, nchar(prefix) + 1L)), keep[-seq_along(nm_m)])
+  medfit::MediationData(
+    a_path = extract@a_paths[j], b_path = extract@b_paths[j], c_prime = extract@c_prime,
+    estimates = stats::setNames(extract@estimates[keep], nm),
+    vcov = `dimnames<-`(extract@vcov[keep, keep, drop = FALSE], list(nm, nm)),
+    sigma_m = extract@sigma_mediators[j], sigma_y = extract@sigma_y,
+    family_m = stats::gaussian(), family_y = stats::gaussian(),
+    treatment = extract@treatment, mediator = extract@mediators[j], outcome = extract@outcome,
+    mediator_predictors = extract@mediator_predictors[[j]],
+    outcome_predictors = extract@outcome_predictors,
+    # The check reads neither `n_obs` nor `converged`, which a hand-built extract may lack.
+    data = extract@data, n_obs = nrow(extract@data), converged = TRUE,
+    source_package = extract@source_package
+  )
+}
+
+#' @rdname parallel-refit-check
+#' @param check The list from `.parallel_refit_agreement()`.
+#' @keywords internal
+.parallel_refit_stop <- function(check) {
+  if (isFALSE(check$status)) {
+    stop("pmed() cannot use this parallel extract: ", check$reason, ". An unweighted refit of the ",
+         "stored data does not reproduce it (weights, an offset, a `subset`, models fitted to ",
+         "different rows, non-default contrasts, a function such as log() redefined when the model ",
+         "was fitted, or an edited extract?). Weighted P_med is not supported; refit every model ",
+         "with lm() without weights on the same complete rows (GitHub #218).", call. = FALSE)
+  }
+  invisible(check)
+}
+
+#' @rdname parallel-refit-check
+#' @keywords internal
+.parallel_refit_warn <- function(check) {
+  if (is.na(check$status)) {
+    warning("pmed() could not check this parallel extract for weights or an offset: ",
+            check$reason, ". The estimate assumes unweighted fits without offsets (GitHub #218).",
+            call. = FALSE)
+  }
+  invisible(check)
 }
 
 #' Refit the parallel models from `extract@data` as the bootstrap and MBCO do.
@@ -154,8 +293,11 @@
     stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
          "supplied a and b paths and residual SDs, so ", what, " would give intervals for a different model ",
          "(for example the fit used weights, no intercept, another estimator or a function such as ",
-         "log() redefined when the model was fitted).", hint, " Use ",
-         "method = \"plugin\" or \"parametric_bootstrap\" for this fit.", call. = FALSE)
+         "log() redefined when the model was fitted).", hint,
+         # Name the other methods only when they accept this fit (#218).
+         if (!isFALSE(.parallel_refit_agreement(extract)$status)) {
+           " Use method = \"plugin\" or \"parametric_bootstrap\" for this fit."
+         }, call. = FALSE)
   }
   invisible(NULL)
 }

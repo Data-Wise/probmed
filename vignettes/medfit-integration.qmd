@@ -241,9 +241,9 @@ ex_par <- extract_mediation(fit_m, model_y = fit_y2, treatment = "X",
 pmed(ex_par, method = "plugin", seed = 1)@estimate
 ```
 
-For a parallel extract, the nonparametric bootstrap and MBCO refit each path and stop when the stored
-data do not reproduce it. The plug-in and the parametric bootstrap use only the stored coefficients, so
-they run on a weighted parallel fit without a check or a warning. `method = "model_bootstrap"` is not
+The refit check above also runs for a parallel extract, under every method: a weighted fit, or mediator
+models fitted to different rows, stops. The nonparametric bootstrap and MBCO also stop when they cannot
+refit the models from the columns of the stored data, for example with a factor covariate. `method = "model_bootstrap"` is not
 offered for parallel extracts. See [Parallel mediation](parallel-mediation.html) for the estimand and
 the intervals, and medfit's articles on the
 [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) and
@@ -289,9 +289,9 @@ res_sem@diagnostics$refit_reason
 | `lm()`/`glm()` extract without `data =` | not run; warning | plug-in, parametric and model bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | `lm()`/`glm()` extract with a `poly()` term | not run; warning | plug-in, parametric bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | Bare `InteractionMediationData` | strict; unverifiable extracts stop | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
-| `ParallelMediationData` | nonparametric bootstrap and MBCO only | four (no model bootstrap) | [parallel](https://data-wise.github.io/medfit/articles/model-parallel.html) |
+| `ParallelMediationData` | checked; weights, offsets and subsets stop | four (no model bootstrap) | [parallel](https://data-wise.github.io/medfit/articles/model-parallel.html) |
 | lavaan or `fit_sem()` extract | not run; warning | see [lavaan](lavaan-integration.html) | [lavaan](https://data-wise.github.io/medfit/articles/model-lavaan.html) |
-| Weighted fit | stops (additive and `X:M`) | none | [weights](https://data-wise.github.io/medfit/articles/model-weights.html) |
+| Weighted fit | stops (additive, `X:M` and parallel); one that cannot be checked (a `poly()` term, no stored data, lavaan sampling weights) is not detected | none where detected; otherwise as in the row for that extract | [weights](https://data-wise.github.io/medfit/articles/model-weights.html) |
 
 ::: {.next-action}
 **Next:** read [Working with lavaan Models](lavaan-integration.html).

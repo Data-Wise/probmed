@@ -13,6 +13,16 @@
   of unedited fits are identical to 0.7.1 under all five methods, with and without a seed, for the
   formula interface (additive and `X:M`) and a bare `InteractionMediationData`.
 
+* `pmed()` now checks a parallel extract under every method (GitHub #218). Before, the plug-in and the
+  parametric bootstrap returned P_med for a parallel model fitted with case weights, without a stop or a
+  warning; only the nonparametric bootstrap and MBCO stopped. Every coefficient and residual SD of an
+  `lm()` or `glm()` extract is now compared with an unweighted refit of its stored data, as for a single
+  mediator. These inputs now stop under the plug-in and the parametric bootstrap too: weights, an offset,
+  an edited extract, and models fitted to different rows (a value missing in one mediator only; drop the
+  incomplete rows before fitting). A parallel extract that cannot be checked (lavaan, no stored data, a
+  `poly()` term) runs with a warning. Results record `@diagnostics$refit_verified` and `refit_reason`.
+  Estimates and intervals of unweighted fits are unchanged.
+
 * The formula interface of `pmed()` now stops unless the response of `formula` and of `formula_m`
   is a column of `data` (GitHub #216). With `log(Y) ~ X * M + C` the nonparametric bootstrap refitted
   the raw `Y` and returned a wrong interval; an additive model with a transformed response already

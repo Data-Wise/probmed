@@ -927,7 +927,11 @@ test_that("the residual check survives an outcome-only factor and missing rows",
   # Rows dropped from one mediator model do not abort the check.
   d_na <- d
   d_na$M1[sample(n, 15)] <- NA
-  res_na <- suppressWarnings(pmed(extract_with(d_na), method = "plugin"))
+  # pmed() stops on models fitted to different rows (#218), so call the diagnostic itself.
+  ex_na <- suppressWarnings(extract_with(d_na))
+  expect_error(pmed(ex_na, method = "plugin"), "different rows")
+  res_na <- suppressWarnings(probmed:::.pmed_parallel_residual_check(
+    probmed:::.pmed_parallel_plugin(ex_na, 0, 1), ex_na, 0, 1))
   expect_true(is.list(res_na@diagnostics$parallel))
   expect_true(is.finite(res_na@estimate))
 })

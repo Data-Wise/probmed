@@ -439,10 +439,17 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' The closed form assumes independent mediator residuals. When `extract@data` is present,
 #' the residual correlation is measured: a difference of more than 0.01 between the
 #' independent and the full-covariance plugin probability raises a warning, and both
-#' values are recorded in `@diagnostics$parallel`. The nonparametric bootstrap and
-#' `"mbco"` refit unweighted least-squares models from `extract@data`; they stop when
-#' that refit does not reproduce the supplied a and b paths (weights, no intercept, another
-#' estimator) or, for MBCO, when the outcome model has no treatment term.
+#' values are recorded in `@diagnostics$parallel`.
+#'
+#' Before computing, every method refits an `lm()` or `glm()` extract without weights on
+#' `extract@data` and stops when the refit does not reproduce its coefficients and residual
+#' SDs (weights, an offset, models fitted to different rows, an edited extract). An extract
+#' that cannot be checked (lavaan, no stored data, a `poly()` term) runs with a warning. The
+#' outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and `refit_reason`.
+#' The nonparametric bootstrap and `"mbco"` also need models that can be refitted with an
+#' intercept from the columns of `extract@data`, and stop otherwise (a factor covariate, no
+#' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
+#' has no treatment term.
 #'
 #' The bootstraps report an interval only when at least 99% of the requested
 #' draws are valid, as the single-mediator bootstraps do; the counts are in

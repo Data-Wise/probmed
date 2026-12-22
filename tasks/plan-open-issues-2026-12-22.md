@@ -91,11 +91,12 @@ limit). **Depends on:** none (runs in parallel with T1). **Size:** M.
 **Description:** (a) the RNG is consumed where `.design_column()` evaluates a bare term
 (`eval(expr, data, baseenv())`, `R/standardize.R:90`). Save and restore `.Random.seed` around
 verification only (not around the bootstrap rebuild), and handle a session with no `.Random.seed` yet; (b) treat a logical `L` together with a
-numeric `LTRUE` as ambiguous (unverifiable, warn) unless a saved design exists.
+numeric or logical `LTRUE` as a possible cause and name the pair in the stop, unless a saved design exists
+(amended 2026-12-22; it first said "unverifiable, warn").
 
 **Acceptance criteria:**
 - [ ] With `I(C + 0 * stats::rnorm(length(C)))`, `.Random.seed` is identical before and after the check.
-- [ ] The `L`/`LTRUE` pair gives the unverifiable warning on a bare extract and passes with a saved design.
+- [ ] The `L`/`LTRUE` pair still stops on a bare extract, with a message that names the pair, and passes with a saved design (amended 2026-12-22, `SPEC-223`).
 - [ ] A session with no `.Random.seed` still has none after the check.
 - [ ] The spec states what the bootstrap rebuild of the design does with the `L`/`LTRUE` pair.
 - [ ] No other estimate changes (the full suite is unchanged).
@@ -226,6 +227,8 @@ properties and methods are named in NEWS by hand because G4 checks exports and d
    (`tasks/SPEC-193-ordinal-count-outcomes-2026-12-22.md`).
 4. Before any code, the plan is committed to `dev` through a docs PR.
 
-## Open questions
-
-1. #195: is ggplot2 acceptable in Suggests for `autoplot()`? (Needed before T10.)
+5. The five specs for T3 to T10 are approved, and each replaces its task text above where they differ:
+   T3 keeps the stop; T4 covers every source, not only lavaan, and any column equal to the product up to
+   a linear function of X and the mediators; T8 computes the binary-outcome NIE exactly, not as
+   2·P_med − 1. The build order is in `tasks/plan-spec-builds-2026-12-22.md`.
+6. #195: ggplot2 may go in Suggests for `autoplot()`.
