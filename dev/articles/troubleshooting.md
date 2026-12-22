@@ -239,10 +239,10 @@ extract without stored data (extract with `data =`), or terms the check
 cannot rebuild ([`poly()`](https://rdrr.io/r/stats/poly.html), an
 unqualified non-base function such as
 [`plogis()`](https://rdrr.io/r/stats/Logistic.html), or a coefficient
-name that matches two design columns). **Fix:** the estimate is valid
-when the models were fitted without weights, an offset or a `subset`;
-the warning records that this was not verified. To have the check run,
-extract with `data =` or use the formula interface.
+name that matches two design columns). **Fix:** the estimate assumes
+that the models were fitted without weights, an offset or a `subset`;
+the warning records that this assumption was not verified. To have the
+check run, extract with `data =` or use the formula interface.
 [`print()`](https://rdrr.io/r/base/print.html) repeats the reason on a
 line beginning “Refit check: not run”.
 

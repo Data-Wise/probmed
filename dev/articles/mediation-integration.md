@@ -101,9 +101,11 @@ Pass `data =` to
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 then checks the extract against an unweighted refit of those data and
 stops when weights, an offset, a `subset` or different rows changed a
-compared coefficient or residual standard deviation. Weights that change
-none of them are not detected. Without `data =`, it warns that it could
-not run this check (see
+compared coefficient or residual standard deviation by more than a
+relative tolerance of \\10^{-6}\\ (scaled to the units of the data).
+Weights or an offset whose effect stays within that tolerance are not
+detected. Without `data =`, it warns that it could not run this check
+(see
 [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#the-extract-does-not-match-its-data)).
 The formula interface fits and checks both models in one call:
 
