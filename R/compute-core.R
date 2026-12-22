@@ -11,6 +11,7 @@
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
   .stop_renamed_hold_at(...names())
+  .stop_fit_arguments(...names())
   if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (!is.null(marker)) {

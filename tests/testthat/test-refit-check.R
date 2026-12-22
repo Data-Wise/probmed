@@ -228,3 +228,41 @@ test_that("the check does not depend on the units of the data (R6 review of #217
     )
   }
 })
+
+test_that("fit arguments passed through `...` stop instead of being ignored (#228)", {
+  set.seed(1)
+  n <- 300
+  d <- data.frame(X = rnorm(n))
+  d$M <- 0.4 * d$X + rnorm(n)
+  d$Y <- 0.3 * d$M + 0.2 * d$X + rnorm(n)
+  d$w <- ifelse(d$X > 0, 4, 1)
+  call_formula <- function(...) {
+    pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M",
+         method = "plugin", n_sim = 200L, seed = 1L, ...)
+  }
+  # The formula route stops for each name before fitting.
+  expect_error(call_formula(weights = w), "`weights` is not an argument of pmed()",
+               fixed = TRUE)
+  expect_error(call_formula(offset = d$X), "`offset` is not an argument of pmed()",
+               fixed = TRUE)
+  expect_error(call_formula(subset = X > 0), "`subset` is not an argument of pmed()",
+               fixed = TRUE)
+  # The message says that weighted P_med is not supported and how to subset.
+  expect_error(call_formula(weights = w), "weighted P_med is not supported", fixed = TRUE)
+  # The argument is never evaluated: an unknown symbol still gives this stop.
+  expect_error(call_formula(weights = no_such_object), "`weights` is not an argument",
+               fixed = TRUE)
+  # A bare additive extract, an X:M extract and a parallel extract stop too.
+  ext <- extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
+                           model_y = stats::lm(Y ~ X + M, d), data = d)
+  expect_error(pmed(ext, method = "plugin", n_sim = 200L, weights = d$w),
+               "`weights` is not an argument", fixed = TRUE)
+  dat <- xm_dgp(n = 400L)
+  expect_error(pmed(xm_extract(dat), method = "plugin", n_sim = 200L, subset = 1:10),
+               "`subset` is not an argument", fixed = TRUE)
+  par <- extract_parallel(generate_parallel_data(n = 300))
+  expect_error(pmed(par, method = "plugin", offset = 1), "`offset` is not an argument",
+               fixed = TRUE)
+  # Without these arguments the call is unchanged.
+  expect_s3_class(call_formula(), "probmed::PmedResult")
+})

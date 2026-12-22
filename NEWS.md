@@ -1,5 +1,10 @@
 # probmed (development version)
 
+* `pmed()` now stops when `weights`, `offset` or `subset` is passed to it (GitHub #228). These are
+  arguments of `lm()` and `glm()`, not of `pmed()`; before, the formula interface and the extract
+  methods ignored them without a warning, so a call with `weights =` returned the unweighted estimate.
+  The error says that weighted P_med is not supported and that a subset should be passed as `data`.
+
 * Documentation: a new article, "Using probmed with medfit", lists the medfit classes that `pmed()`
   accepts and those it does not, compares the formula interface with a bare extract, and describes the
   refit check, the stop for weighted fits and the known limits, with a link to the matching medfit

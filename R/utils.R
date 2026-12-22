@@ -5,3 +5,20 @@
 `%||%` <- function(x, y) {
   if (is.null(x)) y else x
 }
+#' Stop on model-fitting arguments passed through `...`
+#'
+#' `weights`, `offset` and `subset` are arguments of `lm()` and `glm()`, not of
+#' `pmed()`. Passed through `...` they would otherwise be ignored without notice
+#' (GitHub #228). The arguments are matched by name and never evaluated.
+#' @param dot_names `...names()` of the caller.
+#' @keywords internal
+.stop_fit_arguments <- function(dot_names) {
+  bad <- intersect(c("weights", "offset", "subset"), dot_names)
+  if (length(bad)) {
+    stop("`", bad[1], "` is not an argument of pmed(). pmed() fits and uses unweighted models ",
+         "without an offset on every row of `data`, and weighted P_med is not supported ",
+         "(GitHub #209, #228). Remove `", bad[1], "`; to analyze a subset, subset `data` ",
+         "before the call.", call. = FALSE)
+  }
+  invisible(NULL)
+}
