@@ -31,15 +31,15 @@ untouched formula and converter results are unaffected. Fixing it first delays 0
 
 ## Steps
 
-- [ ] **R0. Release branch (Author's go-ahead).** Create `release/0.7.1` from verified `dev`; it is the head of the
+- [x] **R0. Release branch (Author's go-ahead, given 2026-12-21).** Create `release/0.7.1` from verified `dev`; it is the head of the
   release PR into `main` (as for #197 and #208). R1 to R4 are commits on this branch.
-- [ ] **R1. NEWS header.** `# probmed (development version)` becomes `# probmed 0.7.1`; add a lead bullet naming the
+- [x] **R1. NEWS header.** `# probmed (development version)` becomes `# probmed 0.7.1`; add a lead bullet naming the
   patch scope, the inputs that now stop and the evidence of unchanged estimates (R4). Check every claim in the
   section against the code, including the #210 bullet's wording on parallel mediation.
-- [ ] **R2. Version bump.** `DESCRIPTION` `Version: 0.7.1`; then grep the repo for `0.7.0.9000` and fix any live
+- [x] **R2. Version bump.** `DESCRIPTION` `Version: 0.7.1`; then grep the repo for `0.7.0.9000` and fix any live
   reference (history in `.STATUS`, `NEWS.md` and `tasks/` stays).
-- [ ] **R3. `.STATUS` entry** for the release branch.
-- [ ] **R4. Local checks on this tree.** Full suite with `NOT_CRAN=true`, `scripts/run-tests-no-skip.R` with
+- [x] **R3. `.STATUS` entry** for the release branch.
+- [x] **R4. Local checks on this tree.** Full suite with `NOT_CRAN=true`, `scripts/run-tests-no-skip.R` with
   `GITHUB_BASE_REF=main`, `scripts/release-gate.R . --base-version 0.7.0` with `origin/main`'s NAMESPACE and data
   list, `rcmdcheck --no-manual`, and `Rscript scripts/parity-manuscript.R` (report every DRIFT row in the PR).
   Invariance against `v0.7.0`: seeded fits under all five methods for an additive formula fit, an `X:M` formula fit, a
@@ -70,4 +70,25 @@ untouched formula and converter results are unaffected. Fixing it first delays 0
 
 ## Release record
 
-(empty)
+- R0 (2026-12-21): `release/0.7.1` created from `dev` `0efe16a` in the worktree `~/.git-worktrees/probmed/release-0.7.1`.
+- R1 to R3: commit `e24985d`. The author kept the patch level (go-ahead for R0 to R4 as a patch release). The lead
+  bullet names the inputs that now stop, the invariance result and #216; the refit-gap bullet's method list was
+  corrected (it named the model bootstrap twice).
+- Invariance against `v0.7.0` (both installed from source into scratch libraries): eleven seeded fits (formula:
+  additive with a covariate, factor plus `log(C)`, binary mediator, binary outcome, `X:M` at `x_value` and `x_ref`;
+  bare: additive, factor, binary mediator with a `glm()` outcome, `InteractionMediationData`, parallel) under all
+  five methods (`n_boot = 200`, `n_sim = 2000`, `seed = 7`): 54 numeric pairs of estimate, interval, `ie_estimate`
+  and bootstrap mean and SD, max |diff| 0; 4 identical expected stops (MBCO on the three binary fits, the model
+  bootstrap for parallel mediation). `pmed_probability_sensitivity()` output identical on three fits. A first run of
+  the bare binary-mediator case paired a `glm()` mediator with an `lm()` outcome; medfit's `extract_mediation()`
+  then errors on `model_y$converged` (NULL for `lm`) under both versions; rebuilt with a `glm()` outcome.
+- R4 (2026-12-21, `release/0.7.1` at `e24985d`, macOS arm64): full suite with `NOT_CRAN=true` in six parts: 543 tests
+  (testthat blocks), 0 failed, 1 skipped (`test-release-version.R`, runs only on pull requests into `main`), 0 errors,
+  0 warnings; `scripts/run-tests-no-skip.R` with `GITHUB_BASE_REF=main` on the workflow's six files: "89 tests in 6
+  files: none failed or skipped"; `scripts/release-gate.R . --base-version 0.7.0` with `origin/main`'s NAMESPACE and
+  data list: "Release gate passed."; `rcmdcheck --no-manual`: 0 errors, 0 warnings, 0 notes;
+  `scripts/parity-manuscript.R`: 0 accuracy FAIL, 0 DRIFT; both site flavors built with
+  `scripts/build-flavor-sites.sh` against a library holding this tree, and `scripts/check-built-site.R` (G9):
+  "Built-site checks passed." Rendered: both news pages lead with `probmed 0.7.1`; the
+  `pmed_probability_sensitivity()` help describes the shared refit check and the unverified cases. The `pmed()`
+  formula help does not mention `refit_verified` (NEWS does); not changed.
