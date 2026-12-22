@@ -30,7 +30,7 @@ if (!requireNamespace("probmed", quietly = TRUE)) {
 ## Overview
 
 When a treatment influences an outcome through **several mediators at once** —
-each modelled in its own equation but all entering a single outcome equation —
+each modeled in its own equation but all entering a single outcome equation —
 the structure is *parallel mediation*:
 
 $$
