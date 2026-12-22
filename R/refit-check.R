@@ -41,10 +41,11 @@ NULL
   for (res in fits) if (isFALSE(res$status)) return(res)
   for (res in fits) if (is.na(res$status)) return(res)
   # The plug-in reads the path slots, not `@estimates`; an edited slot must not pass.
+  # medfit stores each slot as an exact copy of its coefficient, so require equality:
+  # any tolerance in raw units would let a small edit through at a large treatment level.
   slot_ok <- function(slot, nm) {
     v <- extract@estimates[nm]
-    !is.na(v) && length(slot) == 1L && is.finite(slot) &&
-      abs(slot - v) <= 1e-6 * max(1, abs(v))
+    !is.na(v) && length(slot) == 1L && is.finite(slot) && isTRUE(unname(slot) == unname(v))
   }
   # `c_prime` enters a binary outcome's plug-in; with no treatment term it is 0.
   y_trt <- paste0("y_", extract@treatment)

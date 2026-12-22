@@ -41,6 +41,8 @@
 
 * The refit check of a bare extract also compares the `c_prime` slot with the stored outcome
   coefficient of the treatment, so an edited `c_prime` (which enters the binary-outcome plug-in) stops.
+  The `a_path`, `b_path` and `c_prime` slots must now equal their stored coefficients exactly, as
+  medfit's extracts do.
   Its tolerances now follow the units of the data: a fit with an outcome on a scale of 1e-7 is judged
   as it would be on a unit scale, where before weights could pass unnoticed.
 
