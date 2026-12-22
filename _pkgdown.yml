@@ -88,6 +88,8 @@ navbar:
     integrate:
       text: Integrate
       menu:
+      - text: "Using probmed with medfit"
+        href: articles/medfit-integration.html
       - text: "lavaan Integration"
         href: articles/lavaan-integration.html
       - text: "mediation Package Integration"
@@ -96,6 +98,8 @@ navbar:
         href: articles/package-comparison.html
       - text: "─────────────"
       - text: "Ecosystem"
+      - text: "medfit documentation"
+        href: https://data-wise.github.io/medfit/
       - text: "The mediationverse"
         href: https://data-wise.github.io/mediationverse/articles/ecosystem.html
       - text: "Development roadmap"
@@ -187,6 +191,7 @@ articles:
   - title: "Integration Guides"
     navbar: ~
     contents:
+      - medfit-integration
       - lavaan-integration
       - mediation-integration
       - package-comparison
