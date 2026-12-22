@@ -2,6 +2,37 @@
 
 ## probmed (development version)
 
+- No user-visible changes since 0.7.1 yet.
+
+## probmed 0.7.1
+
+- Patch release of bug fixes in how
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  and
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  check that an extract describes the model fitted to its stored data
+  (GitHub [\#209](https://github.com/data-wise/probmed/issues/209),
+  [\#210](https://github.com/data-wise/probmed/issues/210)). No
+  function, argument or data set is added or removed. Some inputs that
+  0.7.0 accepted now stop, because their P_med described a model other
+  than the one their stored data reproduce (details below). Typical
+  cases are a bare additive extract fitted with case weights, an
+  [`offset()`](https://rdrr.io/r/stats/offset.html) or `subset =`, or
+  while a base function such as
+  [`log()`](https://rdrr.io/r/base/Log.html) was redefined, and a
+  formula result whose saved design was altered. For inputs that pass
+  the check, seeded estimates, intervals, bootstrap draws (mean and SD)
+  and `ie_estimate` matched those of 0.7.0 exactly under all five
+  methods in a check of eleven fits (formula and bare extracts;
+  additive, binary-mediator, binary-outcome, `X:M` and parallel models),
+  as did
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  on three of them.
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  does not yet refit-check a marked `X:M` extract, such as a formula
+  result’s `@source_extract` (GitHub
+  [\#216](https://github.com/data-wise/probmed/issues/216)).
+
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   now checks a bare additive
   [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
@@ -30,6 +61,7 @@
   recorded in `@diagnostics$refit_verified`, `refit_reason` and
   `refit_vcov_agrees`. Estimates for extracts that pass the check are
   unchanged.
+
 - The same check addresses GitHub
   [\#210](https://github.com/data-wise/probmed/issues/210). A bare
   single-mediator or `X:M` extract fitted while a base function such as
@@ -43,6 +75,7 @@
   the stored coefficients and still run; their residual-correlation
   diagnostic is now marked unchecked when the rebuilt mediator models do
   not reproduce the a paths. The stop messages name this cause.
+
 - The refit check now also covers additive formula-interface extracts:
   an extract that carries the design saved by
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
@@ -53,6 +86,7 @@
   rebuilt from the data. The formula interface stops when a term drops
   rows from either fit (for example, a term that returns `NA`). Additive
   formula results record `@diagnostics$refit_verified`.
+
 - [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   now uses the same refit check as
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
@@ -66,12 +100,15 @@
   [`plogis()`](https://rdrr.io/r/stats/Logistic.html), or an ambiguous
   dummy name) now runs unverified, as it does under
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
+
 - A logical covariate (`LTRUE` in the model matrix) is now rebuilt from
   the stored data, so a bare extract of binary models with such a
   covariate no longer stops.
+
 - A bare `InteractionMediationData` with a factor (default contrasts) or
   logical covariate is now checked instead of stopping; it passes when
   the refit agrees.
+
 - The refit check of a bare extract now also compares the `c_prime` slot
   with the stored outcome coefficient of the treatment, because
   `c_prime` enters the plug-in for a binary outcome. The `a_path`,
@@ -81,6 +118,7 @@
   fit whose outcome is on a scale of 1e-7 is judged as it would be on a
   unit scale, whereas before, weights in such a fit could pass
   unnoticed.
+
 - Documentation: the Troubleshooting article explains the refit check,
   the messages it gives and the `refit_verified`, `refit_reason` and
   `refit_vcov_agrees` diagnostics. The articles on the `mediation`
