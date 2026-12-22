@@ -31,7 +31,7 @@
 
 \item{seed}{Optional integer seed.}
 
-\item{...}{Passed to the method.}
+\item{...}{Passed to the method. \code{weights}, \code{offset} and \code{subset} raise an error.}
 }
 \description{
 Computes the joint P_med for k parallel mediators (all moved together from

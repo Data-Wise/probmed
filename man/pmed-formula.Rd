@@ -70,7 +70,8 @@ values give the same estimate. With a binary mediator or outcome,
 For a marked extract passed again (\code{pmed(result@source_extract)}) an
 unsupplied \code{outcome_treatment} repeats the earlier rule and a supplied one replaces it.}
 
-\item{...}{Additional arguments}
+\item{...}{Additional arguments. \code{weights}, \code{offset} and \code{subset} are not accepted and
+raise an error rather than being ignored; to analyze a subset, pass it as \code{data}.}
 }
 \value{
 PmedResult object

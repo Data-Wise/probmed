@@ -30,7 +30,8 @@
 #'   `outcome_treatment = "x_ref"` raises an error.
 #'   For a marked extract passed again (`pmed(result@source_extract)`) an
 #'   unsupplied `outcome_treatment` repeats the earlier rule and a supplied one replaces it.
-#' @param ... Additional arguments
+#' @param ... Additional arguments. `weights`, `offset` and `subset` are not accepted and
+#'   raise an error rather than being ignored; to analyze a subset, pass it as `data`.
 #'
 #' @return PmedResult object
 #'
@@ -201,6 +202,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
                                                 ...) {
 
   method <- match.arg(method)
+  .stop_fit_arguments(...names())
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
@@ -445,7 +447,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' @param n_boot Number of bootstrap draws.
 #' @param ci_level Confidence level.
 #' @param seed Optional integer seed.
-#' @param ... Passed to the method.
+#' @param ... Passed to the method. `weights`, `offset` and `subset` raise an error.
 #'
 #' @examples
 #' set.seed(1)
@@ -476,6 +478,7 @@ S7::method(pmed, medfit::ParallelMediationData) <- function(
     ...) {
   method <- match.arg(method)
   .stop_renamed_hold_at(...names())
+  .stop_fit_arguments(...names())
   # Parallel P_med is closed form: no n_sim, so validate the rest only.
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim = 1L, method)
 

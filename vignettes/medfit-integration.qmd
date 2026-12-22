@@ -199,7 +199,8 @@ ex_w <- extract_mediation(fit_m, model_y = fit_y_w,
 pmed(ex_w, method = "plugin")
 ```
 
-$P_{med}$ for a weighted fit is not supported. The formula interface fits both models without weights.
+$P_{med}$ for a weighted fit is not supported. The formula interface fits both models without weights
+and stops if `weights`, `offset` or `subset` is passed to it.
 To analyze a subset, pass that subset as `data` to the formula interface or to both model fits and to
 `extract_mediation()`. medfit's article on
 [weighted models](https://data-wise.github.io/medfit/articles/model-weights.html) describes how medfit
