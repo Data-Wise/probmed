@@ -34,7 +34,7 @@ a tie as 0.5 and a lower outcome as 0.
 
 ## Status and known limitations
 
-`pmed()` supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction `X:M`, with the outcome-model treatment level set by `outcome_treatment`. Check for missing values before fitting either model. Pass `data =` to `extract_mediation()` for models fitted outside `pmed()`, so that `pmed()` can check them against an unweighted refit; a `lavaan` extract is not checked for sampling weights. The package requires `medfit` 0.21.3 or later.
+`pmed()` supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction `X:M`, with the outcome-model treatment level set by `outcome_treatment`. Check for missing values before fitting either model. For models fitted outside `pmed()`, pass `data =` to `extract_mediation()` so that `pmed()` can check them against an unweighted refit. A `lavaan` extract is not checked for sampling weights. The package requires `medfit` 0.21.3 or later.
 
 ## What is $P_{med}$?
 
