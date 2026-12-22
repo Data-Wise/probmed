@@ -196,3 +196,28 @@ test_that("a raw `LTRUE` column next to a logical `L` keeps its 0.7.0 meaning", 
   expect_no_error(res <- rc_plugin(ex))
   expect_true(isTRUE(res@diagnostics$refit_verified))
 })
+
+test_that("an edited `c_prime` slot stops (binary outcome; R6 review of #217)", {
+  d <- rc_data()
+  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::glm(Yb ~ X + M, stats::binomial(), d), d)
+  ex@c_prime <- ex@c_prime + 2
+  expect_error(rc_plugin(ex), "`c_prime` slot differs")
+})
+
+test_that("the check does not depend on the units of the data (R6 review of #217)", {
+  d <- rc_data()
+  d$wy <- ifelse(d$X > 0, 4, 1)
+  base <- rc_plugin(rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + C, d), d))
+  for (k in c(1e-7, 1e7)) {
+    dk <- d
+    dk$Y <- k * d$Y
+    ok <- rc_plugin(rc_extract(stats::lm(M ~ X + C, dk), stats::lm(Y ~ X + M + C, dk), dk))
+    expect_true(isTRUE(ok@diagnostics$refit_verified))
+    expect_equal(ok@estimate, base@estimate, tolerance = 1e-8)
+    expect_error(
+      rc_plugin(rc_extract(stats::lm(M ~ X + C, dk),
+                           stats::lm(Y ~ X + M + C, dk, weights = wy), dk)),
+      "cannot use this extract"
+    )
+  }
+})
