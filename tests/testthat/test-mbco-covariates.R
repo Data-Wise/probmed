@@ -184,7 +184,8 @@ test_that("an SEM-sourced extract with a numeric covariate is unchanged from v0.
   ex <- medfit::extract_mediation(fit,
     treatment = "x", mediator = "m", outcome = "y", data = d
   )
-  res <- pmed(ex, method = "mbco")
+  # lavaan extracts are not refit-checked (#209); pmed() says so once.
+  expect_warning(res <- pmed(ex, method = "mbco"), "could not check this extract")
   expect_equal(c(res@estimate, res@ci_lower, res@ci_upper),
     c(0.6050797, 0.5688375, 0.6427410),
     tolerance = 1e-6
@@ -295,7 +296,7 @@ test_that("lavaan fits reporting the n - 1 residual SD are accepted and match v0
     ex <- medfit::extract_mediation(fits[[nm]],
       treatment = "x", mediator = "m", outcome = "y", data = d
     )
-    res <- pmed(ex, method = "mbco")
+    expect_warning(res <- pmed(ex, method = "mbco"), "could not check this extract")
     expect_equal(c(res@estimate, res@ci_lower, res@ci_upper),
       c(0.6050797, 0.5688375, 0.6427410),
       tolerance = 1e-6, label = nm

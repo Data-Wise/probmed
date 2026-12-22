@@ -227,75 +227,6 @@ PmedProbabilitySensitivity <- S7::new_class(
   identical(family$family, "gaussian") && identical(family$link, "identity")
 }
 
-#' Does the extract reproduce an unweighted OLS fit of its stored data?
-#'
-#' medfit's `lm` extractor does not record case weights, so they are detected
-#' by refitting both equations without weights on `extract@data` and comparing
-#' `a`, `b` and both residual SDs. With `strict = TRUE` (the interaction path)
-#' every coefficient, the covariance block of each equation and a zero
-#' cross-equation block must match too. This is a consistency check of the
-#' numbers `pmed()` uses, not a record of how the model was fitted. Returns
-#' `TRUE` (reproduced), `FALSE` (does not, or the refit itself picked up weights
-#' or an offset from a column named `(weights)` or `(offset)`) or `NA` (cannot
-#' be checked: no stored data, variables that are not columns of it, or
-#' predictor names that are not formula terms).
-#' @param extract A `medfit::MediationData`.
-#' @param strict Compare every coefficient and the covariance matrix as well.
-#' @keywords internal
-.pps_unweighted_check <- function(extract, strict = FALSE) {
-  dat <- extract@data
-  if (!is.data.frame(dat)) return(NA)
-  mp <- setdiff(extract@mediator_predictors, "(Intercept)")
-  op <- setdiff(extract@outcome_predictors, "(Intercept)")
-  ## predictors may be term labels such as `I(C^2)`; check the variables they use
-  vars <- try(all.vars(stats::reformulate(c(mp, op), response = extract@outcome)),
-              silent = TRUE)
-  if (inherits(vars, "try-error")) return(NA)
-  if (!all(unique(c(extract@mediator, vars)) %in% names(dat))) return(NA)
-  fm <- try(stats::lm(stats::reformulate(mp, response = extract@mediator),
-                      data = dat), silent = TRUE)
-  fy <- try(stats::lm(stats::reformulate(op, response = extract@outcome),
-                      data = dat), silent = TRUE)
-  if (inherits(fm, "try-error") || inherits(fy, "try-error")) return(NA)
-  # A formula term named `(weights)` or `(offset)` makes lm() reuse it as case
-  # weights or an offset, so the refit would reproduce a weighted fit.
-  if (!is.null(fm$weights) || !is.null(fy$weights) ||
-      !is.null(fm$offset) || !is.null(fy$offset)) {
-    return(FALSE)
-  }
-  a <- unname(stats::coef(fm)[extract@treatment])
-  b <- unname(stats::coef(fy)[extract@mediator])
-  got <- c(a, b, stats::sigma(fm), stats::sigma(fy))
-  want <- c(extract@a_path, extract@b_path, extract@sigma_m, extract@sigma_y)
-  if (anyNA(got) || anyNA(want)) return(NA)
-  if (!isTRUE(all(abs(got - want) <= 1e-6 * pmax(1, abs(want))))) return(FALSE)
-  if (!isTRUE(strict)) return(TRUE)
-  # Every coefficient and the covariance block of each equation must match too:
-  # an offset on X*M, or weights in one treatment arm, can move the interaction
-  # coefficient while a, b and both SDs are unchanged.
-  same_eq <- function(fit, prefix) {
-    cf <- stats::coef(fit)
-    nm <- paste0(prefix, names(cf))
-    if (anyNA(cf) || !all(nm %in% names(extract@estimates))) return(NA)
-    if (!isTRUE(all(abs(cf - extract@estimates[nm]) <= 1e-6 * pmax(1, abs(cf))))) {
-      return(FALSE)
-    }
-    V <- extract@vcov
-    if (is.null(rownames(V)) || !all(nm %in% rownames(V))) return(NA)
-    vf <- stats::vcov(fit)
-    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * max(abs(vf))))
-  }
-  m_ok <- same_eq(fm, "m_")
-  y_ok <- same_eq(fy, "y_")
-  if (isFALSE(m_ok) || isFALSE(y_ok)) return(FALSE)
-  if (is.na(m_ok) || is.na(y_ok)) return(NA)
-  # Two separate least-squares fits have no cross-equation covariance.
-  mn <- paste0("m_", names(stats::coef(fm)))
-  yn <- paste0("y_", names(stats::coef(fy)))
-  cross <- extract@vcov[mn, yn, drop = FALSE]
-  isTRUE(all(abs(cross) <= 1e-6 * max(abs(stats::vcov(fm)), abs(stats::vcov(fy)))))
-}
-
 #' The V1 stop for a treatment-by-mediator interaction
 #' @keywords internal
 .pps_interaction_stop <- function() {
@@ -304,6 +235,10 @@ PmedProbabilitySensitivity <- S7::new_class(
 }
 
 #' Eligibility checks (spec "Eligibility"); errors before any computation
+#'
+#' Returns, invisibly, the refit agreement status of `.refit_agreement()`:
+#' `TRUE` (an unweighted refit of the design `pmed()` uses reproduces the
+#' extract) or `NA` (cannot be checked; the analysis runs unverified).
 #' @keywords internal
 .pps_check_eligible <- function(extract) {
   # pmed() accepts X:M for Gaussian models; a marked extract (or a result built
@@ -325,11 +260,12 @@ PmedProbabilitySensitivity <- S7::new_class(
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)
   }
-  if (isFALSE(.pps_unweighted_check(extract))) {
+  refit <- .refit_agreement(extract)
+  if (isFALSE(refit$status)) {
     stop("pmed_probability_sensitivity() supports unweighted fits only: the ",
          "extract does not reproduce an unweighted least-squares fit of its ",
-         "stored data (case weights, a `subset`, or a modified model?).",
-         call. = FALSE)
+         "stored data (", refit$reason, "; case weights, a `subset`, or a ",
+         "modified model?).", call. = FALSE)
   }
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
   op <- setdiff(extract@outcome_predictors, "(Intercept)")
@@ -351,7 +287,7 @@ PmedProbabilitySensitivity <- S7::new_class(
     stop("sigma_y (outcome residual SD) must be positive and finite.",
          call. = FALSE)
   }
-  invisible(TRUE)
+  invisible(refit$status)
 }
 
 #' Fitted parameters and contrast for the sensitivity analysis
@@ -380,14 +316,14 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (x_ref == x_value) {
     stop("`x_ref` and `x_value` must differ.", call. = FALSE)
   }
-  .pps_check_eligible(extract)
+  verified <- .pps_check_eligible(extract)
   a <- extract@a_path
   b <- extract@b_path
   Delta <- x_value - x_ref
   list(a = a, b = b, sM = extract@sigma_m, s = extract@sigma_y,
        x_ref = x_ref, x_value = x_value, Delta = Delta,
        mu = a * b * Delta, extract = extract,
-       unweighted_verified = .pps_unweighted_check(extract))
+       unweighted_verified = verified)
 }
 
 #' Treatment value held fixed under `held_arm`
@@ -816,8 +752,13 @@ PmedProbabilitySensitivity <- S7::new_class(
 #'   a `medfit::MediationData` from an `lm`/`glm` fit with Gaussian mediator and
 #'   outcome, no case weights, and no treatment-by-mediator interaction. medfit
 #'   does not record `lm` case weights, so they are detected by refitting both
-#'   equations unweighted on the stored data and comparing `a`, `b` and the
-#'   residual SDs; with no stored data the check is skipped (see
+#'   equations unweighted on the stored data, with the design `pmed()` uses,
+#'   and comparing every coefficient and the residual SDs (the check of
+#'   [pmed()], GitHub #209; an offset that moves only an intercept is
+#'   rejected too). Weights are detected only when they change a compared
+#'   quantity. When the check cannot run (no stored data, or a bare extract
+#'   whose terms cannot be rebuilt, such as an unqualified non-base function
+#'   or an ambiguous dummy name) the analysis runs unverified (see
 #'   `diagnostics$unweighted_verified`). Magnitudes beyond 1e50 are rejected.
 #' @param method `"residual_correlation"` or `"gaussian_cross_world"`.
 #' @param held_arm `1L` holds treatment at `x_value`, `0L` at `x_ref`. For the

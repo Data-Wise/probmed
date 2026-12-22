@@ -243,8 +243,11 @@ test_that("plug-in accepts an unobserved mediator without weakening other guards
   latent@data <- d[, setdiff(names(d), "M"), drop = FALSE]
   no_data <- latent
   no_data@data <- NULL
-  with_data <- pmed(latent, method = "plugin", n_sim = 2000, seed = 1)
-  without_data <- pmed(no_data, method = "plugin", n_sim = 2000, seed = 1)
+  # Neither can be refit-checked (#209): no `M` column, no data.
+  expect_warning(with_data <- pmed(latent, method = "plugin", n_sim = 2000, seed = 1),
+                 "lack the mediator")
+  expect_warning(without_data <- pmed(no_data, method = "plugin", n_sim = 2000, seed = 1),
+                 "stores no data")
   expect_identical(with_data@estimate, without_data@estimate)
   oracle_sd <- sqrt(2 * (ex@b_path^2 * ex@sigma_m^2 + ex@sigma_y^2))
   oracle <- stats::pnorm(ex@a_path * ex@b_path / oracle_sd)

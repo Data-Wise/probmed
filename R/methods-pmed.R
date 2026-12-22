@@ -244,6 +244,16 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     model_y = fit_y,
     data = data
   )
+  # Compare with the caller's data: medfit keeps only the rows a fit used, so
+  # rows dropped from both fits would otherwise go unnoticed.
+  n_data <- nrow(data)
+  if (nrow(design$m) != n_data || nrow(design$y) != n_data) {
+    # A term that returns NA for some rows (I(ifelse(C < 0, NA, C)), say) drops
+    # rows from a fit, so the models and the stored data no longer line up.
+    stop("The mediator and outcome models were not both fitted to every row of the data ",
+         "(a term that returns NA for some rows?). Remove those rows from the data first.",
+         call. = FALSE)
+  }
   if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
     # Both models were fitted here without weights or offsets.
     extract <- .xm_as_mediation(extract, outcome_treatment, verified = TRUE)
@@ -275,6 +285,35 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 }
 
 #' Compute P_med from MediationData
+#'
+#' A `medfit::MediationData` object records no case weights, offset, row index
+#' or formula, and `pmed()` assumes unweighted fits without offsets. Before any
+#' computation, `pmed()` therefore refits each equation without weights on the
+#' data stored in the object (`@data`), rebuilding factor, logical and
+#' transformed predictors from their coefficient names, and compares every
+#' coefficient and, for a Gaussian equation, the residual standard deviation.
+#' A binary equation is refitted with its own family and link. This is an
+#' agreement check, not a record of how the model was fitted: it detects
+#' weights, offsets, a `subset`, models fitted to different rows and edited
+#' extracts (including the `a_path`, `b_path` and `c_prime` slots) when they change a
+#' compared quantity, not in every case. A factor coded with a custom contrast
+#' matrix passed to `lm(contrasts = )` is not recorded in the extract and can
+#' stop as well.
+#'
+#' * A mismatch stops and points to the formula interface of [pmed()], which
+#'   fits both models itself.
+#' * When the check cannot be run (no stored data, a variable missing from it,
+#'   `poly()` or spline terms, a coefficient name with two possible meanings,
+#'   a factor with stored non-default contrasts, or an extract from a source
+#'   other than `stats`, such as lavaan), `pmed()` computes the estimate, warns
+#'   once and `print()` notes it; if the computation stops, no warning is given.
+#' * A binary equation whose covariance matrix differs from its model-based
+#'   covariance (a robust covariance matrix, or constant weights, which leave
+#'   the coefficients unchanged) also warns; a Gaussian equation's covariance
+#'   matrix is not compared, so a robust covariance matrix is accepted.
+#'
+#' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
+#' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
 #'
 #' @name pmed-MediationData
 S7::method(pmed, medfit::MediationData) <- function(object,
@@ -334,10 +373,12 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' covariance matrix and both residual standard deviations. Otherwise `pmed()`
 #' stops, because it cannot verify that the fit has no non-unit weights and no
 #' offset. The check therefore also rejects a robust (sandwich) covariance
-#' matrix and an outcome model without an intercept. It cannot be run when
-#' `@data` is `NULL` or with a factor covariate or `poly()` terms (their
-#' coefficient names are not columns of the data); the formula interface of
-#' [pmed()] fits both models itself and covers those two cases.
+#' matrix and an outcome model without an intercept. Factor and logical
+#' covariates with default contrasts are rebuilt from their coefficient names. The check cannot be run
+#' when `@data` is `NULL`, with `poly()` or spline terms, or when a coefficient
+#' name could be either a data column or a factor level; `pmed()` then stops.
+#' The formula interface of [pmed()] fits both models itself and covers these
+#' cases.
 #'
 #' The outcome-model treatment level, the closed form, the scale of `ie_estimate` and
 #' the single outcome residual variance are described under

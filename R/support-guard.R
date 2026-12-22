@@ -219,7 +219,8 @@ NULL
   if (is.null(data)) return(invisible(TRUE))
   labels <- c(extract@mediator_predictors, extract@outcome_predictors)
   labels <- setdiff(labels, "(Intercept)")
-  used <- attr(extract, "probmed_design", exact = TRUE)$variables
+  saved <- attr(extract, "probmed_design", exact = TRUE)
+  used <- if (is.list(saved)) saved$variables
   if (is.null(used)) {
     used <- unique(c(extract@treatment, extract@mediator, extract@outcome,
                      unlist(lapply(labels, .label_vars, data = data))))

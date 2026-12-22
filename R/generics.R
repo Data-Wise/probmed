@@ -37,6 +37,10 @@ NULL
 #'   \itemize{
 #'     \item A \code{formula} for the outcome model (most common)
 #'     \item A \code{medfit::MediationData} object from \code{extract_mediation()}
+#'     \item A \code{medfit::InteractionMediationData} object (treatment-by-mediator
+#'       interaction; see \code{\link{pmed-InteractionMediationData}})
+#'     \item A \code{medfit::ParallelMediationData} object (several mediators; see
+#'       \code{\link{pmed-ParallelMediationData}})
 #'   }
 #' @param ... Additional arguments passed to methods (see method documentation)
 #'

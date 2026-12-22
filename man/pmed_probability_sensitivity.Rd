@@ -20,8 +20,13 @@ pmed_probability_sensitivity(
 a \code{medfit::MediationData} from an \code{lm}/\code{glm} fit with Gaussian mediator and
 outcome, no case weights, and no treatment-by-mediator interaction. medfit
 does not record \code{lm} case weights, so they are detected by refitting both
-equations unweighted on the stored data and comparing \code{a}, \code{b} and the
-residual SDs; with no stored data the check is skipped (see
+equations unweighted on the stored data, with the design \code{pmed()} uses,
+and comparing every coefficient and the residual SDs (the check of
+\code{\link[=pmed]{pmed()}}, GitHub #209; an offset that moves only an intercept is
+rejected too). Weights are detected only when they change a compared
+quantity. When the check cannot run (no stored data, or a bare extract
+whose terms cannot be rebuilt, such as an unqualified non-base function
+or an ambiguous dummy name) the analysis runs unverified (see
 \code{diagnostics$unweighted_verified}). Magnitudes beyond 1e50 are rejected.}
 
 \item{method}{\code{"residual_correlation"} or \code{"gaussian_cross_world"}.}

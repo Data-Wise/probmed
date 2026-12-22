@@ -20,5 +20,35 @@
 )}
 }
 \description{
-Compute P_med from MediationData
+A \code{medfit::MediationData} object records no case weights, offset, row index
+or formula, and \code{pmed()} assumes unweighted fits without offsets. Before any
+computation, \code{pmed()} therefore refits each equation without weights on the
+data stored in the object (\verb{@data}), rebuilding factor, logical and
+transformed predictors from their coefficient names, and compares every
+coefficient and, for a Gaussian equation, the residual standard deviation.
+A binary equation is refitted with its own family and link. This is an
+agreement check, not a record of how the model was fitted: it detects
+weights, offsets, a \code{subset}, models fitted to different rows and edited
+extracts (including the \code{a_path}, \code{b_path} and \code{c_prime} slots) when they change a
+compared quantity, not in every case. A factor coded with a custom contrast
+matrix passed to \code{lm(contrasts = )} is not recorded in the extract and can
+stop as well.
+}
+\details{
+\itemize{
+\item A mismatch stops and points to the formula interface of \code{\link[=pmed]{pmed()}}, which
+fits both models itself.
+\item When the check cannot be run (no stored data, a variable missing from it,
+\code{poly()} or spline terms, a coefficient name with two possible meanings,
+a factor with stored non-default contrasts, or an extract from a source
+other than \code{stats}, such as lavaan), \code{pmed()} computes the estimate, warns
+once and \code{print()} notes it; if the computation stops, no warning is given.
+\item A binary equation whose covariance matrix differs from its model-based
+covariance (a robust covariance matrix, or constant weights, which leave
+the coefficients unchanged) also warns; a Gaussian equation's covariance
+matrix is not compared, so a robust covariance matrix is accepted.
+}
+
+The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
+\verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
 }

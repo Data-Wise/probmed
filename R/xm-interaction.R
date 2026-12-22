@@ -237,25 +237,29 @@ NULL
   # medfit sets the weights attribute from the mediator model only, so an
   # outcome-only weighted fit or an outcome offset is caught by refitting both
   # equations unweighted. A bare extract must pass that check: an inconclusive
-  # refit (a factor covariate, say) is not evidence of an unweighted fit. The
+  # refit (a poly() term, say) is not evidence of an unweighted fit. The
   # formula method fits both models itself and rejects weights and offsets.
   if (!is.null(attr(ix@data, "medfit_weights"))) {
     stop("pmed() does not support weighted fits with a treatment-by-mediator ",
          "interaction in v1.", call. = FALSE)
   }
   if (!isTRUE(verified)) {
-    ok <- .pps_unweighted_check(ex, strict = TRUE)
+    chk <- .refit_agreement(ex, strict = TRUE)
+    ok <- chk$status
     if (isFALSE(ok)) {
       stop("pmed() does not support weighted fits with a treatment-by-mediator ",
            "interaction in v1: an unweighted refit of both equations from the ",
-           "stored data does not reproduce this extract (non-unit weights, an ",
-           "offset, a robust covariance matrix or a model without an intercept?). ",
-           "Use the formula interface of pmed().", call. = FALSE)
+           "stored data does not reproduce this extract (", chk$reason, "). ",
+           "Possible causes: non-unit weights, an offset, a robust covariance ",
+           "matrix, a model without an intercept or a function such as log() ",
+           "redefined when the model was fitted. Use the formula interface of ",
+           "pmed().", call. = FALSE)
     }
     if (is.na(ok)) {
       stop("pmed() cannot check this treatment-by-mediator extract for weights ",
            "or an offset: an unweighted refit from the stored data could not be ",
-           "run (no stored data, a factor covariate or a poly() term?). Use the ",
+           "run (no stored data, a poly() term or a column name with two ",
+           "possible meanings?). Use the ",
            "formula interface of pmed().", call. = FALSE)
     }
   }

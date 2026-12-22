@@ -58,7 +58,9 @@ differs from the natural indirect effect on the response scale.}
 
 \item{converged}{Logical: did computation converge}
 
-\item{diagnostics}{List: method-specific numerical interval diagnostics}
+\item{diagnostics}{List: method-specific numerical interval diagnostics and
+the outcome of the refit check of \code{\link[=pmed]{pmed()}}: \code{refit_verified} (\code{TRUE}, or
+\code{NA} when the check could not run), \code{refit_reason} and \code{refit_vcov_agrees}}
 
 \item{call}{Call object: original function call}
 }
