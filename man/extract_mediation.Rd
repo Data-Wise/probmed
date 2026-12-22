@@ -17,5 +17,22 @@ This function is provided by the medfit package and re-exported here
 for convenience.
 }
 \seealso{
-\code{\link[medfit]{extract_mediation}} for full documentation
+\code{\link[medfit]{extract_mediation}} for full documentation.
+
+medfit's articles describe each model route that \code{pmed()} reads:
+\itemize{
+\item \href{https://data-wise.github.io/medfit/articles/extraction.html}{Extraction}
+from fitted models
+\item \href{https://data-wise.github.io/medfit/articles/model-simple.html}{Simple mediation}
+\item \href{https://data-wise.github.io/medfit/articles/model-glm-families.html}{GLM families}
+(binary mediators and outcomes)
+\item \href{https://data-wise.github.io/medfit/articles/model-interaction.html}{Treatment-by-mediator interaction}
+\item \href{https://data-wise.github.io/medfit/articles/model-parallel.html}{Parallel mediators}
+\item \href{https://data-wise.github.io/medfit/articles/model-lavaan.html}{lavaan models}
+\item \href{https://data-wise.github.io/medfit/articles/model-weights.html}{Weighted models}
+}
+
+The probmed article "Using probmed with medfit"
+(\code{vignette("medfit-integration", package = "probmed")}) states which extracts
+\code{pmed()} accepts.
 }

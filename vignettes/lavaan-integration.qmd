@@ -87,6 +87,7 @@ summary(fit)
 ### 3. Extract Mediation Structure
 
 Use `extract_mediation()` to convert the `lavaan` object into a format `probmed` understands. You need to specify the treatment and mediator variables. The outcome variable is usually auto-detected, but you can specify it explicitly if needed.
+[Using probmed with medfit](medfit-integration.html) lists the extracts that `pmed()` accepts and how it checks them.
 
 ```{r}
 extract <- extract_mediation(fit, treatment = "X", mediator = "M")
