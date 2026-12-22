@@ -1,5 +1,21 @@
 # probmed (development version)
 
+* No user-visible changes since 0.7.1 yet.
+
+# probmed 0.7.1
+
+* Patch release of bug fixes in how `pmed()` and `pmed_probability_sensitivity()` check that an
+  extract describes the model fitted to its stored data (GitHub #209, #210). No function, argument or
+  data set is added or removed. Some inputs that 0.7.0 accepted now stop, because their P_med described
+  a model other than the one their stored data reproduce (details below). Typical cases are a bare
+  additive extract fitted with case weights, an `offset()` or `subset =`, or while a base function
+  such as `log()` was redefined, and a formula result whose saved design was altered. For inputs that
+  pass the check, seeded estimates, intervals, bootstrap draws (mean and SD) and `ie_estimate` matched
+  those of 0.7.0 exactly under all five methods in a check of eleven fits (formula and bare extracts;
+  additive, binary-mediator, binary-outcome, `X:M` and parallel models), as did
+  `pmed_probability_sensitivity()` on three of them. `pmed()` does not yet refit-check a marked `X:M`
+  extract, such as a formula result's `@source_extract` (GitHub #216).
+
 * `pmed()` now checks a bare additive `medfit::MediationData` against an unweighted refit of its
   stored data (GitHub #209). Before, an outcome model fitted with `weights =` or an `offset()` returned
   P_med for a different model without an error. Each equation is refitted with its own family and link
