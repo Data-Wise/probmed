@@ -173,9 +173,9 @@ test_that("unweighted fits pass and are recorded as verified; no data is unverif
   ex <- pps_extract()
   s <- pmed_probability_sensitivity(ex)
   expect_true(s@diagnostics$unweighted_verified)
-  expect_true(.pps_unweighted_check(ex))
+  expect_true(.refit_agreement(ex)$status)
   ex@data <- NULL
-  expect_true(is.na(.pps_unweighted_check(ex)))
+  expect_true(is.na(.refit_agreement(ex)$status))
   expect_false(pmed_probability_sensitivity(ex)@diagnostics$unweighted_verified)
 })
 
@@ -1408,7 +1408,7 @@ test_that("an additive extract with a robust covariance matrix stays eligible", 
   ex <- medfit::extract_mediation(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
                                   model_y = stats::lm(Y ~ X + M + C, d), data = d,
                                   vcov_fun = function(m) 1.5 * stats::vcov(m))
-  expect_true(isTRUE(.pps_unweighted_check(ex)))
-  expect_false(isTRUE(.pps_unweighted_check(ex, strict = TRUE)))
+  expect_true(isTRUE(.refit_agreement(ex)$status))
+  expect_false(isTRUE(.refit_agreement(ex, strict = TRUE)$status))
   expect_no_error(pmed_probability_sensitivity(ex))
 })

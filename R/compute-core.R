@@ -24,11 +24,11 @@
          "binary mediator or outcome has no treatment-by-mediator interaction ",
          "to hold (GitHub #192).", call. = FALSE)
   }
-  # A bare additive extract carries no record of weights or an offset (#209);
-  # the formula method fits both models itself and the X:M converter checks
-  # its own extracts.
+  # An additive extract carries no record of weights or an offset (#209). A
+  # formula-interface extract is checked against its saved design, so a design
+  # attribute alone is not trusted; the X:M converter checks its own extracts.
   refit <- NULL
-  if (is.null(marker) && is.null(attr(extract, "probmed_design", exact = TRUE))) {
+  if (is.null(marker)) {
     refit <- .refit_stop(.refit_agreement(extract))
   }
   # A separated binary fit has no MLE; stop rather than simulate from it.
@@ -62,7 +62,9 @@
     result@diagnostics <- diagnostics
   }
   if (!is.null(refit)) {
-    .refit_warn(refit)
+    # pmed() fitted a formula-interface extract itself, so an unverifiable
+    # refit there is recorded, not warned about.
+    if (is.null(attr(extract, "probmed_design", exact = TRUE))) .refit_warn(refit)
     diagnostics <- result@diagnostics
     diagnostics$refit_verified <- refit$status
     diagnostics$refit_reason <- refit$reason
