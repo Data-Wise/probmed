@@ -4,8 +4,9 @@
 records no weights, offset, row index or formula, so
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 refits each equation without weights on `extract@data`, using the design
-that the computing methods rebuild
-([`.design_column()`](https://data-wise.github.io/probmed/dev/reference/dot-design_column.md)),
+that the computing methods use (the saved design of a formula-interface
+extract, otherwise one rebuilt by
+[`.design_column()`](https://data-wise.github.io/probmed/dev/reference/dot-design_column.md)),
 and compares every coefficient (and, for a Gaussian equation, the
 residual SD) with the extract. Agreement is not proof: weights or an
 offset that leave every compared quantity unchanged pass (for example,
