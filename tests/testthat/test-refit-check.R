@@ -202,6 +202,13 @@ test_that("an edited `c_prime` slot stops (binary outcome; R6 review of #217)", 
   ex <- rc_extract(stats::lm(M ~ X + C, d), stats::glm(Yb ~ X + M, stats::binomial(), d), d)
   ex@c_prime <- ex@c_prime + 2
   expect_error(rc_plugin(ex), "`c_prime` slot differs")
+  # The slots are exact copies of `@estimates`, so even a tiny edit stops: 5e-7
+  # moves a binary outcome's linear predictor by 5 at a treatment level of 1e7.
+  ex@c_prime <- ex@c_prime - 2 + 5e-7
+  expect_error(rc_plugin(ex), "`c_prime` slot differs")
+  ex@c_prime <- ex@c_prime - 5e-7
+  ex@a_path <- ex@a_path + 5e-7
+  expect_error(rc_plugin(ex), "`a_path` slot differs")
 })
 
 test_that("the check does not depend on the units of the data (R6 review of #217)", {
