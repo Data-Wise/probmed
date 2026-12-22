@@ -244,6 +244,14 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     model_y = fit_y,
     data = data
   )
+  n_data <- nrow(extract@data)
+  if (nrow(design$m) != n_data || nrow(design$y) != n_data) {
+    # A term that returns NA for some rows (I(ifelse(C < 0, NA, C)), say) drops
+    # rows from a fit, so the models and the stored data no longer line up.
+    stop("The mediator and outcome models were not both fitted to every row of the data ",
+         "(a term that returns NA for some rows?). Remove those rows from the data first.",
+         call. = FALSE)
+  }
   if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
     # Both models were fitted here without weights or offsets.
     extract <- .xm_as_mediation(extract, outcome_treatment, verified = TRUE)

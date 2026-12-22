@@ -34,7 +34,8 @@ checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_
 \description{
 \code{medfit::MediationData} records no weights, offset, row index or formula, so
 \code{pmed()} refits each equation without weights on \code{extract@data}, using the
-design that the computing methods rebuild (\code{.design_column()}), and compares
+design that the computing methods use (the saved design of a
+formula-interface extract, otherwise one rebuilt by \code{.design_column()}), and compares
 every coefficient (and, for a Gaussian equation, the residual SD) with the
 extract. Agreement is not proof: weights or an offset that leave every
 compared quantity unchanged pass (for example, constant weights in a binary

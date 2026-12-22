@@ -102,13 +102,19 @@ NULL
 #'
 #' Column names match the coefficient names without their `m_` / `y_` prefix.
 #' When the formula method attached the fitted model matrices (private
-#' attribute `probmed_design`), they require unchanged analysis data.
+#' attribute `probmed_design`), they require unchanged analysis data, and an
+#' equation whose saved matrix is missing, has the wrong number of rows or
+#' lacks a needed column stops rather than being rebuilt.
 #' Bare extracts can reconstruct namespace-qualified transformations.
 #' Use the formula interface for custom or locally redefined transformations.
 #' @keywords internal
 .design_matrices <- function(extract) {
   data <- extract@data
   fitted <- attr(extract, "probmed_design", exact = TRUE)
+  if (!is.null(fitted) && !is.list(fitted)) {
+    stop("The saved design of this extract does not match its predictors or data. ",
+         "Refit with the formula interface of pmed().", call. = FALSE)
+  }
   if (!is.null(fitted)) {
     snapshot <- fitted$data_snapshot
     current <- serialize(data, NULL)
@@ -123,9 +129,15 @@ NULL
     labels <- setdiff(predictors, "(Intercept)")
     has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)
     want <- c(if (has_int) "(Intercept)", labels)
-    fm <- fitted[[sub("_$", "", prefix)]]
-    if (is.matrix(fm) && identical(nrow(fm), nrow(data)) &&
-        all(want %in% colnames(fm))) {
+    if (!is.null(fitted)) {
+      # A saved design is used as fitted or not at all: rebuilding it from the
+      # data could change the model (a locally defined function, say).
+      fm <- fitted[[sub("_$", "", prefix)]]
+      if (!(is.matrix(fm) && identical(nrow(fm), nrow(data)) &&
+            all(want %in% colnames(fm)))) {
+        stop("The saved design of this extract does not match its predictors or data. ",
+             "Refit with the formula interface of pmed().", call. = FALSE)
+      }
       return(unclass(fm)[, want, drop = FALSE])
     }
     cols <- lapply(labels, .design_column, data = data)

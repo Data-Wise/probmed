@@ -90,7 +90,7 @@ test_that("a valid extract's estimate is unchanged by the check", {
   ref <- pmed(Y ~ X + M + F, formula_m = M ~ X + F, data = d, treatment = "X",
               mediator = "M", method = "plugin", n_sim = 500, seed = 1)
   expect_identical(res@estimate, ref@estimate)
-  expect_null(ref@diagnostics$refit_verified)
+  expect_true(isTRUE(ref@diagnostics$refit_verified))
 })
 
 test_that("a robust Gaussian covariance stays allowed (not compared)", {

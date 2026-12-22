@@ -7,6 +7,8 @@
 .pps_check_eligible(extract)
 }
 \description{
-Eligibility checks (spec "Eligibility"); errors before any computation
+Returns, invisibly, the refit agreement status of \code{.refit_agreement()}:
+\code{TRUE} (an unweighted refit of the design \code{pmed()} uses reproduces the
+extract) or \code{NA} (cannot be checked; the analysis runs unverified).
 }
 \keyword{internal}

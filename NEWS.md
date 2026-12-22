@@ -22,6 +22,15 @@
   parametric bootstrap use only the stored coefficients and still run, and their residual-correlation
   diagnostic is now marked unchecked when the rebuilt mediator models do not reproduce the a paths.
   The stop messages name this cause.
+* The refit check now covers formula-interface extracts too: an extract carrying `pmed()`'s saved
+  design is refitted on that design, so the design alone no longer verifies it. A saved design that
+  is missing a matrix, a row or a column now stops instead of being rebuilt from the data, and the
+  formula interface stops when a term (one that returns `NA`, say) drops rows from a fit. Formula
+  results record `@diagnostics$refit_verified`.
+* `pmed_probability_sensitivity()` uses the same refit check as `pmed()`. It no longer rejects a
+  valid formula-interface result fitted with a locally defined function such as `log()`, and it now
+  rejects a weighted bare extract with a factor covariate, which the old check could not test. It
+  compares every coefficient, so an offset that moves only an intercept is rejected too.
 * A logical covariate (`LTRUE` in the model matrix) is now rebuilt from the stored data, so binary
   models with one no longer stop for a bare extract.
 * A bare `InteractionMediationData` with a factor (default contrasts) or logical covariate is now

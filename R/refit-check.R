@@ -2,7 +2,8 @@
 #'
 #' `medfit::MediationData` records no weights, offset, row index or formula, so
 #' `pmed()` refits each equation without weights on `extract@data`, using the
-#' design that the computing methods rebuild (`.design_column()`), and compares
+#' design that the computing methods use (the saved design of a
+#' formula-interface extract, otherwise one rebuilt by `.design_column()`), and compares
 #' every coefficient (and, for a Gaussian equation, the residual SD) with the
 #' extract. Agreement is not proof: weights or an offset that leave every
 #' compared quantity unchanged pass (for example, constant weights in a binary
@@ -83,27 +84,38 @@ NULL
   binomial <- !gaussian && inherits(family, "family") && identical(family$family, "binomial")
   if (!gaussian && !binomial) return(na(paste0("the ", what, " family is not checked")))
   labels <- setdiff(preds, "(Intercept)")
-  coded <- vapply(dat, function(v) is.factor(v) && !is.null(attr(v, "contrasts")), logical(1))
-  if (any(coded) && any(vapply(labels, function(l) length(intersect(.label_vars(l, dat), names(dat)[coded])) > 0L, logical(1)))) {
-    return(na(paste0("the ", what, " design uses a factor with non-default contrasts")))
-  }
   has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)
   if (isTRUE(strict) && !has_int) {
     # The X:M path supports models with an intercept only (#211).
     return(list(status = FALSE, vcov_agrees = NA,
                 reason = paste0("the ", what, " model has no intercept")))
   }
-  # Same resolver as the computing methods; any ambiguity or unknown term
-  # (poly(), splines, a name with two possible sources) is unverifiable.
-  cols <- tryCatch(lapply(labels, .design_column, data = dat),
-                   error = function(e) e)
-  if (inherits(cols, "error")) {
-    return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (",
-                     conditionMessage(cols), ")")))
+  if (!is.null(attr(extract, "probmed_design", exact = TRUE))) {
+    # A formula-interface extract is refitted on its saved design, the one the
+    # computing methods use; an unusable saved design does not agree.
+    X <- tryCatch(.design_matrices(extract)[[eq]], error = function(e) e)
+    if (inherits(X, "error")) {
+      return(list(status = FALSE, vcov_agrees = NA,
+                  reason = paste0("the ", what, " design cannot be used (",
+                                  conditionMessage(X), ")")))
+    }
+  } else {
+    coded <- vapply(dat, function(v) is.factor(v) && !is.null(attr(v, "contrasts")), logical(1))
+    if (any(coded) && any(vapply(labels, function(l) length(intersect(.label_vars(l, dat), names(dat)[coded])) > 0L, logical(1)))) {
+      return(na(paste0("the ", what, " design uses a factor with non-default contrasts")))
+    }
+    # Same resolver as the computing methods; any ambiguity or unknown term
+    # (poly(), splines, a name with two possible sources) is unverifiable.
+    cols <- tryCatch(lapply(labels, .design_column, data = dat),
+                     error = function(e) e)
+    if (inherits(cols, "error")) {
+      return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (",
+                       conditionMessage(cols), ")")))
+    }
+    X <- do.call(cbind, c(if (has_int) list(rep(1, nrow(dat))), cols))
+    if (is.null(X)) X <- matrix(numeric(0), nrow(dat), 0)
+    colnames(X) <- c(if (has_int) "(Intercept)", labels)
   }
-  X <- do.call(cbind, c(if (has_int) list(rep(1, nrow(dat))), cols))
-  if (is.null(X)) X <- matrix(numeric(0), nrow(dat), 0)
-  colnames(X) <- c(if (has_int) "(Intercept)", labels)
   y <- dat[[response]]
   if (binomial && is.factor(y)) y <- as.numeric(y != levels(y)[1L])
   y <- as.numeric(y)

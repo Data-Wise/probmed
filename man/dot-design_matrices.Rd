@@ -9,7 +9,9 @@
 \description{
 Column names match the coefficient names without their \code{m_} / \code{y_} prefix.
 When the formula method attached the fitted model matrices (private
-attribute \code{probmed_design}), they require unchanged analysis data.
+attribute \code{probmed_design}), they require unchanged analysis data, and an
+equation whose saved matrix is missing, has the wrong number of rows or
+lacks a needed column stops rather than being rebuilt.
 Bare extracts can reconstruct namespace-qualified transformations.
 Use the formula interface for custom or locally redefined transformations.
 }
