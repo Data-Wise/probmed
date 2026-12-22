@@ -108,7 +108,9 @@ pmed(
 
 - ...:
 
-  Additional arguments
+  Additional arguments. `weights`, `offset` and `subset` are not
+  accepted and raise an error rather than being ignored; to analyze a
+  subset, pass it as `data`.
 
 ## Value
 

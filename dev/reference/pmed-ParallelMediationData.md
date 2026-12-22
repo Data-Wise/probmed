@@ -53,7 +53,7 @@ pmed(
 
 - ...:
 
-  Passed to the method.
+  Passed to the method. `weights`, `offset` and `subset` raise an error.
 
 ## Details
 

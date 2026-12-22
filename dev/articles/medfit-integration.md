@@ -289,8 +289,9 @@ pmed(ex_w, method = "plugin")
 ```
 
 \\P\_{med}\\ for a weighted fit is not supported. The formula interface
-fits both models without weights. To analyze a subset, pass that subset
-as `data` to the formula interface or to both model fits and to
+fits both models without weights and stops if `weights`, `offset` or
+`subset` is passed to it. To analyze a subset, pass that subset as
+`data` to the formula interface or to both model fits and to
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md).
 medfit’s article on [weighted
 models](https://data-wise.github.io/medfit/articles/model-weights.html)

@@ -2,6 +2,17 @@
 
 ## probmed (development version)
 
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  now stops when `weights`, `offset` or `subset` is passed to it (GitHub
+  [\#228](https://github.com/data-wise/probmed/issues/228)). These are
+  arguments of [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html), not of
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md);
+  before, the formula interface and the extract methods ignored them
+  without a warning, so a call with `weights =` returned the unweighted
+  estimate. The error says that weighted P_med is not supported and that
+  a subset should be passed as `data`.
+
 - Documentation: a new article, “Using probmed with medfit”, lists the
   medfit classes that
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
