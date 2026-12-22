@@ -9,7 +9,8 @@ if the two differ by more than 0.01. The result is recorded in
 cannot be rebuilt from the data (a factor covariate,
 [`poly()`](https://rdrr.io/r/stats/poly.html)), the check cannot run:
 the diagnostics then say `residual_correlation_checked = FALSE` with the
-reason.
+reason. The same holds when the rebuilt mediator models do not reproduce
+the extract's a paths (GitHub \#210).
 
 ## Usage
 

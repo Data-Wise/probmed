@@ -30,6 +30,19 @@
   only its covariance, which warns. Results are recorded in
   `@diagnostics$refit_verified`, `refit_reason` and `refit_vcov_agrees`.
   Estimates for extracts that pass the check are unchanged.
+- The same check addresses GitHub
+  [\#210](https://github.com/data-wise/probmed/issues/210). A bare
+  single-mediator or `X:M` extract fitted while a base function such as
+  [`log()`](https://rdrr.io/r/base/Log.html) was redefined in the
+  session stops on every method when the refit detects the changed
+  design (the check compares refitted coefficients and residual SDs
+  within a tolerance, not the design columns themselves), instead of
+  resampling a different model. For parallel mediation, the path’s own
+  refit check stops the nonparametric bootstrap and MBCO; the plug-in
+  and parametric bootstrap use only the stored coefficients and still
+  run, and their residual-correlation diagnostic is now marked unchecked
+  when the rebuilt mediator models do not reproduce the a paths. The
+  stop messages name this cause.
 - A logical covariate (`LTRUE` in the model matrix) is now rebuilt from
   the stored data, so binary models with one no longer stop for a bare
   extract.
