@@ -1,4 +1,16 @@
-# probmed (development version)
+# probmed 0.7.1
+
+* Patch release of bug fixes in how `pmed()` and `pmed_probability_sensitivity()` check that an
+  extract describes the model fitted to its stored data (GitHub #209, #210). No function, argument or
+  data set is added or removed. Some inputs that 0.7.0 accepted now stop (details below), because
+  their P_med described a model other than the one the stored data reproduce: typically a bare
+  additive extract fitted with case weights, an `offset()` or `subset =`, or while a base function
+  such as `log()` was redefined, and a formula result whose saved design was altered. For inputs that
+  pass the check, seeded estimates, intervals, bootstrap draws (mean and SD) and `ie_estimate` matched
+  those of 0.7.0 exactly under all five methods in a check of eleven fits (formula and bare extracts;
+  additive, binary-mediator, binary-outcome, `X:M` and parallel models), as did
+  `pmed_probability_sensitivity()` on three of them. A marked `X:M` extract, such as a formula
+  result's `@source_extract`, is not yet refit-checked by `pmed()` itself (GitHub #216).
 
 * `pmed()` on a bare additive `medfit::MediationData` now checks that the extract agrees with an
   unweighted refit of its stored data (GitHub #209). Before, an outcome model fitted with `weights =`
@@ -24,7 +36,7 @@
   The stop messages name this cause.
 * The refit check now covers additive formula-interface extracts too: an extract carrying `pmed()`'s
   saved design is refitted on that design, so the design alone no longer verifies it. On the methods
-  that use the saved design (both refitting bootstraps, MBCO and the model bootstrap), a saved design
+  that use the saved design (the nonparametric bootstrap, MBCO and the model bootstrap), a saved design
   that is missing a matrix, a row or a column now stops instead of being rebuilt from the data. The
   formula interface stops when a term (one that returns `NA`, say) drops rows from either fit.
   Additive formula results record `@diagnostics$refit_verified`.
