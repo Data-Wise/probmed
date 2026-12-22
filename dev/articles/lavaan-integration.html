@@ -75,11 +75,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-integrate">
-<li><a class="dropdown-item" href="../articles/lavaan-integration.html">lavaan Integration</a></li>
+<li><a class="dropdown-item" href="../articles/medfit-integration.html">Using probmed with medfit</a></li>
+    <li><a class="dropdown-item" href="../articles/lavaan-integration.html">lavaan Integration</a></li>
     <li><a class="dropdown-item" href="../articles/mediation-integration.html">mediation Package Integration</a></li>
     <li><a class="dropdown-item" href="../articles/package-comparison.html">Package Comparison</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
+    <li><a class="external-link dropdown-item" href="https://data-wise.github.io/medfit/">medfit documentation</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">The mediationverse</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing guide</a></li>
@@ -179,7 +181,7 @@
 </div>
 </section><section class="level3"><h3 id="extract-mediation-structure">3. Extract Mediation Structure<a class="anchor" aria-label="anchor" href="#extract-mediation-structure"></a>
 </h3>
-<p>Use <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> to convert the <code>lavaan</code> object into a format <code>probmed</code> understands. You need to specify the treatment and mediator variables. The outcome variable is usually auto-detected, but you can specify it explicitly if needed.</p>
+<p>Use <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> to convert the <code>lavaan</code> object into a format <code>probmed</code> understands. You need to specify the treatment and mediator variables. The outcome variable is usually auto-detected, but you can specify it explicitly if needed. <a href="medfit-integration.html">Using probmed with medfit</a> lists the extracts that <code><a href="../reference/pmed.html">pmed()</a></code> accepts and how it checks them.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span>

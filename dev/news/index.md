@@ -2,7 +2,16 @@
 
 ## probmed (development version)
 
-- No user-visible changes since 0.7.1 yet.
+- Documentation: a new article, “Using probmed with medfit”, lists the
+  medfit classes that
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  accepts and those it does not, compares the formula interface with a
+  bare extract, and describes the refit check, the stop for weighted
+  fits and the known limits, with a link to the matching medfit article
+  for each route. The navbar gains a “medfit” link to medfit’s site, and
+  [`?extract_mediation`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
+  links to medfit’s articles on extraction and on each model type
+  (GitHub [\#221](https://github.com/data-wise/probmed/issues/221)).
 
 ## probmed 0.7.1
 

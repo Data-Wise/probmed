@@ -79,7 +79,11 @@ Use
 to convert the `lavaan` object into a format `probmed` understands. You
 need to specify the treatment and mediator variables. The outcome
 variable is usually auto-detected, but you can specify it explicitly if
-needed.
+needed. [Using probmed with
+medfit](https://data-wise.github.io/probmed/dev/articles/medfit-integration.md)
+lists the extracts that
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+accepts and how it checks them.
 
 ``` r
 

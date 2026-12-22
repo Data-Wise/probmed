@@ -54,6 +54,12 @@
 
 ### Integration Guides
 
+- [Using probmed with
+  medfit](https://data-wise.github.io/probmed/dev/articles/medfit-integration.md):
+
+  How pmed() reads medfit’s extracts: supported classes, the refit check
+  and known limits.
+
 - [Working with lavaan
   Models](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md):
 

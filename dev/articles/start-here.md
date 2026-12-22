@@ -10,6 +10,7 @@ Find the question closest to yours. Each row names one place to start.
 | Your question | Start here |
 |----|----|
 | What is \\P\_{med}\\, and how do I compute it from fitted models? | [Introduction to probmed](https://data-wise.github.io/probmed/dev/articles/introduction.md) |
+| I already fitted [`lm()`](https://rdrr.io/r/stats/lm.html) or [`glm()`](https://rdrr.io/r/stats/glm.html) models | [Using probmed with medfit](https://data-wise.github.io/probmed/dev/articles/medfit-integration.md) |
 | I have a lavaan model | [Working with lavaan Models](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md) |
 | I already ran [`mediation::mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html) | [Integration with the mediation Package](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md) |
 | Which confidence interval should I use? | [Choosing a confidence interval for P_med](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md) |
