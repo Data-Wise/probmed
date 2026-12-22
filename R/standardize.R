@@ -98,6 +98,18 @@ NULL
        call. = FALSE)
 }
 
+#' Stop for a saved design that cannot be used as fitted
+#'
+#' The condition has class `probmed_saved_design`, so the refit check can tell
+#' it from the changed-data stop, which must reach the caller unchanged.
+#' @keywords internal
+.saved_design_stop <- function() {
+  stop(structure(class = c("probmed_saved_design", "error", "condition"), list(
+    message = paste0("The saved design of this extract does not match its predictors or data. ",
+                     "Refit with the formula interface of pmed()."),
+    call = NULL)))
+}
+
 #' Rebuild the mediator and outcome design matrices of an extracted model
 #'
 #' Column names match the coefficient names without their `m_` / `y_` prefix.
@@ -112,8 +124,7 @@ NULL
   data <- extract@data
   fitted <- attr(extract, "probmed_design", exact = TRUE)
   if (!is.null(fitted) && !is.list(fitted)) {
-    stop("The saved design of this extract does not match its predictors or data. ",
-         "Refit with the formula interface of pmed().", call. = FALSE)
+    .saved_design_stop()
   }
   if (!is.null(fitted)) {
     snapshot <- fitted$data_snapshot
@@ -135,8 +146,7 @@ NULL
       fm <- fitted[[sub("_$", "", prefix)]]
       if (!(is.matrix(fm) && identical(nrow(fm), nrow(data)) &&
             all(want %in% colnames(fm)))) {
-        stop("The saved design of this extract does not match its predictors or data. ",
-             "Refit with the formula interface of pmed().", call. = FALSE)
+        .saved_design_stop()
       }
       return(unclass(fm)[, want, drop = FALSE])
     }

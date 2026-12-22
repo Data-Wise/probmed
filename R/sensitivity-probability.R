@@ -755,8 +755,11 @@ PmedProbabilitySensitivity <- S7::new_class(
 #'   equations unweighted on the stored data, with the design `pmed()` uses,
 #'   and comparing every coefficient and the residual SDs (the check of
 #'   [pmed()], GitHub #209; an offset that moves only an intercept is
-#'   rejected too). When the check cannot run (no stored data, a term that
-#'   cannot be rebuilt) it is skipped (see `diagnostics$unweighted_verified`). Magnitudes beyond 1e50 are rejected.
+#'   rejected too). Weights are detected only when they change a compared
+#'   quantity. When the check cannot run (no stored data, or a bare extract
+#'   whose terms cannot be rebuilt, such as an unqualified non-base function
+#'   or an ambiguous dummy name) the analysis runs unverified (see
+#'   `diagnostics$unweighted_verified`). Magnitudes beyond 1e50 are rejected.
 #' @param method `"residual_correlation"` or `"gaussian_cross_world"`.
 #' @param held_arm `1L` holds treatment at `x_value`, `0L` at `x_ref`. For the
 #'   additive Gaussian model the value does not change the numbers; it is

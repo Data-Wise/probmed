@@ -105,7 +105,7 @@ test_that("B: a design attribute copied onto a weighted extract does not verify 
     model_y = stats::lm(Y ~ X + M + C, d), data = d)
   attr(bad, "probmed_design") <- attr(good, "probmed_design", exact = TRUE)
   expect_error(pmed_probability_sensitivity(bad), "supports unweighted fits only")
-  for (m in c("plugin", rg_refit_methods)) {
+  for (m in c("plugin", "parametric_bootstrap", rg_refit_methods)) {
     expect_error(pmed(bad, method = m, n_boot = 10, seed = 1),
                  "refitted coefficients differ", info = m)
   }
@@ -124,9 +124,40 @@ test_that("A: the formula method stops when a term drops rows from a fit", {
     pmed(Y ~ X + M + I(ifelse(C < 1.5, NA, C)), formula_m = M ~ X + C, data = d,
          treatment = "X", mediator = "M", method = "plugin"),
     "not both fitted to every row"))
+  # The same term in both formulas drops the same rows from both fits.
+  suppressWarnings(expect_error(
+    pmed(Y ~ X + M + I(ifelse(C < 1.5, NA, C)), formula_m = M ~ X + I(ifelse(C < 1.5, NA, C)),
+         data = d, treatment = "X", mediator = "M", method = "plugin"),
+    "not both fitted to every row"))
+})
+
+test_that("A: changed data still stop with the changed-data message", {
+  ex <- rg_formula_fit(rg_data())@source_extract
+  changed <- ex@data[rev(seq_len(nrow(ex@data))), , drop = FALSE]
+  rownames(changed) <- rownames(ex@data)
+  ex@data <- changed
+  expect_error(pmed(ex, method = "plugin"), "data have changed")
 })
 
 test_that("formula results record a verified refit", {
   r <- rg_formula_fit(rg_data(), method = "nonparametric_bootstrap")
+  expect_true(isTRUE(r@diagnostics$refit_verified))
+})
+
+test_that("a binary formula fit near separation records the refit without a refit warning", {
+  set.seed(1)
+  n <- 300
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5), C = stats::rnorm(n))
+  d$Mb <- stats::rbinom(n, 1, stats::plogis(-1 + d$X + 10 * d$C))
+  # Premise: the binary refit warns about fitted probabilities of 0 or 1.
+  expect_warning(stats::glm.fit(cbind(1, d$X, d$C), d$Mb, family = stats::binomial()),
+                 "fitted probabilities")
+  d$Y <- 0.5 * d$Mb + 0.2 * d$X + 0.3 * d$C + stats::rnorm(n)
+  w <- character(0)
+  r <- withCallingHandlers(
+    pmed(Y ~ X + Mb + C, formula_m = Mb ~ X + C, family_m = stats::binomial(),
+         data = d, treatment = "X", mediator = "Mb", method = "plugin"),
+    warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
+  expect_false(any(grepl("could not check this extract", w)))
   expect_true(isTRUE(r@diagnostics$refit_verified))
 })

@@ -244,7 +244,9 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     model_y = fit_y,
     data = data
   )
-  n_data <- nrow(extract@data)
+  # Compare with the caller's data: medfit keeps only the rows a fit used, so
+  # rows dropped from both fits would otherwise go unnoticed.
+  n_data <- nrow(data)
   if (nrow(design$m) != n_data || nrow(design$y) != n_data) {
     # A term that returns NA for some rows (I(ifelse(C < 0, NA, C)), say) drops
     # rows from a fit, so the models and the stored data no longer line up.

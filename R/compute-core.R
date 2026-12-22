@@ -62,7 +62,9 @@
     result@diagnostics <- diagnostics
   }
   if (!is.null(refit)) {
-    .refit_warn(refit)
+    # pmed() fitted a formula-interface extract itself, so an unverifiable
+    # refit there is recorded, not warned about.
+    if (is.null(attr(extract, "probmed_design", exact = TRUE))) .refit_warn(refit)
     diagnostics <- result@diagnostics
     diagnostics$refit_verified <- refit$status
     diagnostics$refit_reason <- refit$reason

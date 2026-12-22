@@ -73,3 +73,27 @@ B. One agreement check, against the design the methods use (replaces "attribute 
 9. Formula results record `refit_verified = TRUE`.
 10. Mutation checks: restoring the silent rebuild, the attribute skip in `.pmed_compute()`, a
     skipped sensitivity check, or no row check each fails a test.
+
+## Rev3, after a Codex code review of #215 (NOT READY: one blocker, four majors)
+
+- Blocker: catching every error in `.refit_equation()` turned the "data have changed" stop from the
+  data snapshot into a refit `FALSE`. The saved-design stop now has its own condition class,
+  `probmed_saved_design` (`.saved_design_stop()`), and only that class is caught; the snapshot stop
+  propagates as before (`test-cran-eight.R`).
+- Major: medfit drops incomplete rows before fitting, so a term that returns `NA` for the same rows in
+  both models passed a check against `nrow(extract@data)`. The formula method now compares the model
+  matrices with `nrow(data)`, the caller's data (test: the same NA-producing term in both formulas).
+- Major: a binary refit that warned (near separation) gave `NA` and a spurious "could not check"
+  warning on a formula result. The refit now runs under `suppressWarnings()`, a binary refit counts
+  only when `glm.fit()` converged, and `.pmed_compute()` warns about an unverifiable check only for
+  bare extracts. A formula result still records `refit_verified` (test: seed 1, `family_m = binomial()`, `plogis(-1 + X + 10*C)`,
+  with the premise that `glm.fit()` warns).
+- Major (documented, not changed): a bare extract built with an unqualified non-base function, such as
+  `plogis()`, runs unverified in the sensitivity analysis (NEWS and help).
+- Major (deferred, predates this PR): an `X:M` extract is trusted by its `probmed_xm` marker, so a
+  marker and design copied onto another extract are not refit-checked at that point. Candidate
+  follow-up issue.
+- Minor: the copied-design test now includes the parametric bootstrap.
+
+Added mutation checks: catching all errors in `.refit_equation()` fails the "data have changed" tests;
+removing `suppressWarnings()` around the refit fails the separation test.

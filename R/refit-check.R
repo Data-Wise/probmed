@@ -93,8 +93,10 @@ NULL
   if (!is.null(attr(extract, "probmed_design", exact = TRUE))) {
     # A formula-interface extract is refitted on its saved design, the one the
     # computing methods use; an unusable saved design does not agree.
-    X <- tryCatch(.design_matrices(extract)[[eq]], error = function(e) e)
-    if (inherits(X, "error")) {
+    # Only an unusable saved design is a disagreement; the changed-data stop
+    # of .design_matrices() reaches the caller unchanged.
+    X <- tryCatch(.design_matrices(extract)[[eq]], probmed_saved_design = function(e) e)
+    if (inherits(X, "probmed_saved_design")) {
       return(list(status = FALSE, vcov_agrees = NA,
                   reason = "the saved design of this extract does not match its predictors or data"))
     }
@@ -125,11 +127,16 @@ NULL
   if (!all(nm %in% names(extract@estimates))) {
     return(na(paste0("the ", what, " coefficients do not match the rebuilt design")))
   }
+  # A converged binary refit that only warns (fitted probabilities of 0 or 1)
+  # is still compared; separation is checked elsewhere.
   fit <- tryCatch(
-    if (gaussian) stats::lm.fit(X, y) else stats::glm.fit(X, y, family = family),
-    error = function(e) NULL, warning = function(w) NULL
+    suppressWarnings(
+      if (gaussian) stats::lm.fit(X, y) else stats::glm.fit(X, y, family = family)
+    ),
+    error = function(e) NULL
   )
-  if (is.null(fit) || anyNA(fit$coefficients) || fit$rank < ncol(X)) {
+  if (is.null(fit) || anyNA(fit$coefficients) || fit$rank < ncol(X) ||
+      (!gaussian && !isTRUE(fit$converged))) {
     return(na(paste0("the ", what, " equation could not be refitted")))
   }
   cf <- fit$coefficients
