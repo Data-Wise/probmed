@@ -96,8 +96,7 @@ NULL
     X <- tryCatch(.design_matrices(extract)[[eq]], error = function(e) e)
     if (inherits(X, "error")) {
       return(list(status = FALSE, vcov_agrees = NA,
-                  reason = paste0("the ", what, " design cannot be used (",
-                                  conditionMessage(X), ")")))
+                  reason = "the saved design of this extract does not match its predictors or data"))
     }
   } else {
     coded <- vapply(dat, function(v) is.factor(v) && !is.null(attr(v, "contrasts")), logical(1))
