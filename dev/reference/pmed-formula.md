@@ -35,7 +35,9 @@ pmed(
 
 - formula_m:
 
-  Formula for mediator model (M ~ X + C)
+  Formula for mediator model (M ~ X + C). The response of each formula
+  must be the name of a column of `data`; add a transformed outcome such
+  as `log(Y)` to `data` as its own column.
 
 - data:
 

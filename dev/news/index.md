@@ -3,6 +3,38 @@
 ## probmed (development version)
 
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  now checks every extract with a treatment-by-mediator interaction
+  before computing, not only a bare `InteractionMediationData` (GitHub
+  [\#216](https://github.com/data-wise/probmed/issues/216)). Before, an
+  extract that carried the internal `X:M` marker skipped the check, so
+  an edited formula result’s `@source_extract`, or a marker and saved
+  design copied onto another fit, returned P_med for a model other than
+  the one its data reproduce. The strict check of 0.7.0 (every
+  coefficient, both residual SDs and both covariance blocks) now runs
+  once per call for the formula interface, a bare
+  `InteractionMediationData` and a marked `MediationData` alike; a
+  non-Gaussian model or a binary mediator also stops there. On a formula
+  result’s saved design an outcome model without an intercept is
+  accepted, as the formula interface already accepted it. `X:M` results
+  now record `@diagnostics$refit_verified`, `refit_reason` and
+  `refit_vcov_agrees`. Estimates, intervals, bootstrap draws and
+  `ie_estimate` of unedited fits are identical to 0.7.1 under all five
+  methods, with and without a seed, for the formula interface (additive
+  and `X:M`) and a bare `InteractionMediationData`.
+
+- The formula interface of
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  now stops unless the response of `formula` and of `formula_m` is a
+  column of `data` (GitHub
+  [\#216](https://github.com/data-wise/probmed/issues/216)). With
+  `log(Y) ~ X * M + C` the nonparametric bootstrap refitted the raw `Y`
+  and returned a wrong interval; an additive model with a transformed
+  response already stopped, with a message that pointed to the formula
+  interface. `d$Y ~ ...`, `I(Y) ~ ...` and a response taken from the
+  calling environment now stop too. Add the variable to `data` and use
+  its name (a backticked name such as `` `log y` `` is accepted).
+
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   now stops when `weights`, `offset` or `subset` is passed to it (GitHub
   [\#228](https://github.com/data-wise/probmed/issues/228)). These are
   arguments of [`lm()`](https://rdrr.io/r/stats/lm.html) and

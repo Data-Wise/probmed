@@ -151,6 +151,11 @@ the coefficients unchanged) also warns; a Gaussian equation's covariance
 matrix is not compared, so a robust covariance matrix is accepted.</p></li>
 </ul><p>The outcome is recorded in <code>@diagnostics$refit_verified</code> (<code>TRUE</code> or <code>NA</code>),
 <code>@diagnostics$refit_reason</code> and <code>@diagnostics$refit_vcov_agrees</code>.</p>
+<p>An extract with a treatment-by-mediator interaction, such as the
+<code>@source_extract</code> of a formula result with <code>X:M</code>, gets the strict check
+described in <a href="pmed-InteractionMediationData.html">pmed-InteractionMediationData</a> instead (on its saved design
+when it has one, where a model without an intercept is accepted); a mismatch,
+a non-Gaussian model or a check that cannot be run stops (GitHub #216).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

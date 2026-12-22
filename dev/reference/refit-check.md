@@ -31,7 +31,8 @@ is compared but only warns).
 
   A
   [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
-  without the `probmed_xm` marker.
+  (an `X:M` extract with the `probmed_xm` marker is checked with
+  `strict = TRUE`).
 
 - strict:
 

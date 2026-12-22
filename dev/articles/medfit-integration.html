@@ -399,8 +399,6 @@
 </h2>
 <ul>
 <li>
-<code><a href="../reference/pmed.html">pmed()</a></code> does not refit-check a marked <code>X:M</code> extract, such as the <code>@source_extract</code> of a formula result with an interaction (GitHub #216).</li>
-<li>
 <code><a href="../reference/pmed.html">pmed()</a></code> has no method for <code>SerialMediationData</code>, <code>JointMediationData</code>, <code>TwoLevelMediationData</code>, <code>ClusterMediationData</code> or a bare <code>SEMFit</code>.</li>
 <li>medfit’s <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> stops with “invalid ‘y’ type in ‘x &amp;&amp; y’” for a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> mediator model paired with an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> outcome model. Fit both equations with <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, using <code>family = gaussian</code> for a continuous variable, or both with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</li>
 <li>Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract stops.</li>
@@ -424,8 +422,7 @@
 <tr class="even">
 <td>Formula interface, <code>X:M</code>
 </td>
-<td>fitted by <code><a href="../reference/pmed.html">pmed()</a></code>
-</td>
+<td>strict, on the saved design</td>
 <td>all five (Gaussian)</td>
 <td><a href="https://data-wise.github.io/medfit/articles/model-interaction.html" class="external-link">interaction</a></td>
 </tr>

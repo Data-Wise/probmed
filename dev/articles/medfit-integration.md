@@ -413,10 +413,6 @@ covers the extraction.
 ## Known limits
 
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  does not refit-check a marked `X:M` extract, such as the
-  `@source_extract` of a formula result with an interaction (GitHub
-  \#216).
-- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   has no method for `SerialMediationData`, `JointMediationData`,
   `TwoLevelMediationData`, `ClusterMediationData` or a bare `SEMFit`.
 - medfit’s
@@ -436,7 +432,7 @@ covers the extraction.
 | Route | Refit check | Methods | medfit article |
 |----|----|----|----|
 | Formula interface, additive | checked | all five | [simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) |
-| Formula interface, `X:M` | fitted by [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md) | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
+| Formula interface, `X:M` | strict, on the saved design | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract with `data =` | checked; weights, offsets and subsets stop | all five; MBCO Gaussian only | [GLM families](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract without `data =` | not run; warning | plug-in, parametric and model bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract with a [`poly()`](https://rdrr.io/r/stats/poly.html) term | not run; warning | plug-in, parametric bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
