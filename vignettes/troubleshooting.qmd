@@ -180,9 +180,9 @@ supported. To analyze a subset, pass that subset as `data`.
 **Cause:** the check could not be run, so `pmed()` computed the estimate and then warned once. The reason
 after the colon names why: an extract from lavaan or another non-`stats` source, an extract without stored
 data (extract with `data =`), or terms the check cannot rebuild (`poly()`, an unqualified non-base function
-such as `plogis()`, or a coefficient name that matches two design columns). **Fix:** the estimate is valid
-when the models were fitted without weights, an offset or a `subset`; the warning records that this
-was not verified. To have the check run, extract with
+such as `plogis()`, or a coefficient name that matches two design columns). **Fix:** the estimate assumes
+that the models were fitted without weights, an offset or a `subset`; the warning records that this
+assumption was not verified. To have the check run, extract with
 `data =` or use the formula interface. `print()` repeats the reason on a line beginning "Refit check: not
 run".
 
