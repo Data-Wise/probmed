@@ -2,7 +2,9 @@
 #'
 #' @name pmed-formula
 #' @param object Formula for outcome model (Y ~ X + M + C)
-#' @param formula_m Formula for mediator model (M ~ X + C)
+#' @param formula_m Formula for mediator model (M ~ X + C). The response of each
+#'   formula must be the name of a column of `data`; add a transformed outcome
+#'   such as `log(Y)` to `data` as its own column.
 #' @param data Data frame
 #' @param treatment Character: treatment variable name
 #' @param mediator Character: mediator variable name
@@ -209,6 +211,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
   .check_supported_formulas(object, formula_m, treatment, mediator,
                             family_y = family_y, family_m = family_m)
   .check_formula_data_complete(object, formula_m, data)
+  .check_formula_responses(object, formula_m, data)
 
   # Store call
   call <- match.call()
@@ -257,8 +260,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
          call. = FALSE)
   }
   if (S7::S7_inherits(extract, medfit::InteractionMediationData)) {
-    # Both models were fitted here without weights or offsets.
-    extract <- .xm_as_mediation(extract, outcome_treatment, verified = TRUE)
+    # Both models were fitted here; .pmed_compute() checks them on the saved design.
+    extract <- .xm_as_mediation(extract, outcome_treatment)
   }
   # Keep both fitted matrices with the result so covariate
   # standardization never has to guess column meanings from names.
@@ -316,6 +319,12 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'
 #' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
 #' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
+#'
+#' An extract with a treatment-by-mediator interaction, such as the
+#' `@source_extract` of a formula result with `X:M`, gets the strict check
+#' described in [pmed-InteractionMediationData] instead (on its saved design
+#' when it has one, where a model without an intercept is accepted); a mismatch,
+#' a non-Gaussian model or a check that cannot be run stops (GitHub #216).
 #'
 #' @name pmed-MediationData
 S7::method(pmed, medfit::MediationData) <- function(object,

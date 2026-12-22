@@ -8,6 +8,9 @@
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
                           n_sim = 10000, outcome_treatment = NULL, ...) {
+  # The X:M marker is not trusted: every marked extract gets the strict refit
+  # check, once, here and first, where the converter used to run it (#211, #216).
+  refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) .xm_refit_stop(extract)
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
   .stop_renamed_hold_at(...names())
@@ -27,8 +30,7 @@
   }
   # An additive extract carries no record of weights or an offset (#209). A
   # formula-interface extract is checked against its saved design, so a design
-  # attribute alone is not trusted; the X:M converter checks its own extracts.
-  refit <- NULL
+  # attribute alone is not trusted.
   if (is.null(marker)) {
     refit <- .refit_stop(.refit_agreement(extract))
   }

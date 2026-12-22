@@ -28,7 +28,9 @@
 \arguments{
 \item{object}{Formula for outcome model (Y ~ X + M + C)}
 
-\item{formula_m}{Formula for mediator model (M ~ X + C)}
+\item{formula_m}{Formula for mediator model (M ~ X + C). The response of each
+formula must be the name of a column of \code{data}; add a transformed outcome
+such as \code{log(Y)} to \code{data} as its own column.}
 
 \item{data}{Data frame}
 

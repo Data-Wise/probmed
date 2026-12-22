@@ -270,8 +270,6 @@ res_sem@diagnostics$refit_reason
 
 ## Known limits
 
-- `pmed()` does not refit-check a marked `X:M` extract, such as the `@source_extract` of a formula
-  result with an interaction (GitHub #216).
 - `pmed()` has no method for `SerialMediationData`, `JointMediationData`, `TwoLevelMediationData`,
   `ClusterMediationData` or a bare `SEMFit`.
 - medfit's `extract_mediation()` stops with "invalid 'y' type in 'x && y'" for a `glm()` mediator model
@@ -286,7 +284,7 @@ res_sem@diagnostics$refit_reason
 | Route | Refit check | Methods | medfit article |
 |---|---|---|---|
 | Formula interface, additive | checked | all five | [simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) |
-| Formula interface, `X:M` | fitted by `pmed()` | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
+| Formula interface, `X:M` | strict, on the saved design | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
 | `lm()`/`glm()` extract with `data =` | checked; weights, offsets and subsets stop | all five; MBCO Gaussian only | [GLM families](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
 | `lm()`/`glm()` extract without `data =` | not run; warning | plug-in, parametric and model bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | `lm()`/`glm()` extract with a `poly()` term | not run; warning | plug-in, parametric bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |

@@ -17,7 +17,8 @@
 .refit_warn(check)
 }
 \arguments{
-\item{extract}{A \code{medfit::MediationData} without the \code{probmed_xm} marker.}
+\item{extract}{A \code{medfit::MediationData} (an \code{X:M} extract with the
+\code{probmed_xm} marker is checked with \code{strict = TRUE}).}
 
 \item{strict}{Also require each equation's covariance block to equal the
 model-based one and a zero cross-equation block (the \code{X:M} path, #211).}
