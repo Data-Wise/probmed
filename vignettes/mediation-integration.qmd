@@ -95,7 +95,8 @@ While the `mediation` package provides excellent tools for estimating natural di
 $P_{med}$ complements the effect estimates from `mediation` with a scale-free measure. For the same individual, it compares the two potential outcomes under the treated and control mediator values while holding treatment fixed at its treated level. It gives full credit to a higher outcome under the treated mediator value and half credit to a tie.
 
 Pass `data =` to `extract_mediation()`. `pmed()` then checks the extract against an unweighted refit of
-those data and stops if the models used weights, an offset, a `subset` or different rows. Without `data =`,
+those data and stops when weights, an offset, a `subset` or different rows changed a compared coefficient
+or residual standard deviation. Weights that change none of them are not detected. Without `data =`,
 it warns that it could not run this check (see
 [Troubleshooting](troubleshooting.html#the-extract-does-not-match-its-data)). The formula interface fits
 and checks both models in one call:

@@ -46,10 +46,19 @@ NULL
     !is.na(v) && length(slot) == 1L && is.finite(slot) &&
       abs(slot - v) <= 1e-6 * max(1, abs(v))
   }
-  if (!slot_ok(extract@a_path, paste0("m_", extract@treatment)) ||
-      !slot_ok(extract@b_path, paste0("y_", extract@mediator))) {
+  # `c_prime` enters a binary outcome's plug-in; with no treatment term it is 0.
+  y_trt <- paste0("y_", extract@treatment)
+  slots <- list(a_path = slot_ok(extract@a_path, paste0("m_", extract@treatment)),
+                b_path = slot_ok(extract@b_path, paste0("y_", extract@mediator)),
+                c_prime = if (y_trt %in% names(extract@estimates)) {
+                  slot_ok(extract@c_prime, y_trt)
+                } else {
+                  length(extract@c_prime) == 1L && isTRUE(extract@c_prime == 0)
+                })
+  bad <- names(slots)[!vapply(slots, isTRUE, logical(1))]
+  if (length(bad)) {
     return(list(status = FALSE, vcov_agrees = NA,
-                reason = "the `a_path` or `b_path` slot differs from the stored coefficients"))
+                reason = paste0("the `", bad[1L], "` slot differs from the stored coefficients")))
   }
   if (isTRUE(strict)) {
     # Two separate least-squares fits have no cross-equation covariance.
@@ -143,14 +152,24 @@ NULL
   want <- unname(extract@estimates[nm])
   mismatch <- list(status = FALSE, vcov_agrees = NA,
                    reason = paste0("the ", what, " model's refitted coefficients differ from the extract"))
-  if (!isTRUE(all(abs(cf - want) <= 1e-6 * pmax(1, abs(cf))))) return(mismatch)
+  # Tolerances follow the units of the data: a coefficient is compared on the
+  # scale of its column, and a Gaussian equation on the spread of its response
+  # (floored at 1e-4 of its root mean square), so a fit is judged alike in any
+  # units. A binary equation's coefficients are on the link scale.
+  cscale <- sqrt(colMeans(X^2))
+  cscale[!is.finite(cscale) | cscale == 0] <- 1
+  yscale <- if (gaussian) max(stats::sd(y), 1e-4 * sqrt(mean(y^2))) else 1
+  if (!is.finite(yscale) || yscale == 0) yscale <- 1
+  if (!isTRUE(all(abs(cf - want) * cscale <= 1e-6 * pmax(yscale, abs(cf) * cscale)))) {
+    return(mismatch)
+  }
   vf <- chol2inv(fit$qr$qr[seq_len(fit$rank), seq_len(fit$rank), drop = FALSE])
   vf <- vf[order(fit$qr$pivot), order(fit$qr$pivot), drop = FALSE]
   if (gaussian) {
     sd_fit <- sqrt(sum(fit$residuals^2) / (length(y) - fit$rank))
     sd_want <- if (eq == "m") extract@sigma_m else extract@sigma_y
     if (length(sd_want) != 1L || !is.finite(sd_want) ||
-        abs(sd_fit - sd_want) > 1e-6 * max(1, sd_want)) {
+        abs(sd_fit - sd_want) > 1e-6 * max(sd_want, 1e-6 * yscale)) {
       mismatch$reason <- paste0("the ", what, " model's refitted residual SD differs from the extract")
       return(mismatch)
     }
