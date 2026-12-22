@@ -100,8 +100,10 @@ Pass `data =` to
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md).
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 then checks the extract against an unweighted refit of those data and
-stops if the models used weights, an offset, a `subset` or different
-rows. Without `data =`, it warns that it could not run this check (see
+stops when weights, an offset, a `subset` or different rows changed a
+compared coefficient or residual standard deviation. Weights that change
+none of them are not detected. Without `data =`, it warns that it could
+not run this check (see
 [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#the-extract-does-not-match-its-data)).
 The formula interface fits and checks both models in one call:
 
