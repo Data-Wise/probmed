@@ -12,7 +12,7 @@
 
 .parallel_view(extract, j)
 
-.parallel_refit_stop(check)
+.parallel_refit_stop(check, extract)
 
 .parallel_refit_warn(check)
 }

@@ -23,6 +23,14 @@
   `poly()` term) runs with a warning. Results record `@diagnostics$refit_verified` and `refit_reason`.
   Estimates and intervals of unweighted fits are unchanged.
 
+* The checks that `pmed()` and `pmed_probability_sensitivity()` run on an extract no longer move the
+  random-number stream, and neither does `method = "mbco"` on an extract (GitHub #223). Before, a model
+  term that draws random numbers advanced the stream when a check rebuilt it, so the checks changed the
+  result of an unseeded call. Fitting such a model, and refitting it in a bootstrap, still draws random
+  numbers. Seeded results are unchanged; unseeded results change only for models with such a term. The
+  refit error also names a possible cause that it did not mention: a logical covariate `L`, whose
+  coefficient is called `LTRUE`, beside a data column that is itself named `LTRUE`.
+
 * The formula interface of `pmed()` now stops unless the response of `formula` and of `formula_m`
   is a column of `data` (GitHub #216). With `log(Y) ~ X * M + C` the nonparametric bootstrap refitted
   the raw `Y` and returned a wrong interval; an additive model with a transformed response already

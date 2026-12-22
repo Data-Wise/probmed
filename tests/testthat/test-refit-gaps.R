@@ -161,3 +161,146 @@ test_that("a binary formula fit near separation records the refit without a refi
   expect_false(any(grepl("could not check this extract", w)))
   expect_true(isTRUE(r@diagnostics$refit_verified))
 })
+
+# C. A logical covariate beside a column named like its coefficient (#223).
+
+rg_pair_fit <- function(kind = c("numeric", "logical"), int = TRUE, xm = FALSE,
+                        source = "L", decoy = TRUE, weights = NULL) {
+  kind <- match.arg(kind)
+  d <- rg_data()
+  set.seed(31)
+  d$L <- stats::runif(nrow(d)) < 0.5
+  d$M <- d$M + 0.8 * d$L
+  d$Y <- d$Y + 0.8 * d$L
+  d$M2 <- 0.3 * d$X + stats::rnorm(nrow(d))
+  other <- stats::rnorm(nrow(d))
+  col <- if (kind == "numeric") other else other > 0
+  # Without an intercept `L` has the coefficients LFALSE and LTRUE; medfit leaves the
+  # first column of such a model out of the predictors, so put `C` there.
+  if (decoy) d[[if (int) "LTRUE" else "LFALSE"]] <- col
+  rhs <- function(x) stats::reformulate(c(if (!int) "C", x, source), intercept = int)
+  f <- function(resp, x) {
+    fo <- stats::update(rhs(x), stats::as.formula(paste(resp, "~ .")))
+    environment(fo) <- environment()
+    if (is.null(weights)) stats::lm(fo, d) else stats::lm(fo, d, weights = weights)
+  }
+  list(d = d, m = f("M", "X"), m2 = f("M2", "X"),
+       y = f("Y", c("X", "M", if (xm) "X:M")), y2 = f("Y", c("X", "M", "M2")))
+}
+
+rg_pair_single <- function(p) {
+  medfit::extract_mediation(p$m, model_y = p$y, treatment = "X", mediator = "M", data = p$d)
+}
+
+rg_pair_parallel <- function(p) {
+  medfit::extract_mediation(p$m, model_y = p$y2, treatment = "X", mediator = c("M", "M2"),
+                            mediator_models = list(p$m2), structure = "parallel", data = p$d)
+}
+
+rg_all_methods <- c("plugin", "parametric_bootstrap", rg_refit_methods)
+rg_stop_text <- function(expr) tryCatch({ force(expr); "no error" }, error = conditionMessage)
+
+test_that("C: the stop names a logical column and the column its coefficient resolves to", {
+  for (kind in c("numeric", "logical")) {
+    ex <- rg_pair_single(rg_pair_fit(kind))
+    for (m in rg_all_methods) {
+      msg <- rg_stop_text(pmed(ex, method = m, n_boot = 10, seed = 1))
+      expect_match(msg, "does not reproduce it", info = paste(kind, m))
+      expect_match(msg, "`LTRUE` may be the cause", info = paste(kind, m))
+      expect_match(msg, "logical column `L`", info = paste(kind, m))
+      expect_match(msg, "formula interface", info = paste(kind, m))
+    }
+  }
+})
+
+test_that("C: a fit without an intercept names `LFALSE`", {
+  msg <- rg_stop_text(pmed(rg_pair_single(rg_pair_fit(int = FALSE)), method = "plugin"))
+  expect_match(msg, "`LFALSE` may be the cause")
+})
+
+test_that("C: the X:M, parallel and sensitivity stops give the same hint", {
+  expect_match(rg_stop_text(pmed(rg_pair_single(rg_pair_fit(xm = TRUE)), method = "plugin")),
+               "weighted fits with a treatment-by-mediator.*`LTRUE` may be the cause")
+  expect_match(rg_stop_text(pmed_probability_sensitivity(rg_pair_single(rg_pair_fit()))),
+               "unweighted fits only.*`LTRUE` may be the cause.*formula interface")
+  ex <- rg_pair_parallel(rg_pair_fit())
+  for (m in c("plugin", "nonparametric_bootstrap", "mbco")) {
+    msg <- rg_stop_text(pmed(ex, method = m, n_boot = 10, seed = 1))
+    expect_match(msg, if (m == "plugin") "this parallel extract" else "so (MBCO|the nonparametric)", info = m)
+    expect_match(msg, "`LTRUE` may be the cause", info = m)
+    expect_no_match(msg, "formula interface", info = m)
+  }
+})
+
+test_that("C: without such a pair the stops give no hint", {
+  w <- rep(c(0.2, 3), 150)
+  ex <- rg_pair_single(rg_pair_fit(decoy = FALSE, weights = w))
+  msg <- rg_stop_text(pmed(ex, method = "plugin"))
+  expect_match(msg, "\\(GitHub #209\\)\\.$")
+  expect_no_match(rg_stop_text(pmed_probability_sensitivity(ex)), "may be the cause")
+  # A numeric `LTRUE` beside a numeric, not logical, `L`.
+  p <- rg_pair_fit(source = "LTRUE", weights = w)
+  p$d$L <- as.numeric(p$d$L)
+  expect_no_match(rg_stop_text(pmed(rg_pair_single(p), method = "plugin")), "may be the cause")
+  # The pair is in the data but the models do not use it.
+  p <- rg_pair_fit(source = "C", weights = w)
+  expect_no_match(rg_stop_text(pmed(rg_pair_single(p), method = "plugin")), "may be the cause")
+})
+
+test_that("C: a model of the numeric `LTRUE` column still runs beside a logical `L`", {
+  p <- rg_pair_fit(source = "LTRUE")
+  res <- pmed(rg_pair_single(p), method = "plugin", seed = 1)
+  q <- p
+  q$d$L <- NULL
+  expect_true(res@diagnostics$refit_verified)
+  expect_identical(res@estimate, pmed(rg_pair_single(q), method = "plugin", seed = 1)@estimate)
+})
+
+test_that("C: an extract with a missing source package is unverified, not an R error", {
+  d <- rg_data()
+  ex <- medfit::extract_mediation(stats::lm(M ~ X, d), model_y = stats::lm(Y ~ X + M, d),
+                                  treatment = "X", mediator = "M", data = d)
+  ex@source_package <- NA_character_
+  expect_true(is.na(.refit_agreement(ex)$status))
+  expect_error(pmed_probability_sensitivity(ex), "lm/glm extracts only")
+})
+
+test_that("C: an edited extract with a saved design stops without the hint", {
+  # The saved design is not rebuilt by name, so the pair cannot be the cause.
+  d <- rg_pair_fit()$d
+  ex <- pmed(Y ~ X + M + L, formula_m = M ~ X + L, data = d, treatment = "X", mediator = "M",
+             method = "plugin", seed = 1)@source_extract
+  ex@estimates["m_LTRUE"] <- ex@estimates["m_LTRUE"] + 1
+  msg <- rg_stop_text(pmed(ex, method = "plugin"))
+  expect_match(msg, "refitted coefficients differ")
+  expect_no_match(msg, "may be the cause")
+})
+
+test_that("C: no hint when the refitted coefficients and residual SDs agree", {
+  p <- rg_pair_fit(source = "LTRUE")
+  ex <- rg_pair_single(p)
+  ex@a_path <- ex@a_path + 1
+  for (msg in c(rg_stop_text(pmed(ex, method = "plugin")),
+                rg_stop_text(pmed_probability_sensitivity(ex)))) {
+    expect_match(msg, "`a_path` slot differs")
+    expect_no_match(msg, "may be the cause")
+  }
+  par <- rg_pair_parallel(p)
+  par@estimates["b2"] <- par@estimates["b2"] + 1
+  msg <- rg_stop_text(pmed(par, method = "plugin"))
+  expect_match(msg, "`b2` estimate differs")
+  expect_no_match(msg, "may be the cause")
+  ix <- rg_pair_single(rg_pair_fit(source = "LTRUE", xm = TRUE))
+  ix@vcov <- 2 * ix@vcov
+  msg <- rg_stop_text(pmed(ix, method = "plugin"))
+  expect_match(msg, "covariance differs")
+  expect_no_match(msg, "may be the cause")
+})
+
+test_that("C: the hint reads interaction labels and ignores a decoy the refit cannot use", {
+  p <- rg_pair_fit(source = "L:C")
+  expect_match(.refit_name_hint(rg_pair_single(p)), "`LTRUE` may be the cause")
+  ex <- rg_pair_single(rg_pair_fit())
+  ex@data$LTRUE <- as.character(ex@data$LTRUE)
+  expect_identical(.refit_name_hint(ex), "")
+})

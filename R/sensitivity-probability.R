@@ -245,7 +245,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   # from one) is not additive, so stop before any property is read.
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) .pps_interaction_stop()
   pkg <- extract@source_package
-  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats")) {
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats") %in% TRUE) {
     stop("pmed_probability_sensitivity() supports lm/glm extracts only ",
          "(source_package \"stats\", \"stats::lm\" or \"stats::glm\"); got \"", pkg, "\".", call. = FALSE)
   }
@@ -260,12 +260,13 @@ PmedProbabilitySensitivity <- S7::new_class(
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)
   }
-  refit <- .refit_agreement(extract)
+  refit <- .with_preserved_rng(.refit_agreement(extract))
   if (isFALSE(refit$status)) {
     stop("pmed_probability_sensitivity() supports unweighted fits only: the ",
          "extract does not reproduce an unweighted least-squares fit of its ",
          "stored data (", refit$reason, "; case weights, a `subset`, or a ",
-         "modified model?).", call. = FALSE)
+         "modified model?).",
+         .refit_name_hint(extract, refit$reason, formula = TRUE), call. = FALSE)
   }
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
   op <- setdiff(extract@outcome_predictors, "(Intercept)")

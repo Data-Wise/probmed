@@ -23,7 +23,7 @@ NULL
 .refit_agreement <- function(extract, strict = FALSE) {
   na <- function(reason) list(status = NA, reason = reason, vcov_agrees = NA)
   pkg <- extract@source_package
-  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats")) {
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats") %in% TRUE) {
     return(na(paste0("extracts from \"", paste(pkg, collapse = ""), "\" are not checked")))
   }
   dat <- extract@data
@@ -195,11 +195,42 @@ NULL
        names = nm, scale = max(abs(vf)))
 }
 
+#' Name a logical column that shares its coefficient label with another column
+#'
+#' A logical column `L` gives the coefficient `LTRUE` (or `LFALSE` without an
+#' intercept). When the data also hold a numeric or logical column of that
+#' name, the refit uses that column, which may be why it disagrees (#223). An
+#' extract with a saved design does not rebuild its columns, so it gets no hint.
+#' Only a plain logical column is recognized, not a term such as `C > 0` or `factor(L)`.
+#' @rdname refit-check
+#' @param reason The reason of the check; only a disagreement of the refitted
+#'   coefficients or residual SDs can come from a wrong column.
+#' @param formula Also offer the formula interface as a remedy.
+#' @return `.refit_name_hint()`: a sentence to append to a stop, or `""`.
+#' @keywords internal
+.refit_name_hint <- function(extract, reason = "refitted", formula = FALSE) {
+  if (!grepl("refitted", reason, fixed = TRUE)) return("")
+  dat <- extract@data
+  if (!is.data.frame(dat) || !is.null(attr(extract, "probmed_design", exact = TRUE))) return("")
+  labels <- c(unlist(extract@mediator_predictors), extract@outcome_predictors)
+  labels <- unique(gsub("`", "", unlist(strsplit(labels, ":", fixed = TRUE)), fixed = TRUE))
+  source <- sub("(TRUE|FALSE)$", "", labels)
+  is_col <- function(nm, test) nm %in% names(dat) && test(dat[[nm]])
+  hit <- source != labels & vapply(source, is_col, logical(1), test = is.logical) &
+    vapply(labels, is_col, logical(1), test = function(v) is.numeric(v) || is.logical(v))
+  if (!any(hit)) return("")
+  label <- labels[hit][1L]
+  paste0(" The column name `", label, "` may be the cause: the logical column `", source[hit][1L],
+         "` has a coefficient of the same name, and the refit used the column `", label,
+         "`. Rename one of the two columns and fit the models again",
+         if (formula) ", or use the formula interface of pmed()", " (GitHub #223).")
+}
+
 #' Stop on a refit mismatch (before any computation)
 #' @rdname refit-check
 #' @param check The list from `.refit_agreement()`.
 #' @keywords internal
-.refit_stop <- function(check) {
+.refit_stop <- function(check, extract) {
   if (isFALSE(check$status)) {
     stop("pmed() cannot use this extract: ", check$reason, ". An unweighted refit ",
          "of the stored data does not reproduce it (weights, an offset, a `subset`, ",
@@ -207,6 +238,7 @@ NULL
          "as log() redefined when the model was fitted, or an edited extract?). ",
          "Use the formula ",
          "interface of pmed(), which fits both models itself (GitHub #209).",
+         .refit_name_hint(extract, check$reason),
          call. = FALSE)
   }
   invisible(check)

@@ -198,7 +198,7 @@ NULL
          "Possible causes: non-unit weights, an offset, a robust covariance ",
          "matrix, a model without an intercept or a function such as log() ",
          "redefined when the model was fitted. Use the formula interface of ",
-         "pmed().", call. = FALSE)
+         "pmed().", .refit_name_hint(extract, chk$reason), call. = FALSE)
   }
   if (is.na(chk$status)) {
     stop("pmed() cannot check this treatment-by-mediator extract for weights ",

@@ -10,7 +10,10 @@
                           n_sim = 10000, outcome_treatment = NULL, ...) {
   # The X:M marker is not trusted: every marked extract gets the strict refit
   # check, once, here and first, where the converter used to run it (#211, #216).
-  refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) .xm_refit_stop(extract)
+  # Checks that rebuild a design do not move the random-number stream (#223).
+  refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) {
+    .with_preserved_rng(.xm_refit_stop(extract))
+  }
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
   .stop_renamed_hold_at(...names())
@@ -32,10 +35,10 @@
   # formula-interface extract is checked against its saved design, so a design
   # attribute alone is not trusted.
   if (is.null(marker)) {
-    refit <- .refit_stop(.refit_agreement(extract))
+    refit <- .refit_stop(.with_preserved_rng(.refit_agreement(extract)), extract)
   }
   # A separated binary fit has no MLE; stop rather than simulate from it.
-  separation <- .check_original_separation(extract)
+  separation <- .with_preserved_rng(.check_original_separation(extract))
   if (method %in% c("nonparametric_bootstrap", "model_bootstrap") &&
       (!.is_gaussian(extract@family_m) || !.is_gaussian(extract@family_y)) &&
       (!length(separation) || any(separation != "ok"))) {
@@ -52,9 +55,10 @@
     plugin = .pmed_plugin(
       extract, x_ref, x_value, n_sim = n_sim, seed = seed, ...
     ),
-    mbco = .pmed_mbco(
+    # Deterministic, but it rebuilds the designs.
+    mbco = .with_preserved_rng(.pmed_mbco(
       extract, x_ref, x_value, ci_level = ci_level, ...
-    ),
+    )),
     model_bootstrap = .pmed_model_boot(
       extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, ...
     )

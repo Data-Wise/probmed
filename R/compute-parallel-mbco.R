@@ -113,21 +113,12 @@
   if (n_extra <= 0L) {
     return(starts)
   }
-  if (exists(".Random.seed", envir = .GlobalEnv)) {
-    old_seed <- get(".Random.seed", envir = .GlobalEnv)
-    on.exit(assign(".Random.seed", old_seed, envir = .GlobalEnv), add = TRUE)
-  } else {
-    on.exit(
-      if (exists(".Random.seed", envir = .GlobalEnv)) {
-        rm(".Random.seed", envir = .GlobalEnv)
-      },
-      add = TRUE
-    )
-  }
-  set.seed(20260611L)
-  for (i in seq_len(n_extra)) {
-    starts[[length(starts) + 1L]] <- base + stats::rnorm(length(base), 0, sd)
-  }
+  .with_preserved_rng({
+    set.seed(20260611L)
+    for (i in seq_len(n_extra)) {
+      starts[[length(starts) + 1L]] <- base + stats::rnorm(length(base), 0, sd)
+    }
+  })
   starts
 }
 

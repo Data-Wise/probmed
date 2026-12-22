@@ -53,12 +53,13 @@
   # One Gaussian-only check for every method, ahead of the reproducibility check (which reads
   # the residual SDs): a non-Gaussian fit must get the Gaussian-only message, not a refit error.
   .pmed_parallel_require_gaussian(extract)
+  # Checks that rebuild a design do not move the random-number stream (#223).
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
-    .pmed_parallel_require_reproducible(extract, method)
+    .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
   }
   # Every method: the plug-in and the parametric bootstrap read stored coefficients, so a
   # weighted fit would otherwise pass unseen (#218).
-  refit <- .parallel_refit_stop(.parallel_refit_agreement(extract))
+  refit <- .parallel_refit_stop(.with_preserved_rng(.parallel_refit_agreement(extract)), extract)
   res <- switch(method,
     plugin = .pmed_parallel_plugin(
       extract, x_ref, x_value, ...
@@ -69,11 +70,12 @@
     nonparametric_bootstrap = .pmed_parallel_nonparametric_boot(
       extract, x_ref, x_value, n_boot, ci_level, seed, ...
     ),
-    mbco = .pmed_parallel_mbco(
+    # Deterministic, but it rebuilds the designs.
+    mbco = .with_preserved_rng(.pmed_parallel_mbco(
       extract, x_ref, x_value, ci_level = ci_level, ...
-    )
+    ))
   )
-  res <- .pmed_parallel_residual_check(res, extract, x_ref, x_value)
+  res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value))
   .parallel_refit_warn(refit)
   res@diagnostics <- c(res@diagnostics, list(
     refit_verified = refit$status, refit_reason = refit$reason
@@ -190,13 +192,14 @@
 #' @rdname parallel-refit-check
 #' @param check The list from `.parallel_refit_agreement()`.
 #' @keywords internal
-.parallel_refit_stop <- function(check) {
+.parallel_refit_stop <- function(check, extract) {
   if (isFALSE(check$status)) {
     stop("pmed() cannot use this parallel extract: ", check$reason, ". An unweighted refit of the ",
          "stored data does not reproduce it (weights, an offset, a `subset`, models fitted to ",
          "different rows, non-default contrasts, a function such as log() redefined when the model ",
          "was fitted, or an edited extract?). Weighted P_med is not supported; refit every model ",
-         "with lm() without weights on the same complete rows (GitHub #218).", call. = FALSE)
+         "with lm() without weights on the same complete rows (GitHub #218).",
+         .refit_name_hint(extract, check$reason), call. = FALSE)
   }
   invisible(check)
 }
@@ -293,7 +296,7 @@
     stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
          "supplied a and b paths and residual SDs, so ", what, " would give intervals for a different model ",
          "(for example the fit used weights, no intercept, another estimator or a function such as ",
-         "log() redefined when the model was fitted).", hint,
+         "log() redefined when the model was fitted).", hint, .refit_name_hint(extract),
          # Name the other methods only when they accept this fit (#218).
          if (!isFALSE(.parallel_refit_agreement(extract)$status)) {
            " Use method = \"plugin\" or \"parametric_bootstrap\" for this fit."
