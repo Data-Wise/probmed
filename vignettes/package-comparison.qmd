@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-`pmed()` accepts fitted mediation models in three ways. This article compares them:
+`pmed()` accepts a mediation model in three ways, which this article compares:
 
 1.  **Formula interface**: `pmed()` fits both models itself and checks them. Use it when the models are
     ordinary regressions.
@@ -73,7 +73,7 @@ pmed(extract)
 pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")
 ```
 
-Pass `data =` so that `pmed()` can check the models against an unweighted refit of the data; without it,
+Pass `data =` so that `pmed()` can check the models against an unweighted refit of the data. Without it,
 `pmed()` warns that the check could not run.
 
 **Pros**:

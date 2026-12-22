@@ -106,8 +106,8 @@ probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 ne
 `pmed()` supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a
 treatment-by-mediator interaction `X:M`, with the outcome-model treatment level set by `outcome_treatment`, and a
 `medfit::InteractionMediationData` object. Check for missing
-values before fitting. Pass `data =` to `extract_mediation()` for models fitted outside `pmed()`, so that
-`pmed()` can check them against an unweighted refit; a `lavaan` extract is not checked for sampling weights.
+values before fitting. For models fitted outside `pmed()`, pass `data =` to `extract_mediation()` so that
+`pmed()` can check them against an unweighted refit. A `lavaan` extract is not checked for sampling weights.
 See the guides for [lavaan](articles/lavaan-integration.html) and
 [mediation](articles/mediation-integration.html).
 
