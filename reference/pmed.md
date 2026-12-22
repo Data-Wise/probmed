@@ -33,6 +33,16 @@ pmed(object, ...)
     object from
     [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
 
+  - A
+    [`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html)
+    object (treatment-by-mediator interaction; see
+    [`pmed-InteractionMediationData`](https://data-wise.github.io/probmed/reference/pmed-InteractionMediationData.md))
+
+  - A
+    [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html)
+    object (several mediators; see
+    [`pmed-ParallelMediationData`](https://data-wise.github.io/probmed/reference/pmed-ParallelMediationData.md))
+
 - ...:
 
   Additional arguments passed to methods (see method documentation)

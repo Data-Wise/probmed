@@ -11,13 +11,15 @@ residual correlation is measured, the full-covariance plugin probability is comp
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 @diagnostics$parallel. Without data, or when the mediator models cannot be rebuilt from
 the data (a factor covariate, poly()), the check cannot run: the diagnostics then say
-residual_correlation_checked = FALSE with the reason."><meta property="og:description" content="The closed form uses only the marginal mediator SDs, so correlated mediator residuals
+residual_correlation_checked = FALSE with the reason. The same holds when the rebuilt
+mediator models do not reproduce the extract's a paths (GitHub #210)."><meta property="og:description" content="The closed form uses only the marginal mediator SDs, so correlated mediator residuals
 make it describe a different joint distribution. When extract@data can be refit, the
 residual correlation is measured, the full-covariance plugin probability is computed, and
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 @diagnostics$parallel. Without data, or when the mediator models cannot be rebuilt from
 the data (a factor covariate, poly()), the check cannot run: the diagnostics then say
-residual_correlation_checked = FALSE with the reason."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
+residual_correlation_checked = FALSE with the reason. The same holds when the rebuilt
+mediator models do not reproduce the extract's a paths (GitHub #210)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -25,7 +27,7 @@ residual_correlation_checked = FALSE with the reason."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -94,7 +96,8 @@ residual correlation is measured, the full-covariance plugin probability is comp
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 <code>@diagnostics$parallel</code>. Without data, or when the mediator models cannot be rebuilt from
 the data (a factor covariate, <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), the check cannot run: the diagnostics then say
-<code>residual_correlation_checked = FALSE</code> with the reason.</p>
+<code>residual_correlation_checked = FALSE</code> with the reason. The same holds when the rebuilt
+mediator models do not reproduce the extract's a paths (GitHub #210).</p>
     </div>
 
     <div class="section level2">

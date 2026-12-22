@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -208,7 +208,7 @@ With treatment held at 1, the comparison slightly favors a higher outcome under 
 <h2 id="status-and-known-limitations">Status and known limitations<a class="anchor" aria-label="anchor" href="#status-and-known-limitations"></a>
 </h2>
 <p><span id="features"></span></p>
-<p><code><a href="reference/pmed.html">pmed()</a></code> supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction <code>X:M</code>, with the outcome-model treatment level set by <code>outcome_treatment</code>, and a <code><a href="https://data-wise.github.io/medfit/reference/InteractionMediationData.html" class="external-link">medfit::InteractionMediationData</a></code> object. Check for missing values before fitting. See the guides for <a href="articles/lavaan-integration.html">lavaan</a> and <a href="articles/mediation-integration.html">mediation</a>.</p>
+<p><code><a href="reference/pmed.html">pmed()</a></code> supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction <code>X:M</code>, with the outcome-model treatment level set by <code>outcome_treatment</code>, and a <code><a href="https://data-wise.github.io/medfit/reference/InteractionMediationData.html" class="external-link">medfit::InteractionMediationData</a></code> object. Check for missing values before fitting. For models fitted outside <code><a href="reference/pmed.html">pmed()</a></code>, pass <code>data =</code> to <code><a href="reference/extract_mediation.html">extract_mediation()</a></code> so that <code><a href="reference/pmed.html">pmed()</a></code> can check them against an unweighted refit. A <code>lavaan</code> extract is not checked for sampling weights. See the guides for <a href="articles/lavaan-integration.html">lavaan</a> and <a href="articles/mediation-integration.html">mediation</a>.</p>
 <p>This release contains <code><a href="reference/pmed.html">pmed()</a></code>, the sensitivity tools, parallel mediation and the <code>multilevel_designs</code> data. Earlier GitHub releases (v0.3.0 to v0.4.2) include additional experimental estimators that are not developed here.</p>
 </div>
 </div>

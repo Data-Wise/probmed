@@ -73,7 +73,10 @@ itself, in an additive Gaussian model with one mediator. It takes a
 `PmedResult` or a
 [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
 from `lm`/`glm` fits with a Gaussian mediator and outcome, no case
-weights and no treatment-by-mediator interaction. It has two methods:
+weights and no treatment-by-mediator interaction. It refits both models
+without weights and stops if the refit does not reproduce the extract
+(case weights, a `subset` or a modified model); the result records the
+check in `diagnostics$unweighted_verified`. It has two methods:
 
 | `method` | What it varies | What it holds |
 |----|----|----|

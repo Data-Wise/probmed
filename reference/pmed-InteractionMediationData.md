@@ -46,12 +46,15 @@ deviations. Otherwise
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops,
 because it cannot verify that the fit has no non-unit weights and no
 offset. The check therefore also rejects a robust (sandwich) covariance
-matrix and an outcome model without an intercept. It cannot be run when
-`@data` is `NULL` or with a factor covariate or
-[`poly()`](https://rdrr.io/r/stats/poly.html) terms (their coefficient
-names are not columns of the data); the formula interface of
+matrix and an outcome model without an intercept. Factor and logical
+covariates with default contrasts are rebuilt from their coefficient
+names. The check cannot be run when `@data` is `NULL`, with
+[`poly()`](https://rdrr.io/r/stats/poly.html) or spline terms, or when a
+coefficient name could be either a data column or a factor level;
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) then
+stops. The formula interface of
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) fits
-both models itself and covers those two cases.
+both models itself and covers these cases.
 
 The outcome-model treatment level, the closed form, the scale of
 `ie_estimate` and the single outcome residual variance are described

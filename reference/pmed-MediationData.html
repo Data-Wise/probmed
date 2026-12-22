@@ -5,7 +5,31 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Compute P_med from MediationData — pmed-MediationData"><meta name="description" content="Compute P_med from MediationData"><meta property="og:description" content="Compute P_med from MediationData"><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Compute P_med from MediationData — pmed-MediationData"><meta name="description" content="A medfit::MediationData object records no case weights, offset, row index
+or formula, and pmed() assumes unweighted fits without offsets. Before any
+computation, pmed() therefore refits each equation without weights on the
+data stored in the object (@data), rebuilding factor, logical and
+transformed predictors from their coefficient names, and compares every
+coefficient and, for a Gaussian equation, the residual standard deviation.
+A binary equation is refitted with its own family and link. This is an
+agreement check, not a record of how the model was fitted: it detects
+weights, offsets, a subset, models fitted to different rows and edited
+extracts (including the a_path, b_path and c_prime slots) when they change a
+compared quantity, not in every case. A factor coded with a custom contrast
+matrix passed to lm(contrasts = ) is not recorded in the extract and can
+stop as well."><meta property="og:description" content="A medfit::MediationData object records no case weights, offset, row index
+or formula, and pmed() assumes unweighted fits without offsets. Before any
+computation, pmed() therefore refits each equation without weights on the
+data stored in the object (@data), rebuilding factor, logical and
+transformed predictors from their coefficient names, and compares every
+coefficient and, for a Gaussian equation, the residual standard deviation.
+A binary equation is refitted with its own family and link. This is an
+agreement check, not a record of how the model was fitted: it detects
+weights, offsets, a subset, models fitted to different rows and edited
+extracts (including the a_path, b_path and c_prime slots) when they change a
+compared quantity, not in every case. A factor coded with a custom contrast
+matrix passed to lm(contrasts = ) is not recorded in the extract and can
+stop as well."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +37,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -76,7 +100,19 @@
     </div>
 
     <div class="ref-description section level2">
-    <p>Compute P_med from MediationData</p>
+    <p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> object records no case weights, offset, row index
+or formula, and <code><a href="pmed.html">pmed()</a></code> assumes unweighted fits without offsets. Before any
+computation, <code><a href="pmed.html">pmed()</a></code> therefore refits each equation without weights on the
+data stored in the object (<code>@data</code>), rebuilding factor, logical and
+transformed predictors from their coefficient names, and compares every
+coefficient and, for a Gaussian equation, the residual standard deviation.
+A binary equation is refitted with its own family and link. This is an
+agreement check, not a record of how the model was fitted: it detects
+weights, offsets, a <code>subset</code>, models fitted to different rows and edited
+extracts (including the <code>a_path</code>, <code>b_path</code> and <code>c_prime</code> slots) when they change a
+compared quantity, not in every case. A factor coded with a custom contrast
+matrix passed to <code>lm(contrasts = )</code> is not recorded in the extract and can
+stop as well.</p>
     </div>
 
     <div class="section level2">
@@ -97,8 +133,26 @@
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-  </main></div>
+<ul><li><p>A mismatch stops and points to the formula interface of <code><a href="pmed.html">pmed()</a></code>, which
+fits both models itself.</p></li>
+<li><p>When the check cannot be run (no stored data, a variable missing from it,
+<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> or spline terms, a coefficient name with two possible meanings,
+a factor with stored non-default contrasts, or an extract from a source
+other than <code>stats</code>, such as lavaan), <code><a href="pmed.html">pmed()</a></code> computes the estimate, warns
+once and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> notes it; if the computation stops, no warning is given.</p></li>
+<li><p>A binary equation whose covariance matrix differs from its model-based
+covariance (a robust covariance matrix, or constant weights, which leave
+the coefficients unchanged) also warns; a Gaussian equation's covariance
+matrix is not compared, so a robust covariance matrix is accepted.</p></li>
+</ul><p>The outcome is recorded in <code>@diagnostics$refit_verified</code> (<code>TRUE</code> or <code>NA</code>),
+<code>@diagnostics$refit_reason</code> and <code>@diagnostics$refit_vcov_agrees</code>.</p>
+    </div>
+
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

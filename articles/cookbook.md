@@ -176,9 +176,7 @@ sample.
 d_complete <- d[stats::complete.cases(d[, c("X", "M", "Y", "C")]), ]
 ```
 
-Columns that neither formula uses may contain missing values. Since
-0.4.1 this check runs on the data you pass, so it also holds with medfit
-0.10 and later.
+Columns that neither formula uses may contain missing values.
 
 ## Reproducibility
 

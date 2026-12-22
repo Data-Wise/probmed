@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -152,7 +152,7 @@
 <p>The default grid spans plus and minus the absolute indirect effect in 11 points; pass <code>bias_grid</code> to change it. A ratio outside [0, 1] on the grid cannot be interpreted as a fraction of the total.</p>
 </section><section class="level2"><h2 id="the-probability-of-mediated-shift">The probability of mediated shift<a class="anchor" aria-label="anchor" href="#the-probability-of-mediated-shift"></a>
 </h2>
-<p><code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> is the scenario analysis for the tie-adjusted probability <span class="math inline">\(P_{med}\)</span> itself, in an additive Gaussian model with one mediator. It takes a <code>PmedResult</code> or a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> from <code>lm</code>/<code>glm</code> fits with a Gaussian mediator and outcome, no case weights and no treatment-by-mediator interaction. It has two methods:</p>
+<p><code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> is the scenario analysis for the tie-adjusted probability <span class="math inline">\(P_{med}\)</span> itself, in an additive Gaussian model with one mediator. It takes a <code>PmedResult</code> or a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> from <code>lm</code>/<code>glm</code> fits with a Gaussian mediator and outcome, no case weights and no treatment-by-mediator interaction. It refits both models without weights and stops if the refit does not reproduce the extract (case weights, a <code>subset</code> or a modified model); the result records the check in <code>diagnostics$unweighted_verified</code>. It has two methods:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 33%">

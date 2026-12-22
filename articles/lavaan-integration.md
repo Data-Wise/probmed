@@ -17,7 +17,9 @@ Ensure you have both `probmed` and `lavaan` installed:
 ``` r
 
 install.packages("lavaan")
-# install.packages("probmed") # Not on CRAN yet
+# probmed is distributed on GitHub, not CRAN
+# install.packages("devtools")
+devtools::install_github("Data-Wise/probmed")
 ```
 
 Load the packages:
@@ -87,8 +89,10 @@ print(extract)
 
 ### 4. Compute \\P\_{med}\\
 
-Now you can compute \\P\_{med}\\ using any of the supported methods
-(plugin, parametric bootstrap, or non-parametric bootstrap).
+Now you can compute \\P\_{med}\\ with any of the five methods:
+`"plugin"`, `"parametric_bootstrap"`, `"nonparametric_bootstrap"`,
+`"mbco"` and `"model_bootstrap"` (see [Choosing a confidence
+interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md)).
 
 ``` r
 
@@ -99,6 +103,24 @@ pmed(extract, method = "plugin")
 # Note: Increase n_boot for production use
 pmed(extract, method = "parametric_bootstrap", n_boot = 200, seed = 456)
 ```
+
+Each call warns once:
+
+    pmed() could not check this extract for weights or an offset: extracts from "lavaan" are not checked.
+    The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this
+    (GitHub #209).
+
+The warning is expected. Since version 0.7.1,
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) checks
+an `lm`/`glm` extract against an unweighted refit of its stored data. It
+does not refit lavaan models, so it cannot confirm that a lavaan fit
+used no sampling weights. The estimate assumes that the model was fitted
+without `sampling.weights`; such weights are not detected (GitHub
+\#219). When the model is an ordinary pair of regressions, the formula
+interface,
+`pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`,
+fits and checks both models itself. See
+[Troubleshooting](https://data-wise.github.io/probmed/articles/troubleshooting.html#the-extract-does-not-match-its-data).
 
 ## Models with Covariates
 
@@ -126,6 +148,17 @@ extract_cov <- extract_mediation(fit_cov, treatment = "X", mediator = "M")
 # Compute P_med
 pmed(extract_cov, method = "plugin")
 ```
+
+## Interactions and product terms
+
+A treatment-by-mediator interaction is supported through the formula
+interface (`Y ~ X * M + C`; see the
+[Cookbook](https://data-wise.github.io/probmed/articles/cookbook.md)),
+not through lavaan. Do not add a precomputed product column such as
+`XM = X * M` to a lavaan outcome model:
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) would
+treat it as an ordinary covariate and return \\P\_{med}\\ for a model
+without the interaction, with only the warning above (GitHub \#219).
 
 ## Standardized Estimates
 

@@ -34,8 +34,15 @@ pmed_probability_sensitivity(
   from an `lm`/`glm` fit with Gaussian mediator and outcome, no case
   weights, and no treatment-by-mediator interaction. medfit does not
   record `lm` case weights, so they are detected by refitting both
-  equations unweighted on the stored data and comparing `a`, `b` and the
-  residual SDs; with no stored data the check is skipped (see
+  equations unweighted on the stored data, with the design
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  uses, and comparing every coefficient and the residual SDs (the check
+  of [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md),
+  GitHub \#209; an offset that moves only an intercept is rejected too).
+  Weights are detected only when they change a compared quantity. When
+  the check cannot run (no stored data, or a bare extract whose terms
+  cannot be rebuilt, such as an unqualified non-base function or an
+  ambiguous dummy name) the analysis runs unverified (see
   `diagnostics$unweighted_verified`). Magnitudes beyond 1e50 are
   rejected.
 

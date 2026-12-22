@@ -102,7 +102,15 @@ supports Gaussian and binary models. For a Gaussian mediator and outcome
 it also accepts a treatment-by-mediator interaction `X:M`, with the
 outcome-model treatment level set by `outcome_treatment`, and a
 [`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html)
-object. Check for missing values before fitting. See the guides for
+object. Check for missing values before fitting. For models fitted
+outside
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md), pass
+`data =` to
+[`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
+so that
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) can
+check them against an unweighted refit. A `lavaan` extract is not
+checked for sampling weights. See the guides for
 [lavaan](https://data-wise.github.io/probmed/articles/lavaan-integration.md)
 and
 [mediation](https://data-wise.github.io/probmed/articles/mediation-integration.md).

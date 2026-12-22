@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -213,6 +213,30 @@
 <p>method = “mbco” needs the source data to refit constrained models, but extract@data is NULL.</p>
 </blockquote>
 <p>Fit from a formula with <code>data =</code>, or extract the model with its data attached. The same applies to <code>method = "model_bootstrap"</code> and to the nonparametric bootstrap.</p>
+</section><section class="level2"><h2 id="the-extract-does-not-match-its-data">The extract does not match its data<a class="anchor" aria-label="anchor" href="#the-extract-does-not-match-its-data"></a>
+</h2>
+<p>Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> checks an extracted model (a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> passed directly, or the models behind a formula result) against an unweighted refit of the data stored with it. Each equation is refitted with its own family, and every coefficient and each Gaussian residual standard deviation is compared with the extract. The check exists because medfit does not record case weights, an offset or a <code>subset</code>, and the resampling methods refit on the stored data: an extract that the stored data do not reproduce would otherwise yield <span class="math inline">\(P_{med}\)</span> for a different model.</p>
+<blockquote>
+<p>pmed() cannot use this extract: the outcome model’s refitted coefficients differ from the extract. An unweighted refit of the stored data does not reproduce it (weights, an offset, a <code>subset</code>, models fitted to different rows, non-default contrasts, a function such as log() redefined when the model was fitted, or an edited extract?). Use the formula interface of pmed(), which fits both models itself (GitHub #209).</p>
+</blockquote>
+<p><strong>Cause:</strong> the models were fitted with <code>weights =</code>, an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> or <code>subset =</code>, to different rows, or while a function used in the formula (such as <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>) was redefined; or the extract was edited. <strong>Fix:</strong> fit through the formula interface, <code>pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, ...)</code>, which fits both models on the same rows and stores the design it used. <span class="math inline">\(P_{med}\)</span> for a weighted fit is not supported. To analyze a subset, pass that subset as <code>data</code>.</p>
+<blockquote>
+<p>pmed() could not check this extract for weights or an offset: extracts from “lavaan” are not checked. The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this (GitHub #209).</p>
+</blockquote>
+<p><strong>Cause:</strong> the check could not be run, so <code><a href="../reference/pmed.html">pmed()</a></code> computed the estimate and then warned once. The reason after the colon names why: an extract from lavaan or another non-<code>stats</code> source, an extract without stored data (extract with <code>data =</code>), or terms the check cannot rebuild (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, an unqualified non-base function such as <code><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis()</a></code>, or a coefficient name that matches two design columns). <strong>Fix:</strong> none is needed if the models were fitted without weights, an offset or a <code>subset</code>. The estimate assumes such fits, and the warning records that this assumption was not verified. To have the check run, extract with <code>data =</code> or use the formula interface. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> repeats the reason on a line beginning “Refit check: not run”.</p>
+<blockquote>
+<p>The covariance matrix of a binary equation differs from its model-based covariance (a robust covariance, or weights?). Coefficients agree, so pmed() continues; check the fit if no robust covariance was intended (GitHub #209).</p>
+</blockquote>
+<p><strong>Cause:</strong> the coefficients of a binary equation agree with the refit but its stored covariance does not. Constant case weights in a logistic model change only the covariance. <strong>Fix:</strong> refit without weights if none were intended.</p>
+<p>The result records the outcome of the check: <code>res@diagnostics$refit_verified</code> is <code>TRUE</code> when it passed and <code>NA</code> when it could not be run (a failed check stops instead), <code>res@diagnostics$refit_reason</code> gives the reason, and <code>res@diagnostics$refit_vcov_agrees</code> reports the covariance comparison for binary equations. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> applies the same check and records <code>diagnostics$unweighted_verified</code>.</p>
+<p>Two related stops come from the formula interface and the saved design:</p>
+<blockquote>
+<p>The mediator and outcome models were not both fitted to every row of the data (a term that returns NA for some rows?). Remove those rows from the data first.</p>
+</blockquote>
+<blockquote>
+<p>The saved design of this extract does not match its predictors or data. Refit with the formula interface of pmed().</p>
+</blockquote>
+<p>The first appears when a term drops rows from a fit, for example <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code> of a negative value, which returns <code>NaN</code>; remove those rows before calling <code><a href="../reference/pmed.html">pmed()</a></code>. The second appears when a formula result’s <code>@source_extract</code> was altered.</p>
 </section><section class="level2"><h2 id="the-design-or-the-data-changed">The design or the data changed<a class="anchor" aria-label="anchor" href="#the-design-or-the-data-changed"></a>
 </h2>
 <blockquote>

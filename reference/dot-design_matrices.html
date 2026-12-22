@@ -7,11 +7,15 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Rebuild the mediator and outcome design matrices of an extracted model — .design_matrices"><meta name="description" content="Column names match the coefficient names without their m_ / y_ prefix.
 When the formula method attached the fitted model matrices (private
-attribute probmed_design), they require unchanged analysis data.
+attribute probmed_design), they require unchanged analysis data, and an
+equation whose saved matrix is missing, has the wrong number of rows or
+lacks a needed column stops rather than being rebuilt.
 Bare extracts can reconstruct namespace-qualified transformations.
 Use the formula interface for custom or locally redefined transformations."><meta property="og:description" content="Column names match the coefficient names without their m_ / y_ prefix.
 When the formula method attached the fitted model matrices (private
-attribute probmed_design), they require unchanged analysis data.
+attribute probmed_design), they require unchanged analysis data, and an
+equation whose saved matrix is missing, has the wrong number of rows or
+lacks a needed column stops rather than being rebuilt.
 Bare extracts can reconstruct namespace-qualified transformations.
 Use the formula interface for custom or locally redefined transformations."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +25,7 @@ Use the formula interface for custom or locally redefined transformations."><met
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -86,7 +90,9 @@ Use the formula interface for custom or locally redefined transformations."><met
     <div class="ref-description section level2">
     <p>Column names match the coefficient names without their <code>m_</code> / <code>y_</code> prefix.
 When the formula method attached the fitted model matrices (private
-attribute <code>probmed_design</code>), they require unchanged analysis data.
+attribute <code>probmed_design</code>), they require unchanged analysis data, and an
+equation whose saved matrix is missing, has the wrong number of rows or
+lacks a needed column stops rather than being rebuilt.
 Bare extracts can reconstruct namespace-qualified transformations.
 Use the formula interface for custom or locally redefined transformations.</p>
     </div>
