@@ -51,4 +51,10 @@ matrix is not compared, so a robust covariance matrix is accepted.
 
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
+
+An extract with a treatment-by-mediator interaction, such as the
+\verb{@source_extract} of a formula result with \code{X:M}, gets the strict check
+described in \link{pmed-InteractionMediationData} instead (on its saved design
+when it has one, where a model without an intercept is accepted); a mismatch,
+a non-Gaussian model or a check that cannot be run stops (GitHub #216).
 }

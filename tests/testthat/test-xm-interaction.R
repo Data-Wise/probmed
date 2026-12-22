@@ -208,8 +208,9 @@ test_that("the converter stops on weighted fits with its own message", {
     stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + X:M, dat, weights = w), data = dat)
   expect_null(attr(out_w@data, "medfit_weights"))
-  expect_error(.xm_as_mediation(out_w, "x_value"), msg)
-  expect_error(.xm_as_mediation(out_w, "x_value"), "pmed()", fixed = TRUE)
+  # Outcome-only weights are caught by the strict check in .pmed_compute() (#216).
+  expect_error(pmed(out_w, method = "plugin"), msg)
+  expect_error(pmed(out_w, method = "plugin"), "formula interface of pmed()", fixed = TRUE)
   expect_no_error(.xm_as_mediation(xm_extract(dat), "x_value"))
 })
 

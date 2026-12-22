@@ -62,6 +62,28 @@ NULL
   invisible(TRUE)
 }
 
+#' Require each formula's response to be a column of the data
+#'
+#' The computing methods read the mediator and the outcome from the stored data
+#' by name, so a transformed response (`log(Y) ~ ...`), `d$Y ~ ...` or a
+#' variable from the calling environment would be refitted on the wrong column
+#' or not found (GitHub #216). The response must be a name, backticked or not,
+#' of a column of `data`.
+#' @keywords internal
+.check_formula_responses <- function(formula_y, formula_m, data) {
+  if (!is.data.frame(data)) return(invisible(TRUE))
+  for (role in c("outcome", "mediator")) {
+    f <- if (role == "outcome") formula_y else formula_m
+    lhs <- if (length(f) == 3L) f[[2L]] else NULL
+    if (!is.name(lhs) || !as.character(lhs) %in% names(data)) {
+      stop("pmed() needs the ", role, " (`", paste(deparse(lhs), collapse = " "),
+           "`) as a column of `data`. Add the transformed variable to `data` and use its ",
+           "name in the formula.", call. = FALSE)
+    }
+  }
+  invisible(TRUE)
+}
+
 #' Reject structures a formula would fit but the core cannot represent
 #'
 #' Called by the formula method before any model is fitted. The literal

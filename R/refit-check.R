@@ -9,7 +9,8 @@
 #' compared quantity unchanged pass (for example, constant weights in a binary
 #' equation change only its covariance, which is compared but only warns).
 #'
-#' @param extract A `medfit::MediationData` without the `probmed_xm` marker.
+#' @param extract A `medfit::MediationData` (an `X:M` extract with the
+#'   `probmed_xm` marker is checked with `strict = TRUE`).
 #' @return A list: `status` (`TRUE` agrees, `FALSE` does not, `NA` cannot be
 #'   checked), `reason` (why not, for `FALSE` or `NA`) and `vcov_agrees`
 #'   (binary equations' model-based covariance; `NA` when not compared).
@@ -95,12 +96,14 @@ NULL
   if (!gaussian && !binomial) return(na(paste0("the ", what, " family is not checked")))
   labels <- setdiff(preds, "(Intercept)")
   has_int <- paste0(prefix, "(Intercept)") %in% names(extract@estimates)
-  if (isTRUE(strict) && !has_int) {
-    # The X:M path supports models with an intercept only (#211).
+  saved <- !is.null(attr(extract, "probmed_design", exact = TRUE))
+  if (isTRUE(strict) && !has_int && !saved) {
+    # A bare X:M extract must have an intercept (#211). A saved design is
+    # compared in full, with or without one (#216).
     return(list(status = FALSE, vcov_agrees = NA,
                 reason = paste0("the ", what, " model has no intercept")))
   }
-  if (!is.null(attr(extract, "probmed_design", exact = TRUE))) {
+  if (saved) {
     # A formula-interface extract is refitted on its saved design, the one the
     # computing methods use; an unusable saved design does not agree.
     # Only an unusable saved design is a disagreement; the changed-data stop
