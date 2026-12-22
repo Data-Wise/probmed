@@ -2,68 +2,68 @@
 
 * Patch release of bug fixes in how `pmed()` and `pmed_probability_sensitivity()` check that an
   extract describes the model fitted to its stored data (GitHub #209, #210). No function, argument or
-  data set is added or removed. Some inputs that 0.7.0 accepted now stop (details below), because
-  their P_med described a model other than the one the stored data reproduce: typically a bare
+  data set is added or removed. Some inputs that 0.7.0 accepted now stop, because their P_med described
+  a model other than the one their stored data reproduce (details below). Typical cases are a bare
   additive extract fitted with case weights, an `offset()` or `subset =`, or while a base function
   such as `log()` was redefined, and a formula result whose saved design was altered. For inputs that
   pass the check, seeded estimates, intervals, bootstrap draws (mean and SD) and `ie_estimate` matched
   those of 0.7.0 exactly under all five methods in a check of eleven fits (formula and bare extracts;
   additive, binary-mediator, binary-outcome, `X:M` and parallel models), as did
-  `pmed_probability_sensitivity()` on three of them. A marked `X:M` extract, such as a formula
-  result's `@source_extract`, is not yet refit-checked by `pmed()` itself (GitHub #216).
+  `pmed_probability_sensitivity()` on three of them. `pmed()` does not yet refit-check a marked `X:M`
+  extract, such as a formula result's `@source_extract` (GitHub #216).
 
-* `pmed()` on a bare additive `medfit::MediationData` now checks that the extract agrees with an
-  unweighted refit of its stored data (GitHub #209). Before, an outcome model fitted with `weights =`
-  or an `offset()` returned a P_med for a different model without an error. Each equation is refitted
-  with its own family and link on the design the computing methods rebuild, and every coefficient
-  (and a Gaussian residual standard deviation) is compared. A mismatch stops and points to the formula
-  interface. Because medfit stores the full supplied data, this usually also stops a `subset =` fit
-  and models fitted to different rows (their stored data are not the fitted sample), and it can stop
-  a factor coded with a custom contrast matrix passed to `lm(contrasts = )`. When the check cannot be run (no stored
-  data, `poly()` terms, an ambiguous coefficient name, a factor with stored non-default contrasts,
-  lavaan and other non-`stats` sources), `pmed()` warns once after a successful computation (no
-  warning precedes an error) and `print()` reports it. The check finds weights and offsets that change a compared quantity, not every weighted
-  fit: constant weights in a binary equation change only its covariance, which warns. Results are
-  recorded in `@diagnostics$refit_verified`, `refit_reason` and `refit_vcov_agrees`. Estimates for
-  extracts that pass the check are unchanged.
+* `pmed()` now checks a bare additive `medfit::MediationData` against an unweighted refit of its
+  stored data (GitHub #209). Before, an outcome model fitted with `weights =` or an `offset()` returned
+  P_med for a different model without an error. Each equation is refitted with its own family and link
+  on the design that the computing methods rebuild, and every coefficient, together with each Gaussian
+  residual standard deviation, is compared with the extract. A mismatch stops and points to the formula
+  interface. Because medfit stores the full supplied data, the check usually also stops a fit with
+  `subset =` and models fitted to different rows (the stored data are not the fitted sample), and it can
+  stop a factor coded with a custom contrast matrix passed to `lm(contrasts = )`. When the check cannot
+  be run (no stored data, `poly()` terms, an ambiguous coefficient name, a factor with stored non-default
+  contrasts, or an extract from lavaan or another non-`stats` source), `pmed()` computes the estimate,
+  warns once and records the reason, which `print()` reports; no warning precedes an error. The check
+  detects weights and offsets only when they change a compared quantity: constant weights in a binary
+  equation change only its covariance, which produces a warning. The results are recorded in
+  `@diagnostics$refit_verified`, `refit_reason` and `refit_vcov_agrees`. Estimates for extracts that
+  pass the check are unchanged.
 * The same check addresses GitHub #210. A bare single-mediator or `X:M` extract fitted while a base
-  function such as `log()` was redefined in the session stops on every method when the refit detects
-  the changed design (the check compares refitted coefficients and residual SDs within a tolerance,
-  not the design columns themselves), instead of resampling a different model. For parallel
-  mediation, the path's own refit check stops the nonparametric bootstrap and MBCO; the plug-in and
-  parametric bootstrap use only the stored coefficients and still run, and their residual-correlation
-  diagnostic is now marked unchecked when the rebuilt mediator models do not reproduce the a paths.
-  The stop messages name this cause.
-* The refit check now covers additive formula-interface extracts too: an extract carrying `pmed()`'s
-  saved design is refitted on that design, so the design alone no longer verifies it. On the methods
-  that use the saved design (the nonparametric bootstrap, MBCO and the model bootstrap), a saved design
-  that is missing a matrix, a row or a column now stops instead of being rebuilt from the data. The
-  formula interface stops when a term (one that returns `NA`, say) drops rows from either fit.
-  Additive formula results record `@diagnostics$refit_verified`.
-* `pmed_probability_sensitivity()` uses the same refit check as `pmed()`. It no longer rejects a
-  valid formula-interface result fitted with a local redefinition of a function such as `log()`, and
-  it now rejects a weighted bare extract with a factor covariate, which the old check could not test.
-  It compares every coefficient, so an offset that moves only an intercept is rejected too. A bare
+  function such as `log()` was redefined in the session now stops under every method when the refit
+  detects the changed design, instead of resampling a different model. The check compares refitted
+  coefficients and residual standard deviations within a tolerance, not the design columns themselves.
+  For parallel mediation, the refit check of each path stops the nonparametric bootstrap and MBCO. The
+  plug-in and the parametric bootstrap use only the stored coefficients and still run; their
+  residual-correlation diagnostic is now marked unchecked when the rebuilt mediator models do not
+  reproduce the a paths. The stop messages name this cause.
+* The refit check now also covers additive formula-interface extracts: an extract that carries the
+  design saved by `pmed()` is refitted on that design, so the saved design alone no longer verifies it.
+  Under the methods that use the saved design (the nonparametric bootstrap, MBCO and the model
+  bootstrap), a saved design that lacks a matrix, a row or a column now stops instead of being rebuilt
+  from the data. The formula interface stops when a term drops rows from either fit (for example, a term
+  that returns `NA`). Additive formula results record `@diagnostics$refit_verified`.
+* `pmed_probability_sensitivity()` now uses the same refit check as `pmed()`. It no longer rejects a
+  valid formula-interface result fitted while a function such as `log()` was redefined locally, and it
+  now rejects a weighted bare extract with a factor covariate, which the old check could not test.
+  Because it compares every coefficient, it also rejects an offset that moves only an intercept. A bare
   extract whose terms cannot be rebuilt (an unqualified non-base function such as `plogis()`, or an
-  ambiguous dummy name) now runs unverified, as `pmed()` warns for it.
-* A logical covariate (`LTRUE` in the model matrix) is now rebuilt from the stored data, so binary
-  models with one no longer stop for a bare extract.
+  ambiguous dummy name) now runs unverified, as it does under `pmed()`.
+* A logical covariate (`LTRUE` in the model matrix) is now rebuilt from the stored data, so a bare
+  extract of binary models with such a covariate no longer stops.
 * A bare `InteractionMediationData` with a factor (default contrasts) or logical covariate is now
   checked instead of stopping; it passes when the refit agrees.
-
-* The refit check of a bare extract also compares the `c_prime` slot with the stored outcome
-  coefficient of the treatment, so an edited `c_prime` (which enters the binary-outcome plug-in) stops.
-  The `a_path`, `b_path` and `c_prime` slots must now equal their stored coefficients exactly, as
-  medfit's extracts do.
-  Its tolerances now follow the units of the data: a fit with an outcome on a scale of 1e-7 is judged
-  as it would be on a unit scale, where before weights could pass unnoticed.
-
-* Documentation: the Troubleshooting article explains the refit check, its stop and warning messages
-  and the `refit_verified`, `refit_reason` and `refit_vcov_agrees` diagnostics. The `mediation` and
-  workflow-comparison articles no longer call `extract_mediation()` on a `mediate()` object, which has
-  no method; they extract from the `lm`/`glm` models with `data =`. The lavaan article lists all five
-  methods and explains the unchecked-extract warning; the comparison table now states what each route
-  supports. The introduction shows the current `print()` output and points to the calibration study.
+* The refit check of a bare extract now also compares the `c_prime` slot with the stored outcome
+  coefficient of the treatment, because `c_prime` enters the plug-in for a binary outcome. The
+  `a_path`, `b_path` and `c_prime` slots must equal their stored coefficients exactly, as they do in
+  medfit's extracts, so an edited slot stops. The tolerances of the check are now relative to the scale
+  of the data: a fit whose outcome is on a scale of 1e-7 is judged as it would be on a unit scale,
+  whereas before, weights in such a fit could pass unnoticed.
+* Documentation: the Troubleshooting article explains the refit check, the messages it gives and the
+  `refit_verified`, `refit_reason` and `refit_vcov_agrees` diagnostics. The articles on the `mediation`
+  package and on comparing workflows no longer call `extract_mediation()` on a `mediate()` object, for
+  which it has no method; they extract from the `lm`/`glm` models with `data =`. The lavaan article
+  lists all five methods and explains the warning for unchecked extracts, and the comparison table
+  states what each route supports. The introduction shows the current `print()` output and points to
+  the calibration study.
 
 # probmed 0.7.0
 

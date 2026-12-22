@@ -29,7 +29,7 @@ coefficient and, for a Gaussian equation, the residual standard deviation.
 A binary equation is refitted with its own family and link. This is an
 agreement check, not a record of how the model was fitted: it detects
 weights, offsets, a \code{subset}, models fitted to different rows and edited
-extracts (including the \code{a_path} and \code{b_path} slots) when they change a
+extracts (including the \code{a_path}, \code{b_path} and \code{c_prime} slots) when they change a
 compared quantity, not in every case. A factor coded with a custom contrast
 matrix passed to \code{lm(contrasts = )} is not recorded in the extract and can
 stop as well.
