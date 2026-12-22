@@ -39,6 +39,11 @@
 * A bare `InteractionMediationData` with a factor (default contrasts) or logical covariate is now
   checked instead of stopping; it passes when the refit agrees.
 
+* The refit check of a bare extract also compares the `c_prime` slot with the stored outcome
+  coefficient of the treatment, so an edited `c_prime` (which enters the binary-outcome plug-in) stops.
+  Its tolerances now follow the units of the data: a fit with an outcome on a scale of 1e-7 is judged
+  as it would be on a unit scale, where before weights could pass unnoticed.
+
 * Documentation: the Troubleshooting article explains the refit check, its stop and warning messages
   and the `refit_verified`, `refit_reason` and `refit_vcov_agrees` diagnostics. The `mediation` and
   workflow-comparison articles no longer call `extract_mediation()` on a `mediate()` object, which has
