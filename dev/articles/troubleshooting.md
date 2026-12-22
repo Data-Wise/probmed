@@ -193,6 +193,92 @@ Fit from a formula with `data =`, or extract the model with its data
 attached. The same applies to `method = "model_bootstrap"` and to the
 nonparametric bootstrap.
 
+## The extract does not match its data
+
+Since version 0.7.1,
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+checks an extracted model (a
+[`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
+passed directly, or the models behind a formula result) against an
+unweighted refit of the data stored with it. Each equation is refitted
+with its own family, and every coefficient and each Gaussian residual
+standard deviation is compared with the extract. The check exists
+because medfit does not record case weights, an offset or a `subset`,
+and the resampling methods refit on the stored data: an extract that the
+stored data do not reproduce would otherwise yield a P_(med) for a
+different model.
+
+> pmed() cannot use this extract: the outcome model’s refitted
+> coefficients differ from the extract. An unweighted refit of the
+> stored data does not reproduce it (weights, an offset, a `subset`,
+> models fitted to different rows, non-default contrasts, a function
+> such as log() redefined when the model was fitted, or an edited
+> extract?). Use the formula interface of pmed(), which fits both models
+> itself (GitHub \#209).
+
+**Cause:** the models were fitted with `weights =`, an
+[`offset()`](https://rdrr.io/r/stats/offset.html) or `subset =`, to
+different rows, or while a function used in the formula (such as
+[`log()`](https://rdrr.io/r/base/Log.html)) was redefined; or the
+extract was edited. **Fix:** fit through the formula interface,
+`pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, ...)`, which fits
+both models on the same rows and stores the design it used. P_(med) for
+a weighted fit is not supported. To analyze a subset, pass that subset
+as `data`.
+
+> pmed() could not check this extract for weights or an offset: extracts
+> from “lavaan” are not checked. The estimate assumes unweighted fits
+> without offsets; the formula interface of pmed() checks this (GitHub
+> \#209).
+
+**Cause:** the check could not be run, so
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+computed the estimate and then warned once. The reason after the colon
+names why: an extract from lavaan or another non-`stats` source, an
+extract without stored data (extract with `data =`), or terms the check
+cannot rebuild ([`poly()`](https://rdrr.io/r/stats/poly.html), an
+unqualified non-base function such as
+[`plogis()`](https://rdrr.io/r/stats/Logistic.html), or a coefficient
+name that matches two design columns). **Fix:** nothing is wrong if the
+models were fitted without weights, an offset or a `subset`. To have the
+check run, extract with `data =` or use the formula interface.
+[`print()`](https://rdrr.io/r/base/print.html) repeats the reason on a
+line beginning “Refit check: not run”.
+
+> The covariance matrix of a binary equation differs from its
+> model-based covariance (a robust covariance, or weights?).
+> Coefficients agree, so pmed() continues; check the fit if no robust
+> covariance was intended (GitHub \#209).
+
+**Cause:** the coefficients of a binary equation agree with the refit
+but its stored covariance does not. Constant case weights in a logistic
+model change only the covariance. **Fix:** refit without weights if none
+were intended.
+
+The outcome is recorded in the result: `res@diagnostics$refit_verified`
+is `TRUE` when the check passed and `NA` when it could not be run (a
+failed check stops instead), `res@diagnostics$refit_reason` gives the
+reason, and `res@diagnostics$refit_vcov_agrees` reports the covariance
+comparison for binary equations.
+[`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+applies the same check and records `diagnostics$unweighted_verified`.
+
+Two related stops come from the formula interface and the saved design:
+
+> The mediator and outcome models were not both fitted to every row of
+> the data (a term that returns NA for some rows?). Remove those rows
+> from the data first.
+
+> The saved design of this extract does not match its predictors or
+> data. Refit with the formula interface of pmed().
+
+The first appears when a term (for example
+[`log()`](https://rdrr.io/r/base/Log.html) of a nonpositive value) drops
+rows from a fit; remove those rows before calling
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
+The second appears when a formula result’s `@source_extract` was
+altered.
+
 ## The design or the data changed
 
 > The fitted design has duplicate column names. Rename the conflicting

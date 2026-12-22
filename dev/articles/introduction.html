@@ -212,25 +212,31 @@
 <p><strong>Understanding the Output:</strong></p>
 <ul>
 <li>
-<strong><span class="math inline">\(P_{med}\)</span> estimate.</strong> A value of 0.56 means that, with treatment held fixed, the probability of a higher outcome under the treated mediator value plus half the probability of a tie is 0.56.</li>
+<strong><span class="math inline">\(P_{med}\)</span> estimate.</strong> A value of 0.535 means that, with treatment held fixed, the probability of a higher outcome under the treated mediator value plus half the probability of a tie is 0.535.</li>
 <li>
 <strong>Indirect Effect (IE)</strong>: The traditional product-of-coefficients (<span class="math inline">\(a \times b\)</span>) measure, useful for comparing with other mediation analyses.</li>
 <li>
 <strong>Confidence Intervals</strong>: If the <span class="math inline">\(P_{med}\)</span> CI excludes 0.50, or if the IE CI excludes 0, the mediation effect is statistically significant.</li>
 </ul>
-<p>Example output:</p>
+<p>Output of the call above:</p>
 <pre><code>P_med: Probability of Mediated Shift
 ====================================
 
-Estimate: 0.563
-95% CI: [0.520, 0.605]
+Estimate: 0.535
+95% CI: [ 0.519 ,  0.552 ]
 
-Indirect Effect (Product of Coefficients):
-Estimate: 0.198
-95% CI: [0.134, 0.268]
+Product of Coefficients (fitted scales):
+Estimate: 0.129
+95% CI: [ 0.0758 ,  0.184 ]
 
 Inference: parametric_bootstrap
-Bootstrap samples: 1000</code></pre>
+Bootstrap samples: 1000
+
+Treatment contrast: X = 1 vs. X* = 0
+
+Interpretation:
+  Compare Y(1, M(1)) with Y(1, M(0)).
+  P_med = P(first outcome is higher) + 0.5 * P(tie).</code></pre>
 <p>You can also get a more detailed summary including bootstrap distribution statistics:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
@@ -243,7 +249,7 @@ Bootstrap samples: 1000</code></pre>
 </div>
 </section><section class="level3"><h3 id="model-based-bootstrap-opt-in">Model-based bootstrap (opt-in)<a class="anchor" aria-label="anchor" href="#model-based-bootstrap-opt-in"></a>
 </h3>
-<p><code>method = "model_bootstrap"</code> simulates complete synthetic datasets from the fitted mediator and outcome models, with the observed treatment and covariate rows held fixed, refits both equations on the same rows, and recomputes <span class="math inline">\(P_{med}\)</span>. Unlike the parametric bootstrap, it re-estimates the residual scales as well as the coefficients. The estimate is the fitted-model plug-in; the percentile interval is reported only when at least 99% of the draws are valid (see <code>result@diagnostics</code>). It is not the default, and its coverage has not yet been calibrated.</p>
+<p><code>method = "model_bootstrap"</code> simulates complete synthetic datasets from the fitted mediator and outcome models, with the observed treatment and covariate rows held fixed, refits both equations on the same rows, and recomputes <span class="math inline">\(P_{med}\)</span>. Unlike the parametric bootstrap, it re-estimates the residual scales as well as the coefficients. The estimate is the fitted-model plug-in; the percentile interval is reported only when at least 99% of the draws are valid (see <code>result@diagnostics</code>). It is not the default. Its coverage was evaluated in a finite calibration design and varies by design; see <a href="confidence-intervals.html">Choosing a confidence interval</a> before reporting it.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result_mb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span></span>
@@ -260,8 +266,8 @@ Bootstrap samples: 1000</code></pre>
 </div>
 </section><section class="level3"><h3 id="mbco-intervals-deterministic">MBCO intervals (deterministic)<a class="anchor" aria-label="anchor" href="#mbco-intervals-deterministic"></a>
 </h3>
-<p>At the exact null, the Gaussian procedure compares the reduced models <code>a = 0</code> and <code>b = 0</code> and retains their maximum likelihood. This repair does not establish coverage calibration; the expanded validation plan remains pending.</p>
-<p>Single-mediator MBCO uses ML SSE/n residual variances consistently in its point estimate and likelihood. Inspect <code>result@diagnostics</code> for endpoint and interval status. Truncated bounds are not verified LR roots; detected disconnected sets and numerical failures return missing bounds. A full bounded-domain scan checks re-entry at its recorded resolution, but it can miss narrower components. The parallel-mediator implementation retains its legacy inversion behavior.</p>
+<p>At the exact null, the Gaussian procedure compares the reduced models <code>a = 0</code> and <code>b = 0</code> and retains their maximum likelihood. Its coverage in the calibration study, including its conservative behavior near <code>a = b = 0</code>, is summarized in <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
+<p>Single-mediator MBCO uses ML SSE/n residual variances consistently in its point estimate and likelihood. Inspect <code>result@diagnostics</code> for endpoint and interval status. Truncated bounds are not verified LR roots; detected disconnected sets and numerical failures return missing bounds. A full bounded-domain scan checks re-entry at its recorded resolution, but it can miss narrower components. Parallel-mediator MBCO uses its own outward scan; see <a href="parallel-mediation.html">Parallel mediation</a> for its endpoint checks.</p>
 <p>For Gaussian models you can use the Model-Based Constrained Optimization (MBCO) interval, which inverts a likelihood-ratio test instead of resampling — so it is deterministic and needs no <code>n_boot</code> or <code>seed</code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">

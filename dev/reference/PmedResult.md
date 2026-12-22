@@ -94,7 +94,11 @@ PmedResult(
 
 - diagnostics:
 
-  List: method-specific numerical interval diagnostics
+  List: method-specific numerical interval diagnostics and the outcome
+  of the refit check of
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md):
+  `refit_verified` (`TRUE`, or `NA` when the check could not run),
+  `refit_reason` and `refit_vcov_agrees`
 
 - call:
 

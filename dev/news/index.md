@@ -30,6 +30,7 @@
   only its covariance, which warns. Results are recorded in
   `@diagnostics$refit_verified`, `refit_reason` and `refit_vcov_agrees`.
   Estimates for extracts that pass the check are unchanged.
+
 - The same check addresses GitHub
   [\#210](https://github.com/data-wise/probmed/issues/210). A bare
   single-mediator or `X:M` extract fitted while a base function such as
@@ -43,6 +44,7 @@
   run, and their residual-correlation diagnostic is now marked unchecked
   when the rebuilt mediator models do not reproduce the a paths. The
   stop messages name this cause.
+
 - The refit check now covers additive formula-interface extracts too: an
   extract carrying
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)’s
@@ -53,6 +55,7 @@
   from the data. The formula interface stops when a term (one that
   returns `NA`, say) drops rows from either fit. Additive formula
   results record `@diagnostics$refit_verified`.
+
 - [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   uses the same refit check as
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md).
@@ -67,12 +70,27 @@
   dummy name) now runs unverified, as
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   warns for it.
+
 - A logical covariate (`LTRUE` in the model matrix) is now rebuilt from
   the stored data, so binary models with one no longer stop for a bare
   extract.
+
 - A bare `InteractionMediationData` with a factor (default contrasts) or
   logical covariate is now checked instead of stopping; it passes when
   the refit agrees.
+
+- Documentation: the Troubleshooting article explains the refit check,
+  its stop and warning messages and the `refit_verified`, `refit_reason`
+  and `refit_vcov_agrees` diagnostics. The `mediation` and
+  workflow-comparison articles no longer call
+  [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
+  on a [`mediate()`](https://rdrr.io/pkg/mediation/man/mediate.html)
+  object, which has no method; they extract from the `lm`/`glm` models
+  with `data =`. The lavaan article lists all five methods and explains
+  the unchecked-extract warning; the comparison table now states what
+  each route supports. The introduction shows the current
+  [`print()`](https://rdrr.io/r/base/print.html) output and points to
+  the calibration study.
 
 ## probmed 0.7.0
 

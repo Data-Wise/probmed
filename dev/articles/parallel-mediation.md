@@ -9,7 +9,7 @@ once.
 ## Overview
 
 When a treatment influences an outcome through **several mediators at
-once** — each modelled in its own equation but all entering a single
+once** — each modeled in its own equation but all entering a single
 outcome equation — the structure is *parallel mediation*:
 
 \\ X \rightarrow M_1, \quad X \rightarrow M_2, \quad \dots, \quad X

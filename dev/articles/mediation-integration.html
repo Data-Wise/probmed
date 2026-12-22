@@ -125,14 +125,16 @@
 
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Integration with the mediation Package</p>
 <p><strong>Use this when:</strong> you have results from the mediation package.</p>
-<p>The <code>probmed</code> package can extract mediation structures directly from objects created by the popular <code>mediation</code> package. This allows you to easily compute <span class="math inline">\(P_{med}\)</span> for models you have already fitted using <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediation::mediate()</a></code>.</p>
+<p><code>probmed</code> works alongside the <code>mediation</code> package. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> has no method for the object that <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediation::mediate()</a></code> returns, so pass <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> the same <code>lm</code>/<code>glm</code> models that you passed to <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate()</a></code>. The two packages then report complementary summaries of one pair of fitted models.</p>
 <section class="level2"><h2 id="prerequisites">Prerequisites<a class="anchor" aria-label="anchor" href="#prerequisites"></a>
 </h2>
 <p>Ensure you have both <code>probmed</code> and <code>mediation</code> installed:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"mediation"</span><span class="op">)</span></span>
-<span><span class="co"># install.packages("probmed") # Not on CRAN yet</span></span></code></pre></div>
+<span><span class="co"># probmed is distributed on GitHub, not CRAN</span></span>
+<span><span class="co"># install.packages("devtools")</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Load the packages:</p>
 <div class="cell">
@@ -142,7 +144,13 @@
 </div>
 </section><section class="level2"><h2 id="basic-usage">Basic Usage<a class="anchor" aria-label="anchor" href="#basic-usage"></a>
 </h2>
-<p>The workflow is simple: 1. Fit your mediator and outcome models (using <code>lm</code>, <code>glm</code>, etc.). 2. Run <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediation::mediate()</a></code>. 3. Pass the resulting object to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. 4. Compute <code><a href="../reference/pmed.html">pmed()</a></code>.</p>
+<p>The workflow has four steps:</p>
+<ol type="1">
+<li>Fit the mediator and outcome models with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>.</li>
+<li>Run <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediation::mediate()</a></code> on these models, if you also want its estimates.</li>
+<li>Pass the two models and the data to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>.</li>
+<li>Compute <code><a href="../reference/pmed.html">pmed()</a></code>.</li>
+</ol>
 <section class="level3"><h3 id="example-linear-mediation">Example: Linear Mediation<a class="anchor" aria-label="anchor" href="#example-linear-mediation"></a>
 </h3>
 <div class="cell">
@@ -163,8 +171,12 @@
 <span><span class="va">med_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate</a></span><span class="op">(</span><span class="va">model_m</span>, <span class="va">model_y</span>, treat <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, boot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">med_out</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># 3. Extract mediation structure</span></span>
-<span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">med_out</span><span class="op">)</span></span>
+<span><span class="co"># 3. Extract the mediation structure from the same two models</span></span>
+<span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
+<span>  <span class="va">model_m</span>, model_y <span class="op">=</span> <span class="va">model_y</span>,</span>
+<span>  treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">data</span></span>
+<span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 4. Compute P_med</span></span>
@@ -174,13 +186,20 @@
 </h2>
 <p>While the <code>mediation</code> package provides excellent tools for estimating natural direct and indirect effects (ADE and ACME), <code>probmed</code> adds the <strong>Probabilistic Index of Mediation (<span class="math inline">\(P_{med}\)</span>)</strong>.</p>
 <p><span class="math inline">\(P_{med}\)</span> complements the effect estimates from <code>mediation</code> with a scale-free measure. For the same individual, it compares the two potential outcomes under the treated and control mediator values while holding treatment fixed at its treated level. It gives full credit to a higher outcome under the treated mediator value and half credit to a tie.</p>
+<p>Pass <code>data =</code> to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. <code><a href="../reference/pmed.html">pmed()</a></code> then checks the extract against an unweighted refit of those data and stops if the models used weights, an offset, a <code>subset</code> or different rows. Without <code>data =</code>, it warns that it could not run this check (see <a href="troubleshooting.html#the-extract-does-not-match-its-data">Troubleshooting</a>). The formula interface fits and checks both models in one call:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>     treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
+<span>     method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
+</div>
 </section><section class="level2"><h2 id="supported-models">Supported Models<a class="anchor" aria-label="anchor" href="#supported-models"></a>
 </h2>
-<p>Since <code>probmed</code> extracts the underlying <code>lm</code> or <code>glm</code> objects from the <code>mediate</code> object, it supports any model type that <code>probmed</code> supports (currently Linear Models and Generalized Linear Models).</p>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> supports the models that <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> accepts and <code><a href="../reference/pmed.html">pmed()</a></code> can evaluate: a Gaussian or binary (logit or probit) mediator model and a Gaussian or binary outcome model, fitted with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>. Other models that <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate()</a></code> accepts, such as generalized additive models or quantile regressions, are not supported.</p>
 <section class="level3"><h3 id="example-binary-outcome-glm">Example: Binary Outcome (GLM)<a class="anchor" aria-label="anchor" href="#example-binary-outcome-glm"></a>
 </h3>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Simulate binary outcome</span></span>
 <span><span class="va">data</span><span class="op">$</span><span class="va">Y_prob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">0.4</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">M</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">data</span><span class="op">$</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">data</span><span class="op">$</span><span class="va">Y_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="va">data</span><span class="op">$</span><span class="va">Y_prob</span><span class="op">)</span></span>
@@ -193,7 +212,11 @@
 <span><span class="va">med_out_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate</a></span><span class="op">(</span><span class="va">model_m</span>, <span class="va">model_y</span>, treat <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, boot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Extract and compute P_med</span></span>
-<span><span class="va">extract_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">med_out_bin</span><span class="op">)</span></span>
+<span><span class="va">extract_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
+<span>  <span class="va">model_m</span>, model_y <span class="op">=</span> <span class="va">model_y</span>,</span>
+<span>  treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">data</span></span>
+<span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract_bin</span>, method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="next-action">

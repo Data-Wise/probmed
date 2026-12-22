@@ -33,6 +33,16 @@ pmed(object, ...)
     object from
     [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
 
+  - A
+    [`medfit::InteractionMediationData`](https://data-wise.github.io/medfit/reference/InteractionMediationData.html)
+    object (treatment-by-mediator interaction; see
+    [`pmed-InteractionMediationData`](https://data-wise.github.io/probmed/dev/reference/pmed-InteractionMediationData.md))
+
+  - A
+    [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html)
+    object (several mediators; see
+    [`pmed-ParallelMediationData`](https://data-wise.github.io/probmed/dev/reference/pmed-ParallelMediationData.md))
+
 - ...:
 
   Additional arguments passed to methods (see method documentation)
@@ -113,7 +123,7 @@ print(result)
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -136,7 +146,7 @@ summary(result)
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -149,9 +159,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
+#>  0.5211  0.5423  0.5504  0.5511  0.5590  0.5921 
 #> 
-#> Standard Error: 0.01274476 
+#> Standard Error: 0.01276197 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

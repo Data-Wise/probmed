@@ -132,7 +132,9 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"lavaan"</span><span class="op">)</span></span>
-<span><span class="co"># install.packages("probmed") # Not on CRAN yet</span></span></code></pre></div>
+<span><span class="co"># probmed is distributed on GitHub, not CRAN</span></span>
+<span><span class="co"># install.packages("devtools")</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Load the packages:</p>
 <div class="cell">
@@ -186,7 +188,7 @@
 </section><section class="level3"><h3 id="compute-p_med">4. Compute <span class="math inline">\(P_{med}\)</span>
 <a class="anchor" aria-label="anchor" href="#compute-p_med"></a>
 </h3>
-<p>Now you can compute <span class="math inline">\(P_{med}\)</span> using any of the supported methods (plugin, parametric bootstrap, or non-parametric bootstrap).</p>
+<p>Now you can compute <span class="math inline">\(P_{med}\)</span> with any of the five methods: <code>"plugin"</code>, <code>"parametric_bootstrap"</code>, <code>"nonparametric_bootstrap"</code>, <code>"mbco"</code> and <code>"model_bootstrap"</code> (see <a href="confidence-intervals.html">Choosing a confidence interval</a>).</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Plugin estimator (fast, point estimate only)</span></span>
@@ -196,11 +198,16 @@
 <span><span class="co"># Note: Increase n_boot for production use</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract</span>, method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">456</span><span class="op">)</span></span></code></pre></div>
 </div>
+<p>Each call warns once:</p>
+<pre><code>pmed() could not check this extract for weights or an offset: extracts from "lavaan" are not checked.
+The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this
+(GitHub #209).</code></pre>
+<p>The warning is expected. Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> checks an <code>lm</code>/<code>glm</code> extract against an unweighted refit of its stored data, but it does not refit lavaan models, so it cannot confirm that a lavaan fit used no sampling weights. The estimate is correct when the model was fitted without <code>sampling.weights</code>; weights are not detected (GitHub #219). When the model is an ordinary pair of regressions, the formula interface, <code>pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")</code>, fits and checks both models itself. See <a href="troubleshooting.html#the-extract-does-not-match-its-data">Troubleshooting</a>.</p>
 </section></section><section class="level2"><h2 id="models-with-covariates">Models with Covariates<a class="anchor" aria-label="anchor" href="#models-with-covariates"></a>
 </h2>
 <p><code>probmed</code> automatically handles covariates included in the <code>lavaan</code> model.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Add covariates</span></span>
 <span><span class="va">C1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span><span class="va">C2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
@@ -220,11 +227,14 @@
 <span><span class="co"># Compute P_med</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract_cov</span>, method <span class="op">=</span> <span class="st">"plugin"</span><span class="op">)</span></span></code></pre></div>
 </div>
+</section><section class="level2"><h2 id="interactions-and-product-terms">Interactions and product terms<a class="anchor" aria-label="anchor" href="#interactions-and-product-terms"></a>
+</h2>
+<p>A treatment-by-mediator interaction is supported through the formula interface (<code>Y ~ X * M + C</code>; see the <a href="cookbook.html">Cookbook</a>), not through lavaan. Do not add a precomputed product column such as <code>XM = X * M</code> to a lavaan outcome model: <code><a href="../reference/pmed.html">pmed()</a></code> would read it as an ordinary covariate and return P<sub>med</sub> for a model without the interaction, with only the warning above (GitHub #219).</p>
 </section><section class="level2"><h2 id="standardized-estimates">Standardized Estimates<a class="anchor" aria-label="anchor" href="#standardized-estimates"></a>
 </h2>
 <p>If you prefer to use standardized estimates, you can set <code>standardized = TRUE</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. Note that this affects the interpretation of the path coefficients.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">extract_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit</span>, </span>
 <span>  treatment <span class="op">=</span> <span class="st">"X"</span>, </span>
@@ -240,7 +250,7 @@
 </h3>
 <p>If <code>probmed</code> cannot auto-detect the outcome variable (e.g., if there are multiple endogenous variables besides the mediator), you must specify it explicitly:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="path-not-found">“Path not found”<a class="anchor" aria-label="anchor" href="#path-not-found"></a>

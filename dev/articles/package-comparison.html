@@ -125,15 +125,16 @@
 
     <p><a href="https://data-wise.github.io/probmed/dev/">Home</a> › Comparing probmed Workflows</p>
 <p><strong>Use this when:</strong> you are choosing how to supply fitted models.</p>
-<p>The <code>probmed</code> package is designed to be flexible, allowing you to extract mediation structures from various R objects. This vignette compares the different workflows available:</p>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> accepts fitted mediation models in three ways. This article compares them:</p>
 <ol type="1">
 <li>
-<strong>Base R (<code>lm</code>/<code>glm</code>)</strong>: Best for simple models and maximum control.</li>
+<strong>Formula interface</strong>: <code><a href="../reference/pmed.html">pmed()</a></code> fits both models itself and checks them. Use it when the models are ordinary regressions.</li>
 <li>
-<strong><code>lavaan</code></strong>: Best for Structural Equation Models (SEM), latent variables, and complex path structures.</li>
+<strong>Base R (<code>lm</code>/<code>glm</code>) through <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code></strong>: you fit the models, for example to reuse fits from another analysis or to supply several parallel mediators.</li>
 <li>
-<strong><code>mediation</code></strong>: Best if you are already using the <code>mediation</code> package for other analyses (e.g., sensitivity analysis).</li>
+<strong><code>lavaan</code> through <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code></strong>: you fit the model as a structural equation model.</li>
 </ol>
+<p>Models fitted for the <code>mediation</code> package are used through route 2: pass the same <code>lm</code>/<code>glm</code> models to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> (see <a href="mediation-integration.html">Integration with the mediation package</a>).</p>
 <section class="level2"><h2 id="feature-comparison">Feature Comparison<a class="anchor" aria-label="anchor" href="#feature-comparison"></a>
 </h2>
 <table class="table caption-top">
@@ -145,53 +146,59 @@
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Feature</th>
+<th style="text-align: center;">Formula interface</th>
 <th style="text-align: center;">
-<code>lm</code> / <code>glm</code>
-</th>
-<th style="text-align: center;"><code>lavaan</code></th>
-<th style="text-align: center;"><code>mediation</code></th>
+<code>lm</code> / <code>glm</code> extract</th>
+<th style="text-align: center;">
+<code>lavaan</code> extract</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><strong>Model Types</strong></td>
-<td style="text-align: center;">Linear, GLM</td>
-<td style="text-align: center;">SEM, CFA, Path Analysis</td>
-<td style="text-align: center;">Linear, GLM, GAM, etc.</td>
+<td style="text-align: left;"><strong>Mediator and outcome</strong></td>
+<td style="text-align: center;">Gaussian or binary</td>
+<td style="text-align: center;">Gaussian or binary</td>
+<td style="text-align: center;">Gaussian (observed or latent)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><strong>Latent Variables</strong></td>
-<td style="text-align: center;">No</td>
+<td style="text-align: left;"><strong>Treatment-by-mediator term <code>X:M</code></strong></td>
+<td style="text-align: center;">Yes</td>
 <td style="text-align: center;">Yes</td>
 <td style="text-align: center;">No</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><strong>Multiple Mediators</strong></td>
-<td style="text-align: center;">Manual setup</td>
-<td style="text-align: center;">Native support</td>
-<td style="text-align: center;">Native support</td>
+<td style="text-align: left;"><strong>Parallel mediators</strong></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Yes (<code>structure = "parallel"</code>)</td>
+<td style="text-align: center;">Yes (<code>structure = "parallel"</code>)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><strong>Missing Data</strong></td>
-<td style="text-align: center;"><code>na.action</code></td>
-<td style="text-align: center;">FIML in the fit (<code>missing="fiml"</code>); <code><a href="../reference/pmed.html">pmed()</a></code> still needs complete model variables</td>
-<td style="text-align: center;"><code>na.action</code></td>
+<td style="text-align: left;"><strong>Latent mediator</strong></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Point estimate only; the bootstrap methods stop</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><strong>Standardized Est.</strong></td>
-<td style="text-align: center;">Manual</td>
-<td style="text-align: center;">Native (<code>standardized=TRUE</code>)</td>
-<td style="text-align: center;">Manual</td>
+<td style="text-align: left;"><strong>Missing data</strong></td>
+<td style="text-align: center;">Stops; drop incomplete rows first</td>
+<td style="text-align: center;">Stops; drop incomplete rows first</td>
+<td style="text-align: center;">FIML in the fit; <code><a href="../reference/pmed.html">pmed()</a></code> still needs complete model variables</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><strong>Ease of Use</strong></td>
-<td style="text-align: center;">High</td>
-<td style="text-align: center;">Medium</td>
-<td style="text-align: center;">High</td>
+<td style="text-align: left;"><strong>Weights, offsets, <code>subset</code></strong></td>
+<td style="text-align: center;">Not accepted</td>
+<td style="text-align: center;">Stops when <code>data =</code> is passed (refit check)</td>
+<td style="text-align: center;">Not detected (GitHub #219)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Standardized estimates</strong></td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;"><code>standardized = TRUE</code></td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="workflow-1-base-r-lmglm">Workflow 1: Base R (<code>lm</code>/<code>glm</code>)<a class="anchor" aria-label="anchor" href="#workflow-1-base-r-lmglm"></a>
 </h2>
-<p>This is the most direct method. You fit two separate models: one for the mediator and one for the outcome.</p>
+<p>You fit two separate models, one for the mediator and one for the outcome, and pass both with the data.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>
@@ -208,11 +215,16 @@
 <span><span class="va">model_y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">M</span> <span class="op">+</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Extract and compute</span></span>
-<span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">model_m</span>, model_y <span class="op">=</span> <span class="va">model_y</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">model_m</span>, model_y <span class="op">=</span> <span class="va">model_y</span>,</span>
+<span>                             treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The formula interface fits and checks both models in one call</span></span>
+<span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">data</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span></code></pre></div>
 </div>
+<p>Pass <code>data =</code> so that <code><a href="../reference/pmed.html">pmed()</a></code> can check the models against an unweighted refit of the data; without it, <code><a href="../reference/pmed.html">pmed()</a></code> warns that the check could not run.</p>
 <p><strong>Pros</strong>: * No extra dependencies. * Full control over model specification.</p>
-<p><strong>Cons</strong>: * Requires managing two model objects. * Manual handling of missing data consistency.</p>
+<p><strong>Cons</strong>: * Requires managing two model objects. * Both models must be fitted to the same complete rows.</p>
 </section><section class="level2"><h2 id="workflow-2-lavaan">Workflow 2: <code>lavaan</code>
 <a class="anchor" aria-label="anchor" href="#workflow-2-lavaan"></a>
 </h2>
@@ -231,26 +243,24 @@
 <span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p><strong>Pros</strong>: * Single model specification. * <code>lavaan</code> can fit with FIML, but <code><a href="../reference/pmed.html">pmed()</a></code> stops if the model variables have missing values, so drop incomplete rows first. * Supports latent variables (though <code>probmed</code> currently requires observed data for bootstrapping).</p>
+<p><strong>Pros</strong>: * Single model specification. * <code>lavaan</code> can fit with FIML, but <code><a href="../reference/pmed.html">pmed()</a></code> stops if the model variables have missing values, so drop incomplete rows first. * A latent mediator gives a plug-in estimate; the bootstrap methods need observed variables and stop. * <code><a href="../reference/pmed.html">pmed()</a></code> warns that a lavaan extract is not checked for sampling weights.</p>
 <p><strong>Cons</strong>: * Requires <code>lavaan</code> package. * Syntax is different from standard R formulas.</p>
-</section><section class="level2"><h2 id="workflow-3-mediation">Workflow 3: <code>mediation</code>
-<a class="anchor" aria-label="anchor" href="#workflow-3-mediation"></a>
+</section><section class="level2"><h2 id="models-fitted-for-the-mediation-package">Models fitted for the <code>mediation</code> package<a class="anchor" aria-label="anchor" href="#models-fitted-for-the-mediation-package"></a>
 </h2>
-<p>If you use the <code>mediation</code> package for its specific features (like sensitivity analysis), you can easily pipe the results to <code>probmed</code>.</p>
+<p><code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> has no method for the object that <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediation::mediate()</a></code> returns. Pass the <code>lm</code>/<code>glm</code> models that <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate()</a></code> used, as in Workflow 1:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://imai.princeton.edu/projects/mechanisms.html" class="external-link">mediation</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">med_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate</a></span><span class="op">(</span><span class="va">model_m</span>, <span class="va">model_y</span>, treat <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">med_out</span><span class="op">)</span></span>
+<span><span class="va">extract</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">model_m</span>, model_y <span class="op">=</span> <span class="va">model_y</span>,</span>
+<span>                             treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p><strong>Pros</strong>: * Seamless integration with <code>mediation</code> workflow. * Automatic variable detection.</p>
-<p><strong>Cons</strong>: * Requires <code>mediation</code> package. * Limited to models supported by <code><a href="https://rdrr.io/pkg/mediation/man/mediate.html" class="external-link">mediate()</a></code>.</p>
 </section><section class="level2"><h2 id="conclusion">Conclusion<a class="anchor" aria-label="anchor" href="#conclusion"></a>
 </h2>
-<p>Choose the workflow that best fits your existing analysis pipeline. <code>probmed</code> ensures that regardless of the input method, the calculation of <span class="math inline">\(P_{med}\)</span> remains consistent and robust.</p>
+<p>Use the formula interface when the mediator and outcome models are ordinary regressions: it fits and checks both models. Use an <code>lm</code>/<code>glm</code> extract for parallel mediators or fits you already have, and a <code>lavaan</code> extract for a structural equation model. For a pair of Gaussian regressions without weights, the formula interface and the <code>lm</code>/<code>glm</code> extract use the same coefficients and residual standard deviations. A <code>lavaan</code> fit estimates the residual variances by maximum likelihood rather than least squares, so its estimate differs slightly in small samples.</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="cookbook.html">Cookbook: common tasks</a>.</p>
 </div>
