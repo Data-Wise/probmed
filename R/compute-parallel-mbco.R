@@ -34,14 +34,14 @@
     setdiff(extract@mediator_predictors[[j]], c("(Intercept)", tx))
   })
   Dm_list <- lapply(cov_m_list, function(cm) {
-    stats::model.matrix(stats::reformulate(if (length(cm)) cm else "1"), data)
+    stats::model.matrix(.label_formula(cm, data = data), data)
   })
-  Dy <- stats::model.matrix(stats::reformulate(c(tx, cov_y)), data)
+  Dy <- stats::model.matrix(.label_formula(c(tx, cov_y), data = data), data)
 
   fm_list <- lapply(seq_len(k), function(j) {
-    stats::lm(stats::reformulate(c(tx, cov_m_list[[j]]), meds[j]), data)
+    stats::lm(.label_formula(c(tx, cov_m_list[[j]]), meds[j], data), data)
   })
-  fy <- stats::lm(stats::reformulate(c(tx, meds, cov_y), out), data)
+  fy <- stats::lm(.label_formula(c(tx, meds, cov_y), out, data), data)
 
   cy <- stats::coef(fy)
   a_hat <- vapply(fm_list, function(fm) unname(stats::coef(fm)[tx]), numeric(1))
@@ -113,21 +113,12 @@
   if (n_extra <= 0L) {
     return(starts)
   }
-  if (exists(".Random.seed", envir = .GlobalEnv)) {
-    old_seed <- get(".Random.seed", envir = .GlobalEnv)
-    on.exit(assign(".Random.seed", old_seed, envir = .GlobalEnv), add = TRUE)
-  } else {
-    on.exit(
-      if (exists(".Random.seed", envir = .GlobalEnv)) {
-        rm(".Random.seed", envir = .GlobalEnv)
-      },
-      add = TRUE
-    )
-  }
-  set.seed(20260611L)
-  for (i in seq_len(n_extra)) {
-    starts[[length(starts) + 1L]] <- base + stats::rnorm(length(base), 0, sd)
-  }
+  .with_preserved_rng({
+    set.seed(20260611L)
+    for (i in seq_len(n_extra)) {
+      starts[[length(starts) + 1L]] <- base + stats::rnorm(length(base), 0, sd)
+    }
+  })
   starts
 }
 

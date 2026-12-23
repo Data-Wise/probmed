@@ -198,14 +198,17 @@ NULL
          "Possible causes: non-unit weights, an offset, a robust covariance ",
          "matrix, a model without an intercept or a function such as log() ",
          "redefined when the model was fitted. Use the formula interface of ",
-         "pmed().", call. = FALSE)
+         "pmed().", .refit_name_hint(extract, chk$reason), call. = FALSE)
   }
   if (is.na(chk$status)) {
+    # `.check_supported_extract()` runs later, so name aliased coefficients here.
+    .stop_aliased(extract)
+    # A result of the formula interface holds a saved design; that advice is spent.
+    saved <- !is.null(attr(extract, "probmed_design", exact = TRUE))
     stop("pmed() cannot check this treatment-by-mediator extract for weights ",
          "or an offset: an unweighted refit from the stored data could not be ",
-         "run (no stored data, a poly() term or a column name with two ",
-         "possible meanings?). Use the ",
-         "formula interface of pmed().", call. = FALSE)
+         "run: ", chk$reason, ".",
+         if (!saved) " Use the formula interface of pmed().", call. = FALSE)
   }
   chk
 }
@@ -221,6 +224,13 @@ NULL
 #' @keywords internal
 .xm_as_mediation <- function(ix, outcome_treatment = "x_value") {
   .check_outcome_treatment(outcome_treatment)
+  # lavaan names its interaction coefficients differently, so none would be found below (#219).
+  if (identical(ix@source_package, "lavaan")) {
+    stop("lavaan extracts with a treatment-by-mediator interaction are not supported; ",
+         "for a continuous mediator and outcome, use the formula interface, `pmed(",
+         ix@outcome, " ~ ", ix@treatment, " * ", ix@mediator,
+         " + ..., formula_m = ...)` (GitHub #219).", call. = FALSE)
+  }
   .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator

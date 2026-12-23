@@ -73,6 +73,24 @@
 #' must each be numeric with more than two distinct non-missing values (a
 #' linear-probability fit of a 0/1 variable therefore stops; GitHub #192).
 #'
+#' **A product column entered as a covariate.** Write the interaction in the
+#' formula; do not build a column such as `XM <- X * M` and enter it as a
+#' covariate. `pmed()` would hold that column fixed while the mediator varies, so
+#' it stops when a covariate of the outcome model equals the product of the
+#' treatment and a mediator in the data, up to a linear function of them (GitHub
+#' #219). When the sample or a treatment group is very small, a covariate can match
+#' the product by chance, and the call stops then too. The check needs the stored
+#' data and does not find a rounded or noisy product; a nonlinear function of the
+#' mediator, such as `M^2`; a product with a covariate, with another mediator or
+#' with a sum of mediators; `X * (M - C)` for a covariate `C`; a product
+#' centered at group means, adjusted for a covariate, or split over the levels of a
+#' factor or by sign (an interaction of the product with a factor is such a split);
+#' in a parallel model, a product with mediators that are almost never observed in
+#' the same rows;
+#' in an extract, a transformed product that cannot be rebuilt from the data, such
+#' as `poly(XM, 1)`; or a product entered as one of the parallel mediators. P_med
+#' is wrong for each of these for the same reason.
+#'
 #' For single mediators the parametric bootstrap reports the draw mean and
 #' stops on non-finite draws. The nonparametric bootstrap reports the valid
 #' draw mean or, if incomplete, the original plug-in estimates. It stops
@@ -439,10 +457,25 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' The closed form assumes independent mediator residuals. When `extract@data` is present,
 #' the residual correlation is measured: a difference of more than 0.01 between the
 #' independent and the full-covariance plugin probability raises a warning, and both
-#' values are recorded in `@diagnostics$parallel`. The nonparametric bootstrap and
-#' `"mbco"` refit unweighted least-squares models from `extract@data`; they stop when
-#' that refit does not reproduce the supplied a and b paths (weights, no intercept, another
-#' estimator) or, for MBCO, when the outcome model has no treatment term.
+#' values are recorded in `@diagnostics$parallel`.
+#'
+#' Every method stops for a term that carries part of the effect outside the `a` and `b` paths: a
+#' transformed treatment in a mediator model (`I(X^2)`, `cut(X, 3)`), a treatment-by-covariate
+#' interaction there (`arm * age`), a transformed mediator in the outcome model (`I(M1^2)`), or one
+#' mediator in another mediator's model. The check reads the
+#' term labels, so a column built by hand, such as `X2 <- X^2`, is not found. A transformed
+#' treatment in the outcome model is accepted, because it cancels.
+#'
+#' Before computing, every method refits an `lm()` or `glm()` extract without weights on
+#' `extract@data` and stops when the refit does not reproduce its coefficients and residual
+#' SDs (weights, an offset, models fitted to different rows, an edited extract, or a
+#' transformed response such as `log(Y)`, which must be its own column of the data). An extract
+#' that cannot be checked (lavaan, no stored data, a `poly()` term) runs with a warning. The
+#' outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and `refit_reason`.
+#' The nonparametric bootstrap and `"mbco"` also need models that can be refitted with an
+#' intercept from the columns of `extract@data`, and stop otherwise (a factor covariate, no
+#' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
+#' has no treatment term.
 #'
 #' The bootstraps report an interval only when at least 99% of the requested
 #' draws are valid, as the single-mediator bootstraps do; the counts are in

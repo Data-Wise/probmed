@@ -52,7 +52,8 @@ NULL
 #'
 #' @param object Either:
 #'   \itemize{
-#'     \item A \code{formula} for the outcome model (most common)
+#'     \item A \code{formula} for the outcome model (most common; see
+#'       \code{\link{pmed-formula}} for its arguments and limits)
 #'     \item A \code{medfit::MediationData} object from \code{extract_mediation()}
 #'     \item A \code{medfit::InteractionMediationData} object (treatment-by-mediator
 #'       interaction; see \code{\link{pmed-InteractionMediationData}})
@@ -110,7 +111,8 @@ NULL
 #' summary(result)
 #' plot(result)
 #'
-#' @seealso \code{\link{extract_mediation}} for extracting from fitted models,
+#' @seealso \code{\link{pmed-formula}} for the formula interface,
+#'   \code{\link{extract_mediation}} for extracting from fitted models,
 #'   \code{\link{pmed-ParallelMediationData}} for several mediators acting together, and
 #'   \code{\link{pmed_probability_sensitivity}} for sensitivity analyses of the result
 #' @export

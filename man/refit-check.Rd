@@ -4,6 +4,8 @@
 \alias{refit-check}
 \alias{.refit_agreement}
 \alias{.refit_equation}
+\alias{.refit_compare}
+\alias{.refit_name_hint}
 \alias{.refit_stop}
 \alias{.refit_warn}
 \title{Refit agreement check for bare additive extracts (#209)}
@@ -12,7 +14,11 @@
 
 .refit_equation(extract, eq, strict = FALSE)
 
-.refit_stop(check)
+.refit_compare(extract, eq, fit, X, y, nm, strict = FALSE)
+
+.refit_name_hint(extract, reason = "refitted", formula = FALSE)
+
+.refit_stop(check, extract)
 
 .refit_warn(check)
 }
@@ -25,12 +31,25 @@ model-based one and a zero cross-equation block (the \code{X:M} path, #211).}
 
 \item{eq}{\code{"m"} (mediator equation) or \code{"y"} (outcome equation).}
 
+\item{fit}{The unweighted refit from \code{lm.fit()} or \code{glm.fit()}, or \code{NULL}.}
+
+\item{X, y, nm}{The design, the response and the coefficient names of the refit.}
+
+\item{reason}{The reason of the check; only a disagreement of the refitted
+coefficients or residual SDs can come from a wrong column.}
+
+\item{formula}{Also offer the formula interface as a remedy.}
+
 \item{check}{The list from \code{.refit_agreement()}.}
 }
 \value{
 A list: \code{status} (\code{TRUE} agrees, \code{FALSE} does not, \code{NA} cannot be
 checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_agrees}
 (binary equations' model-based covariance; \code{NA} when not compared).
+
+\code{.refit_compare()}: the list that \code{.refit_equation()} returns.
+
+\code{.refit_name_hint()}: a sentence to append to a stop, or \code{""}.
 }
 \description{
 \code{medfit::MediationData} records no weights, offset, row index or formula, so
@@ -41,5 +60,11 @@ every coefficient (and, for a Gaussian equation, the residual SD) with the
 extract. Agreement is not proof: weights or an offset that leave every
 compared quantity unchanged pass (for example, constant weights in a binary
 equation change only its covariance, which is compared but only warns).
+
+A logical column \code{L} gives the coefficient \code{LTRUE} (or \code{LFALSE} without an
+intercept). When the data also hold a numeric or logical column of that
+name, the refit uses that column, which may be why it disagrees (#223). An
+extract with a saved design does not rebuild its columns, so it gets no hint.
+Only a plain logical column is recognized, not a term such as \code{C > 0} or \code{factor(L)}.
 }
 \keyword{internal}

@@ -846,9 +846,16 @@ test_that("X:M MBCO with a covariate equals an additive model with the column (X
     xm <- pmed(fy, formula_m = M ~ X + C, data = dat, treatment = "X",
                mediator = "M", x_ref = ct[["x_ref"]], x_value = ct[["x_value"]],
                outcome_treatment = "x_value", method = "mbco")
-    ad <- pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
-               treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
-               x_value = ct[["x_value"]], method = "mbco")
+    additive <- function() {
+      pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
+           treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
+           x_value = ct[["x_value"]], method = "mbco")
+    }
+    # Users are stopped on this column (#219). Here it is the reference: at the
+    # level h, holding (X - h) * M fixed leaves the slope theta_M(h) of M.
+    expect_error(additive(), "`XMc` equals the product", fixed = TRUE)
+    ad <- with_mocked_bindings(additive(),
+                               .product_column_stop = function(extract) invisible(NULL))
     expect_true(isTRUE(xm@converged) && isTRUE(ad@converged), label = lab)
     expect_lt(abs(xm@estimate - ad@estimate), 1e-8, label = lab)
     expect_lt(abs(xm@ci_lower - ad@ci_lower), 1e-8, label = lab)

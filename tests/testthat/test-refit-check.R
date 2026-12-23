@@ -314,6 +314,7 @@ methods_216 <- c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "m
                  "model_bootstrap")
 
 test_that("an edited marked extract stops under every method (#216)", {
+  skip_if_not_installed("nloptr")
   d <- xm216_data()
   ex <- xm216_formula(d)@source_extract
   est <- ex@estimates
@@ -353,6 +354,7 @@ test_that("a marker and saved design copied onto a weighted fit stop (#216)", {
 })
 
 test_that("the strict check runs exactly once per call (#216)", {
+  skip_if_not_installed("nloptr")
   d <- xm216_data()
   r <- xm216_formula(d)
   ix <- medfit::extract_mediation(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
@@ -436,4 +438,153 @@ test_that("a formula response must be a column of the data (#216)", {
   expect_s3_class(call(lYp ~ X * M + C, M ~ X + C), "probmed::PmedResult")
   d$`log y` <- d$lYp
   expect_s3_class(call(`log y` ~ X + M + C, M ~ X + C), "probmed::PmedResult")
+})
+
+# Checkpoint review of 0.7.2: the refit must judge rank as glm() does (tolerance
+# 1e-11), or a full-rank but nearly collinear design that the formula interface
+# fitted stops.
+near_collinear_data <- function(n = 300) {
+  set.seed(1)
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5), year = sample(2000:2020, n, TRUE))
+  d$M <- 0.4 * d$X + stats::rnorm(n)
+  d$Y <- 0.4 * d$M + 0.2 * d$X * d$M + stats::rnorm(n)
+  d$yc <- d$year - 2010
+  d$M_far <- 1e7 + d$M
+  d
+}
+
+test_that("a nearly collinear full-rank X:M fit runs and is verified (#216)", {
+  d <- near_collinear_data()
+  # The premise: lm.fit()'s default tolerance calls this design rank deficient.
+  D <- stats::model.matrix(~ X * M + year + I(year^2) + I(year^3), d)
+  expect_lt(stats::lm.fit(D, d$Y)$rank, ncol(D))
+  run <- function(f, m) {
+    pmed(f, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", method = m,
+         n_boot = 20L, n_sim = 300L, seed = 1L)
+  }
+  raw <- Y ~ X * M + year + I(year^2) + I(year^3)
+  centered <- Y ~ X * M + yc + I(yc^2) + I(yc^3)
+  for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {
+    r <- run(raw, m)
+    expect_true(r@diagnostics$refit_verified, label = m)
+    expect_true(is.finite(r@estimate), label = m)
+  }
+  # The same model with a centered cubic is well conditioned and is the reference.
+  expect_equal(run(raw, "plugin")@estimate, run(centered, "plugin")@estimate, tolerance = 1e-6)
+  far <- pmed(Y ~ X * M_far, formula_m = M_far ~ X, data = d, treatment = "X",
+              mediator = "M_far", method = "plugin", seed = 1L)
+  expect_true(far@diagnostics$refit_verified)
+  near <- pmed(Y ~ X * M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M",
+               method = "plugin", seed = 1L)
+  expect_equal(far@estimate, near@estimate, tolerance = 1e-6)
+})
+
+test_that("an X:M fit with an aliased covariate names the coefficient (#216)", {
+  d <- xm216_data()
+  d$C2 <- d$C
+  msg <- tryCatch(pmed(Y ~ X * M + C + C2, formula_m = M ~ X, data = d, treatment = "X",
+                       mediator = "M", method = "plugin"), error = conditionMessage)
+  expect_match(msg, "aliased) coefficients: `y_C2`. The design is rank deficient", fixed = TRUE)
+})
+
+test_that("an X:M extract that cannot be checked gives the reason (#216)", {
+  d <- xm216_data()
+  ix <- medfit::extract_mediation(stats::lm(M ~ X + poly(C, 2), d), treatment = "X", mediator = "M",
+                                  model_y = stats::lm(Y ~ X * M + C, d), data = d)
+  msg <- tryCatch(pmed(ix, method = "plugin"), error = conditionMessage)
+  expect_match(msg, "cannot rebuild the model column `poly(C, 2)1`", fixed = TRUE)
+  expect_match(msg, "formula interface", fixed = TRUE)
+  expect_length(gregexpr("formula interface", msg, fixed = TRUE)[[1L]], 1L)
+})
+
+test_that("rounding between lm() and glm() is not read as weights (#216, #218)", {
+  # A raw quartic over few years is at the edge of glm()'s rank tolerance: one
+  # least-squares pass and glm()'s iterations can differ by more than the
+  # tolerance. Which seeds are full rank depends on the BLAS; the next test
+  # covers the fallback on every platform.
+  dat <- function(seed, years) {
+    set.seed(seed)
+    n <- 200
+    d <- data.frame(X = stats::rbinom(n, 1, 0.5), z = sample(years, n, TRUE))
+    d$M <- 0.4 * d$X + stats::rnorm(n)
+    d$Y <- 0.2 * d$X + 0.4 * d$M + stats::rnorm(n)
+    d
+  }
+  for (seed in 1:20) {
+    d <- dat(seed, 2015:2020)
+    # glm() itself may report that it did not converge on such a design.
+    fm <- suppressWarnings(stats::glm(M ~ X + z + I(z^2) + I(z^3) + I(z^4), data = d))
+    fy <- suppressWarnings(stats::glm(Y ~ X + M + z + I(z^2) + I(z^3) + I(z^4), data = d))
+    if (anyNA(c(stats::coef(fm), stats::coef(fy)))) next
+    r <- suppressWarnings(
+      pmed(Y ~ X + M + z + I(z^2) + I(z^3) + I(z^4),
+           formula_m = M ~ X + z + I(z^2) + I(z^3) + I(z^4), data = d,
+           treatment = "X", mediator = "M", method = "plugin", seed = 1L)
+    )
+    expect_true(r@diagnostics$refit_verified, label = paste("seed", seed))
+    rx <- suppressWarnings(
+      tryCatch(pmed(Y ~ X * M + z + I(z^2) + I(z^3) + I(z^4), formula_m = M ~ X, data = d,
+                    treatment = "X", mediator = "M", method = "plugin", seed = 1L),
+               error = function(e) e)
+    )
+    # With the product, glm() may alias a term, which is a stop of its own.
+    if (inherits(rx, "error")) {
+      expect_match(conditionMessage(rx), "aliased", fixed = TRUE)
+      next
+    }
+    expect_true(rx@diagnostics$refit_verified, label = paste("X:M, seed", seed))
+  }
+  # Weights are still found on such a design.
+  d <- dat(1, 2000:2020)
+  w <- rep_len(c(1, 3), nrow(d))
+  exw <- medfit::extract_mediation(
+    stats::glm(M ~ X + z + I(z^2) + I(z^3), data = d, weights = w),
+    model_y = stats::glm(Y ~ X + M + z + I(z^2) + I(z^3), data = d, weights = w),
+    treatment = "X", mediator = "M", data = d)
+  expect_error(pmed(exw, method = "plugin"), "does not reproduce", fixed = TRUE)
+})
+
+test_that("a formula result that cannot be checked is not sent to the formula interface (#216)", {
+  ex <- xm216_formula(xm216_data())@source_extract
+  V <- ex@vcov
+  rownames(V)[rownames(V) == "y_M"] <- "other"
+  colnames(V)[colnames(V) == "y_M"] <- "other"
+  ex@vcov <- V
+  msg <- tryCatch(pmed(ex, method = "plugin"), error = conditionMessage)
+  expect_match(msg, "covariance block cannot be matched", fixed = TRUE)
+  expect_no_match(msg, "Use the formula interface")
+})
+
+test_that("a Gaussian equation agrees when only glm.fit() reproduces it (#216)", {
+  d <- xm216_data()
+  real <- .refit_compare
+  # Only glm.fit() reports `iter`: make the single lm.fit() pass disagree.
+  local_mocked_bindings(.refit_compare = function(extract, eq, fit, ...) {
+    if (is.null(fit$iter)) return(list(status = FALSE, reason = "one pass", vcov_agrees = NA))
+    real(extract, eq, fit, ...)
+  })
+  expect_true(xm216_formula(d)@diagnostics$refit_verified)
+  exw <- medfit::extract_mediation(stats::lm(M ~ X + C, d, weights = w), treatment = "X",
+                                   mediator = "M", data = d,
+                                   model_y = stats::lm(Y ~ X + M + C, d, weights = w))
+  # When neither agrees, the reason is that of the single pass.
+  expect_error(pmed(exw, method = "plugin"), "one pass", fixed = TRUE)
+})
+
+test_that("an edited path covariance is found beside a huge intercept variance (#216)", {
+  d <- near_collinear_data()
+  ex <- medfit::extract_mediation(
+    stats::glm(M ~ X, data = d), treatment = "X", mediator = "M", data = d,
+    model_y = stats::glm(Y ~ X * M + year + I(year^2) + I(year^3), data = d))
+  run <- function(e) pmed(e, method = "plugin", seed = 1L)
+  expect_true(run(ex)@diagnostics$refit_verified)
+  base <- .xm_as_mediation(ex)
+  expect_gt(max(diag(base@vcov)), 1e6 * base@vcov["y_M", "y_M"])
+  own <- base
+  own@vcov["y_M", "y_M"] <- 25 * own@vcov["y_M", "y_M"]
+  expect_error(run(own), "covariance differs from the model-based one", fixed = TRUE)
+  cross <- base
+  cross@vcov["m_X", "y_M"] <- cross@vcov["y_M", "m_X"] <-
+    0.6 * sqrt(cross@vcov["m_X", "m_X"] * cross@vcov["y_M", "y_M"])
+  expect_error(run(cross), "nonzero cross-equation block", fixed = TRUE)
 })

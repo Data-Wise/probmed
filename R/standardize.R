@@ -38,18 +38,227 @@ NULL
                    logical(1))
   out <- character(0)
   for (v in names(data)[is_cat]) {
-    if (startsWith(label, v) && nchar(label) > nchar(v) &&
-        substring(label, nchar(v) + 1L) %in% unique(as.character(data[[v]]))) {
+    # Whole strings are compared: substring() stops on text with invalid bytes.
+    if (label != v && startsWith(label, v) &&
+        label %in% paste0(v, unique(as.character(data[[v]])))) {
       out <- c(out, v)
     }
   }
   out
 }
 
+#' Functions that a model-matrix column label may call
+#'
+#' None of them calls a function that it is given or has a side effect other than drawing random
+#' numbers, so running one is harmless even when the label holds text from a factor that the stored
+#' data lack.
+#' @keywords internal
+.label_functions <- c(
+  "(", "+", "-", "*", "/", "^", "%%", "%/%", "%in%", ":", "[", "==", "!=", "<", ">", "<=", ">=",
+  "!", "&", "|", "I", "c", "abs", "sign", "sqrt", "exp", "expm1", "log", "log2", "log10", "log1p",
+  "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh",
+  "atanh", "sinpi", "cospi", "tanpi", "gamma", "lgamma", "digamma", "trigamma", "beta", "lbeta",
+  "factorial", "choose", "floor", "ceiling", "round", "signif", "trunc", "cumsum", "cumprod",
+  "cummax", "cummin", "min", "max", "pmin", "pmax", "sum", "prod", "mean", "median", "var", "sd",
+  "mad", "IQR", "quantile", "range", "length", "rank", "scale", "ifelse", "is.na", "xor", "cbind",
+  "rowSums", "rowMeans", "as.numeric", "as.double", "as.integer", "as.logical", "as.vector",
+  "unclass", "pnorm", "qnorm", "dnorm", "plogis", "qlogis", "dlogis", "poly", "ns", "bs", "cut",
+  "findInterval", "factor", "as.factor", "ordered", "as.ordered", "droplevels", "relevel",
+  "interaction", "levels", "C", "rnorm", "runif", "rbinom", "as.character", "paste", "paste0",
+  "tolower", "toupper", "trimws", "sub", "gsub", "substr", "substring", "nchar", "startsWith",
+  "endsWith"
+)
+
+#' Read a model-matrix column label as its components
+#'
+#' A label such as `log(C):Gyes` joins components by `:`. Text from the data (a factor level) enters
+#' a component only after a complete term: a column name or a call. The label is therefore read from
+#' the left. Text after a categorical column is compared with its levels and never evaluated. A
+#' component is evaluated only when it is one plain call of `.label_functions`, and nothing is
+#' evaluated after a component that could not be read.
+#' @param label A model-matrix column label.
+#' @param data The stored data, or `NULL`: nothing is evaluated then.
+#' @param env Where the functions of a call are looked up.
+#' @return A list of components, each a list with `text`; `vars`, the variables behind it; `value`,
+#'   its numeric column, or `NULL` when it is not rebuilt; `factor`, the column or call whose level it
+#'   names; `term`, whether the text is a term with no level; `hits`, every level or suffix that
+#'   could end the component; and `clash`, whether the data allow more than one reading.
+#' @name label-parts
+#' @keywords internal
+.label_parts <- function(label, data = NULL, env = baseenv()) {
+  parts <- list()
+  if (is.na(label)) return(parts)
+  label <- enc2utf8(label)
+  clean <- is.data.frame(data)
+  while (nzchar(label)) {
+    part <- if (is.data.frame(data)) .label_column_part(label, data)
+    if (is.null(part) && clean) part <- .label_call_part(label, data, env)
+    if (is.null(part)) {
+      clean <- FALSE
+      text <- .first_component(label)
+      part <- list(text = text, vars = .label_component_vars(text), term = FALSE, clash = FALSE)
+    }
+    if (part$clash) clean <- FALSE
+    parts <- c(parts, list(part))
+    label <- .byte_text(label, nchar(part$text, "bytes") + 2L)
+  }
+  parts
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.label_column_part <- function(label, data) {
+  hits <- list()
+  for (v in names(data)) for (name in c(v, paste0("`", v, "`"))) {
+    if (startsWith(label, enc2utf8(name))) {
+      hits <- c(hits, list(.label_match(label, name, data[[v]], v)))
+    }
+  }
+  hits <- hits[lengths(hits) > 0L]
+  # A column named `o.L` comes before the linear contrast of `o`.
+  named <- vapply(hits, function(h) h$term || !is.null(h$factor) || !is.null(h$value), logical(1))
+  if (any(named)) hits <- hits[named]
+  if (!length(hits)) return(NULL)
+  size <- vapply(hits, function(h) nchar(h$text, "bytes"), integer(1))
+  best <- hits[size == max(size)]
+  part <- best[[1L]]
+  part$vars <- unique(unlist(lapply(best, `[[`, "vars")))
+  # A stored dummy `armB` does not hide that the label names a level of `arm`.
+  part$factor <- unlist(lapply(best, `[[`, "factor"))[1L]
+  part$clash <- length(best) > 1L || .label_clash(label, unlist(lapply(hits, `[[`, "hits")), part$text, data)
+  part
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.label_call_part <- function(label, data, env) {
+  lead <- .leading_call(label)
+  if (is.null(lead) || !.is_plain_call(lead)) return(NULL)
+  value <- tryCatch(suppressWarnings(eval(.parse_label(lead), data, env)), error = function(e) NULL)
+  part <- .label_match(label, lead, value, lead)
+  if (is.null(part)) return(NULL)
+  part$clash <- .label_clash(label, part$hits, part$text, data)
+  # A logical call has its `TRUE`, and a level of a factor made in the formula is not rebuilt.
+  if (is.logical(value) || !is.null(part$factor)) part["value"] <- list(NULL)
+  part
+}
+
+#' @rdname label-parts
+#' @param hits The levels that start the label, with their variable; `text` is the longest of them.
+#' @keywords internal
+.label_clash <- function(label, hits, text, data) {
+  # `Ga:C` is the level `a:C`, or the level `a` in an interaction when what follows it is a term.
+  any(vapply(setdiff(hits, text), function(hit) {
+    rest <- .byte_text(label, nchar(hit, "bytes") + 2L)
+    lead <- .leading_call(rest)
+    !is.null(.label_column_part(rest, data)) || !is.null(lead) && .is_plain_call(lead)
+  }, logical(1)))
+}
+
+#' @rdname label-parts
+#' @param name,value,key The text, the values and the name of the term that starts the label.
+#' @keywords internal
+.label_match <- function(label, name, value, key) {
+  is_cat <- is.factor(value) || is.character(value) || is.logical(value)
+  known <- if (is.factor(value)) levels(value) else if (is_cat) unique(as.character(value))
+  known <- known[!is.na(known)]
+  # model.matrix() treats dates and times as numbers.
+  if (inherits(value, c("Date", "POSIXct", "difftime"))) value <- as.numeric(value)
+  suffix <- if (is.logical(value) || (is.numeric(value) && NCOL(value) == 1L)) "" else colnames(value)
+  if (is.numeric(value) && NCOL(value) > 1L) suffix <- c(suffix, seq_len(ncol(value)))
+  if (is.factor(value)) {
+    contrast <- attr(value, "contrasts", exact = TRUE)
+    if (is.matrix(contrast)) suffix <- c(suffix, colnames(contrast))
+    if (is.character(contrast)) suffix <- c(suffix, seq_along(known)[-1L] - 1L)
+    if (is.ordered(value) || identical(contrast, "contr.poly")) {
+      suffix <- c(suffix, ".L", ".Q", ".C", paste0("^", seq_along(known)))
+    }
+  }
+  full <- enc2utf8(paste0(rep(name, length(known) + length(suffix)), c(known, suffix)))
+  hit <- which(full == label | startsWith(label, paste0(full, ":")))
+  if (!length(hit)) return(NULL)
+  best <- hit[which.max(nchar(full[hit], "bytes"))]
+  part <- list(text = full[best], hits = full[hit], term = identical(c(known, suffix)[best], ""))
+  # The stored model frame of an extract made without `data` has columns named `cut(X, 3)`.
+  expr <- .parse_label(name)
+  part$vars <- unique(c(key, if (is.call(expr)) all.vars(expr)))
+  if (best <= length(known)) {
+    if (!is.logical(value)) part$factor <- key
+    part$term <- FALSE
+    # The column of a level is its indicator under treatment contrasts only.
+    if (is.null(attr(value, "contrasts", exact = TRUE)) &&
+        getOption("contrasts")[[1L]] %in% c("contr.treatment", "contr.SAS")) {
+      part$value <- as.numeric(as.character(value) == known[best])
+    }
+  } else if (part$term) {
+    part$value <- as.numeric(value)
+  } else if (is.factor(value) && !grepl("^([.][LQC]|\\^[0-9]+)$", c(known, suffix)[best])) {
+    # A column of the factor's own contrasts; the polynomial columns of `o` are functions of its order.
+    part$factor <- key
+  }
+  part
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.is_plain_call <- function(text) {
+  expr <- .parse_label(text)
+  allowed <- function(e) {
+    if (!is.call(e)) return(TRUE)
+    head <- e[[1L]]
+    if (is.call(head) && identical(head[[1L]], quote(`::`)) &&
+        as.character(head[[2L]]) %in% c("base", "stats", "splines")) {
+      head <- head[[3L]]
+    }
+    # C() runs a contrast function that it is given.
+    is.name(head) && as.character(head) %in% .label_functions &&
+      !(identical(head, quote(C)) && length(e) > 2L) && all(vapply(as.list(e)[-1L], allowed, logical(1)))
+  }
+  # `name(...)`, not an operator, an index or a call of a call.
+  is.call(expr) && startsWith(text, paste0(deparse1(expr[[1L]], backtick = TRUE), "(")) && allowed(expr)
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.label_column <- function(label, data, env = baseenv()) {
+  # The product of the components, or NULL when one of them is not rebuilt.
+  out <- 1
+  for (part in .label_parts(label, data, env)) {
+    if (part$clash || length(part$value) != nrow(data)) return(NULL)
+    out <- out * part$value
+  }
+  if (length(out) == nrow(data)) out
+}
+
+#' Build a model formula from model-matrix column labels
+#'
+#' Fitting the formula evaluates the labels, so a label that is not a column name or a product of
+#' terms read by `.label_parts()` stops here. The response is a column name; when the data lack it,
+#' only a plain call such as `log(Y)` is read as one.
+#' @keywords internal
+.label_formula <- function(labels, response = NULL, data, env = parent.frame()) {
+  is_terms <- function(label) {
+    if (is.symbol(.parse_label(label))) return(TRUE)
+    all(vapply(.label_parts(label, data, env), function(part) {
+      part$term && !part$clash && length(part$value) == nrow(data) &&
+        (is.symbol(.parse_label(part$text)) || .is_plain_call(part$text))
+    }, logical(1)))
+  }
+  bad <- labels[!vapply(labels, is_terms, logical(1))]
+  if (length(bad)) {
+    stop("the model column `", bad[1L], "` cannot be rebuilt from the data: store a factor or an ",
+         "unusual transformation as its own numeric column", call. = FALSE)
+  }
+  if (!is.null(response)) {
+    is_call <- !response %in% names(data) && .is_plain_call(response)
+    response <- if (is_call) .parse_label(response) else as.name(response)
+  }
+  stats::reformulate(if (length(labels)) labels else "1", response = response, env = env)
+}
+
 #' Rebuild one model-matrix column from the stored data
 #' @keywords internal
 .design_column <- function(label, data) {
-  n <- nrow(data)
   dummy_of <- .factor_dummy_sources(label, data)
   is_num_col <- label %in% names(data) &&
     (is.numeric(data[[label]]) || is.logical(data[[label]]))
@@ -62,37 +271,27 @@ NULL
   if (is_num_col && length(dummy_of)) {
     stop("pmed() cannot tell whether the model column `", label, "` is the ",
          "numeric data column `", label, "` or the dummy for level `",
-         substring(label, nchar(dummy_of[1L]) + 1L), "` of factor `",
+         .byte_text(label, nchar(dummy_of[1L], "bytes") + 1L), "` of factor `",
          dummy_of[1L], "`. Use the formula interface (which keeps the fitted ",
          "design) or rename the data column.", call. = FALSE)
   }
   # An extract does not carry the original formula's evaluation environment.
-  expr <- tryCatch(str2lang(label), error = function(e) NULL)
-  if (is_num_col && is.call(expr)) {
+  if (is_num_col && is.call(.parse_label(label))) {
     stop("pmed() cannot tell whether the model column `", label,
          "` is a numeric data column or a transformed predictor. ",
          "Use the formula interface.", call. = FALSE)
   }
   if (is_num_col) return(as.numeric(data[[label]]))
-  # `A:B` with two numeric data columns is their product; evaluating it would
-  # run R's sequence operator instead.
-  parts <- strsplit(label, ":", fixed = TRUE)[[1L]]
-  if (length(parts) == 2L && all(parts %in% names(data)) &&
-      all(vapply(parts, function(p) is.numeric(data[[p]]) || is.logical(data[[p]]),
-                 logical(1)))) {
-    return(as.numeric(data[[parts[1L]]]) * as.numeric(data[[parts[2L]]]))
-  }
-  if (is.call(expr) && length(dummy_of)) {
-    stop("pmed() cannot tell whether the model column `", label,
-         "` is a transformed predictor or a factor indicator. ",
-         "Use the formula interface.", call. = FALSE)
-  }
-  val <- tryCatch(eval(expr, data, baseenv()), error = function(e) NULL)
-  if (is.numeric(val) && length(val) == n) return(as.numeric(val))
   if (length(dummy_of)) {
-    level <- substring(label, nchar(dummy_of) + 1L)
-    return(as.numeric(as.character(data[[dummy_of]]) == level))
+    if (.is_plain_call(label) || .label_column_part(label, data)$clash) {
+      stop("pmed() cannot tell whether the model column `", label,
+           "` is a transformed predictor or a factor indicator. ",
+           "Use the formula interface.", call. = FALSE)
+    }
+    return(as.numeric(paste0(dummy_of, as.character(data[[dummy_of]])) == label))
   }
+  val <- .label_column(label, data)
+  if (!is.null(val)) return(val)
   stop("pmed() cannot rebuild the model column `", label, "` from the stored ",
        "data. Use the formula interface or refit with namespace-qualified transformations.",
        call. = FALSE)

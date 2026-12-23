@@ -22,3 +22,21 @@
   }
   invisible(NULL)
 }
+
+#' Evaluate an expression without moving the random-number stream
+#'
+#' A model term may draw random numbers each time its design is rebuilt, so a
+#' check that rebuilds a design would otherwise change an unseeded result
+#' (GitHub #223). `.Random.seed` (which also records the generator kind) is
+#' restored on exit, also after an error; if there was none, none is left.
+#' @param expr Expression to evaluate; its value is returned.
+#' @keywords internal
+.with_preserved_rng <- function(expr) {
+  old <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+  on.exit(if (!is.null(old)) {
+    assign(".Random.seed", old, envir = globalenv())
+  } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    rm(".Random.seed", envir = globalenv())
+  })
+  force(expr)
+}

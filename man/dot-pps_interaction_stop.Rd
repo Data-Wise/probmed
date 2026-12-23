@@ -4,7 +4,10 @@
 \alias{.pps_interaction_stop}
 \title{The V1 stop for a treatment-by-mediator interaction}
 \usage{
-.pps_interaction_stop()
+.pps_interaction_stop(detail = NULL)
+}
+\arguments{
+\item{detail}{Text added to the message, for a hand-built product column (#219).}
 }
 \description{
 The V1 stop for a treatment-by-mediator interaction

@@ -194,6 +194,27 @@ run".
 Constant case weights in a logistic model change only the covariance. **Fix:** refit without weights if
 none were intended.
 
+> pmed() cannot use this parallel extract: the outcome model's refitted coefficients differ from the
+> extract. An unweighted refit of the stored data does not reproduce it (weights, an offset, ...?).
+
+> pmed() could not check this parallel extract for weights or an offset: extracts from "lavaan" are not
+> checked. The estimate assumes unweighted fits without offsets (GitHub #218).
+
+**Cause:** the same check, made for each mediator model and the outcome model of a parallel extract. The
+reason names the mediator when one mediator model is at fault. **Fix:** as above, but there is no formula
+interface for parallel mediators: refit every model with `lm()`, without weights, on the same complete rows. A model with a transformed
+response such as `log(Y)` stops here too: add the transformed variable to `data` and use its name.
+
+> pmed() does not support weighted fits with a treatment-by-mediator interaction in v1: an unweighted
+> refit of both equations from the stored data does not reproduce this extract (...).
+
+> pmed() cannot check this treatment-by-mediator extract for weights or an offset: an unweighted refit
+> from the stored data could not be run: ...
+
+**Cause:** a model with an `X:M` term gets a stricter check, which also compares the covariance matrix, and
+an extract that cannot be checked stops instead of running with a warning. The text in parentheses or after
+the last colon gives the reason. **Fix:** use the formula interface, `pmed(Y ~ X * M + C, ...)`.
+
 The result records the outcome of the check: `res@diagnostics$refit_verified` is `TRUE` when it passed
 and `NA` when it could not be run (a failed check stops instead), `res@diagnostics$refit_reason` gives the
 reason, and `res@diagnostics$refit_vcov_agrees` reports the covariance comparison for binary equations.

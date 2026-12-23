@@ -23,7 +23,7 @@ NULL
 .refit_agreement <- function(extract, strict = FALSE) {
   na <- function(reason) list(status = NA, reason = reason, vcov_agrees = NA)
   pkg <- extract@source_package
-  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats")) {
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats") %in% TRUE) {
     return(na(paste0("extracts from \"", paste(pkg, collapse = ""), "\" are not checked")))
   }
   dat <- extract@data
@@ -31,8 +31,8 @@ NULL
   # A formula term named `(weights)` or `(offset)` makes lm()/glm() reuse it as
   # case weights or an offset (#211).
   reserved <- c("(weights)", "(offset)")
-  preds <- gsub("`", "", c(extract@mediator_predictors, extract@outcome_predictors), fixed = TRUE)
-  if (any(preds %in% reserved)) {
+  preds <- c(extract@mediator_predictors, extract@outcome_predictors)
+  if (any(preds %in% c(reserved, paste0("`", reserved, "`")))) {
     return(list(status = FALSE, vcov_agrees = NA,
                 reason = "a predictor named `(weights)` or `(offset)` was used as weights or an offset"))
   }
@@ -65,7 +65,7 @@ NULL
   if (isTRUE(strict)) {
     # Two separate least-squares fits have no cross-equation covariance.
     cross <- extract@vcov[fits$m$names, fits$y$names, drop = FALSE]
-    if (!isTRUE(all(abs(cross) <= 1e-6 * max(fits$m$scale, fits$y$scale)))) {
+    if (!isTRUE(all(abs(cross) <= 1e-6 * outer(fits$m$se, fits$y$se)))) {
       return(list(status = FALSE, vcov_agrees = FALSE,
                   reason = "the covariance matrix has a nonzero cross-equation block"))
     }
@@ -123,8 +123,14 @@ NULL
     cols <- tryCatch(lapply(labels, .design_column, data = dat),
                      error = function(e) e)
     if (inherits(cols, "error")) {
-      return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (",
-                       conditionMessage(cols), ")")))
+      # Each caller names its own remedy: there is no formula interface for
+      # parallel mediators.
+      why <- conditionMessage(cols)
+      # sub() stops on a label with invalid bytes.
+      if (!validEnc(why)) why <- iconv(why, "ASCII", "ASCII", sub = "byte")
+      why <- sub("Use the formula interface( \\([^)]*\\))? or r", "R", why)
+      why <- sub(" Use the formula interface.", "", why, fixed = TRUE)
+      return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (", why, ")")))
     }
     X <- do.call(cbind, c(if (has_int) list(rep(1, nrow(dat))), cols))
     if (is.null(X)) X <- matrix(numeric(0), nrow(dat), 0)
@@ -140,14 +146,37 @@ NULL
   if (!all(nm %in% names(extract@estimates))) {
     return(na(paste0("the ", what, " coefficients do not match the rebuilt design")))
   }
+  if (anyNA(extract@estimates[nm])) {
+    return(na(paste0("the ", what, " model has unestimated (aliased) coefficients")))
+  }
+  # Rank is judged as glm() judges it (the formula interface fits with glm()):
+  # lm.fit()'s default tolerance, 1e-7, rejects a full-rank design that is only
+  # nearly collinear, such as a cubic in calendar year. On such a design one
+  # least-squares pass and glm()'s iterations round differently, so a Gaussian
+  # equation agrees when either algorithm reproduces it.
   # A converged binary refit that only warns (fitted probabilities of 0 or 1)
   # is still compared; separation is checked elsewhere.
-  fit <- tryCatch(
-    suppressWarnings(
-      if (gaussian) stats::lm.fit(X, y) else stats::glm.fit(X, y, family = family)
-    ),
-    error = function(e) NULL
-  )
+  compare <- function(refit) {
+    fit <- tryCatch(suppressWarnings(refit), error = function(e) NULL)
+    .refit_compare(extract, eq, fit, X, y, nm, strict = strict)
+  }
+  if (!gaussian) return(compare(stats::glm.fit(X, y, family = family)))
+  res <- compare(stats::lm.fit(X, y, tol = 1e-11))
+  if (isTRUE(res$status)) return(res)
+  # The identity link, whatever the extract says: another link does not agree.
+  again <- compare(stats::glm.fit(X, y, family = stats::gaussian()))
+  if (isTRUE(again$status)) again else res
+}
+
+#' @rdname refit-check
+#' @param fit The unweighted refit from `lm.fit()` or `glm.fit()`, or `NULL`.
+#' @param X,y,nm The design, the response and the coefficient names of the refit.
+#' @return `.refit_compare()`: the list that `.refit_equation()` returns.
+#' @keywords internal
+.refit_compare <- function(extract, eq, fit, X, y, nm, strict = FALSE) {
+  na <- function(reason) list(status = NA, reason = reason, vcov_agrees = NA)
+  what <- if (eq == "m") "mediator" else "outcome"
+  gaussian <- .is_gaussian(if (eq == "m") extract@family_m else extract@family_y)
   if (is.null(fit) || anyNA(fit$coefficients) || fit$rank < ncol(X) ||
       (!gaussian && !isTRUE(fit$converged))) {
     return(na(paste0("the ", what, " equation could not be refitted")))
@@ -181,7 +210,10 @@ NULL
   }
   V <- extract@vcov
   vcov_agrees <- if (!is.null(rownames(V)) && all(nm %in% rownames(V))) {
-    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * max(abs(vf))))
+    # The strict check scales each element by its own SEs: the variance of an
+    # intercept far from the data must not hide an edited path variance.
+    size <- if (isTRUE(strict)) outer(sqrt(diag(vf)), sqrt(diag(vf))) else max(abs(vf))
+    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * size))
   } else NA
   if (isTRUE(strict) && !isTRUE(vcov_agrees)) {
     if (is.na(vcov_agrees)) return(na(paste0("the ", what, " covariance block cannot be matched")))
@@ -192,14 +224,46 @@ NULL
   # covariance is allowed); a binary mismatch only warns (spec Q3).
   if (gaussian && !isTRUE(strict)) vcov_agrees <- NA
   list(status = TRUE, reason = NA_character_, vcov_agrees = vcov_agrees,
-       names = nm, scale = max(abs(vf)))
+       names = nm, se = sqrt(diag(vf)))
+}
+
+#' Name a logical column that shares its coefficient label with another column
+#'
+#' A logical column `L` gives the coefficient `LTRUE` (or `LFALSE` without an
+#' intercept). When the data also hold a numeric or logical column of that
+#' name, the refit uses that column, which may be why it disagrees (#223). An
+#' extract with a saved design does not rebuild its columns, so it gets no hint.
+#' Only a plain logical column is recognized, not a term such as `C > 0` or `factor(L)`.
+#' @rdname refit-check
+#' @param reason The reason of the check; only a disagreement of the refitted
+#'   coefficients or residual SDs can come from a wrong column.
+#' @param formula Also offer the formula interface as a remedy.
+#' @return `.refit_name_hint()`: a sentence to append to a stop, or `""`.
+#' @keywords internal
+.refit_name_hint <- function(extract, reason = "refitted", formula = FALSE) {
+  if (!grepl("refitted", reason, fixed = TRUE)) return("")
+  dat <- extract@data
+  if (!is.data.frame(dat) || !is.null(attr(extract, "probmed_design", exact = TRUE))) return("")
+  labels <- c(unlist(extract@mediator_predictors), extract@outcome_predictors)
+  labels <- labels[validEnc(labels)]
+  labels <- unique(gsub("`", "", unlist(strsplit(labels, ":", fixed = TRUE)), fixed = TRUE))
+  source <- sub("(TRUE|FALSE)$", "", labels)
+  is_col <- function(nm, test) nm %in% names(dat) && test(dat[[nm]])
+  hit <- source != labels & vapply(source, is_col, logical(1), test = is.logical) &
+    vapply(labels, is_col, logical(1), test = function(v) is.numeric(v) || is.logical(v))
+  if (!any(hit)) return("")
+  label <- labels[hit][1L]
+  paste0(" The column name `", label, "` may be the cause: the logical column `", source[hit][1L],
+         "` has a coefficient of the same name, and the refit used the column `", label,
+         "`. Rename one of the two columns and fit the models again",
+         if (formula) ", or use the formula interface of pmed()", " (GitHub #223).")
 }
 
 #' Stop on a refit mismatch (before any computation)
 #' @rdname refit-check
 #' @param check The list from `.refit_agreement()`.
 #' @keywords internal
-.refit_stop <- function(check) {
+.refit_stop <- function(check, extract) {
   if (isFALSE(check$status)) {
     stop("pmed() cannot use this extract: ", check$reason, ". An unweighted refit ",
          "of the stored data does not reproduce it (weights, an offset, a `subset`, ",
@@ -207,6 +271,7 @@ NULL
          "as log() redefined when the model was fitted, or an edited extract?). ",
          "Use the formula ",
          "interface of pmed(), which fits both models itself (GitHub #209).",
+         .refit_name_hint(extract, check$reason),
          call. = FALSE)
   }
   invisible(check)
