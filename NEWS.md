@@ -57,6 +57,18 @@
   methods ignored them without a warning, so a call with `weights =` returned the unweighted estimate.
   The error says that weighted P_med is not supported and that a subset should be passed as `data`.
 
+* `plot()` on a result without bootstrap draws now names the bootstrap methods for that kind of model,
+  including `"model_bootstrap"` for a single mediator, and what they need (GitHub #195). When `"model_bootstrap"` ran and every draw
+  failed, the error says so and points to `@diagnostics$failures` and `@diagnostics$n_valid`; before, it
+  told the reader to run a bootstrap.
+
+* Documentation: `?pmed_probability_sensitivity` and the sensitivity article now say how `range_class_a`
+  relates to the Makarov (1982) bounds, with the full reference (GitHub #194). For a positive mediated
+  effect the lower endpoint equals the Makarov lower bound given covariates, which is approached but not attained within
+  class A; for a negative effect the same holds for the upper endpoint and the Makarov upper bound. The
+  help page and the NEWS entry of 0.6.2 described the range as the one over all couplings, where the bound
+  is attained. The numbers are unchanged.
+
 * Documentation: a new article, "Using probmed with medfit", lists the medfit classes that `pmed()`
   accepts and those it does not, compares the formula interface with a bare extract, and describes the
   refit check, the stop for weighted fits and the known limits, with a link to the matching medfit

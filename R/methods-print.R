@@ -125,12 +125,39 @@ S7::method(summary, PmedResult) <- function(object, ...) {
   invisible(object)
 }
 
+#' Why a result has no bootstrap distribution
+#'
+#' Two reasons need different advice: no bootstrap was run (name the methods
+#' that run one; a parallel model has no `"model_bootstrap"`), or one ran and
+#' every draw failed, which only `"model_bootstrap"` can return.
+#' @param x A [PmedResult] without a finite bootstrap draw.
+#' @return The message, one string.
+#' @keywords internal
+.no_draws_message <- function(x) {
+  n_draws <- length(x@boot_estimates)
+  if (n_draws > 0L) {
+    return(paste0(
+      "No bootstrap distribution: none of the ", n_draws, " draws gave a finite P_med. ",
+      "See `@diagnostics$failures` for the reasons and `@diagnostics$n_valid` for the ",
+      "number of usable draws."
+    ))
+  }
+  parallel <- S7::S7_inherits(x@source_extract, medfit::ParallelMediationData)
+  methods <- c("parametric_bootstrap", "nonparametric_bootstrap",
+               if (!parallel) "model_bootstrap")
+  paste0(
+    "No bootstrap distribution: method = \"", x@method, "\" draws no bootstrap samples. ",
+    "Use `pmed()` with method = ", paste0("\"", methods, "\"", collapse = " or "), ". ",
+    "They need observed mediators, and only \"parametric_bootstrap\" runs without stored data."
+  )
+}
+
 #' Plot Bootstrap Distribution
 #'
 #' @name plot-PmedResult
 S7::method(plot, PmedResult) <- function(x, ...) {
   if (!any(is.finite(x@boot_estimates))) {
-    stop("No bootstrap distribution to plot. Use method = 'parametric_bootstrap' or 'nonparametric_bootstrap'")
+    stop(.no_draws_message(x), call. = FALSE)
   }
 
   graphics::hist(

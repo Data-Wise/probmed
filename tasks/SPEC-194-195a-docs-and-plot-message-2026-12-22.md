@@ -49,4 +49,4 @@ Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual", error_on = "error")'
 
 - Rev 1, independent `probmed-reviewer`, 2026-12-22: FAIL. Applied: the attainment statement was false as worded (the counterexample was re-derived here); the third `plot()` case pointed to warnings that do not exist; tests pin the class A qualifier.
 - Rev 2, second independent review, 2026-12-22: FAIL on two major findings, applied: the attainment statement held only for a positive effect, and the third `plot()` test could not be built as written.
-- Rev 3 has not been reviewed again.
+- Build, two independent reviews, 2026-12-22: PASS (mathematics, code). Applied three minor findings: the bound is for the outcome distributions given covariates; the message says what the bootstrap methods need (a latent mediator or missing data stops them); a test pins that a partly failed bootstrap is still plotted.

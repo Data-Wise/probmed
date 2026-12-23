@@ -81,9 +81,9 @@ reviewed again.
 
 ### C: messages and article (`SPEC-194-195a`)
 
-- [ ] **C1. `plot()` messages,** three cases, built by one helper that F2 reuses.
+- [x] **C1. `plot()` messages,** three cases, built by one helper that F2 reuses.
   - Files: `R/methods-print.R`, `test-pmed-print.R`. Size XS.
-- [ ] **C2. Makarov bound** in the article and the help page. Confirm the journal volume and pages at the
+- [x] **C2. Makarov bound** in the article and the help page. Confirm the journal volume and pages at the
   source first; if that is not possible, leave them out and say so.
   - Files: `vignettes/sensitivity-analysis.qmd`, `R/sensitivity-probability.R`, `NEWS.md`,
     `test-docs-site.R`. Size XS.
