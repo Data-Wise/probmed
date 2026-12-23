@@ -1,6 +1,6 @@
 # Plan: stop on non-additive terms whose coefficient names do not parse (#233)
 
-Status: rev 2, approved by the author 2026-12-23. Build not started.
+Status: rev 3, approved by the author 2026-12-23 (T1 to T4). Build not started.
 Spec: `tasks/SPEC-233-nonadditive-extract-terms-2026-12-23.md` (rev 4, approved 2026-12-23). Target 0.7.3.
 
 ## Before any code
@@ -16,6 +16,7 @@ The pull request merges into `dev` only after 0.7.2 is released and NEWS has a n
 |---|---|---|---|
 | T1 | Write groups A to C and record which fail. Then add `.offending_columns()`, call it under `.with_preserved_rng()` at four places (both predictor lists in `.check_supported_extract()` and in `.xm_as_mediation()`), and extend both messages | `R/support-guard.R`, `R/xm-interaction.R`, `tests/testthat/test-nonadditive-terms.R` (new) | the "red first" tests fail before and pass after; `test-support-guard.R` and `test-xm-interaction.R` pass unedited; every mutation below is caught |
 | T2 | Docs. NEWS: wrong values now stop, `:X` and `:M` levels start to run, the accepted new stops, the "still stops" cases. Troubleshooting article: correct its stale quote of the formula message, and add the extract message, the `X:M` message, the fix, and the two cases not found (a hand-built column, `get("M")`). `?pmed`; `devtools::document()` | `NEWS.md`, `vignettes/troubleshooting.qmd`, `R/methods-pmed.R`, `man/` | a `grep` shows each quoted message in the code; docs tests pass |
+| T4 | Two gaps for edited extracts (Codex review, below). Own commit, before T2's docs | `R/compute-bootstrap.R`, `R/support-guard.R`, `tests/testthat/test-refit-check.R`, `NEWS.md` | the T4 tests fail before and pass after |
 | T3 | Finish, below | | |
 
 ## Tests
@@ -43,6 +44,17 @@ Plug-in unless stated. A stop test matches "Unsupported term(s)" and the label t
 - For one additive extract and one formula, under each method: estimate, draws and interval are `identical()` with the check mocked to find nothing.
 - `.Random.seed` is unchanged after a stop on a term that draws random numbers: one test for each of the four calls.
 
+## T4: edited extracts
+
+Both gaps were reproduced on 0.7.1, on `dev` (`486bc79`) and on the 0.7.2 branch code. Both need an extract changed by hand: `lm()`, `glm()`, `X:M` and lavaan extracts all store the estimates and the covariance in the same order.
+
+1. **Covariance order.** `.pmed_parametric_boot()` hands `extract@vcov` to `MASS::mvrnorm()`, which pairs it with the estimates by position, while the refit check compares by name. With both axes reversed and still named, an `X:M` interval went from [0.5614, 0.6429] to [0.5068, 0.6963] with `refit_verified` still `TRUE`. Fix: put the matrix in the order of `names(extract@estimates)`; stop when it is named but the names do not match; leave an unnamed matrix as it is. The parallel bootstrap already selects by name.
+2. **Marker label.** `.check_supported_extract()` accepts any outcome term as the `probmed_xm` label. A marker copied onto an additive fit and pointed at `C` gave 0.6351 instead of 0.5705, "verified". Fix: the label must be `X:M` or `M:X`. A forged label was already listed as open in the 0.7.2 build plan.
+
+Tests: reversed named axes give `identical()` draws and interval, additive and `X:M`; mismatched names stop; a marker labeled `C` stops under the plug-in and the parametric bootstrap; a real `X:M` and `M:X` still run. Mutation checks: remove each fix. Results for ordinary extracts do not change.
+
+In a scratch copy, both fixes gave these results, and the support-guard, refit, `X:M`, bootstrap, estimand and label tests passed (1836 passes, 0 failures).
+
 ## Mutation checks
 
 Run as one script; each must fail a named test: an unreadable label counts as harmless; `data` not passed to the reader; in *unread*, `clash` dropped, the no-value case dropped, `is.null(p$value)` dropped; rule 1 without the treatment, without the mediator, start only, end only, not the middle; the treatment-factor exemption removed; the variables behind the treatment label, and the mediator label, dropped; the `o.L` line without `o`, without `.Q`, and without its no-data condition; the lookup environment changed to `baseenv()`; the wrapper removed, and the old check restored, at each of the four calls.
@@ -61,3 +73,4 @@ The rule reads names, so a rare valid name is refused. A new case found in the b
 ## Review record
 
 - Rev 1, three independent reviewers, 2026-12-23. The mutation and coverage reviews finished, and a second reviewer checked each one's findings; all accepted ones are applied: level orders, seed and `X:M` tests for each call, three untested branches, the 0.7.2 release condition, the no-skip arguments, the article's stale quote, tests that passed before the fix, and two missing tests. The review that ran the planned tests was stopped at the author's request to shorten the process; writing the tests first in T1 does the same check. Tasks cut from five to three.
+- Codex adversarial review of `dev` (`486bc79`) against local `main`, 2026-12-23: needs attention, two high findings, both reproduced here and added as T4. Codex read the code and did not run R. It did not cover the 0.7.2 branch, and it raised nothing against this plan.
