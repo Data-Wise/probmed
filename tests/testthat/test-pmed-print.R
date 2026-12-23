@@ -60,6 +60,7 @@ test_that("plot() draws for a bootstrap result and errors without a distribution
 .pp_plot_error <- function(x) conditionMessage(expect_error(plot(x), "No bootstrap distribution"))
 
 test_that("plot() names every bootstrap method for a single mediator without draws (#195)", {
+  skip_if_not_installed("nloptr")
   for (method in c("plugin", "mbco")) {
     msg <- .pp_plot_error(.pp_fit(method))
     for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {

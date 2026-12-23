@@ -46,6 +46,6 @@ formula-interface extract, otherwise columns rebuilt by \code{.design_column()}.
 covariate that cannot be rebuilt is passed over. Each column is compared on the
 rows where it, the treatment and the mediators are observed. Not found: a
 rounded or noisy product, a nonlinear function of the mediator, and the other
-cases listed under \code{?pmed}.
+cases listed under \code{?"pmed-formula"}.
 }
 \keyword{internal}

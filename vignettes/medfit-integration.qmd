@@ -66,7 +66,7 @@ three of medfit's classes:
 | medfit class | Typical source | `pmed()` |
 |---|---|---|
 | `MediationData` | one mediator model and one outcome model, from `lm()`, `glm()`, lavaan or `medfit::fit_sem()` | supported |
-| `InteractionMediationData` | an outcome model with a treatment-by-mediator term `X:M` | supported (Gaussian mediator and outcome) |
+| `InteractionMediationData` | an `lm()` or `glm()` outcome model with a treatment-by-mediator term `X:M` | supported (Gaussian mediator and outcome) |
 | `ParallelMediationData` | several mediator models, `structure = "parallel"` | supported (Gaussian mediators and outcome) |
 | `SerialMediationData`, `JointMediationData`, `TwoLevelMediationData`, `ClusterMediationData` | serial chains, joint, two-level and cluster-level designs | no method; `pmed()` stops |
 | `SEMFit` | `medfit::fit_sem()` | no method; extract it first |
@@ -183,7 +183,7 @@ pmed(ex_poly, method = "nonparametric_bootstrap", n_boot = 100, seed = 1)
 ```
 
 `print()` reports an unchecked extract on a line that begins "Refit check: not run".
-[Troubleshooting](troubleshooting.html#the-extract-does-not-match-its-data) lists every message of the
+[Troubleshooting](troubleshooting.html#the-extract-does-not-match-its-data) explains the messages of the
 check.
 
 ## Weights, offsets and subsets
@@ -253,7 +253,8 @@ the intervals, and medfit's articles on the
 
 An extract from a lavaan model or from `medfit::fit_sem()` is a `MediationData`, and `pmed()` computes
 $P_{med}$ for it. The refit check is not run for these sources, so `pmed()` warns that weights and offsets
-were not checked; `sampling.weights` in lavaan are not detected. A `SEMFit` passed to `pmed()` without
+were not checked; `sampling.weights` in lavaan are not detected. A model from these sources with a
+treatment-by-mediator interaction stops; fit it with the formula interface instead. A `SEMFit` passed to `pmed()` without
 extraction stops:
 
 ```{r}
@@ -275,6 +276,7 @@ res_sem@diagnostics$refit_reason
 - medfit's `extract_mediation()` stops with "invalid 'y' type in 'x && y'" for a `glm()` mediator model
   paired with an `lm()` outcome model. Fit both equations with `glm()`, using `family = gaussian` for a
   continuous variable, or both with `lm()`.
+- A treatment-by-mediator interaction in a lavaan or `medfit::fit_sem()` model is not supported.
 - Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract
   stops.
 - MBCO requires a Gaussian mediator and outcome.

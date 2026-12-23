@@ -4,6 +4,7 @@
 \alias{refit-check}
 \alias{.refit_agreement}
 \alias{.refit_equation}
+\alias{.refit_compare}
 \alias{.refit_name_hint}
 \alias{.refit_stop}
 \alias{.refit_warn}
@@ -12,6 +13,8 @@
 .refit_agreement(extract, strict = FALSE)
 
 .refit_equation(extract, eq, strict = FALSE)
+
+.refit_compare(extract, eq, fit, X, y, nm, strict = FALSE)
 
 .refit_name_hint(extract, reason = "refitted", formula = FALSE)
 
@@ -28,6 +31,10 @@ model-based one and a zero cross-equation block (the \code{X:M} path, #211).}
 
 \item{eq}{\code{"m"} (mediator equation) or \code{"y"} (outcome equation).}
 
+\item{fit}{The unweighted refit from \code{lm.fit()} or \code{glm.fit()}, or \code{NULL}.}
+
+\item{X, y, nm}{The design, the response and the coefficient names of the refit.}
+
 \item{reason}{The reason of the check; only a disagreement of the refitted
 coefficients or residual SDs can come from a wrong column.}
 
@@ -39,6 +46,8 @@ coefficients or residual SDs can come from a wrong column.}
 A list: \code{status} (\code{TRUE} agrees, \code{FALSE} does not, \code{NA} cannot be
 checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_agrees}
 (binary equations' model-based covariance; \code{NA} when not compared).
+
+\code{.refit_compare()}: the list that \code{.refit_equation()} returns.
 
 \code{.refit_name_hint()}: a sentence to append to a stop, or \code{""}.
 }

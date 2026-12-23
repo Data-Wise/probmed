@@ -160,7 +160,7 @@ pmed(extract_cov, method = "plugin")
 A treatment-by-mediator interaction is supported through the formula interface (`Y ~ X * M + C`; see the
 [Cookbook](cookbook.html)), not through lavaan. Do not add a precomputed product column such as
 `XM = X * M` to a lavaan outcome model: `pmed()` stops when it finds one, but it does not find every
-form of a product (GitHub #219; see `?pmed`).
+form of a product (GitHub #219; see `` ?`pmed-formula` ``).
 
 ## Standardized Estimates
 

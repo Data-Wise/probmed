@@ -181,6 +181,13 @@ NULL
     )
   }
   .check_supported_data(extract, method = method)
+  .stop_aliased(extract)
+  invisible(TRUE)
+}
+
+#' Stop for coefficients that a rank-deficient fit left unestimated
+#' @keywords internal
+.stop_aliased <- function(extract) {
   est <- extract@estimates
   model_coefs <- est[grepl("^(m|y)_", names(est))]
   if (anyNA(model_coefs)) {

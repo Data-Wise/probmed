@@ -204,7 +204,8 @@ the edge of the search range: the bounds are reported, but `converged` is `FALSE
   pending family slots in the medfit parallel container.
 - **Unweighted fits only.** Every method first refits the stored `lm()` or `glm()` models without
   weights and stops when they do not match, so a weighted fit stops, and so do models fitted to
-  different rows: drop incomplete rows before fitting. A lavaan extract cannot be checked and runs with
+  different rows: drop incomplete rows before fitting. A model with a transformed response, such as
+  `lm(log(Y) ~ ...)`, stops too: store the transformed variable as its own column of `data`. A lavaan extract cannot be checked and runs with
   a warning.
 - **Joint estimand only.** This release reports the single joint $P_{med}$ for
   moving all mediators together. Path-specific ($P_{med}$ per mediator)

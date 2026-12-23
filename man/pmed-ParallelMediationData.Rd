@@ -46,7 +46,8 @@ values are recorded in \verb{@diagnostics$parallel}.
 
 Before computing, every method refits an \code{lm()} or \code{glm()} extract without weights on
 \code{extract@data} and stops when the refit does not reproduce its coefficients and residual
-SDs (weights, an offset, models fitted to different rows, an edited extract). An extract
+SDs (weights, an offset, models fitted to different rows, an edited extract, or a
+transformed response such as \code{log(Y)}, which must be its own column of the data). An extract
 that cannot be checked (lavaan, no stored data, a \code{poly()} term) runs with a warning. The
 outcome is in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}) and \code{refit_reason}.
 The nonparametric bootstrap and \code{"mbco"} also need models that can be refitted with an

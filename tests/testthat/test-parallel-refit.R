@@ -116,6 +116,9 @@ test_that("a parallel extract that cannot be checked warns once and records why 
       expect_true(is.na(res$value@diagnostics$refit_verified), info = m)
       expect_type(res$value@diagnostics$refit_reason, "character")
       expect_false(is.na(res$value@diagnostics$refit_reason), info = m)
+      # There is no formula interface for parallel mediators.
+      expect_no_match(res$refit, "formula interface", info = m)
+      expect_no_match(res$value@diagnostics$refit_reason, "formula interface", info = m)
     }
   }
 })
@@ -143,6 +146,8 @@ test_that("an edited parallel extract stops (#218)", {
                      stats::lm(Y ~ X + M + M2, d), d)
   slot <- ex
   slot@b_paths[2] <- 2 * slot@b_paths[2]
+  a_slot <- ex
+  a_slot@a_paths[2] <- 3 * a_slot@a_paths[2]
   alias <- ex
   alias@estimates["b2"] <- 2 * alias@estimates["b2"]
   alias_v <- ex
@@ -151,6 +156,7 @@ test_that("an edited parallel extract stops (#218)", {
   cprime@c_prime <- 9
   for (m in c("plugin", "parametric_bootstrap")) {
     expect_error(p218_run(slot, m), "slot differs", info = m)
+    expect_error(p218_run(a_slot, m), "`a_path` slot differs", info = m)
     expect_error(p218_run(alias, m), "`b2`", info = m)
     expect_error(p218_run(alias_v, m), "covariance", info = m)
     expect_error(p218_run(cprime, m), "`c_prime` slot differs", info = m)
@@ -290,4 +296,32 @@ test_that("the refit check names an empty data set and a missing path (#218)", {
   ex <- p218_extract(stats::lm(M ~ X, d), suppressWarnings(stats::lm(M2 ~ X, d)),
                      stats::lm(Y ~ X + M + M2, d), d)
   expect_error(p218_run(ex, "plugin"), "`b2` estimate is missing (collinear", fixed = TRUE)
+})
+
+test_that("a transformed response stops with its cause and a remedy that works (#218)", {
+  d <- p218_data()
+  d$income <- exp(d$Y)
+  d$log_income <- log(d$income)
+  m1 <- stats::lm(M ~ X, d)
+  m2 <- stats::lm(M2 ~ X, d)
+  ex <- p218_extract(m1, m2, stats::lm(log(income) ~ X + M + M2, d), d)
+  for (m in c("plugin", "parametric_bootstrap")) {
+    msg <- tryCatch(p218_run(ex, m), error = conditionMessage)
+    expect_match(msg, "transformed response such as log(Y)", fixed = TRUE, info = m)
+    expect_match(msg, "own column of `data`", fixed = TRUE, info = m)
+  }
+  stored <- p218_extract(m1, m2, stats::lm(log_income ~ X + M + M2, d), d)
+  expect_true(p218_run(stored, "plugin")@diagnostics$refit_verified)
+})
+
+test_that("coefficients lm() left out of a parallel fit are unchecked, not a mismatch (#218)", {
+  # lm() drops the last cubic term (tolerance 1e-7); the refit (1e-11) estimates it.
+  d <- p218_data()
+  d$year <- rep_len(2000:2020, nrow(d))
+  fy <- stats::lm(Y ~ X + M + M2 + year + I(year^2) + I(year^3), d)
+  expect_true(anyNA(stats::coef(fy)))
+  ex <- p218_extract(stats::lm(M ~ X, d), stats::lm(M2 ~ X, d), fy, d)
+  chk <- .parallel_refit_agreement(ex)
+  expect_identical(chk$status, NA)
+  expect_match(chk$reason, "aliased")
 })

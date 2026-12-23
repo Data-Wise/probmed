@@ -21,7 +21,11 @@
   an edited extract, and models fitted to different rows (a value missing in one mediator only; drop the
   incomplete rows before fitting). A parallel extract that cannot be checked (lavaan, no stored data, a
   `poly()` term) runs with a warning. Results record `@diagnostics$refit_verified` and `refit_reason`.
-  Estimates and intervals of unweighted fits are unchanged.
+  An outcome or mediator model with a transformed response, such as `lm(log(Y) ~ X + M1 + M2)`, stops as
+  well, because the extract stores `Y` and not `log(Y)`; before, only the nonparametric bootstrap and
+  MBCO stopped. Add
+  the transformed variable to `data` as its own column and use its name. Estimates and intervals of other
+  unweighted fits are unchanged.
 
 * `pmed()` and `pmed_probability_sensitivity()` now stop when a covariate of the outcome model equals
   the product of the treatment and a mediator in the data, up to a linear function of them (GitHub #219).
@@ -32,7 +36,7 @@
   formula interface, `Y ~ X * M + ...` (the mediator and outcome must be continuous). When the
   sample or a treatment group is very small, a covariate can match the product by chance, and the call
   then stops too.
-  `?pmed` lists the forms that are not found.
+  `` ?`pmed-formula` `` lists the forms that are not found.
 
 * A lavaan extract with a treatment-by-mediator interaction (`X:M`) now stops with a message that says it
   is not supported and names the formula interface (GitHub #219). Before, it listed missing coefficients.
@@ -72,7 +76,7 @@
 * Documentation: a new article, "Using probmed with medfit", lists the medfit classes that `pmed()`
   accepts and those it does not, compares the formula interface with a bare extract, and describes the
   refit check, the stop for weighted fits and the known limits, with a link to the matching medfit
-  article for each route. The navbar gains a "medfit" link to medfit's site, and `?extract_mediation`
+  article for each route. The Integrate menu gains a "medfit documentation" link to medfit's site, and `?extract_mediation`
   links to medfit's articles on extraction and on each model type (GitHub #221).
 
 # probmed 0.7.1

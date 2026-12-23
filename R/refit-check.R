@@ -65,7 +65,7 @@ NULL
   if (isTRUE(strict)) {
     # Two separate least-squares fits have no cross-equation covariance.
     cross <- extract@vcov[fits$m$names, fits$y$names, drop = FALSE]
-    if (!isTRUE(all(abs(cross) <= 1e-6 * max(fits$m$scale, fits$y$scale)))) {
+    if (!isTRUE(all(abs(cross) <= 1e-6 * outer(fits$m$se, fits$y$se)))) {
       return(list(status = FALSE, vcov_agrees = FALSE,
                   reason = "the covariance matrix has a nonzero cross-equation block"))
     }
@@ -123,8 +123,11 @@ NULL
     cols <- tryCatch(lapply(labels, .design_column, data = dat),
                      error = function(e) e)
     if (inherits(cols, "error")) {
-      return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (",
-                       conditionMessage(cols), ")")))
+      # Each caller names its own remedy: there is no formula interface for
+      # parallel mediators.
+      why <- sub("Use the formula interface( \\([^)]*\\))? or r", "R", conditionMessage(cols))
+      why <- sub(" Use the formula interface.", "", why, fixed = TRUE)
+      return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (", why, ")")))
     }
     X <- do.call(cbind, c(if (has_int) list(rep(1, nrow(dat))), cols))
     if (is.null(X)) X <- matrix(numeric(0), nrow(dat), 0)
@@ -140,14 +143,37 @@ NULL
   if (!all(nm %in% names(extract@estimates))) {
     return(na(paste0("the ", what, " coefficients do not match the rebuilt design")))
   }
+  if (anyNA(extract@estimates[nm])) {
+    return(na(paste0("the ", what, " model has unestimated (aliased) coefficients")))
+  }
+  # Rank is judged as glm() judges it (the formula interface fits with glm()):
+  # lm.fit()'s default tolerance, 1e-7, rejects a full-rank design that is only
+  # nearly collinear, such as a cubic in calendar year. On such a design one
+  # least-squares pass and glm()'s iterations round differently, so a Gaussian
+  # equation agrees when either algorithm reproduces it.
   # A converged binary refit that only warns (fitted probabilities of 0 or 1)
   # is still compared; separation is checked elsewhere.
-  fit <- tryCatch(
-    suppressWarnings(
-      if (gaussian) stats::lm.fit(X, y) else stats::glm.fit(X, y, family = family)
-    ),
-    error = function(e) NULL
-  )
+  compare <- function(refit) {
+    fit <- tryCatch(suppressWarnings(refit), error = function(e) NULL)
+    .refit_compare(extract, eq, fit, X, y, nm, strict = strict)
+  }
+  if (!gaussian) return(compare(stats::glm.fit(X, y, family = family)))
+  res <- compare(stats::lm.fit(X, y, tol = 1e-11))
+  if (isTRUE(res$status)) return(res)
+  # The identity link, whatever the extract says: another link does not agree.
+  again <- compare(stats::glm.fit(X, y, family = stats::gaussian()))
+  if (isTRUE(again$status)) again else res
+}
+
+#' @rdname refit-check
+#' @param fit The unweighted refit from `lm.fit()` or `glm.fit()`, or `NULL`.
+#' @param X,y,nm The design, the response and the coefficient names of the refit.
+#' @return `.refit_compare()`: the list that `.refit_equation()` returns.
+#' @keywords internal
+.refit_compare <- function(extract, eq, fit, X, y, nm, strict = FALSE) {
+  na <- function(reason) list(status = NA, reason = reason, vcov_agrees = NA)
+  what <- if (eq == "m") "mediator" else "outcome"
+  gaussian <- .is_gaussian(if (eq == "m") extract@family_m else extract@family_y)
   if (is.null(fit) || anyNA(fit$coefficients) || fit$rank < ncol(X) ||
       (!gaussian && !isTRUE(fit$converged))) {
     return(na(paste0("the ", what, " equation could not be refitted")))
@@ -181,7 +207,10 @@ NULL
   }
   V <- extract@vcov
   vcov_agrees <- if (!is.null(rownames(V)) && all(nm %in% rownames(V))) {
-    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * max(abs(vf))))
+    # The strict check scales each element by its own SEs: the variance of an
+    # intercept far from the data must not hide an edited path variance.
+    size <- if (isTRUE(strict)) outer(sqrt(diag(vf)), sqrt(diag(vf))) else max(abs(vf))
+    isTRUE(all(abs(vf - V[nm, nm, drop = FALSE]) <= 1e-6 * size))
   } else NA
   if (isTRUE(strict) && !isTRUE(vcov_agrees)) {
     if (is.na(vcov_agrees)) return(na(paste0("the ", what, " covariance block cannot be matched")))
@@ -192,7 +221,7 @@ NULL
   # covariance is allowed); a binary mismatch only warns (spec Q3).
   if (gaussian && !isTRUE(strict)) vcov_agrees <- NA
   list(status = TRUE, reason = NA_character_, vcov_agrees = vcov_agrees,
-       names = nm, scale = max(abs(vf)))
+       names = nm, se = sqrt(diag(vf)))
 }
 
 #' Name a logical column that shares its coefficient label with another column

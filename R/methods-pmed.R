@@ -461,7 +461,8 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #'
 #' Before computing, every method refits an `lm()` or `glm()` extract without weights on
 #' `extract@data` and stops when the refit does not reproduce its coefficients and residual
-#' SDs (weights, an offset, models fitted to different rows, an edited extract). An extract
+#' SDs (weights, an offset, models fitted to different rows, an edited extract, or a
+#' transformed response such as `log(Y)`, which must be its own column of the data). An extract
 #' that cannot be checked (lavaan, no stored data, a `poly()` term) runs with a warning. The
 #' outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and `refit_reason`.
 #' The nonparametric bootstrap and `"mbco"` also need models that can be refitted with an

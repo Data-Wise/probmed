@@ -89,8 +89,14 @@ reviewed again.
     `test-docs-site.R`. Size XS.
 
 ### Checkpoint 1
-- [ ] Full suite, `rcmdcheck`, the release gate, the no-skip runner and `scripts/parity-manuscript.R` (0 FAIL; every DRIFT row reported).
-- [ ] Adversarial review of everything since `main`. The release itself is the author's decision.
+- [x] Full suite, `rcmdcheck`, the release gate, the no-skip runner and `scripts/parity-manuscript.R` (0 FAIL; every DRIFT row reported).
+  - 2026-12-23, `79e96d7` plus the review fixes, gate, parity, no-skip and sites on a scratch copy set to 0.7.2: suite 6,968
+    passed, 0 failed, 1 skipped; `R CMD check` 0/0/0; gate passed; 0 accuracy FAIL, 0 DRIFT; 90 no-skip tests; both sites checked.
+- [x] Adversarial review of everything since `main`. The release itself is the author's decision.
+  - The first review and two reviews of the fixes found defects, all fixed or triaged; the last review passed.
+  - Open, already in 0.7.1: a parallel extract with a transformed treatment term (`I(X^2)`, `exp(X)`) gives a wrong P_med
+    without a stop (author's decision); an asymmetric hand-edited covariance passes the strict check; a forged `probmed_xm`
+    label; `Y ~ X*M + XM` and an aliased mediator covariate with `X:M` give raw error text.
 
 ## 0.8.0
 

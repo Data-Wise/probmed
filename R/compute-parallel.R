@@ -198,9 +198,10 @@
   if (isFALSE(check$status)) {
     stop("pmed() cannot use this parallel extract: ", check$reason, ". An unweighted refit of the ",
          "stored data does not reproduce it (weights, an offset, a `subset`, models fitted to ",
-         "different rows, non-default contrasts, a function such as log() redefined when the model ",
-         "was fitted, or an edited extract?). Weighted P_med is not supported; refit every model ",
-         "with lm() without weights on the same complete rows (GitHub #218).",
+         "different rows, non-default contrasts, a transformed response such as log(Y), a function ",
+         "such as log() redefined when the model was fitted, or an edited extract?). Weighted P_med ",
+         "is not supported; refit every model with lm() without weights on the same complete rows, ",
+         "with a transformed response stored as its own column of `data` (GitHub #218).",
          .refit_name_hint(extract, check$reason), call. = FALSE)
   }
   invisible(check)

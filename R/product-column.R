@@ -15,7 +15,7 @@
 #' covariate that cannot be rebuilt is passed over. Each column is compared on the
 #' rows where it, the treatment and the mediators are observed. Not found: a
 #' rounded or noisy product, a nonlinear function of the mediator, and the other
-#' cases listed under `?pmed`.
+#' cases listed under `?"pmed-formula"`.
 #' @param extract A `medfit::MediationData` or `medfit::ParallelMediationData`.
 #' @param treatment The treatment name.
 #' @param mediator,column The mediator and the column found.
