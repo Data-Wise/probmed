@@ -21,7 +21,8 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 `pmed(method = )` offers five inference modes. This article states what each does and what the
 calibration study supports. The numbers come from the frozen calibration run of 2026-10-14
-(36 cells, 2000 replications each; [the calibration report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md) is in the repository).
+(36 cells, 2000 replications each; [the calibration report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md) is in the repository);
+the model-bootstrap numbers come from the rerun described in the same report.
 
 ## Decision guide
 
@@ -47,27 +48,38 @@ reported finite calibration design. This does not establish a uniform coverage
 guarantee. The coverage statements below apply only to the tested configurations;
 the `near_double_null` flag marks the core of the conservative region, not all of it.
 
-- **Coverage.** Every nominal cell with a well identified nonzero path passes (coverage
-  .944 to .958 across N = 50, 250, 1000).
+- **Coverage.** All but one of the nominal cells with a well identified nonzero path pass (coverage
+  .944 to .958 across N = 50, 250, 1000). The exception, a = 0.5 and b = 0 at N = 50, is inconclusive at .973, on
+  the conservative side.
 - **Conservative at the double null.** At a = b = 0 coverage is about .997, and next to it
   (a = b = 0.05) about .994 at N = 50 and 250. Every failure in the study is over-coverage.
   The flag `@diagnostics$pmed$near_double_null` marks this region.
 - **A calibrated cutoff was rejected.** The conservativeness is not confined to the null
   test, and the candidate recalibrations failed ([the feasibility report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md)).
 - **Numerical status.** Only verified endpoints set `converged = TRUE`. A disconnected
-  confidence set or a failed profile returns missing bounds.
+  confidence set or a failed profile returns missing bounds, and a truncated bound is not a verified
+  likelihood-ratio endpoint. The scan for a disconnected set has a finite resolution, recorded in
+  `@diagnostics`, and can miss narrower pieces. Parallel mediators use a separate scan; see
+  [Parallel mediation](parallel-mediation.html).
+- **Null and residual variance.** The test of no mediation takes the better of the two reduced models, a = 0 and
+  b = 0. For a single mediator, the point estimate and the likelihood both use the maximum-likelihood
+  residual variance (residual sum of squares divided by n).
 
 ## Model bootstrap
 
-Opt-in, for binary designs. Coverage varies by design. Of the 15 cells, only Gaussian-Gaussian and
-Gaussian M with a 50% binary Y at N = 250 pass outright. A 5% binary outcome at small N is a
-fit-failure regime: at N = 250, 77% of replications return no interval, and coverage among the
-complete ones is .981. Do not quote 95% coverage for this method in general.
+Opt-in; the suggested method for binary designs. Coverage varies by design. In the
+[calibration study](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md),
+9 of 15 cells pass, 8 of them among the 10 cells at N = 250 and N = 1000. Gaussian M and Y at N = 1000 is
+inconclusive and leans low (.934, 95% CI .923 to .945). A 5% binary outcome at N = 50 or 250 is a fit-failure
+regime: at N = 250 about 75% of replications return no interval, and coverage among the complete ones is .955.
+At N = 50 the other binary designs also lose intervals. Do not quote 95% coverage for this method in general.
 
 ## Percentile bootstrap
 
 Percentile intervals from the parametric and nonparametric bootstraps carry Monte Carlo
-inflation at the stated number of draws. Use at least 1000 draws and report the seed.
+inflation. Each draw evaluates $P_{med}$ by simulating `n_sim` pairs of outcomes (10,000 by default), and that
+noise widens the interval, most visibly in large samples. To reduce it, raise `n_sim`, for example to 1e5; a
+larger `n_boot` does not remove it. Use at least 1000 draws, and report `n_boot`, `n_sim` and the seed.
 
 ## Reporting checklist
 
@@ -76,6 +88,10 @@ inflation at the stated number of draws. Use at least 1000 draws and report the 
 3. For `model_bootstrap`, report the share of incomplete replications.
 4. Do not claim nominal coverage outside the calibrated design: single mediator, binary
    treatment, with or without one binary covariate.
+
+## References
+
+*   Tofighi, D., & Kelley, K. (2020). Improved inference in mediation analysis: Introducing the model-based constrained optimization procedure. *Psychological Methods*, *25*(4), 496-515. <https://doi.org/10.1037/met0000259>
 
 ::: {.next-action}
 **Next:** read [Cookbook: common tasks](cookbook.html).

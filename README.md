@@ -52,8 +52,7 @@ devtools::install_github("Data-Wise/probmed")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.
-S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was verified with
-S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked with `medfit` 0.21.3.
+S7 1.0.0 requires R 4.2 or later.
 
 ## Quick Example
 

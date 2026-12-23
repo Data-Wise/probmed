@@ -30,14 +30,11 @@ knitr::opts_chunk$set(
 
 ## Prerequisites
 
-Ensure you have both `probmed` and `mediation` installed:
+[Install probmed](introduction.html#installation) from GitHub (it is not on CRAN), and `mediation` from CRAN:
 
 ```{r}
 #| eval: false
 install.packages("mediation")
-# probmed is distributed on GitHub, not CRAN
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
 ```
 
 Load the packages:
@@ -90,9 +87,9 @@ pmed(extract, method = "parametric_bootstrap", n_boot = 200)
 
 ## Why use probmed with mediation?
 
-While the `mediation` package provides excellent tools for estimating natural direct and indirect effects (ADE and ACME), `probmed` adds the **Probabilistic Index of Mediation ($P_{med}$)**.
+While the `mediation` package provides excellent tools for estimating natural direct and indirect effects (ADE and ACME), `probmed` adds the **probability of mediated shift ($P_{med}$)**.
 
-$P_{med}$ complements the effect estimates from `mediation` with a scale-free measure. For the same individual, it compares the two potential outcomes under the treated and control mediator values while holding treatment fixed at its treated level. It gives full credit to a higher outcome under the treated mediator value and half credit to a tie.
+$P_{med}$ complements the effect estimates from `mediation` with a scale-free measure. It compares two independently drawn potential outcomes, one with the mediator drawn under treatment and one with it drawn under control, while holding treatment fixed at its treated level. It gives full credit to a higher outcome under the treated mediator value and half credit to a tie.
 
 Pass `data =` to `extract_mediation()`. `pmed()` then checks the extract against an unweighted refit of
 those data. It stops when weights, an offset, a `subset` or different rows changed a compared coefficient

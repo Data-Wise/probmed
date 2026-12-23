@@ -1,14 +1,37 @@
-#' Re-export extract_mediation from medfit
+#' Extract a Mediation Structure from Fitted Models
 #'
 #' @description
-#' Generic function to extract mediation structure from fitted models.
-#' This function is provided by the medfit package and re-exported here
-#' for convenience.
+#' Reads the treatment, mediator and outcome paths from fitted models into an
+#' object that \code{\link{pmed}()} accepts. The function comes from the medfit
+#' package and is re-exported here for convenience.
 #'
-#' @param object Fitted model object
-#' @param ... Additional arguments passed to methods
+#' @param object The fitted mediator model (\code{lm} or \code{glm}), or a fitted
+#'   lavaan model that holds both equations.
+#' @param ... Arguments passed to the medfit method. The ones used most often:
+#'   \itemize{
+#'     \item \code{model_y}: the fitted outcome model (for \code{lm} and
+#'       \code{glm}; not used for lavaan)
+#'     \item \code{treatment}: name of the treatment variable
+#'     \item \code{mediator}: name of the mediator variable
+#'   }
 #'
-#' @return A \code{medfit::MediationData} object
+#' @return For one mediator, a \code{medfit::MediationData} object, or a
+#'   \code{medfit::InteractionMediationData} object when the outcome model has a
+#'   treatment-by-mediator interaction. Several parallel mediators give a
+#'   \code{medfit::ParallelMediationData} object. medfit can return other classes,
+#'   which \code{pmed()} does not accept.
+#'
+#' @examples
+#' set.seed(123)
+#' n <- 200
+#' data <- data.frame(X = rbinom(n, 1, 0.5), C = rnorm(n))
+#' data$M <- 0.5 * data$X + 0.3 * data$C + rnorm(n)
+#' data$Y <- 0.4 * data$M + 0.2 * data$X + 0.2 * data$C + rnorm(n)
+#'
+#' fit_m <- lm(M ~ X + C, data = data)
+#' fit_y <- lm(Y ~ X + M + C, data = data)
+#' extract <- extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M")
+#' pmed(extract, method = "plugin")
 #'
 #' @seealso \code{\link[medfit]{extract_mediation}} for full documentation.
 #'

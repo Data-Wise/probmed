@@ -29,6 +29,8 @@ html[data-bs-theme="dark"] {
   --bs-link-color-rgb: #{$yz-aqua-rgb}; --bs-link-hover-color-rgb: #{$yz-ivory-rgb};
 }
 @media screen { body { background-color: var(--yz-page); } }
+/* Let the homepage body grow with its content, or the star band repeats behind the text. */
+html:has(.template-home), body:has(> .template-home) { height: auto; min-height: 100%; }
 /* A band of repeating Persian stars fades out above the homepage example. */
 @media screen {
   body:has(> .template-home) {
@@ -143,6 +145,7 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
   > div { min-width: 0; }
   .btn-copy-ex {
     visibility: visible;
+    opacity: 1;
     right: .35rem;
     min-height: 2.5rem;
     min-width: 2.5rem;
@@ -216,6 +219,20 @@ main:has(.pm-example) :is(p, li) {
   -webkit-hyphens: manual;
   hyphens: manual;
 }
+
+// Method names such as nonparametric_bootstrap must not gain hyphens on phones.
+main code {
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+// Copy buttons stay in the tab order and show on hover, on focus and on touch screens.
+.btn-copy-ex { visibility: visible; opacity: 0; }
+.hasCopyButton:hover .btn-copy-ex, .btn-copy-ex:focus-visible { opacity: 1; }
+@media (hover: none) { .btn-copy-ex { opacity: 1; } }
+
+// Show the whole Integrate menu without scrolling on desktop.
+@media (min-width: 992px) { .navbar .dropdown-menu { max-height: none; } }
 
 // Yazd palette and introduction.
 $pm-terracotta: #a3401f;
@@ -336,4 +353,12 @@ $pm-terracotta: #a3401f;
   overflow-x: auto;
   padding-block: 0.15em;
   vertical-align: middle;
+}
+
+/* Long display equations in articles scroll in their own box instead of widening the page. */
+main mjx-container[jax="CHTML"][display] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.15em;
 }

@@ -52,6 +52,12 @@ matrix is not compared, so a robust covariance matrix is accepted.
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
 
+Known limitation: an extract from a model with a term such as
+\code{X * poly(C, 2)}, \code{X * factor(G)} or \code{I(M > 0)} can return a wrong P_med with
+at most a general warning (GitHub #233). Use models without such terms, or the
+formula interface of \code{\link[=pmed]{pmed()}}, which stops for them except for a factor
+treatment \code{arm} whose data also hold its dummy column \code{armB}.
+
 An extract with a treatment-by-mediator interaction, such as the
 \verb{@source_extract} of a formula result with \code{X:M}, gets the strict check
 described in \link{pmed-InteractionMediationData} instead (on its saved design

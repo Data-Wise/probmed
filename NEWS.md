@@ -1,5 +1,27 @@
 # probmed (development version)
 
+This version makes `pmed()` stop, instead of returning a wrong or unchecked P_med, for more kinds of input,
+and closes a way for text in the data to be run as R code. Seeded results of the models that still run are
+unchanged.
+
+## Security
+
+* `pmed()` and `pmed_probability_sensitivity()` no longer run text from the data as R code. They
+  rebuild model columns from their names, and a name such as `Gyes` holds a factor level. A level written as
+  R code could be run for `lm()`, `glm()` and parallel extracts, in a parallel model, in an interaction such
+  as `G:C`, or in a term such as `factor(G)`. The name of the outcome column in a parallel model could be run
+  too. This affects 0.7.1 and matters only for data from a source you do not trust. A level found in the stored data is now compared and never evaluated. The only text that is
+  evaluated is a plain call, such as `log(C)`, `I(C^2)` or `splines::ns(C, 3)`, that uses nothing but a fixed
+  list of base, stats and splines functions. None of them can change files, options or your variables; the
+  random-number functions on it can only draw random numbers.
+  A bare extract with another kind of term, such as `poly(C, 2)[, 1]`, `C%%2` or a call of your own function,
+  can no longer be rebuilt from its name: the methods that need the column stop, and the others warn that the
+  extract could not be checked. Add the term to `data` as its own column. The formula interface keeps the
+  fitted design and is not affected. More interactions can be rebuilt than before, such as `G:C` for a factor
+  `G`, so some extracts that could not be checked against a refit now are.
+
+## Calls that now stop
+
 * `pmed()` now checks every extract with a treatment-by-mediator interaction before computing, not
   only a bare `InteractionMediationData` (GitHub #216). Before, an extract that carried the internal
   `X:M` marker skipped the check, so an edited formula result's `@source_extract`, or a marker and
@@ -37,20 +59,6 @@
   column built by hand, such as `X2 <- X^2`, is not found, and neither is `I(d[["X"]]^2)`. For an ordered
   treatment (a coefficient such as `o.L`) with three or more levels, refit with `factor(o, ordered = FALSE)`.
 
-* Security: `pmed()` and `pmed_probability_sensitivity()` no longer run text from the data as R code. They
-  rebuild model columns from their names, and a name such as `Gyes` holds a factor level. A level written as
-  R code could be run for `lm()`, `glm()` and parallel extracts, in a parallel model, in an interaction such
-  as `G:C`, or in a term such as `factor(G)`. The name of the outcome column in a parallel model could be run
-  too. This affects 0.7.1 and matters only for data from a source you do not trust. A level found in the stored data is now compared and never evaluated. The only text that is
-  evaluated is a plain call, such as `log(C)`, `I(C^2)` or `splines::ns(C, 3)`, that uses nothing but a fixed
-  list of base, stats and splines functions. None of them can change files, options or your variables; the
-  random-number functions on it can only draw random numbers.
-  A bare extract with another kind of term, such as `poly(C, 2)[, 1]`, `C%%2` or a call of your own function,
-  can no longer be rebuilt from its name: the methods that need the column stop, and the others warn that the
-  extract could not be checked. Add the term to `data` as its own column. The formula interface keeps the
-  fitted design and is not affected. More interactions can be rebuilt than before, such as `G:C` for a factor
-  `G`, so some extracts that could not be checked against a refit now are.
-
 * `pmed()` and `pmed_probability_sensitivity()` now stop when a covariate of the outcome model equals
   the product of the treatment and a mediator in the data, up to a linear function of them (GitHub #219).
   Calls that returned a value before now stop: with a hand-built column such as `XM <- X * M`, the
@@ -61,17 +69,6 @@
   sample or a treatment group is very small, a covariate can match the product by chance, and the call
   then stops too.
   `` ?`pmed-formula` `` lists the forms that are not found.
-
-* A lavaan extract with a treatment-by-mediator interaction (`X:M`) now stops with a message that says it
-  is not supported and names the formula interface (GitHub #219). Before, it listed missing coefficients.
-
-* The checks that `pmed()` and `pmed_probability_sensitivity()` run on an extract no longer move the
-  random-number stream, and neither does `method = "mbco"` on an extract (GitHub #223). Before, a model
-  term that draws random numbers advanced the stream when a check rebuilt it, so the checks changed the
-  result of an unseeded call. Fitting such a model, and refitting it in a bootstrap, still draws random
-  numbers. Seeded results are unchanged; unseeded results change only for models with such a term. The
-  refit error also names a possible cause that it did not mention: a logical covariate `L`, whose
-  coefficient is called `LTRUE`, beside a data column that is itself named `LTRUE`.
 
 * The formula interface of `pmed()` now stops unless the response of `formula` and of `formula_m`
   is a column of `data` (GitHub #216). With `log(Y) ~ X * M + C` the nonparametric bootstrap refitted
@@ -85,25 +82,47 @@
   methods ignored them without a warning, so a call with `weights =` returned the unweighted estimate.
   The error says that weighted P_med is not supported and that a subset should be passed as `data`.
 
-* Known limitation: for a single mediator, an extract passed to `pmed()` or
-  `pmed_probability_sensitivity()` with a term such as `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`
-  can still return a wrong P_med, with at most a general warning (GitHub #233; already in 0.7.1). The
-  formula interface of `pmed()` stops for these terms, except for a factor treatment `arm` whose data
-  also hold its dummy column `armB`. Use models without such terms.
+## Other fixes
+
+* A lavaan extract with a treatment-by-mediator interaction (`X:M`) now stops with a message that says it
+  is not supported and names the formula interface (GitHub #219). Before, it listed missing coefficients.
+
+* The checks that `pmed()` and `pmed_probability_sensitivity()` run on an extract no longer move the
+  random-number stream, and neither does `method = "mbco"` on an extract (GitHub #223). Before, a model
+  term that draws random numbers advanced the stream when a check rebuilt it, so the checks changed the
+  result of an unseeded call. Fitting such a model, and refitting it in a bootstrap, still draws random
+  numbers. Seeded results are unchanged; unseeded results change only for models with such a term. The
+  refit error also names a possible cause that it did not mention: a logical covariate `L`, whose
+  coefficient is called `LTRUE`, beside a data column that is itself named `LTRUE`.
 
 * `plot()` on a result without bootstrap draws now names the bootstrap methods for that kind of model,
   including `"model_bootstrap"` for a single mediator, and what they need (GitHub #195). When `"model_bootstrap"` ran and every draw
   failed, the error says so and points to `@diagnostics$failures` and `@diagnostics$n_valid`; before, it
   told the reader to run a bootstrap.
 
-* Documentation: `?pmed_probability_sensitivity` and the sensitivity article now say how `range_class_a`
+## Known limitation
+
+* For a single mediator, an extract passed to `pmed()` or
+  `pmed_probability_sensitivity()` with a term such as `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`
+  can still return a wrong P_med, with at most a general warning (GitHub #233; already in 0.7.1). The
+  formula interface of `pmed()` stops for these terms, except for a factor treatment `arm` whose data
+  also hold its dummy column `armB`. Use models without such terms.
+
+## Documentation
+
+* The website and help pages were reviewed and corrected. The articles now say that `pmed()` compares
+  treatment 1 with treatment 0 unless `x_ref` and `x_value` are set, state the causal assumptions, and
+  describe which methods work for lavaan and standardized extracts. `?extract_mediation` documents its
+  main arguments and has an example.
+
+* `?pmed_probability_sensitivity` and the sensitivity article now say how `range_class_a`
   relates to the Makarov (1982) bounds, with the full reference (GitHub #194). For a positive mediated
   effect the lower endpoint equals the Makarov lower bound given covariates, which is approached but not attained within
   class A; for a negative effect the same holds for the upper endpoint and the Makarov upper bound. The
   help page and the NEWS entry of 0.6.2 described the range as the one over all couplings, where the bound
   is attained. The numbers are unchanged.
 
-* Documentation: a new article, "Using probmed with medfit", lists the medfit classes that `pmed()`
+* A new article, "Using probmed with medfit", lists the medfit classes that `pmed()`
   accepts and those it does not, compares the formula interface with a bare extract, and describes the
   refit check, the stop for weighted fits and the known limits, with a link to the matching medfit
   article for each route. The Integrate menu gains a "medfit documentation" link to medfit's site, and `?extract_mediation`

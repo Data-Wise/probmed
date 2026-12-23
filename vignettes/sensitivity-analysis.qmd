@@ -1,5 +1,5 @@
 ---
-title: "Sensitivity to confounding and cross-world dependence"
+title: "Sensitivity analysis: confounding and cross-world dependence"
 description: "Tipping bias for the mean-based share mediated, scenario analyses for the probability of mediated shift, and how to tell the analyses apart."
 format: html
 vignette: >
