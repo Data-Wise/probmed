@@ -64,7 +64,7 @@ has methods for three of medfit’s classes:
 | medfit class | Typical source | [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md) |
 |----|----|----|
 | `MediationData` | one mediator model and one outcome model, from [`lm()`](https://rdrr.io/r/stats/lm.html), [`glm()`](https://rdrr.io/r/stats/glm.html), lavaan or [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html) | supported |
-| `InteractionMediationData` | an outcome model with a treatment-by-mediator term `X:M` | supported (Gaussian mediator and outcome) |
+| `InteractionMediationData` | an [`lm()`](https://rdrr.io/r/stats/lm.html) or [`glm()`](https://rdrr.io/r/stats/glm.html) outcome model with a treatment-by-mediator term `X:M` | supported (Gaussian mediator and outcome) |
 | `ParallelMediationData` | several mediator models, `structure = "parallel"` | supported (Gaussian mediators and outcome) |
 | `SerialMediationData`, `JointMediationData`, `TwoLevelMediationData`, `ClusterMediationData` | serial chains, joint, two-level and cluster-level designs | no method; [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md) stops |
 | `SEMFit` | [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html) | no method; extract it first |
@@ -254,10 +254,9 @@ ex_poly <- extract_mediation(lm(M ~ X + poly(C, 2), data = d),
 res_poly <- pmed(ex_poly, method = "plugin", seed = 1)
 #> Warning: pmed() could not check this extract for weights or an offset: the
 #> mediator design cannot be rebuilt from the stored data (pmed() cannot rebuild
-#> the model column `poly(C, 2)1` from the stored data. Use the formula interface
-#> or refit with namespace-qualified transformations.). The estimate assumes
-#> unweighted fits without offsets; the formula interface of pmed() checks this
-#> (GitHub #209).
+#> the model column `poly(C, 2)1` from the stored data. Refit with
+#> namespace-qualified transformations.). The estimate assumes unweighted fits
+#> without offsets; the formula interface of pmed() checks this (GitHub #209).
 res_poly@diagnostics$refit_verified
 #> [1] NA
 pmed(ex_poly, method = "nonparametric_bootstrap", n_boot = 100, seed = 1)
@@ -268,7 +267,7 @@ pmed(ex_poly, method = "nonparametric_bootstrap", n_boot = 100, seed = 1)
 [`print()`](https://rdrr.io/r/base/print.html) reports an unchecked
 extract on a line that begins “Refit check: not run”.
 [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#the-extract-does-not-match-its-data)
-lists every message of the check.
+explains the messages of the check.
 
 ## Weights, offsets and subsets
 
@@ -362,12 +361,12 @@ pmed(ex_par, method = "plugin", seed = 1)@estimate
 #> [1] 0.5837573
 ```
 
-For a parallel extract, the nonparametric bootstrap and MBCO refit each
-path and stop when the stored data do not reproduce it. The plug-in and
-the parametric bootstrap use only the stored coefficients, so they run
-on a weighted parallel fit without a check or a warning.
-`method = "model_bootstrap"` is not offered for parallel extracts. See
-[Parallel
+The refit check above also runs for a parallel extract, under every
+method: a weighted fit, or mediator models fitted to different rows,
+stops. The nonparametric bootstrap and MBCO also stop when they cannot
+refit the models from the columns of the stored data, for example with a
+factor covariate. `method = "model_bootstrap"` is not offered for
+parallel extracts. See [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md)
 for the estimand and the intervals, and medfit’s articles on the
 [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html)
@@ -385,7 +384,9 @@ computes \\P\_{med}\\ for it. The refit check is not run for these
 sources, so
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 warns that weights and offsets were not checked; `sampling.weights` in
-lavaan are not detected. A `SEMFit` passed to
+lavaan are not detected. A model from these sources with a
+treatment-by-mediator interaction stops; fit it with the formula
+interface instead. A `SEMFit` passed to
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 without extraction stops:
 
@@ -423,8 +424,15 @@ covers the extraction.
   equations with [`glm()`](https://rdrr.io/r/stats/glm.html), using
   `family = gaussian` for a continuous variable, or both with
   [`lm()`](https://rdrr.io/r/stats/lm.html).
+- A treatment-by-mediator interaction in a lavaan or
+  [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+  model is not supported.
 - Parallel mediation supports Gaussian mediators and a Gaussian outcome
-  only; a binary parallel extract stops.
+  only; a binary parallel extract stops. So does one with a transformed
+  treatment or a treatment interaction in a mediator model, a
+  transformed mediator in the outcome model, or one mediator in another
+  mediator’s model. A transformed column that you add to the data
+  yourself, such as `X2 <- X^2`, is not found and gives a wrong P_med.
 - MBCO requires a Gaussian mediator and outcome.
 
 ## Support summary
@@ -437,9 +445,9 @@ covers the extraction.
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract without `data =` | not run; warning | plug-in, parametric and model bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract with a [`poly()`](https://rdrr.io/r/stats/poly.html) term | not run; warning | plug-in, parametric bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | Bare `InteractionMediationData` | strict; unverifiable extracts stop | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
-| `ParallelMediationData` | nonparametric bootstrap and MBCO only | four (no model bootstrap) | [parallel](https://data-wise.github.io/medfit/articles/model-parallel.html) |
+| `ParallelMediationData` | checked; weights, offsets and subsets stop | four (no model bootstrap) | [parallel](https://data-wise.github.io/medfit/articles/model-parallel.html) |
 | lavaan or `fit_sem()` extract | not run; warning | see [lavaan](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md) | [lavaan](https://data-wise.github.io/medfit/articles/model-lavaan.html) |
-| Weighted fit | stops (additive and `X:M`) | none | [weights](https://data-wise.github.io/medfit/articles/model-weights.html) |
+| Weighted fit | stops (additive, `X:M` and parallel); one that cannot be checked (a [`poly()`](https://rdrr.io/r/stats/poly.html) term, no stored data, lavaan sampling weights) is not detected | none where detected; otherwise as in the row for that extract | [weights](https://data-wise.github.io/medfit/articles/model-weights.html) |
 
 **Next:** read [Working with lavaan
 Models](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md).

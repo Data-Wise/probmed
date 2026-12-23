@@ -231,6 +231,20 @@
 <p>The covariance matrix of a binary equation differs from its model-based covariance (a robust covariance, or weights?). Coefficients agree, so pmed() continues; check the fit if no robust covariance was intended (GitHub #209).</p>
 </blockquote>
 <p><strong>Cause:</strong> the coefficients of a binary equation agree with the refit but its stored covariance does not. Constant case weights in a logistic model change only the covariance. <strong>Fix:</strong> refit without weights if none were intended.</p>
+<blockquote>
+<p>pmed() cannot use this parallel extract: the outcome model’s refitted coefficients differ from the extract. An unweighted refit of the stored data does not reproduce it (weights, an offset, …?).</p>
+</blockquote>
+<blockquote>
+<p>pmed() could not check this parallel extract for weights or an offset: extracts from “lavaan” are not checked. The estimate assumes unweighted fits without offsets (GitHub #218).</p>
+</blockquote>
+<p><strong>Cause:</strong> the same check, made for each mediator model and the outcome model of a parallel extract. The reason names the mediator when one mediator model is at fault. <strong>Fix:</strong> as above, but there is no formula interface for parallel mediators: refit every model with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, without weights, on the same complete rows. A model with a transformed response such as <code>log(Y)</code> stops here too: add the transformed variable to <code>data</code> and use its name.</p>
+<blockquote>
+<p>pmed() does not support weighted fits with a treatment-by-mediator interaction in v1: an unweighted refit of both equations from the stored data does not reproduce this extract (…).</p>
+</blockquote>
+<blockquote>
+<p>pmed() cannot check this treatment-by-mediator extract for weights or an offset: an unweighted refit from the stored data could not be run: …</p>
+</blockquote>
+<p><strong>Cause:</strong> a model with an <code>X:M</code> term gets a stricter check, which also compares the covariance matrix, and an extract that cannot be checked stops instead of running with a warning. The text in parentheses or after the last colon gives the reason. <strong>Fix:</strong> use the formula interface, <code>pmed(Y ~ X * M + C, ...)</code>.</p>
 <p>The result records the outcome of the check: <code>res@diagnostics$refit_verified</code> is <code>TRUE</code> when it passed and <code>NA</code> when it could not be run (a failed check stops instead), <code>res@diagnostics$refit_reason</code> gives the reason, and <code>res@diagnostics$refit_vcov_agrees</code> reports the covariance comparison for binary equations. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> applies the same check and records <code>diagnostics$unweighted_verified</code>.</p>
 <p>Two related stops come from the formula interface and the saved design:</p>
 <blockquote>

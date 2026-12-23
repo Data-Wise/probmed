@@ -167,7 +167,7 @@
 </tr>
 <tr class="even">
 <td><code>InteractionMediationData</code></td>
-<td>an outcome model with a treatment-by-mediator term <code>X:M</code>
+<td>an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> outcome model with a treatment-by-mediator term <code>X:M</code>
 </td>
 <td>supported (Gaussian mediator and outcome)</td>
 </tr>
@@ -300,17 +300,16 @@
 <span><span class="va">res_poly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex_poly</span>, method <span class="op">=</span> <span class="st">"plugin"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: pmed() could not check this extract for weights or an offset: the</span></span>
 <span><span class="co">#&gt; mediator design cannot be rebuilt from the stored data (pmed() cannot rebuild</span></span>
-<span><span class="co">#&gt; the model column `poly(C, 2)1` from the stored data. Use the formula interface</span></span>
-<span><span class="co">#&gt; or refit with namespace-qualified transformations.). The estimate assumes</span></span>
-<span><span class="co">#&gt; unweighted fits without offsets; the formula interface of pmed() checks this</span></span>
-<span><span class="co">#&gt; (GitHub #209).</span></span>
+<span><span class="co">#&gt; the model column `poly(C, 2)1` from the stored data. Refit with</span></span>
+<span><span class="co">#&gt; namespace-qualified transformations.). The estimate assumes unweighted fits</span></span>
+<span><span class="co">#&gt; without offsets; the formula interface of pmed() checks this (GitHub #209).</span></span>
 <span><span class="va">res_poly</span><span class="op">@</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">refit_verified</span></span>
 <span><span class="co">#&gt; [1] NA</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex_poly</span>, method <span class="op">=</span> <span class="st">"nonparametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">100</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error:</span></span>
 <span><span class="co">#&gt; ! pmed() cannot rebuild the model column `poly(C, 2)1` from the stored data. Use the formula interface or refit with namespace-qualified transformations.</span></span></code></pre></div>
 </div>
-<p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> reports an unchecked extract on a line that begins “Refit check: not run”. <a href="troubleshooting.html#the-extract-does-not-match-its-data">Troubleshooting</a> lists every message of the check.</p>
+<p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> reports an unchecked extract on a line that begins “Refit check: not run”. <a href="troubleshooting.html#the-extract-does-not-match-its-data">Troubleshooting</a> explains the messages of the check.</p>
 </section><section class="level2"><h2 id="weights-offsets-and-subsets">Weights, offsets and subsets<a class="anchor" aria-label="anchor" href="#weights-offsets-and-subsets"></a>
 </h2>
 <p>A model fitted with <code>weights =</code>, an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> or <code>subset =</code> is not reproduced by an unweighted refit of the full stored data, so <code><a href="../reference/pmed.html">pmed()</a></code> stops:</p>
@@ -376,10 +375,10 @@
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex_par</span>, method <span class="op">=</span> <span class="st">"plugin"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">@</span><span class="va">estimate</span></span>
 <span><span class="co">#&gt; [1] 0.5837573</span></span></code></pre></div>
 </div>
-<p>For a parallel extract, the nonparametric bootstrap and MBCO refit each path and stop when the stored data do not reproduce it. The plug-in and the parametric bootstrap use only the stored coefficients, so they run on a weighted parallel fit without a check or a warning. <code>method = "model_bootstrap"</code> is not offered for parallel extracts. See <a href="parallel-mediation.html">Parallel mediation</a> for the estimand and the intervals, and medfit’s articles on the <a href="https://data-wise.github.io/medfit/articles/model-interaction.html" class="external-link">interaction</a> and <a href="https://data-wise.github.io/medfit/articles/model-parallel.html" class="external-link">parallel</a> models.</p>
+<p>The refit check above also runs for a parallel extract, under every method: a weighted fit, or mediator models fitted to different rows, stops. The nonparametric bootstrap and MBCO also stop when they cannot refit the models from the columns of the stored data, for example with a factor covariate. <code>method = "model_bootstrap"</code> is not offered for parallel extracts. See <a href="parallel-mediation.html">Parallel mediation</a> for the estimand and the intervals, and medfit’s articles on the <a href="https://data-wise.github.io/medfit/articles/model-interaction.html" class="external-link">interaction</a> and <a href="https://data-wise.github.io/medfit/articles/model-parallel.html" class="external-link">parallel</a> models.</p>
 </section><section class="level2"><h2 id="lavaan-and-medfits-own-sem">lavaan and medfit’s own SEM<a class="anchor" aria-label="anchor" href="#lavaan-and-medfits-own-sem"></a>
 </h2>
-<p>An extract from a lavaan model or from <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> is a <code>MediationData</code>, and <code><a href="../reference/pmed.html">pmed()</a></code> computes <span class="math inline">\(P_{med}\)</span> for it. The refit check is not run for these sources, so <code><a href="../reference/pmed.html">pmed()</a></code> warns that weights and offsets were not checked; <code>sampling.weights</code> in lavaan are not detected. A <code>SEMFit</code> passed to <code><a href="../reference/pmed.html">pmed()</a></code> without extraction stops:</p>
+<p>An extract from a lavaan model or from <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> is a <code>MediationData</code>, and <code><a href="../reference/pmed.html">pmed()</a></code> computes <span class="math inline">\(P_{med}\)</span> for it. The refit check is not run for these sources, so <code><a href="../reference/pmed.html">pmed()</a></code> warns that weights and offsets were not checked; <code>sampling.weights</code> in lavaan are not detected. A model from these sources with a treatment-by-mediator interaction stops; fit it with the formula interface instead. A <code>SEMFit</code> passed to <code><a href="../reference/pmed.html">pmed()</a></code> without extraction stops:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sem_fit</span> <span class="op">&lt;-</span> <span class="fu">medfit</span><span class="fu">::</span><span class="fu"><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">fit_sem</a></span><span class="op">(</span><span class="st">"M ~ X\nY ~ M + X"</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
@@ -401,7 +400,8 @@
 <li>
 <code><a href="../reference/pmed.html">pmed()</a></code> has no method for <code>SerialMediationData</code>, <code>JointMediationData</code>, <code>TwoLevelMediationData</code>, <code>ClusterMediationData</code> or a bare <code>SEMFit</code>.</li>
 <li>medfit’s <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> stops with “invalid ‘y’ type in ‘x &amp;&amp; y’” for a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> mediator model paired with an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> outcome model. Fit both equations with <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, using <code>family = gaussian</code> for a continuous variable, or both with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</li>
-<li>Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract stops.</li>
+<li>A treatment-by-mediator interaction in a lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> model is not supported.</li>
+<li>Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract stops. So does one with a transformed treatment or a treatment interaction in a mediator model, a transformed mediator in the outcome model, or one mediator in another mediator’s model. A transformed column that you add to the data yourself, such as <code>X2 &lt;- X^2</code>, is not found and gives a wrong P_med.</li>
 <li>MBCO requires a Gaussian mediator and outcome.</li>
 </ul></section><section class="level2"><h2 id="support-summary">Support summary<a class="anchor" aria-label="anchor" href="#support-summary"></a>
 </h2>
@@ -458,7 +458,7 @@
 </tr>
 <tr class="odd">
 <td><code>ParallelMediationData</code></td>
-<td>nonparametric bootstrap and MBCO only</td>
+<td>checked; weights, offsets and subsets stop</td>
 <td>four (no model bootstrap)</td>
 <td><a href="https://data-wise.github.io/medfit/articles/model-parallel.html" class="external-link">parallel</a></td>
 </tr>
@@ -471,8 +471,8 @@
 </tr>
 <tr class="odd">
 <td>Weighted fit</td>
-<td>stops (additive and <code>X:M</code>)</td>
-<td>none</td>
+<td>stops (additive, <code>X:M</code> and parallel); one that cannot be checked (a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term, no stored data, lavaan sampling weights) is not detected</td>
+<td>none where detected; otherwise as in the row for that extract</td>
 <td><a href="https://data-wise.github.io/medfit/articles/model-weights.html" class="external-link">weights</a></td>
 </tr>
 </tbody>

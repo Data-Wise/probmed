@@ -126,6 +126,15 @@ formula interface,
 fits and checks both models itself. See
 [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#the-extract-does-not-match-its-data).
 
+A treatment-by-mediator interaction is not supported for lavaan models,
+either as `X:M` in the model syntax or as a product column that you
+compute and enter as a covariate.
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+stops in both cases, because it would hold the product fixed while the
+mediator varies (GitHub \#219). For a Gaussian mediator and outcome, fit
+the interaction with the formula interface,
+`pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`.
+
 ## Models with Covariates
 
 `probmed` automatically handles covariates included in the `lavaan`
@@ -161,9 +170,9 @@ interface (`Y ~ X * M + C`; see the
 not through lavaan. Do not add a precomputed product column such as
 `XM = X * M` to a lavaan outcome model:
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-would treat it as an ordinary covariate and return \\P\_{med}\\ for a
-model without the interaction, with only the warning above (GitHub
-\#219).
+stops when it finds one, but it does not find every form of a product
+(GitHub \#219; see
+[`` ?`pmed-formula` ``](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md)).
 
 ## Standardized Estimates
 

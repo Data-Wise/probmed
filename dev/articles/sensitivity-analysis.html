@@ -235,6 +235,7 @@
 </table>
 <p>The grid includes the Gaussian extremes here. A narrower grid can miss them. The open parenthesis means the class A lower endpoint cannot be attained. The displayed endpoints are rounded.</p>
 <p>Class A relaxes both A5 restrictions and keeps the fitted mediator and outcome margins. Given covariates, each controlled outcome at a fixed mediator value is independent of the pair of potential mediators (joint A2). Given that pair and the covariates, each nested outcome follows the fitted conditional distribution at its own mediator value and the held treatment. Use <code>threshold</code> to ask about another level.</p>
+<p>For a positive mediated effect, the infimum over class A equals the Makarov (1982) lower bound for the two nested outcome distributions (given covariates, if any); it is approached but not attained within class A. In the example it is 0.1151.</p>
 <p>Three things to keep straight:</p>
 <ol type="1">
 <li>These are <strong>scenario analyses, not identified estimates</strong>. The ranges are sensitivity ranges, not sampling uncertainty, and no confidence interval is computed.</li>
@@ -284,6 +285,9 @@
 <p><strong>Mean-based shares.</strong> Report the chosen threshold and the bias in the indirect effect needed to reach it. Compare that bias with a plausible change on the same scale. If you report an E-value, treat it as a summary rather than a test.</p>
 <p><strong>Probability of mediated shift.</strong> A tie-adjusted score of 0.5 means neither outcome is more likely to be higher. For the confounding trace, report the residual correlation at which the score reaches your threshold, if any. For cross-world dependence, name the range you used and say whether it includes values on both sides of the threshold.</p>
 <p>Neither approach corrects for treatment-mediator confounding or measurement error.</p>
+</section><section class="level2"><h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
+</h2>
+<p>Makarov, G. D. (1982). Estimates for the distribution function of a sum of two random variables when the marginal distributions are fixed. <em>Theory of Probability and Its Applications</em>, 26(4), 803–806. <a href="https://doi.org/10.1137/1126086" class="external-link uri">https://doi.org/10.1137/1126086</a></p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </div>

@@ -12,14 +12,24 @@ formula-interface extract, otherwise one rebuilt by .design_column()), and compa
 every coefficient (and, for a Gaussian equation, the residual SD) with the
 extract. Agreement is not proof: weights or an offset that leave every
 compared quantity unchanged pass (for example, constant weights in a binary
-equation change only its covariance, which is compared but only warns)."><meta property="og:description" content="medfit::MediationData records no weights, offset, row index or formula, so
+equation change only its covariance, which is compared but only warns).
+A logical column L gives the coefficient LTRUE (or LFALSE without an
+intercept). When the data also hold a numeric or logical column of that
+name, the refit uses that column, which may be why it disagrees (#223). An
+extract with a saved design does not rebuild its columns, so it gets no hint.
+Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or factor(L)."><meta property="og:description" content="medfit::MediationData records no weights, offset, row index or formula, so
 pmed() refits each equation without weights on extract@data, using the
 design that the computing methods use (the saved design of a
 formula-interface extract, otherwise one rebuilt by .design_column()), and compares
 every coefficient (and, for a Gaussian equation, the residual SD) with the
 extract. Agreement is not proof: weights or an offset that leave every
 compared quantity unchanged pass (for example, constant weights in a binary
-equation change only its covariance, which is compared but only warns)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+equation change only its covariance, which is compared but only warns).
+A logical column L gives the coefficient LTRUE (or LFALSE without an
+intercept). When the data also hold a numeric or logical column of that
+name, the refit uses that column, which may be why it disagrees (#223). An
+extract with a saved design does not rebuild its columns, so it gets no hint.
+Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or factor(L)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -100,6 +110,11 @@ every coefficient (and, for a Gaussian equation, the residual SD) with the
 extract. Agreement is not proof: weights or an offset that leave every
 compared quantity unchanged pass (for example, constant weights in a binary
 equation change only its covariance, which is compared but only warns).</p>
+<p>A logical column <code>L</code> gives the coefficient <code>LTRUE</code> (or <code>LFALSE</code> without an
+intercept). When the data also hold a numeric or logical column of that
+name, the refit uses that column, which may be why it disagrees (#223). An
+extract with a saved design does not rebuild its columns, so it gets no hint.
+Only a plain logical column is recognized, not a term such as <code>C &gt; 0</code> or <code>factor(L)</code>.</p>
     </div>
 
     <div class="section level2">
@@ -108,7 +123,11 @@ equation change only its covariance, which is compared but only warns).</p>
 <span></span>
 <span><span class="fu">.refit_equation</span><span class="op">(</span><span class="va">extract</span>, <span class="va">eq</span>, strict <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">.refit_stop</span><span class="op">(</span><span class="va">check</span><span class="op">)</span></span>
+<span><span class="fu">.refit_compare</span><span class="op">(</span><span class="va">extract</span>, <span class="va">eq</span>, <span class="va">fit</span>, <span class="va">X</span>, <span class="va">y</span>, <span class="va">nm</span>, strict <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.refit_name_hint</span><span class="op">(</span><span class="va">extract</span>, reason <span class="op">=</span> <span class="st">"refitted"</span>, formula <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.refit_stop</span><span class="op">(</span><span class="va">check</span>, <span class="va">extract</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.refit_warn</span><span class="op">(</span><span class="va">check</span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -131,6 +150,23 @@ model-based one and a zero cross-equation block (the <code>X:M</code> path, #211
 <dd><p><code>"m"</code> (mediator equation) or <code>"y"</code> (outcome equation).</p></dd>
 
 
+<dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
+<dd><p>The unweighted refit from <code><a href="https://rdrr.io/r/stats/lmfit.html" class="external-link">lm.fit()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm.fit()</a></code>, or <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-x-y-nm">X, y, nm<a class="anchor" aria-label="anchor" href="#arg-x-y-nm"></a></dt>
+<dd><p>The design, the response and the coefficient names of the refit.</p></dd>
+
+
+<dt id="arg-reason">reason<a class="anchor" aria-label="anchor" href="#arg-reason"></a></dt>
+<dd><p>The reason of the check; only a disagreement of the refitted
+coefficients or residual SDs can come from a wrong column.</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>Also offer the formula interface as a remedy.</p></dd>
+
+
 <dt id="arg-check">check<a class="anchor" aria-label="anchor" href="#arg-check"></a></dt>
 <dd><p>The list from <code>.refit_agreement()</code>.</p></dd>
 
@@ -140,6 +176,8 @@ model-based one and a zero cross-equation block (the <code>X:M</code> path, #211
     <p>A list: <code>status</code> (<code>TRUE</code> agrees, <code>FALSE</code> does not, <code>NA</code> cannot be
 checked), <code>reason</code> (why not, for <code>FALSE</code> or <code>NA</code>) and <code>vcov_agrees</code>
 (binary equations' model-based covariance; <code>NA</code> when not compared).</p>
+<p><code>.refit_compare()</code>: the list that <code>.refit_equation()</code> returns.</p>
+<p><code>.refit_name_hint()</code>: a sentence to append to a stop, or <code>""</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

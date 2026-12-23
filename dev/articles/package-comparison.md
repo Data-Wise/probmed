@@ -35,7 +35,7 @@ package](https://data-wise.github.io/probmed/dev/articles/mediation-integration.
 | **Parallel mediators** | No | Yes (`structure = "parallel"`) | Yes (`structure = "parallel"`) |
 | **Latent mediator** | No | No | Point estimate only; the bootstrap methods stop |
 | **Missing data** | Stops; drop incomplete rows first | Stops; drop incomplete rows first | FIML in the fit; [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md) still needs complete model variables |
-| **Weights, offsets, `subset`** | Not accepted | With `data =`, stops when they change a compared coefficient or residual SD beyond a relative tolerance; weighted parallel extracts are not checked under the plug-in and parametric bootstrap (GitHub \#218) | Not detected (GitHub \#219) |
+| **Weights, offsets, `subset`** | Not accepted | With `data =`, stops when they change a compared coefficient or residual SD beyond a relative tolerance | Not detected (GitHub \#219) |
 | **Standardized estimates** | No | No | `standardized = TRUE` |
 
 ## Workflow 1: Base R (`lm`/`glm`)

@@ -136,6 +136,11 @@ A2). Given that pair and the covariates, each nested outcome follows the
 fitted conditional distribution at its own mediator value and the held
 treatment. Use `threshold` to ask about another level.
 
+For a positive mediated effect, the infimum over class A equals the
+Makarov (1982) lower bound for the two nested outcome distributions
+(given covariates, if any); it is approached but not attained within
+class A. In the example it is 0.1151.
+
 Three things to keep straight:
 
 1.  These are **scenario analyses, not identified estimates**. The
@@ -188,6 +193,13 @@ and say whether it includes values on both sides of the threshold.
 
 Neither approach corrects for treatment-mediator confounding or
 measurement error.
+
+## Reference
+
+Makarov, G. D. (1982). Estimates for the distribution function of a sum
+of two random variables when the marginal distributions are fixed.
+*Theory of Probability and Its Applications*, 26(4), 803–806.
+<https://doi.org/10.1137/1126086>
 
 **Next:** read [Choosing a confidence
 interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).

@@ -269,6 +269,20 @@ but `converged` is `FALSE`.
   lacking finite residual SDs) raises an informative error; non-Gaussian
   support is blocked pending family slots in the medfit parallel
   container.
+- **Unweighted fits only.** Every method first refits the stored
+  [`lm()`](https://rdrr.io/r/stats/lm.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) models without weights and
+  stops when they do not match, so a weighted fit stops, and so do
+  models fitted to different rows: drop incomplete rows before fitting.
+  A model with a transformed response, such as `lm(log(Y) ~ ...)`, stops
+  too: store the transformed variable as its own column of `data`. A
+  lavaan extract cannot be checked and runs with a warning.
+- **Linear paths only.** A transformed treatment in a mediator model
+  (`I(X^2)`), a treatment-by-covariate interaction there (`arm * age`),
+  a transformed mediator in the outcome model, or one mediator in
+  another mediator’s model stops, because the closed form would leave
+  out part of the effect. A transformed column that you add to the data
+  yourself is not found.
 - **Joint estimand only.** This release reports the single joint
   \\P\_{med}\\ for moving all mediators together. Path-specific
   (\\P\_{med}\\ per mediator) decomposition is planned future work.
