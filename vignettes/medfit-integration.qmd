@@ -278,7 +278,9 @@ res_sem@diagnostics$refit_reason
   continuous variable, or both with `lm()`.
 - A treatment-by-mediator interaction in a lavaan or `medfit::fit_sem()` model is not supported.
 - Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract
-  stops.
+  stops. So does one with a transformed treatment or a treatment interaction in a mediator model, a transformed
+  mediator in the outcome model, or one mediator in another mediator's model. A transformed column that you add to the
+  data yourself, such as `X2 <- X^2`, is not found and gives a wrong P_med.
 - MBCO requires a Gaussian mediator and outcome.
 
 ## Support summary

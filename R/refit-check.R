@@ -31,8 +31,8 @@ NULL
   # A formula term named `(weights)` or `(offset)` makes lm()/glm() reuse it as
   # case weights or an offset (#211).
   reserved <- c("(weights)", "(offset)")
-  preds <- gsub("`", "", c(extract@mediator_predictors, extract@outcome_predictors), fixed = TRUE)
-  if (any(preds %in% reserved)) {
+  preds <- c(extract@mediator_predictors, extract@outcome_predictors)
+  if (any(preds %in% c(reserved, paste0("`", reserved, "`")))) {
     return(list(status = FALSE, vcov_agrees = NA,
                 reason = "a predictor named `(weights)` or `(offset)` was used as weights or an offset"))
   }
@@ -125,7 +125,10 @@ NULL
     if (inherits(cols, "error")) {
       # Each caller names its own remedy: there is no formula interface for
       # parallel mediators.
-      why <- sub("Use the formula interface( \\([^)]*\\))? or r", "R", conditionMessage(cols))
+      why <- conditionMessage(cols)
+      # sub() stops on a label with invalid bytes.
+      if (!validEnc(why)) why <- iconv(why, "ASCII", "ASCII", sub = "byte")
+      why <- sub("Use the formula interface( \\([^)]*\\))? or r", "R", why)
       why <- sub(" Use the formula interface.", "", why, fixed = TRUE)
       return(na(paste0("the ", what, " design cannot be rebuilt from the stored data (", why, ")")))
     }
@@ -242,6 +245,7 @@ NULL
   dat <- extract@data
   if (!is.data.frame(dat) || !is.null(attr(extract, "probmed_design", exact = TRUE))) return("")
   labels <- c(unlist(extract@mediator_predictors), extract@outcome_predictors)
+  labels <- labels[validEnc(labels)]
   labels <- unique(gsub("`", "", unlist(strsplit(labels, ":", fixed = TRUE)), fixed = TRUE))
   source <- sub("(TRUE|FALSE)$", "", labels)
   is_col <- function(nm, test) nm %in% names(dat) && test(dat[[nm]])

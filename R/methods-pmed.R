@@ -459,6 +459,13 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' independent and the full-covariance plugin probability raises a warning, and both
 #' values are recorded in `@diagnostics$parallel`.
 #'
+#' Every method stops for a term that carries part of the effect outside the `a` and `b` paths: a
+#' transformed treatment in a mediator model (`I(X^2)`, `cut(X, 3)`), a treatment-by-covariate
+#' interaction there (`arm * age`), a transformed mediator in the outcome model (`I(M1^2)`), or one
+#' mediator in another mediator's model. The check reads the
+#' term labels, so a column built by hand, such as `X2 <- X^2`, is not found. A transformed
+#' treatment in the outcome model is accepted, because it cancels.
+#'
 #' Before computing, every method refits an `lm()` or `glm()` extract without weights on
 #' `extract@data` and stops when the refit does not reproduce its coefficients and residual
 #' SDs (weights, an offset, models fitted to different rows, an edited extract, or a

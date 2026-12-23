@@ -34,14 +34,14 @@
     setdiff(extract@mediator_predictors[[j]], c("(Intercept)", tx))
   })
   Dm_list <- lapply(cov_m_list, function(cm) {
-    stats::model.matrix(stats::reformulate(if (length(cm)) cm else "1"), data)
+    stats::model.matrix(.label_formula(cm, data = data), data)
   })
-  Dy <- stats::model.matrix(stats::reformulate(c(tx, cov_y)), data)
+  Dy <- stats::model.matrix(.label_formula(c(tx, cov_y), data = data), data)
 
   fm_list <- lapply(seq_len(k), function(j) {
-    stats::lm(stats::reformulate(c(tx, cov_m_list[[j]]), meds[j]), data)
+    stats::lm(.label_formula(c(tx, cov_m_list[[j]]), meds[j], data), data)
   })
-  fy <- stats::lm(stats::reformulate(c(tx, meds, cov_y), out), data)
+  fy <- stats::lm(.label_formula(c(tx, meds, cov_y), out, data), data)
 
   cy <- stats::coef(fy)
   a_hat <- vapply(fm_list, function(fm) unname(stats::coef(fm)[tx]), numeric(1))

@@ -27,6 +27,30 @@
   the transformed variable to `data` as its own column and use its name. Estimates and intervals of other
   unweighted fits are unchanged.
 
+* `pmed()` now stops for a parallel extract with a term that carries part of the effect outside the
+  `a` and `b` paths: a transformed treatment in a mediator model, such as `lm(M1 ~ X + I(X^2))`, a
+  transformed mediator in the outcome model, such as `I(M1^2)`, or one mediator as a predictor of
+  another. An interaction of a factor or logical treatment with a covariate in a mediator model, such as
+  `lm(M1 ~ arm * age)`, stops too. Before, the plug-in and the parametric bootstrap, and for many of these
+  models every method, returned a wrong P_med, usually without a warning (0.542 instead of 0.652 in one
+  example with `arm * age`). A transformed treatment in the outcome model still runs, because it cancels. A
+  column built by hand, such as `X2 <- X^2`, is not found, and neither is `I(d[["X"]]^2)`. For an ordered
+  treatment (a coefficient such as `o.L`) with three or more levels, refit with `factor(o, ordered = FALSE)`.
+
+* Security: `pmed()` and `pmed_probability_sensitivity()` no longer run text from the data as R code. They
+  rebuild model columns from their names, and a name such as `Gyes` holds a factor level. A level written as
+  R code could be run for `lm()`, `glm()` and parallel extracts, in a parallel model, in an interaction such
+  as `G:C`, or in a term such as `factor(G)`. The name of the outcome column in a parallel model could be run
+  too. This affects 0.7.1 and matters only for data from a source you do not trust. A level found in the stored data is now compared and never evaluated. The only text that is
+  evaluated is a plain call, such as `log(C)`, `I(C^2)` or `splines::ns(C, 3)`, that uses nothing but a fixed
+  list of base, stats and splines functions. None of them can change files, options or your variables; the
+  random-number functions on it can only draw random numbers.
+  A bare extract with another kind of term, such as `poly(C, 2)[, 1]`, `C%%2` or a call of your own function,
+  can no longer be rebuilt from its name: the methods that need the column stop, and the others warn that the
+  extract could not be checked. Add the term to `data` as its own column. The formula interface keeps the
+  fitted design and is not affected. More interactions can be rebuilt than before, such as `G:C` for a factor
+  `G`, so some extracts that could not be checked against a refit now are.
+
 * `pmed()` and `pmed_probability_sensitivity()` now stop when a covariate of the outcome model equals
   the product of the treatment and a mediator in the data, up to a linear function of them (GitHub #219).
   Calls that returned a value before now stop: with a hand-built column such as `XM <- X * M`, the
@@ -60,6 +84,12 @@
   arguments of `lm()` and `glm()`, not of `pmed()`; before, the formula interface and the extract
   methods ignored them without a warning, so a call with `weights =` returned the unweighted estimate.
   The error says that weighted P_med is not supported and that a subset should be passed as `data`.
+
+* Known limitation: for a single mediator, an extract passed to `pmed()` or
+  `pmed_probability_sensitivity()` with a term such as `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`
+  can still return a wrong P_med, with at most a general warning (GitHub #233; already in 0.7.1). The
+  formula interface of `pmed()` stops for these terms, except for a factor treatment `arm` whose data
+  also hold its dummy column `armB`. Use models without such terms.
 
 * `plot()` on a result without bootstrap draws now names the bootstrap methods for that kind of model,
   including `"model_bootstrap"` for a single mediator, and what they need (GitHub #195). When `"model_bootstrap"` ran and every draw

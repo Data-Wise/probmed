@@ -92,10 +92,13 @@ reviewed again.
 - [x] Full suite, `rcmdcheck`, the release gate, the no-skip runner and `scripts/parity-manuscript.R` (0 FAIL; every DRIFT row reported).
   - 2026-12-23, `79e96d7` plus the review fixes, gate, parity, no-skip and sites on a scratch copy set to 0.7.2: suite 6,968
     passed, 0 failed, 1 skipped; `R CMD check` 0/0/0; gate passed; 0 accuracy FAIL, 0 DRIFT; 90 no-skip tests; both sites checked.
+  - 2026-12-23, final code (with the parallel-term stop and the security fix): suite 7,780 passed, 0 failed, 1 skipped (the release
+    version test; it passed in the rehearsal); `R CMD check` 0/0/0; gate passed; 0 accuracy FAIL, 0 DRIFT; 90 no-skip tests; both
+    sites checked; 1,104 calls against 0.7.1: no returned value changed, 2 now stop on purpose; 22 of 22 planted defects caught.
 - [x] Adversarial review of everything since `main`. The release itself is the author's decision.
   - The first review and two reviews of the fixes found defects, all fixed or triaged; the last review passed.
-  - Open, already in 0.7.1: a parallel extract with a transformed treatment term (`I(X^2)`, `exp(X)`) gives a wrong P_med
-    without a stop (author's decision); an asymmetric hand-edited covariance passes the strict check; a forged `probmed_xm`
+  - Open, already in 0.7.1: a hand-built transformed column in a parallel model (`X2 <- X^2`) is not found and gives a wrong
+    P_med (documented; terms such as `I(X^2)` now stop, added after the checkpoint at the author's request, together with a security fix for factor-level text and outcome names run as R code); an asymmetric hand-edited covariance passes the strict check; a forged `probmed_xm`
     label; `Y ~ X*M + XM` and an aliased mediator covariate with `X:M` give raw error text.
 
 ## 0.8.0

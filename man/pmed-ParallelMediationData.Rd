@@ -44,6 +44,13 @@ the residual correlation is measured: a difference of more than 0.01 between the
 independent and the full-covariance plugin probability raises a warning, and both
 values are recorded in \verb{@diagnostics$parallel}.
 
+Every method stops for a term that carries part of the effect outside the \code{a} and \code{b} paths: a
+transformed treatment in a mediator model (\code{I(X^2)}, \code{cut(X, 3)}), a treatment-by-covariate
+interaction there (\code{arm * age}), a transformed mediator in the outcome model (\code{I(M1^2)}), or one
+mediator in another mediator's model. The check reads the
+term labels, so a column built by hand, such as \code{X2 <- X^2}, is not found. A transformed
+treatment in the outcome model is accepted, because it cancels.
+
 Before computing, every method refits an \code{lm()} or \code{glm()} extract without weights on
 \code{extract@data} and stops when the refit does not reproduce its coefficients and residual
 SDs (weights, an offset, models fitted to different rows, an edited extract, or a
