@@ -25,9 +25,9 @@ nonparametric bootstrap, and `model_bootstrap` gives no interval with covariates
 - [x] R1. NEWS header and summary.
 - [x] R2. `DESCRIPTION` 0.7.2 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
-- [ ] R4. Local checks on this tree.
+- [x] R4. Local checks on this tree.
 - [ ] R5. Pull request into `main`; hosted checks green.
-- [ ] R6. Adversarial review triaged.
+- [x] R6. Adversarial review triaged.
 - [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
 - [ ] R8. Tag and GitHub release `v0.7.2` (author); close #216, #218, #219, #223 and #228 as each applies.
 - [ ] R9. Live site and clean install.
@@ -38,3 +38,10 @@ nonparametric bootstrap, and `model_bootstrap` gives no interval with covariates
 - R6 (2026-12-23, Codex on `dev` `5b6b0c5` against `origin/main` `dcb2102`): needs attention, three high findings, all
   already planned for 0.7.3 (#233 and T4) and all present in 0.7.1. Accepted as known limitations of this release by
   the author's decision to release.
+- R4 (2026-12-23, `6c52bd5`, macOS arm64): full suite with `NOT_CRAN=true` in five parts, 38 files, 7,779 expectations
+  passed, 0 failed, 1 skipped (`test-release-version.R`, which passed in the no-skip run), 13 warnings (the intended
+  lavaan parallel notice); no-skip runner "90 tests in 6 files: none failed or skipped"; "Release gate passed.";
+  `rcmdcheck --no-manual` 0/0/0; `parity-manuscript.R` 0 accuracy FAIL, 0 DRIFT; both site flavors "Built-site checks
+  passed."
+- Invariance against 0.7.1 (run at `a10d557`; only roxygen comments changed in `R/` since): 1,104 calls, no returned
+  value changed; 93 calls that stopped by mistake now run; 2 now stop on purpose.
