@@ -23,6 +23,20 @@
   `poly()` term) runs with a warning. Results record `@diagnostics$refit_verified` and `refit_reason`.
   Estimates and intervals of unweighted fits are unchanged.
 
+* `pmed()` and `pmed_probability_sensitivity()` now stop when a covariate of the outcome model equals
+  the product of the treatment and a mediator in the data, up to a linear function of them (GitHub #219).
+  Calls that returned a value before now stop: with a hand-built column such as `XM <- X * M`, the
+  column was held fixed while the mediator varied, so P_med was wrong (0.5505 instead of 0.5917 on the
+  data of the issue). Rescaled and centered products are found under any name, for the formula interface
+  and for `lm()`, `glm()`, lavaan and parallel extracts. For a Gaussian outcome and one mediator, use the
+  formula interface, `Y ~ X * M + ...` (the mediator and outcome must be continuous). When the
+  sample or a treatment group is very small, a covariate can match the product by chance, and the call
+  then stops too.
+  `?pmed` lists the forms that are not found.
+
+* A lavaan extract with a treatment-by-mediator interaction (`X:M`) now stops with a message that says it
+  is not supported and names the formula interface (GitHub #219). Before, it listed missing coefficients.
+
 * The checks that `pmed()` and `pmed_probability_sensitivity()` run on an extract no longer move the
   random-number stream, and neither does `method = "mbco"` on an extract (GitHub #223). Before, a model
   term that draws random numbers advanced the stream when a check rebuilt it, so the checks changed the

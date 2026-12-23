@@ -228,10 +228,12 @@ PmedProbabilitySensitivity <- S7::new_class(
 }
 
 #' The V1 stop for a treatment-by-mediator interaction
+#' @param detail Text added to the message, for a hand-built product column (#219).
 #' @keywords internal
-.pps_interaction_stop <- function() {
+.pps_interaction_stop <- function(detail = NULL) {
   stop("Treatment-by-mediator interactions are not supported in V1: ",
-       "pmed_probability_sensitivity() needs an additive model.", call. = FALSE)
+       "pmed_probability_sensitivity() needs an additive model",
+       if (!is.null(detail)) paste0("; ", detail), ".", call. = FALSE)
 }
 
 #' Eligibility checks (spec "Eligibility"); errors before any computation
@@ -256,6 +258,10 @@ PmedProbabilitySensitivity <- S7::new_class(
          call. = FALSE)
   }
   .check_supported_extract(extract, method = "plugin")
+  found <- .with_preserved_rng(.product_column(extract))
+  if (!is.null(found)) {
+    .pps_interaction_stop(.product_column_text(extract, found$mediator, found$column))
+  }
   if (!is.null(attr(extract@data, "medfit_weights"))) {
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)

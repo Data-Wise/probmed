@@ -16,6 +16,8 @@
   }
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
+  # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
+  .product_column_stop(extract)
   .stop_renamed_hold_at(...names())
   .stop_fit_arguments(...names())
   if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)

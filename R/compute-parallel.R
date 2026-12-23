@@ -53,6 +53,8 @@
   # One Gaussian-only check for every method, ahead of the reproducibility check (which reads
   # the residual SDs): a non-Gaussian fit must get the Gaussian-only message, not a refit error.
   .pmed_parallel_require_gaussian(extract)
+  # A hand-built X*M covariate, before the checks that can stop or warn for another reason (#219).
+  .product_column_stop(extract)
   # Checks that rebuild a design do not move the random-number stream (#223).
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))

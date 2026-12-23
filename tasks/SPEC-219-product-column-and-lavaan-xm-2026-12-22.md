@@ -1,6 +1,6 @@
 # SPEC: stop on a hand-built `X*M` product column; clear message for lavaan `X:M` (#219 parts 1 and 3)
 
-Status: approved by the author 2026-12-22 (rev 3). Plan task T4, release 0.7.2. Part 2 of #219 (`sampling.weights`) waits on medfit#750 and is not covered.
+Status: rev 3 approved by the author 2026-12-22; implemented as rev 5, whose changes to the column source, the row rule and the advice came from the two code reviews (recorded at the end) and were accepted by the author with the commit, 2026-12-22. Plan task T4, release 0.7.2. Part 2 of #219 (`sampling.weights`) waits on medfit#750 and is not covered.
 
 ## Problem
 
@@ -17,16 +17,16 @@ Status: approved by the author 2026-12-22 (rev 3). Plan task T4, release 0.7.2. 
 
 ## Design
 
-1. **Detector `.product_column(extract)`.** For each mediator `M`, on the rows complete in `X`, the mediators and the outcome-model columns that can be rebuilt (a lavaan FIML extract keeps `NA` rows in `@data` and runs today). Skip the check when no more rows remain than `base` has columns, plus one:
+1. **Detector `.product_column(extract)`.** For each mediator `M` and each other outcome-model column `z`, on the rows complete in `X`, the mediators and `z` (a lavaan FIML extract keeps `NA` rows in `@data` and runs today; rows were common to all columns until rev 4). Skip the check when no more rows remain than `base` has columns, plus one:
    - `P = (X - mean(X)) * (M - mean(M))`.
-   - `base` = columns (1, `X`, all mediators), centered and scaled to unit length, projected with QR tolerance 1e-11.
+   - `base` = columns (1, `X`, all mediators), centered, projected with QR tolerance 1e-11 (relative to each column's length, so no scaling is needed).
    - `r` = residual of `P` on `base`. Skip if `||r|| <= 1e-8 ||P||` (for example a mediator constant in one arm).
    - For **each** other outcome-model column `z`: `u` = residual of centered `z` on `base`. Skip `z` if `||u|| <= 1e-11 ||z||`.
    - Flag `z` when the residual of `r` on `u` is at most `1e-6 ||r||`.
 
    This asks whether one column equals the product up to a linear function of `X` and the mediators, so it catches rescaled and centered products under any name. It names the column, and it needs no rank decision.
    - Rev 1 used all columns together. With small discrete designs that stopped legitimate additive models: 14.5% at n = 10 with a binary mediator and five binary covariates.
-   - The columns come from the saved design on the formula path and from `.design_column()` otherwise. Skip the check only when the data, `X` or a mediator is missing; a covariate that cannot be rebuilt (for example `poly()`) is passed over.
+   - All columns, `X` and the mediators included, come from the saved design on the formula path and from `.design_column()` otherwise. Skip the check only when the data, `X` or a mediator is missing; a covariate that cannot be rebuilt (for example `poly()`) is passed over.
 2. **Calibration** (prototype, local probe):
 
    | Case | Ratio | Result |
@@ -51,12 +51,12 @@ Status: approved by the author 2026-12-22 (rev 3). Plan task T4, release 0.7.2. 
    Here the covariate happens to equal the product in the data, so the fitted model cannot be told apart from an interaction model. The stop is accepted, and the message must say so.
 3. **Action: stop, before any random draw,** for the formula, `lm`/`glm`, lavaan and parallel paths and for `pmed_probability_sensitivity()`. Marked `X:M` extracts skip the detector.
    - Name the mediator and the column: "in these data, `XM` equals the product of `X` and `M` up to a linear function of them".
-   - Gaussian single mediator: "fit the interaction with the formula interface, `Y ~ X * M + ...`".
-   - Binary or parallel models: "a treatment-by-mediator interaction is not supported for this model".
+   - Single mediator, both responses Gaussian with more than two distinct values: "fit the interaction with the formula interface, `Y ~ X * M + ...`".
+   - Every other model (binary, 0/1 fitted by `lm()`, parallel): "a treatment-by-mediator interaction is not supported for this model".
    - Sensitivity function: reuse its existing interaction stop text.
 4. **Order.** On the single-mediator and sensitivity paths the detector runs after `.check_supported_extract()` and before the refit check. The parallel path has no such call: place it after the Gaussian check and before the refit and reproducibility checks. A lavaan user then sees this message and not the generic warning. Its column rebuilds run under `.with_preserved_rng()` (#223).
-5. **lavaan `X:M`.** `.xm_as_mediation()` checks the source first: "lavaan extracts with a treatment-by-mediator interaction are not supported; use the formula interface, `pmed(Y ~ X * M + ..., formula_m = ...)`". Other sources keep the present message.
-6. **Known gaps, documented:** rounded or noisy products, `M^2` and other nonlinear functions of the mediator, products of two mediators, a hand-built `M*C` column (the formula `M:C` is refused, the column is not), and `X*(M - C)` with `C` in the model (closed form 0.5658 against 0.5917 on the issue data). Also a product residualized on `C` as well as on `X` and `M` (review: P_med 0.5707), a product split over the levels of a factor (review: 0.5505), `X*(M1 + M2)`, a product with `M` centered at group means, and a product declared as one of the parallel mediators. A plug-in is wrong in each of these for the same reason: the column is held fixed while `M` varies.
+5. **lavaan `X:M`.** `.xm_as_mediation()` checks the source first: "lavaan extracts with a treatment-by-mediator interaction are not supported; for a continuous mediator and outcome, use the formula interface, `pmed(Y ~ X * M + ..., formula_m = ...)`". Other sources keep the present message.
+6. **Known gaps, documented:** rounded or noisy products, `M^2` and other nonlinear functions of the mediator, products of two mediators, a hand-built `M*C` column (the formula `M:C` is refused, the column is not), and `X*(M - C)`, whether or not `C` is in the model (closed form 0.5658 against 0.5917 on the issue data). Also a product residualized on `C` as well as on `X` and `M` (review: P_med 0.5707), a product split over the levels of a factor (review: 0.5505), `X*(M1 + M2)`, a product with `M` centered at group means, a product declared as one of the parallel mediators, a product split by sign or multiplied by a factor, an extract covariate that cannot be rebuilt, such as `poly(XM, 1)`, and, in a parallel FIML model, a product when the mediators are observed together on too few rows. A plug-in is wrong in each of these for the same reason: the column is held fixed while `M` varies.
 
 ## This is a behavior change
 
@@ -105,4 +105,7 @@ Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual", error_on = "error")'
 
 - Rev 1, independent `probmed-reviewer`, 2026-12-22: FAIL. Applied: the "true value" 0.6011 was one Monte Carlo draw and is replaced by closed forms, recomputed independently; the detector now tests one column at a time, after the joint test stopped small discrete designs (rates re-run, table above); QR tolerance, design source and parallel order are specified; two known gaps, the `X*C` test and the test labels are corrected.
 - Rev 2, second independent review, 2026-12-22: FAIL on one major finding, applied: missing rows made the detector error on FIML extracts. Known gaps extended. The detector and the closed forms were reproduced independently.
-- Rev 3 has not been reviewed again.
+- Rev 3 was not reviewed again before the build.
+- Code review 1, independent `probmed-reviewer`, 2026-12-22: FAIL, two major findings, both applied (rev 4). `X` and `M` were rebuilt from the raw data on the formula path, so an unrelated factor `trt` beside `trt1` hid the product. Common rows for all columns hid a product when two covariates were never observed together, and could stop an additive model that matched on a few rows only. The advice now names the formula interface only where it accepts the model.
+- Code review 2, three independent angles (wrong stops, missed products, text) each followed by a refutation pass, 2026-12-22. Applied (rev 5): a formula without an intercept gave a raw subscript error, because medfit drops the first column from the saved outcome design; an ambiguous treatment or mediator name (`trt1` beside a factor `trt`) switched the check off for `lm`/`glm` extracts; the advice repeated `extract@outcome`, which is `YP` for a model of `log(YP)`; the lavaan article still said that a product column runs. Centered columns are scaled to a largest absolute value of 1, because products beyond the double range gave a raw error or a miss; the message names a very small treatment group as well as a small sample. Verdict of the wrong-stops angle: PASS, 4272 calls against `af302eb` with no changed value. Not changed: a product is missed when the mediator has an offset of 1e9 or more.
+- Implementation: the full suite found one existing `X:M` test that uses `(X - h) * M` as its MBCO reference. The test now checks the stop and then bypasses it for that reference fit only.

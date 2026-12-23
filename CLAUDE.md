@@ -46,6 +46,7 @@ R/
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
 ├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals (designs from `.design_matrices()`, not coefficient names; `.mbco_center_xm()` centers `X:M` at `h`)
 ├── xm-interaction.R                                   # X:M support (#192): `.b_eff()`, `.xm_hold()`, `.xm_as_mediation()`, marker `probmed_xm`
+├── product-column.R                                   # stop on a hand-built `X*M` covariate (#219)
 └── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization, `.design_matrices()`
 ```
 

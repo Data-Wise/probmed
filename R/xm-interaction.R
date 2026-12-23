@@ -221,6 +221,13 @@ NULL
 #' @keywords internal
 .xm_as_mediation <- function(ix, outcome_treatment = "x_value") {
   .check_outcome_treatment(outcome_treatment)
+  # lavaan names its interaction coefficients differently, so none would be found below (#219).
+  if (identical(ix@source_package, "lavaan")) {
+    stop("lavaan extracts with a treatment-by-mediator interaction are not supported; ",
+         "for a continuous mediator and outcome, use the formula interface, `pmed(",
+         ix@outcome, " ~ ", ix@treatment, " * ", ix@mediator,
+         " + ..., formula_m = ...)` (GitHub #219).", call. = FALSE)
+  }
   .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator

@@ -61,20 +61,20 @@ reviewed again.
 
 ### B: #219 parts 1 and 3 (`SPEC-219`)
 
-- [ ] **B1. The detector alone.** `.product_column()`, called by nothing yet.
+- [x] **B1. The detector alone.** `.product_column()`, called by nothing yet.
   - Done when: every calibration row in the spec is a test, with false-flag rates in the documented range;
     `NA` rows, a constant mediator and a column that cannot be rebuilt give no error.
   - Files: new `R/product-column.R`, new `tests/testthat/test-product-column.R`. Size M.
-- [ ] **B2. Stop on single-mediator paths** (formula, `lm`/`glm`, lavaan), after the family guard and before
+- [x] **B2. Stop on single-mediator paths** (formula, `lm`/`glm`, lavaan), after the family guard and before
   the refit check.
   - Done when: the three column forms stop under every method with the right message; every "not flagged"
     row gives the 0.7.1 estimate; `X * M` through the formula still runs.
   - Files: `R/compute-core.R`, `R/product-column.R`, `test-product-column.R`. Size S.
-- [ ] **B3. Stop on parallel models and the sensitivity function.**
+- [x] **B3. Stop on parallel models and the sensitivity function.**
   - Done when: a product with the second mediator stops; a lavaan FIML extract with `NA` rows runs as in
     0.7.1 without a product column and stops with one.
   - Files: `R/compute-parallel.R`, `R/sensitivity-probability.R`, `test-product-column.R`. Size S.
-- [ ] **B4. lavaan `X:M` message and documentation.** NEWS says that calls which returned a wrong value now
+- [x] **B4. lavaan `X:M` message and documentation.** NEWS says that calls which returned a wrong value now
   stop, and the help page lists the known gaps.
   - Files: `R/xm-interaction.R`, `R/methods-pmed.R`, `vignettes/lavaan-integration.qmd`, `NEWS.md`,
     `test-xm-interaction.R`. Size S.
