@@ -1,4 +1,4 @@
-# Sensitivity to confounding and cross-world dependence
+# Sensitivity analysis: confounding and cross-world dependence
 
 [Home](https://data-wise.github.io/probmed/dev/) › Sensitivity to
 confounding and cross-world dependence

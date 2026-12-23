@@ -37,10 +37,5 @@ probmed is part of the mediationverse for mediation analysis in R.
 | [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis for measurement error (bounds) | Application |
 | [medsim](https://github.com/data-wise/medsim) | Simulation infrastructure | Support |
 
-## References
-
-- MacKinnon, D. P. (2008). *Introduction to Statistical Mediation
-  Analysis*. Lawrence Erlbaum Associates.
-
 **Next:** read [Introduction to
 probmed](https://data-wise.github.io/probmed/dev/articles/introduction.md).

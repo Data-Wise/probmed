@@ -8,8 +8,8 @@ The common treatment term cancels for an additive Gaussian outcome. For
 a binary outcome it can shift both risks and change their difference.
 The intercepts and families matter only for non-Gaussian models (they
 cancel in the Gaussian linear contrast); their defaults keep Gaussian
-behaviour unchanged. `lp_m0` / `lp_y0`, when given, are per-row
-covariate linear predictors (see
+behavior unchanged. `lp_m0` / `lp_y0`, when given, are per-row covariate
+linear predictors (see
 [`.std_linear_predictors()`](https://data-wise.github.io/probmed/dev/reference/dot-std_linear_predictors.md));
 each pair then draws one analysis row and uses it in both arms,
 standardizing over the observed covariates. `u`, when given, is an

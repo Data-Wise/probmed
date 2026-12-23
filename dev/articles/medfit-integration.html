@@ -67,7 +67,7 @@
 <li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
     <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
   </ul>
@@ -76,10 +76,10 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-integrate">
 <li><a class="dropdown-item" href="../articles/medfit-integration.html">Using probmed with medfit</a></li>
-    <li><a class="dropdown-item" href="../articles/lavaan-integration.html">lavaan Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/mediation-integration.html">mediation Package Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/package-comparison.html">Package Comparison</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><a class="dropdown-item" href="../articles/lavaan-integration.html">Working with lavaan models</a></li>
+    <li><a class="dropdown-item" href="../articles/mediation-integration.html">Using the mediation package</a></li>
+    <li><a class="dropdown-item" href="../articles/package-comparison.html">Comparing probmed workflows</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/medfit/">medfit documentation</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">The mediationverse</a></li>
@@ -397,6 +397,7 @@
 </section><section class="level2"><h2 id="known-limits">Known limits<a class="anchor" aria-label="anchor" href="#known-limits"></a>
 </h2>
 <ul>
+<li>For a single mediator, an extract with a term such as <code>X * poly(C, 2)</code>, <code>X * factor(G)</code> or <code>I(M &gt; 0)</code> can return a wrong <span class="math inline">\(P_{med}\)</span>, with at most the general “could not check this extract” warning (GitHub #233). The formula interface stops for these terms. Use models without them.</li>
 <li>
 <code><a href="../reference/pmed.html">pmed()</a></code> has no method for <code>SerialMediationData</code>, <code>JointMediationData</code>, <code>TwoLevelMediationData</code>, <code>ClusterMediationData</code> or a bare <code>SEMFit</code>.</li>
 <li>medfit’s <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> stops with “invalid ‘y’ type in ‘x &amp;&amp; y’” for a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> mediator model paired with an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> outcome model. Fit both equations with <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, using <code>family = gaussian</code> for a continuous variable, or both with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</li>
@@ -444,7 +445,7 @@
 </tr>
 <tr class="odd">
 <td>
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> extract with a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term</td>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> extract with a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term in a covariate only</td>
 <td>not run; warning</td>
 <td>plug-in, parametric bootstrap</td>
 <td><a href="https://data-wise.github.io/medfit/articles/extraction.html" class="external-link">extraction</a></td>

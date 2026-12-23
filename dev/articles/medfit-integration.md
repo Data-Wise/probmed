@@ -413,6 +413,11 @@ covers the extraction.
 
 ## Known limits
 
+- For a single mediator, an extract with a term such as
+  `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)` can return a wrong
+  \\P\_{med}\\, with at most the general “could not check this extract”
+  warning (GitHub \#233). The formula interface stops for these terms.
+  Use models without them.
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   has no method for `SerialMediationData`, `JointMediationData`,
   `TwoLevelMediationData`, `ClusterMediationData` or a bare `SEMFit`.
@@ -443,7 +448,7 @@ covers the extraction.
 | Formula interface, `X:M` | strict, on the saved design | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract with `data =` | checked; weights, offsets and subsets stop | all five; MBCO Gaussian only | [GLM families](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
 | [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract without `data =` | not run; warning | plug-in, parametric and model bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
-| [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract with a [`poly()`](https://rdrr.io/r/stats/poly.html) term | not run; warning | plug-in, parametric bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
+| [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html) extract with a [`poly()`](https://rdrr.io/r/stats/poly.html) term in a covariate only | not run; warning | plug-in, parametric bootstrap | [extraction](https://data-wise.github.io/medfit/articles/extraction.html) |
 | Bare `InteractionMediationData` | strict; unverifiable extracts stop | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
 | `ParallelMediationData` | checked; weights, offsets and subsets stop | four (no model bootstrap) | [parallel](https://data-wise.github.io/medfit/articles/model-parallel.html) |
 | lavaan or `fit_sem()` extract | not run; warning | see [lavaan](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md) | [lavaan](https://data-wise.github.io/medfit/articles/model-lavaan.html) |

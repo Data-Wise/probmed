@@ -26,7 +26,7 @@
   What each pmed() method supports, and what the calibration study does
   and does not show.
 
-- [Sensitivity to confounding and cross-world
+- [Sensitivity analysis: confounding and cross-world
   dependence](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md):
 
   Tipping bias for the mean-based share mediated, scenario analyses for

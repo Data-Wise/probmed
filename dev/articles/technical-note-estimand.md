@@ -14,8 +14,8 @@ mediator \\M\\ and outcome \\Y\\:
 Y(x, M(x^\*))\\.\\
 
 Treatment is held at \\x\\ in both potential outcomes. Only the mediator
-is varied, and its two draws are independent. This matches Definition 1
-of the manuscript and is implemented in
+is varied, and its two draws are independent. This is Definition 1,
+implemented in
 [`.pmed_core_simple()`](https://data-wise.github.io/probmed/dev/reference/dot-pmed_core_simple.md)
 (`R/compute-core.R`).
 

@@ -2,6 +2,42 @@
 
 ## probmed (development version)
 
+This version makes
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+stop, instead of returning a wrong or unchecked P_med, for more kinds of
+input, and closes a way for text in the data to be run as R code. Seeded
+results of the models that still run are unchanged.
+
+### Security
+
+- [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  and
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  no longer run text from the data as R code. They rebuild model columns
+  from their names, and a name such as `Gyes` holds a factor level. A
+  level written as R code could be run for
+  [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm()`](https://rdrr.io/r/stats/glm.html) and parallel extracts, in
+  a parallel model, in an interaction such as `G:C`, or in a term such
+  as `factor(G)`. The name of the outcome column in a parallel model
+  could be run too. This affects 0.7.1 and matters only for data from a
+  source you do not trust. A level found in the stored data is now
+  compared and never evaluated. The only text that is evaluated is a
+  plain call, such as `log(C)`, `I(C^2)` or `splines::ns(C, 3)`, that
+  uses nothing but a fixed list of base, stats and splines functions.
+  None of them can change files, options or your variables; the
+  random-number functions on it can only draw random numbers. A bare
+  extract with another kind of term, such as `poly(C, 2)[, 1]`, `C%%2`
+  or a call of your own function, can no longer be rebuilt from its
+  name: the methods that need the column stop, and the others warn that
+  the extract could not be checked. Add the term to `data` as its own
+  column. The formula interface keeps the fitted design and is not
+  affected. More interactions can be rebuilt than before, such as `G:C`
+  for a factor `G`, so some extracts that could not be checked against a
+  refit now are.
+
+### Calls that now stop
+
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   now checks every extract with a treatment-by-mediator interaction
   before computing, not only a bare `InteractionMediationData` (GitHub
@@ -61,33 +97,6 @@
   coefficient such as `o.L`) with three or more levels, refit with
   `factor(o, ordered = FALSE)`.
 
-- Security:
-  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  and
-  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
-  no longer run text from the data as R code. They rebuild model columns
-  from their names, and a name such as `Gyes` holds a factor level. A
-  level written as R code could be run for
-  [`lm()`](https://rdrr.io/r/stats/lm.html),
-  [`glm()`](https://rdrr.io/r/stats/glm.html) and parallel extracts, in
-  a parallel model, in an interaction such as `G:C`, or in a term such
-  as `factor(G)`. The name of the outcome column in a parallel model
-  could be run too. This affects 0.7.1 and matters only for data from a
-  source you do not trust. A level found in the stored data is now
-  compared and never evaluated. The only text that is evaluated is a
-  plain call, such as `log(C)`, `I(C^2)` or `splines::ns(C, 3)`, that
-  uses nothing but a fixed list of base, stats and splines functions.
-  None of them can change files, options or your variables; the
-  random-number functions on it can only draw random numbers. A bare
-  extract with another kind of term, such as `poly(C, 2)[, 1]`, `C%%2`
-  or a call of your own function, can no longer be rebuilt from its
-  name: the methods that need the column stop, and the others warn that
-  the extract could not be checked. Add the term to `data` as its own
-  column. The formula interface keeps the fitted design and is not
-  affected. More interactions can be rebuilt than before, such as `G:C`
-  for a factor `G`, so some extracts that could not be checked against a
-  refit now are.
-
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   and
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
@@ -108,28 +117,6 @@
   too.
   [`` ?`pmed-formula` ``](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md)
   lists the forms that are not found.
-
-- A lavaan extract with a treatment-by-mediator interaction (`X:M`) now
-  stops with a message that says it is not supported and names the
-  formula interface (GitHub
-  [\#219](https://github.com/data-wise/probmed/issues/219)). Before, it
-  listed missing coefficients.
-
-- The checks that
-  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  and
-  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
-  run on an extract no longer move the random-number stream, and neither
-  does `method = "mbco"` on an extract (GitHub
-  [\#223](https://github.com/data-wise/probmed/issues/223)). Before, a
-  model term that draws random numbers advanced the stream when a check
-  rebuilt it, so the checks changed the result of an unseeded call.
-  Fitting such a model, and refitting it in a bootstrap, still draws
-  random numbers. Seeded results are unchanged; unseeded results change
-  only for models with such a term. The refit error also names a
-  possible cause that it did not mention: a logical covariate `L`, whose
-  coefficient is called `LTRUE`, beside a data column that is itself
-  named `LTRUE`.
 
 - The formula interface of
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
@@ -154,7 +141,42 @@
   estimate. The error says that weighted P_med is not supported and that
   a subset should be passed as `data`.
 
-- Known limitation: for a single mediator, an extract passed to
+### Other fixes
+
+- A lavaan extract with a treatment-by-mediator interaction (`X:M`) now
+  stops with a message that says it is not supported and names the
+  formula interface (GitHub
+  [\#219](https://github.com/data-wise/probmed/issues/219)). Before, it
+  listed missing coefficients.
+
+- The checks that
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  and
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  run on an extract no longer move the random-number stream, and neither
+  does `method = "mbco"` on an extract (GitHub
+  [\#223](https://github.com/data-wise/probmed/issues/223)). Before, a
+  model term that draws random numbers advanced the stream when a check
+  rebuilt it, so the checks changed the result of an unseeded call.
+  Fitting such a model, and refitting it in a bootstrap, still draws
+  random numbers. Seeded results are unchanged; unseeded results change
+  only for models with such a term. The refit error also names a
+  possible cause that it did not mention: a logical covariate `L`, whose
+  coefficient is called `LTRUE`, beside a data column that is itself
+  named `LTRUE`.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on a result
+  without bootstrap draws now names the bootstrap methods for that kind
+  of model, including `"model_bootstrap"` for a single mediator, and
+  what they need (GitHub
+  [\#195](https://github.com/data-wise/probmed/issues/195)). When
+  `"model_bootstrap"` ran and every draw failed, the error says so and
+  points to `@diagnostics$failures` and `@diagnostics$n_valid`; before,
+  it told the reader to run a bootstrap.
+
+### Known limitation
+
+- For a single mediator, an extract passed to
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   or
   [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
@@ -166,17 +188,18 @@
   stops for these terms, except for a factor treatment `arm` whose data
   also hold its dummy column `armB`. Use models without such terms.
 
-- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on a result
-  without bootstrap draws now names the bootstrap methods for that kind
-  of model, including `"model_bootstrap"` for a single mediator, and
-  what they need (GitHub
-  [\#195](https://github.com/data-wise/probmed/issues/195)). When
-  `"model_bootstrap"` ran and every draw failed, the error says so and
-  points to `@diagnostics$failures` and `@diagnostics$n_valid`; before,
-  it told the reader to run a bootstrap.
+### Documentation
 
-- Documentation:
-  [`?pmed_probability_sensitivity`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+- The website and help pages were reviewed and corrected. The articles
+  now say that
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  compares treatment 1 with treatment 0 unless `x_ref` and `x_value` are
+  set, state the causal assumptions, and describe which methods work for
+  lavaan and standardized extracts.
+  [`?extract_mediation`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
+  documents its main arguments and has an example.
+
+- [`?pmed_probability_sensitivity`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
   and the sensitivity article now say how `range_class_a` relates to the
   Makarov (1982) bounds, with the full reference (GitHub
   [\#194](https://github.com/data-wise/probmed/issues/194)). For a
@@ -187,8 +210,8 @@
   described the range as the one over all couplings, where the bound is
   attained. The numbers are unchanged.
 
-- Documentation: a new article, “Using probmed with medfit”, lists the
-  medfit classes that
+- A new article, “Using probmed with medfit”, lists the medfit classes
+  that
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   accepts and those it does not, compares the formula interface with a
   bare extract, and describes the refit check, the stop for weighted

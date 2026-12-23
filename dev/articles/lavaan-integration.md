@@ -5,21 +5,20 @@ Models
 
 **Use this when:** you have a fitted lavaan model.
 
-The `probmed` package integrates seamlessly with `lavaan`, the popular R
-package for structural equation modeling (SEM). This vignette
-demonstrates how to extract mediation structures from `lavaan` models
-and compute the probabilistic index of mediation (\\P\_{med}\\).
+`probmed` reads mediation models fitted with `lavaan`, the R package for
+structural equation modeling (SEM). This article shows how to extract
+the mediation structure from a `lavaan` model and compute the
+probability of mediated shift (\\P\_{med}\\).
 
 ## Prerequisites
 
-Ensure you have both `probmed` and `lavaan` installed:
+[Install
+probmed](https://data-wise.github.io/probmed/dev/articles/introduction.html#installation)
+from GitHub (it is not on CRAN), and `lavaan` from CRAN:
 
 ``` r
 
 install.packages("lavaan")
-# probmed is distributed on GitHub, not CRAN
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
 ```
 
 Load the packages:
@@ -137,8 +136,9 @@ the interaction with the formula interface,
 
 ## Models with Covariates
 
-`probmed` automatically handles covariates included in the `lavaan`
-model.
+`probmed` handles covariates included in the `lavaan` model.
+`method = "model_bootstrap"` returns no interval for a lavaan model with
+covariates; use one of the other methods.
 
 ``` r
 
@@ -176,10 +176,14 @@ stops when it finds one, but it does not find every form of a product
 
 ## Standardized Estimates
 
-If you prefer to use standardized estimates, you can set
-`standardized = TRUE` in
+You can set `standardized = TRUE` in
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md).
-Note that this affects the interpretation of the path coefficients.
+The default contrast, from 0 to 1, is then one standard deviation of the
+treatment. Use such an extract with `method = "plugin"` only: the
+nonparametric bootstrap refits the raw data and returns the
+unstandardized \\P\_{med}\\, and the other methods fail or return no
+interval. For an interval, standardize the columns of the data before
+you fit the model.
 
 ``` r
 
@@ -208,16 +212,10 @@ extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y")
 
 ### “Path not found”
 
-Ensure that the model actually contains the paths \\M \sim X\\, \\Y \sim
-M\\, and \\Y \sim X\\. If any of these are missing (e.g., if you fixed
-\\c'\\ to 0),
+The model must contain the paths \\M \sim X\\ and \\Y \sim M\\. If you
+leave out the direct effect \\Y \sim X\\,
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
-will fail because \\P\_{med}\\ requires all three paths (though \\c'\\
-can be 0, it must be in the model structure or handled as 0).
-
-Currently, `probmed` expects the direct effect \\Y \sim X\\ to be
-present in the model. If you omitted it (assuming full mediation), you
-can add it and fix it to 0 in `lavaan`: `Y ~ 0*X`.
+warns and sets it to 0.
 
 **Next:** read [Comparing probmed
 Workflows](https://data-wise.github.io/probmed/dev/articles/package-comparison.md).

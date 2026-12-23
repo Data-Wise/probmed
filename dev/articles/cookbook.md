@@ -32,6 +32,31 @@ fit@estimate
 `"plugin"` returns the point estimate with no interval. Use it for quick
 checks.
 
+## Choose the treatment contrast
+
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+compares treatment `x_value` (default 1) with `x_ref` (default 0). A
+two-group treatment must be numeric, so code a factor or character
+column as 0/1 first:
+
+``` r
+
+d$arm <- ifelse(d$X > 0, "treated", "control")   # a two-group label, for illustration
+d$X01 <- as.integer(d$arm == "treated")
+pmed(Y ~ X01 + M + C, formula_m = M ~ X01 + C, data = d,
+     treatment = "X01", mediator = "M", method = "plugin", seed = 1)
+```
+
+For a continuous treatment, name two values that are meaningful in your
+study:
+
+``` r
+
+pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d,
+     treatment = "X", mediator = "M", x_ref = -1, x_value = 1,
+     method = "parametric_bootstrap", n_boot = 1000, seed = 1)
+```
+
 ## Interval by method
 
 All methods share one call; only `method` changes.
@@ -91,8 +116,8 @@ For a Gaussian mediator and outcome, every method accepts a
 treatment-by-mediator interaction `X:M` in the outcome model.
 `outcome_treatment` chooses the outcome-model treatment level, at which
 treatment is fixed in both potential outcomes: the treated level
-`x_value` (the default, Definition 1) or the reference level `x_ref`.
-The mediator slope at the outcome-model treatment level `h` is
+`x_value` (the default) or the reference level `x_ref`. The mediator
+slope at the outcome-model treatment level `h` is
 `theta_M(h) = b + d * h`, and `ie_estimate` reports the per-unit product
 `a * theta_M(h)`; multiply it by `x_value - x_ref` for the natural
 indirect effect of the contrast. The outcome model has one residual
@@ -109,7 +134,7 @@ pmed(Y ~ X * M + C, formula_m = M ~ X + C, data = d,
      method = "parametric_bootstrap", n_boot = 200, seed = 1)
 ```
 
-## From a fitted lavaan or mediation object
+## From a fitted lavaan model, or models used with mediation
 
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
 returns a `MediationData` object, and
@@ -184,5 +209,7 @@ Columns that neither formula uses may contain missing values.
 Pass `seed` to every call. Plug-in calls honor it, MBCO is
 deterministic, and bootstrap methods draw from `seed`.
 
-**Next:** read [Choosing a confidence
-interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).
+**Next:** read [Sensitivity
+analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).
+If a call stops, see
+[Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.md).

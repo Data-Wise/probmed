@@ -2,6 +2,9 @@
 
 **Which way does the mediator shift the outcome?**
 
+probmed is an R package for causal mediation analysis with `lm`, `glm`
+or lavaan models. It computes P_(med), a scale-free effect size.
+
 Hold treatment fixed and switch the mediator from its control value to
 its treated value. A higher outcome scores 1, a tie ½ and a lower
 outcome 0. P_(med) is the average score: a probability from 0 to 1 with
@@ -138,7 +141,7 @@ structures from fitted statistical models.
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed-ParallelMediationData.md)
   : Compute parallel (joint) P_med from a ParallelMediationData object
 - [`extract_mediation`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
-  : Re-export extract_mediation from medfit
+  : Extract a Mediation Structure from Fitted Models
 
 ## Sensitivity analysis
 
@@ -218,7 +221,7 @@ Reference data shipped with the package.
   What each pmed() method supports, and what the calibration study does
   and does not show.
 
-- [Sensitivity to confounding and cross-world
+- [Sensitivity analysis: confounding and cross-world
   dependence](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md):
 
   Tipping bias for the mean-based share mediated, scenario analyses for

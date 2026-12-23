@@ -9,11 +9,12 @@ or glm models.
 ## Overview
 
 The `probmed` package provides a framework for computing
-**\\P\_{med}\\**, a scale-free probabilistic effect size for causal
-mediation analysis. Unlike traditional effect sizes like the “Proportion
-Mediated” (\\P_M\\), which can be unstable or difficult to interpret
-(especially with inconsistent mediation or non-linear models),
-\\P\_{med}\\ offers a clear probabilistic interpretation.
+**\\P\_{med}\\**, the probability of mediated shift: a scale-free
+probabilistic effect size for causal mediation analysis. Unlike
+traditional effect sizes like the “Proportion Mediated” (\\P_M\\), which
+can be unstable or difficult to interpret (especially with inconsistent
+mediation or non-linear models), \\P\_{med}\\ offers a clear
+probabilistic interpretation.
 
 ### What is \\P\_{med}\\?
 
@@ -51,9 +52,7 @@ devtools::install_github("Data-Wise/probmed", ref = "dev")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7
-1.0.0. S7 1.0.0 requires R 4.2 or later. On R 4.1.3 the install was
-verified with S7 0.2.2 and `medfit` 0.20.0; it has not been rechecked
-with `medfit` 0.21.3.
+1.0.0. S7 1.0.0 requires R 4.2 or later.
 
 ## Basic Example: Linear Mediation
 
@@ -98,6 +97,13 @@ function. We need to specify:
 - The **mediator model** formula (`formula_m = ...`).
 - The names of the **treatment** and **mediator** variables.
 
+By default
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+compares treatment 1 with treatment 0. Code a two-group treatment as
+0/1. For a continuous treatment, as here, set `x_ref` and `x_value` to
+the two values you want to compare; see [Choose the treatment
+contrast](https://data-wise.github.io/probmed/dev/articles/cookbook.html#choose-the-treatment-contrast).
+
 We will use the **parametric bootstrap** method for inference, which is
 fast and accurate for standard models.
 
@@ -135,9 +141,19 @@ Indirect Effect with their 95% confidence intervals.
 - **Indirect Effect (IE)**: The traditional product-of-coefficients (\\a
   \times b\\) measure, useful for comparing with other mediation
   analyses.
-- **Confidence Intervals**: If the \\P\_{med}\\ CI excludes 0.50, or if
-  the IE CI excludes 0, the mediation effect is statistically
-  significant.
+- **Confidence Intervals**: Each interval has its own null value, 0.50
+  for \\P\_{med}\\ and 0 for the IE. Decide before the analysis which
+  one you will report as the test.
+
+**What a causal reading needs.** The interval does not test the causal
+assumptions. Reading \\P\_{med}\\ as a causal effect requires no
+unmeasured confounding of the treatment-mediator, treatment-outcome and
+mediator-outcome relations, and no mediator-outcome confounder that the
+treatment affects. \\P\_{med}\\ also takes the mediator draws under
+treatment and control as independent. See the [technical
+note](https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.html#identification)
+and [Sensitivity
+analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).
 
 Output of the call above:
 
@@ -207,22 +223,6 @@ result_mb@diagnostics$interval_status
 
 ### MBCO intervals (deterministic)
 
-At the exact null, the Gaussian procedure compares the reduced models
-`a = 0` and `b = 0` and retains their maximum likelihood. Its coverage
-in the calibration study, including its conservative behavior near
-`a = b = 0`, is summarized in [Choosing a confidence
-interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).
-
-Single-mediator MBCO uses ML SSE/n residual variances consistently in
-its point estimate and likelihood. Inspect `result@diagnostics` for
-endpoint and interval status. Truncated bounds are not verified LR
-roots; detected disconnected sets and numerical failures return missing
-bounds. A full bounded-domain scan checks re-entry at its recorded
-resolution, but it can miss narrower components. Parallel-mediator MBCO
-uses its own outward scan; see [Parallel
-mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md)
-for its endpoint checks.
-
 For Gaussian models you can use the Model-Based Constrained Optimization
 (MBCO) interval, which inverts a likelihood-ratio test instead of
 resampling — so it is deterministic and needs no `n_boot` or `seed`:
@@ -243,7 +243,11 @@ print(result_mbco)
 MBCO returns likelihood-ratio intervals for both P_med and the indirect
 effect `a*b`. It supports a Gaussian outcome and mediator (with
 covariates); use bootstrap methods for binary responses with logit or
-probit links.
+probit links. Check that the printed interval status reads `ok`: a
+missing bound means that no verified endpoint was found. [Choosing a
+confidence
+interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.html#mbco)
+describes its coverage and numerical checks.
 
 ## Advanced Example: Binary Outcome (GLM)
 
