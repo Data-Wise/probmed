@@ -26,7 +26,7 @@
   What each pmed() method supports, and what the calibration study does
   and does not show.
 
-- [Sensitivity to confounding and cross-world
+- [Sensitivity analysis: confounding and cross-world
   dependence](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md):
 
   Tipping bias for the mean-based share mediated, scenario analyses for
@@ -53,6 +53,12 @@
   The definition of P_med and what it does and does not identify.
 
 ### Integration Guides
+
+- [Using probmed with
+  medfit](https://data-wise.github.io/probmed/articles/medfit-integration.md):
+
+  How pmed() reads medfit’s extracts: supported classes, the refit check
+  and known limits.
 
 - [Working with lavaan
   Models](https://data-wise.github.io/probmed/articles/lavaan-integration.md):

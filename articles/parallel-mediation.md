@@ -24,8 +24,8 @@ form, and demonstrates the four inference methods. It covers the
 
 ## The joint estimand
 
-Write the treated and control treatment levels as \$x = \$ `x_value` and
-\$x^= \$ `x_ref`, with contrast \\\delta = x - x^\ast\\. As in the
+Write the treated and control treatment levels as \\x\\ (`x_value`) and
+\\x^\ast\\ (`x_ref`), with contrast \\\delta = x - x^\ast\\. As in the
 single-mediator case, the treatment is **held at \\x\\ for both**
 potential outcomes; only the mediators vary between their treated levels
 \\M_j(x)\\ and control levels \\M_j(x^\ast)\\, drawn independently. The
@@ -268,6 +268,22 @@ but `converged` is `FALSE`.
   lacking finite residual SDs) raises an informative error; non-Gaussian
   support is blocked pending family slots in the medfit parallel
   container.
+- **Unweighted fits only.** Every method first refits the stored
+  [`lm()`](https://rdrr.io/r/stats/lm.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) models without weights and
+  stops when they do not match, so a weighted fit stops, and so do
+  models fitted to different rows: drop incomplete rows before fitting.
+  A model with a transformed response, such as `lm(log(Y) ~ ...)`, stops
+  too: store the transformed variable as its own column of `data`. An
+  extract that cannot be checked (lavaan, no stored data, or a
+  [`poly()`](https://rdrr.io/r/stats/poly.html) term) runs with a
+  warning, so weights in it are not detected.
+- **Linear paths only.** A transformed treatment in a mediator model
+  (`I(X^2)`), a treatment-by-covariate interaction there (`arm * age`),
+  a transformed mediator in the outcome model, or one mediator in
+  another mediator’s model stops, because the closed form would leave
+  out part of the effect. A transformed column that you add to the data
+  yourself is not found.
 - **Joint estimand only.** This release reports the single joint
   \\P\_{med}\\ for moving all mediators together. Path-specific
   (\\P\_{med}\\ per mediator) decomposition is planned future work.

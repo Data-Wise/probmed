@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Sensitivity to confounding and cross-world dependence • probmed</title>
+<title>Sensitivity analysis: confounding and cross-world dependence • probmed</title>
 <meta name="description" content="Tipping bias for the mean-based share mediated, scenario analyses for the probability of mediated shift, and how to tell the analyses apart.">
 <meta property="og:description" content="Tipping bias for the mean-based share mediated, scenario analyses for the probability of mediated shift, and how to tell the analyses apart.">
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
@@ -27,7 +27,7 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="sensitivity-analysis_files/libs/quarto-html/popper.min.js"></script><script src="sensitivity-analysis_files/libs/quarto-html/tippy.umd.min.js"></script><link href="sensitivity-analysis_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="sensitivity-analysis_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Sensitivity to confounding and cross-world dependence">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Sensitivity analysis: confounding and cross-world dependence">
 <meta property="og:image" content="https://data-wise.github.io/probmed/logo.png">
 </head>
 <body>
@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -66,7 +66,7 @@
 <li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
     <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
   </ul>
@@ -74,11 +74,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-integrate">
-<li><a class="dropdown-item" href="../articles/lavaan-integration.html">lavaan Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/mediation-integration.html">mediation Package Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/package-comparison.html">Package Comparison</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+<li><a class="dropdown-item" href="../articles/medfit-integration.html">Using probmed with medfit</a></li>
+    <li><a class="dropdown-item" href="../articles/lavaan-integration.html">Working with lavaan models</a></li>
+    <li><a class="dropdown-item" href="../articles/mediation-integration.html">Using the mediation package</a></li>
+    <li><a class="dropdown-item" href="../articles/package-comparison.html">Comparing probmed workflows</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
+    <li><a class="external-link dropdown-item" href="https://data-wise.github.io/medfit/">medfit documentation</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">The mediationverse</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing guide</a></li>
@@ -108,7 +110,7 @@
 </nav><div class="container template-quarto">
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Sensitivity to confounding and cross-world dependence</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Sensitivity analysis: confounding and cross-world dependence</h1>
 
 
 
@@ -232,6 +234,7 @@
 </table>
 <p>The grid includes the Gaussian extremes here. A narrower grid can miss them. The open parenthesis means the class A lower endpoint cannot be attained. The displayed endpoints are rounded.</p>
 <p>Class A relaxes both A5 restrictions and keeps the fitted mediator and outcome margins. Given covariates, each controlled outcome at a fixed mediator value is independent of the pair of potential mediators (joint A2). Given that pair and the covariates, each nested outcome follows the fitted conditional distribution at its own mediator value and the held treatment. Use <code>threshold</code> to ask about another level.</p>
+<p>For a positive mediated effect, the infimum over class A equals the Makarov (1982) lower bound for the two nested outcome distributions (given covariates, if any); it is approached but not attained within class A. In the example it is 0.1151.</p>
 <p>Three things to keep straight:</p>
 <ol type="1">
 <li>These are <strong>scenario analyses, not identified estimates</strong>. The ranges are sensitivity ranges, not sampling uncertainty, and no confidence interval is computed.</li>
@@ -281,6 +284,9 @@
 <p><strong>Mean-based shares.</strong> Report the chosen threshold and the bias in the indirect effect needed to reach it. Compare that bias with a plausible change on the same scale. If you report an E-value, treat it as a summary rather than a test.</p>
 <p><strong>Probability of mediated shift.</strong> A tie-adjusted score of 0.5 means neither outcome is more likely to be higher. For the confounding trace, report the residual correlation at which the score reaches your threshold, if any. For cross-world dependence, name the range you used and say whether it includes values on both sides of the threshold.</p>
 <p>Neither approach corrects for treatment-mediator confounding or measurement error.</p>
+</section><section class="level2"><h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
+</h2>
+<p>Makarov, G. D. (1982). Estimates for the distribution function of a sum of two random variables when the marginal distributions are fixed. <em>Theory of Probability and Its Applications</em>, 26(4), 803–806. <a href="https://doi.org/10.1137/1126086" class="external-link uri">https://doi.org/10.1137/1126086</a></p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </div>

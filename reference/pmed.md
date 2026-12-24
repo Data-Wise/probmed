@@ -26,7 +26,9 @@ pmed(object, ...)
 
   Either:
 
-  - A `formula` for the outcome model (most common)
+  - A `formula` for the outcome model (most common; see
+    [`pmed-formula`](https://data-wise.github.io/probmed/reference/pmed-formula.md)
+    for its arguments and limits)
 
   - A
     [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
@@ -86,6 +88,8 @@ Available inference methods via `method` argument:
 
 ## See also
 
+[`pmed-formula`](https://data-wise.github.io/probmed/reference/pmed-formula.md)
+for the formula interface,
 [`extract_mediation`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
 for extracting from fitted models,
 [`pmed-ParallelMediationData`](https://data-wise.github.io/probmed/reference/pmed-ParallelMediationData.md)

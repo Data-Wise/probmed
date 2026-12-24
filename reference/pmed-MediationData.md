@@ -61,3 +61,19 @@ pmed(
 
 The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or
 `NA`), `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
+
+Known limitation: an extract from a model with a term such as
+`X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)` can return a wrong P_med
+with at most a general warning (GitHub \#233). Use models without such
+terms, or the formula interface of
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md), which
+stops for them except for a factor treatment `arm` whose data also hold
+its dummy column `armB`.
+
+An extract with a treatment-by-mediator interaction, such as the
+`@source_extract` of a formula result with `X:M`, gets the strict check
+described in
+[pmed-InteractionMediationData](https://data-wise.github.io/probmed/reference/pmed-InteractionMediationData.md)
+instead (on its saved design when it has one, where a model without an
+intercept is accepted); a mismatch, a non-Gaussian model or a check that
+cannot be run stops (GitHub \#216).

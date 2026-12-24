@@ -2,6 +2,9 @@
 
 **Which way does the mediator shift the outcome?**
 
+probmed is an R package for causal mediation analysis with `lm`, `glm`
+or lavaan models. It computes P_(med), a scale-free effect size.
+
 Hold treatment fixed and switch the mediator from its control value to
 its treated value. A higher outcome scores 1, a tie ½ and a lower
 outcome 0. P_(med) is the average score: a probability from 0 to 1 with

@@ -17,7 +17,7 @@ See vignette(&quot;parallel-mediation&quot;, package = &quot;probmed&quot;) for 
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -41,17 +41,19 @@ See vignette(&quot;parallel-mediation&quot;, package = &quot;probmed&quot;) for 
   <ul class="dropdown-menu" aria-labelledby="dropdown-methods"><li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
     <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-integrate"><li><a class="dropdown-item" href="../articles/lavaan-integration.html">lavaan Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/mediation-integration.html">mediation Package Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/package-comparison.html">Package Comparison</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-integrate"><li><a class="dropdown-item" href="../articles/medfit-integration.html">Using probmed with medfit</a></li>
+    <li><a class="dropdown-item" href="../articles/lavaan-integration.html">Working with lavaan models</a></li>
+    <li><a class="dropdown-item" href="../articles/mediation-integration.html">Using the mediation package</a></li>
+    <li><a class="dropdown-item" href="../articles/package-comparison.html">Comparing probmed workflows</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
+    <li><a class="external-link dropdown-item" href="https://data-wise.github.io/medfit/">medfit documentation</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">The mediationverse</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing guide</a></li>
@@ -131,7 +133,7 @@ See <code><a href="../articles/parallel-mediation.html">vignette("parallel-media
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to the method.</p></dd>
+<dd><p>Passed to the method. <code>weights</code>, <code>offset</code> and <code>subset</code> raise an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -139,10 +141,23 @@ See <code><a href="../articles/parallel-mediation.html">vignette("parallel-media
     <p>The closed form assumes independent mediator residuals. When <code>extract@data</code> is present,
 the residual correlation is measured: a difference of more than 0.01 between the
 independent and the full-covariance plugin probability raises a warning, and both
-values are recorded in <code>@diagnostics$parallel</code>. The nonparametric bootstrap and
-<code>"mbco"</code> refit unweighted least-squares models from <code>extract@data</code>; they stop when
-that refit does not reproduce the supplied a and b paths (weights, no intercept, another
-estimator) or, for MBCO, when the outcome model has no treatment term.</p>
+values are recorded in <code>@diagnostics$parallel</code>.</p>
+<p>Every method stops for a term that carries part of the effect outside the <code>a</code> and <code>b</code> paths: a
+transformed treatment in a mediator model (<code>I(X^2)</code>, <code>cut(X, 3)</code>), a treatment-by-covariate
+interaction there (<code>arm * age</code>), a transformed mediator in the outcome model (<code>I(M1^2)</code>), or one
+mediator in another mediator's model. The check reads the
+term labels, so a column built by hand, such as <code>X2 &lt;- X^2</code>, is not found. A transformed
+treatment in the outcome model is accepted, because it cancels.</p>
+<p>Before computing, every method refits an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> extract without weights on
+<code>extract@data</code> and stops when the refit does not reproduce its coefficients and residual
+SDs (weights, an offset, models fitted to different rows, an edited extract, or a
+transformed response such as <code>log(Y)</code>, which must be its own column of the data). An extract
+that cannot be checked (lavaan, no stored data, a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term) runs with a warning. The
+outcome is in <code>@diagnostics$refit_verified</code> (<code>TRUE</code> or <code>NA</code>) and <code>refit_reason</code>.
+The nonparametric bootstrap and <code>"mbco"</code> also need models that can be refitted with an
+intercept from the columns of <code>extract@data</code>, and stop otherwise (a factor covariate, no
+intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
+has no treatment term.</p>
 <p>The bootstraps report an interval only when at least 99% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
 <code>@diagnostics</code>. MBCO returns missing bounds when a constrained fit fails.</p>

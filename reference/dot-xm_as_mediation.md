@@ -9,7 +9,7 @@ the data.
 ## Usage
 
 ``` r
-.xm_as_mediation(ix, outcome_treatment = "x_value", verified = FALSE)
+.xm_as_mediation(ix, outcome_treatment = "x_value")
 ```
 
 ## Arguments
@@ -22,9 +22,3 @@ the data.
 - outcome_treatment:
 
   `"x_value"` or `"x_ref"`.
-
-- verified:
-
-  `TRUE` when the caller fitted both models itself without weights or
-  offsets (the formula method); otherwise the extract must be reproduced
-  by an unweighted refit from its stored data.

@@ -17,14 +17,13 @@ packages then summarize the same pair of fitted models.
 
 ## Prerequisites
 
-Ensure you have both `probmed` and `mediation` installed:
+[Install
+probmed](https://data-wise.github.io/probmed/articles/introduction.html#installation)
+from GitHub (it is not on CRAN), and `mediation` from CRAN:
 
 ``` r
 
 install.packages("mediation")
-# probmed is distributed on GitHub, not CRAN
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
 ```
 
 Load the packages:
@@ -86,14 +85,14 @@ pmed(extract, method = "parametric_bootstrap", n_boot = 200)
 
 While the `mediation` package provides excellent tools for estimating
 natural direct and indirect effects (ADE and ACME), `probmed` adds the
-**Probabilistic Index of Mediation (\\P\_{med}\\)**.
+**probability of mediated shift (\\P\_{med}\\)**.
 
 \\P\_{med}\\ complements the effect estimates from `mediation` with a
-scale-free measure. For the same individual, it compares the two
-potential outcomes under the treated and control mediator values while
-holding treatment fixed at its treated level. It gives full credit to a
-higher outcome under the treated mediator value and half credit to a
-tie.
+scale-free measure. It compares two independently drawn potential
+outcomes, one with the mediator drawn under treatment and one with it
+drawn under control, while holding treatment fixed at its treated level.
+It gives full credit to a higher outcome under the treated mediator
+value and half credit to a tie.
 
 Pass `data =` to
 [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md).

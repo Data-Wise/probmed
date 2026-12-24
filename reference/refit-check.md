@@ -13,6 +13,13 @@ offset that leave every compared quantity unchanged pass (for example,
 constant weights in a binary equation change only its covariance, which
 is compared but only warns).
 
+A logical column `L` gives the coefficient `LTRUE` (or `LFALSE` without
+an intercept). When the data also hold a numeric or logical column of
+that name, the refit uses that column, which may be why it disagrees
+(#223). An extract with a saved design does not rebuild its columns, so
+it gets no hint. Only a plain logical column is recognized, not a term
+such as `C > 0` or `factor(L)`.
+
 ## Usage
 
 ``` r
@@ -20,7 +27,11 @@ is compared but only warns).
 
 .refit_equation(extract, eq, strict = FALSE)
 
-.refit_stop(check)
+.refit_compare(extract, eq, fit, X, y, nm, strict = FALSE)
+
+.refit_name_hint(extract, reason = "refitted", formula = FALSE)
+
+.refit_stop(check, extract)
 
 .refit_warn(check)
 ```
@@ -31,7 +42,8 @@ is compared but only warns).
 
   A
   [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html)
-  without the `probmed_xm` marker.
+  (an `X:M` extract with the `probmed_xm` marker is checked with
+  `strict = TRUE`).
 
 - strict:
 
@@ -42,6 +54,25 @@ is compared but only warns).
 
   `"m"` (mediator equation) or `"y"` (outcome equation).
 
+- fit:
+
+  The unweighted refit from
+  [`lm.fit()`](https://rdrr.io/r/stats/lmfit.html) or
+  [`glm.fit()`](https://rdrr.io/r/stats/glm.html), or `NULL`.
+
+- X, y, nm:
+
+  The design, the response and the coefficient names of the refit.
+
+- reason:
+
+  The reason of the check; only a disagreement of the refitted
+  coefficients or residual SDs can come from a wrong column.
+
+- formula:
+
+  Also offer the formula interface as a remedy.
+
 - check:
 
   The list from `.refit_agreement()`.
@@ -51,3 +82,7 @@ is compared but only warns).
 A list: `status` (`TRUE` agrees, `FALSE` does not, `NA` cannot be
 checked), `reason` (why not, for `FALSE` or `NA`) and `vcov_agrees`
 (binary equations' model-based covariance; `NA` when not compared).
+
+`.refit_compare()`: the list that `.refit_equation()` returns.
+
+`.refit_name_hint()`: a sentence to append to a stop, or `""`.

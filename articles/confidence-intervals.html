@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -66,7 +66,7 @@
 <li><a class="dropdown-item" href="../articles/parallel-mediation.html">Parallel Mediation: joint P_med</a></li>
     <li><a class="dropdown-item" href="../articles/confidence-intervals.html">Choosing a confidence interval</a></li>
     <li><a class="dropdown-item" href="../articles/sensitivity-analysis.html">Sensitivity analysis</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Technical notes</h6></li>
     <li><a class="dropdown-item" href="../articles/technical-note-estimand.html">The P_med estimand</a></li>
   </ul>
@@ -74,11 +74,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-integrate" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Integrate</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-integrate">
-<li><a class="dropdown-item" href="../articles/lavaan-integration.html">lavaan Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/mediation-integration.html">mediation Package Integration</a></li>
-    <li><a class="dropdown-item" href="../articles/package-comparison.html">Package Comparison</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+<li><a class="dropdown-item" href="../articles/medfit-integration.html">Using probmed with medfit</a></li>
+    <li><a class="dropdown-item" href="../articles/lavaan-integration.html">Working with lavaan models</a></li>
+    <li><a class="dropdown-item" href="../articles/mediation-integration.html">Using the mediation package</a></li>
+    <li><a class="dropdown-item" href="../articles/package-comparison.html">Comparing probmed workflows</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
+    <li><a class="external-link dropdown-item" href="https://data-wise.github.io/medfit/">medfit documentation</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">The mediationverse</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing guide</a></li>
@@ -124,7 +126,7 @@
 
     <p><a href="https://data-wise.github.io/probmed/">Home</a> › Choosing a confidence interval for P_med</p>
 <p><strong>Use this when:</strong> you are choosing among the plugin, bootstrap, MBCO and model-bootstrap methods.</p>
-<p><code>pmed(method = )</code> offers five inference modes. This article states what each does and what the calibration study supports. The numbers come from the frozen calibration run of 2026-10-14 (36 cells, 2000 replications each; <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md" class="external-link">the calibration report</a> is in the repository).</p>
+<p><code>pmed(method = )</code> offers five inference modes. This article states what each does and what the calibration study supports. The numbers come from the frozen calibration run of 2026-10-14 (36 cells, 2000 replications each; <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md" class="external-link">the calibration report</a> is in the repository); the model-bootstrap numbers come from the rerun described in the same report.</p>
 <section class="level2"><h2 id="decision-guide">Decision guide<a class="anchor" aria-label="anchor" href="#decision-guide"></a>
 </h2>
 <table class="table caption-top">
@@ -173,19 +175,21 @@
 <p>No undercoverage failure was detected under the study’s decision rule in the reported finite calibration design. This does not establish a uniform coverage guarantee. The coverage statements below apply only to the tested configurations; the <code>near_double_null</code> flag marks the core of the conservative region, not all of it.</p>
 <ul>
 <li>
-<strong>Coverage.</strong> Every nominal cell with a well identified nonzero path passes (coverage .944 to .958 across N = 50, 250, 1000).</li>
+<strong>Coverage.</strong> All but one of the nominal cells with a well identified nonzero path pass (coverage .944 to .958 across N = 50, 250, 1000). The exception, a = 0.5 and b = 0 at N = 50, is inconclusive at .973, on the conservative side.</li>
 <li>
 <strong>Conservative at the double null.</strong> At a = b = 0 coverage is about .997, and next to it (a = b = 0.05) about .994 at N = 50 and 250. Every failure in the study is over-coverage. The flag <code>@diagnostics$pmed$near_double_null</code> marks this region.</li>
 <li>
 <strong>A calibrated cutoff was rejected.</strong> The conservativeness is not confined to the null test, and the candidate recalibrations failed (<a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md" class="external-link">the feasibility report</a>).</li>
 <li>
-<strong>Numerical status.</strong> Only verified endpoints set <code>converged = TRUE</code>. A disconnected confidence set or a failed profile returns missing bounds.</li>
+<strong>Numerical status.</strong> Only verified endpoints set <code>converged = TRUE</code>. A disconnected confidence set or a failed profile returns missing bounds, and a truncated bound is not a verified likelihood-ratio endpoint. The scan for a disconnected set has a finite resolution, recorded in <code>@diagnostics</code>, and can miss narrower pieces. Parallel mediators use a separate scan; see <a href="parallel-mediation.html">Parallel mediation</a>.</li>
+<li>
+<strong>Null and residual variance.</strong> The test of no mediation takes the better of the two reduced models, a = 0 and b = 0. For a single mediator, the point estimate and the likelihood both use the maximum-likelihood residual variance (residual sum of squares divided by n).</li>
 </ul></section><section class="level2"><h2 id="model-bootstrap">Model bootstrap<a class="anchor" aria-label="anchor" href="#model-bootstrap"></a>
 </h2>
-<p>Opt-in, for binary designs. Coverage varies by design. Of the 15 cells, only Gaussian-Gaussian and Gaussian M with a 50% binary Y at N = 250 pass outright. A 5% binary outcome at small N is a fit-failure regime: at N = 250, 77% of replications return no interval, and coverage among the complete ones is .981. Do not quote 95% coverage for this method in general.</p>
+<p>Opt-in; the suggested method for binary designs. Coverage varies by design. In the <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md" class="external-link">calibration study</a>, 9 of 15 cells pass, 8 of them among the 10 cells at N = 250 and N = 1000. Gaussian M and Y at N = 1000 is inconclusive and leans low (.934, 95% CI .923 to .945). A 5% binary outcome at N = 50 or 250 is a fit-failure regime: at N = 250 about 75% of replications return no interval, and coverage among the complete ones is .955. At N = 50 the other binary designs also lose intervals. Do not quote 95% coverage for this method in general.</p>
 </section><section class="level2"><h2 id="percentile-bootstrap">Percentile bootstrap<a class="anchor" aria-label="anchor" href="#percentile-bootstrap"></a>
 </h2>
-<p>Percentile intervals from the parametric and nonparametric bootstraps carry Monte Carlo inflation at the stated number of draws. Use at least 1000 draws and report the seed.</p>
+<p>Percentile intervals from the parametric and nonparametric bootstraps carry Monte Carlo inflation. Each draw evaluates <span class="math inline">\(P_{med}\)</span> by simulating <code>n_sim</code> pairs of outcomes (10,000 by default), and that noise widens the interval, most visibly in large samples. To reduce it, raise <code>n_sim</code>, for example to 1e5; a larger <code>n_boot</code> does not remove it. Use at least 1000 draws, and report <code>n_boot</code>, <code>n_sim</code> and the seed.</p>
 </section><section class="level2"><h2 id="reporting-checklist">Reporting checklist<a class="anchor" aria-label="anchor" href="#reporting-checklist"></a>
 </h2>
 <ol type="1">
@@ -193,7 +197,12 @@
 <li>For MBCO, report the interval status and whether <code>near_double_null</code> is set.</li>
 <li>For <code>model_bootstrap</code>, report the share of incomplete replications.</li>
 <li>Do not claim nominal coverage outside the calibrated design: single mediator, binary treatment, with or without one binary covariate.</li>
-</ol>
+</ol></section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<ul>
+<li>Tofighi, D., &amp; Kelley, K. (2020). Improved inference in mediation analysis: Introducing the model-based constrained optimization procedure. <em>Psychological Methods</em>, <em>25</em>(4), 496-515. <a href="https://doi.org/10.1037/met0000259" class="external-link uri">https://doi.org/10.1037/met0000259</a>
+</li>
+</ul>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="cookbook.html">Cookbook: common tasks</a>.</p>
 </div>

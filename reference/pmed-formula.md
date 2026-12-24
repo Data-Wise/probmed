@@ -35,7 +35,9 @@ pmed(
 
 - formula_m:
 
-  Formula for mediator model (M ~ X + C)
+  Formula for mediator model (M ~ X + C). The response of each formula
+  must be the name of a column of `data`; add a transformed outcome such
+  as `log(Y)` to `data` as its own column.
 
 - data:
 
@@ -108,7 +110,9 @@ pmed(
 
 - ...:
 
-  Additional arguments
+  Additional arguments. `weights`, `offset` and `subset` are not
+  accepted and raise an error rather than being ignored; to analyze a
+  subset, pass it as `data`.
 
 ## Value
 
@@ -154,6 +158,27 @@ restriction, when the extract stores the response columns, the mediator
 and the outcome must each be numeric with more than two distinct
 non-missing values (a linear-probability fit of a 0/1 variable therefore
 stops; GitHub \#192).
+
+**A product column entered as a covariate.** Write the interaction in
+the formula; do not build a column such as `XM <- X * M` and enter it as
+a covariate.
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) would
+hold that column fixed while the mediator varies, so it stops when a
+covariate of the outcome model equals the product of the treatment and a
+mediator in the data, up to a linear function of them (GitHub \#219).
+When the sample or a treatment group is very small, a covariate can
+match the product by chance, and the call stops then too. The check
+needs the stored data and does not find a rounded or noisy product; a
+nonlinear function of the mediator, such as `M^2`; a product with a
+covariate, with another mediator or with a sum of mediators;
+`X * (M - C)` for a covariate `C`; a product centered at group means,
+adjusted for a covariate, or split over the levels of a factor or by
+sign (an interaction of the product with a factor is such a split); in a
+parallel model, a product with mediators that are almost never observed
+in the same rows; in an extract, a transformed product that cannot be
+rebuilt from the data, such as `poly(XM, 1)`; or a product entered as
+one of the parallel mediators. P_med is wrong for each of these for the
+same reason.
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid

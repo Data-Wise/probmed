@@ -36,8 +36,8 @@ Columns that neither model uses may contain missing values.
 
 > pmed() supports additive single-mediator models only: the treatment
 > `X` and mediator `M` must enter as main effects. Unsupported term(s):
-> `X:M`. Interactions and transformed treatment/mediator terms are not
-> implemented.
+> `X:C`. Covariate interactions and transformed treatment/mediator terms
+> are not implemented; …
 
 **Cause:** the formula has an interaction involving the treatment or
 mediator, or a transformed treatment or mediator such as `I(M^2)`. A
@@ -47,11 +47,11 @@ model with that interaction, and every other interaction, stops with
 this message or with the message below that names GitHub \#192. **Fix:**
 fit the additive model `Y ~ X + M + C` with `M ~ X + C`. Covariates may
 be transformed (for example `stats::poly(C, 2)`); the treatment and
-mediator may not.
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
-handles one mediator. A formula with
-[`offset()`](https://rdrr.io/r/stats/offset.html) stops for a similar
-reason:
+mediator may not. The formula interface handles one mediator; for
+several, see [Parallel
+mediation](https://data-wise.github.io/probmed/articles/parallel-mediation.md).
+A formula with [`offset()`](https://rdrr.io/r/stats/offset.html) stops
+for a similar reason:
 
 > pmed() does not support
 > [`offset()`](https://rdrr.io/r/stats/offset.html) terms: the
@@ -64,8 +64,12 @@ reason:
 > two distinct values. A linear-probability fit of a binary mediator or
 > outcome with an interaction is not supported (GitHub \#192).
 
-**Cause:** the mediator or outcome is not numeric or has two or fewer
-distinct values. As a package restriction,
+> pmed() supports a treatment-by-mediator interaction (`X:M`) only for a
+> gaussian(identity) mediator and outcome; got gaussian(identity) for
+> the mediator and binomial(logit) for the outcome. …
+
+**Cause:** the mediator or outcome is not numeric, uses a binary family,
+or has two or fewer distinct values. As a package restriction,
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) fits
 the interaction model only to a continuous Gaussian mediator and
 outcome, and a linear model for a variable with two or fewer values does
@@ -82,6 +86,23 @@ continuous mediator and outcome.
 within
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md). The
 supported models are Gaussian and binary with a logit or probit link.
+
+## The treatment is a factor or character
+
+> Assertion on ‘treatment in mediator model’ failed: Must be element of
+> set {‘(Intercept)’,‘armtreated’,‘C’}, but is ‘arm’.
+
+> pmed() needs a numeric `armtreated` (code a binary variable as 0/1).
+
+**Cause:** the treatment is a factor or character column, so the model
+has a coefficient for a level (`armtreated`) and not for `arm`. **Fix:**
+code the treatment as a numeric 0/1 column and use that column in both
+models:
+
+``` r
+
+d$X <- as.integer(d$arm == "treated")
+```
 
 ## A binary variable is not coded 0/1
 
@@ -205,6 +226,8 @@ and the resampling methods refit on the stored data: an extract that the
 stored data do not reproduce would otherwise yield \\P\_{med}\\ for a
 different model.
 
+### The refit differs
+
 > pmed() cannot use this extract: the outcome model’s refitted
 > coefficients differ from the extract. An unweighted refit of the
 > stored data does not reproduce it (weights, an offset, a `subset`,
@@ -223,6 +246,8 @@ both models on the same rows and stores the design it used. \\P\_{med}\\
 for a weighted fit is not supported. To analyze a subset, pass that
 subset as `data`.
 
+### The check could not be run
+
 > pmed() could not check this extract for weights or an offset: extracts
 > from “lavaan” are not checked. The estimate assumes unweighted fits
 > without offsets; the formula interface of pmed() checks this (GitHub
@@ -236,12 +261,18 @@ extract without stored data (extract with `data =`), or terms the check
 cannot rebuild ([`poly()`](https://rdrr.io/r/stats/poly.html), an
 unqualified non-base function such as
 [`plogis()`](https://rdrr.io/r/stats/Logistic.html), or a coefficient
-name that matches two design columns). **Fix:** none is needed if the
-models were fitted without weights, an offset or a `subset`. The
+name that matches two design columns). **Fix:** first check the terms of
+a single-mediator extract. If a model has the treatment or the mediator
+inside an interaction with a covariate or a transformation, such as
+`X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`, do not use the
+estimate: it can be wrong (GitHub \#233). Otherwise none is needed if
+the models were fitted without weights, an offset or a `subset`. The
 estimate assumes such fits, and the warning records that this assumption
 was not verified. To have the check run, extract with `data =` or use
 the formula interface. [`print()`](https://rdrr.io/r/base/print.html)
 repeats the reason on a line beginning “Refit check: not run”.
+
+### The covariance of a binary equation differs
 
 > The covariance matrix of a binary equation differs from its
 > model-based covariance (a robust covariance, or weights?).
@@ -252,6 +283,42 @@ repeats the reason on a line beginning “Refit check: not run”.
 but its stored covariance does not. Constant case weights in a logistic
 model change only the covariance. **Fix:** refit without weights if none
 were intended.
+
+### Parallel extracts
+
+> pmed() cannot use this parallel extract: the outcome model’s refitted
+> coefficients differ from the extract. An unweighted refit of the
+> stored data does not reproduce it (weights, an offset, …?).
+
+> pmed() could not check this parallel extract for weights or an offset:
+> extracts from “lavaan” are not checked. The estimate assumes
+> unweighted fits without offsets (GitHub \#218).
+
+**Cause:** the same check, made for each mediator model and the outcome
+model of a parallel extract. The reason names the mediator when one
+mediator model is at fault. **Fix:** as above, but there is no formula
+interface for parallel mediators: refit every model with
+[`lm()`](https://rdrr.io/r/stats/lm.html), without weights, on the same
+complete rows. A model with a transformed response such as `log(Y)`
+stops here too: add the transformed variable to `data` and use its name.
+
+### Extracts with a treatment-by-mediator interaction
+
+> pmed() does not support weighted fits with a treatment-by-mediator
+> interaction in v1: an unweighted refit of both equations from the
+> stored data does not reproduce this extract (…).
+
+> pmed() cannot check this treatment-by-mediator extract for weights or
+> an offset: an unweighted refit from the stored data could not be run:
+> …
+
+**Cause:** a model with an `X:M` term gets a stricter check, which also
+compares the covariance matrix, and an extract that cannot be checked
+stops instead of running with a warning. The text in parentheses or
+after the last colon gives the reason. **Fix:** use the formula
+interface, `pmed(Y ~ X * M + C, ...)`.
+
+### Where the result is recorded
 
 The result records the outcome of the check:
 `res@diagnostics$refit_verified` is `TRUE` when it passed and `NA` when

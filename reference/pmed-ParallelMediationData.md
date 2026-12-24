@@ -53,7 +53,7 @@ pmed(
 
 - ...:
 
-  Passed to the method.
+  Passed to the method. `weights`, `offset` and `subset` raise an error.
 
 ## Details
 
@@ -61,11 +61,32 @@ The closed form assumes independent mediator residuals. When
 `extract@data` is present, the residual correlation is measured: a
 difference of more than 0.01 between the independent and the
 full-covariance plugin probability raises a warning, and both values are
-recorded in `@diagnostics$parallel`. The nonparametric bootstrap and
-`"mbco"` refit unweighted least-squares models from `extract@data`; they
-stop when that refit does not reproduce the supplied a and b paths
-(weights, no intercept, another estimator) or, for MBCO, when the
-outcome model has no treatment term.
+recorded in `@diagnostics$parallel`.
+
+Every method stops for a term that carries part of the effect outside
+the `a` and `b` paths: a transformed treatment in a mediator model
+(`I(X^2)`, `cut(X, 3)`), a treatment-by-covariate interaction there
+(`arm * age`), a transformed mediator in the outcome model (`I(M1^2)`),
+or one mediator in another mediator's model. The check reads the term
+labels, so a column built by hand, such as `X2 <- X^2`, is not found. A
+transformed treatment in the outcome model is accepted, because it
+cancels.
+
+Before computing, every method refits an
+[`lm()`](https://rdrr.io/r/stats/lm.html) or
+[`glm()`](https://rdrr.io/r/stats/glm.html) extract without weights on
+`extract@data` and stops when the refit does not reproduce its
+coefficients and residual SDs (weights, an offset, models fitted to
+different rows, an edited extract, or a transformed response such as
+`log(Y)`, which must be its own column of the data). An extract that
+cannot be checked (lavaan, no stored data, a
+[`poly()`](https://rdrr.io/r/stats/poly.html) term) runs with a warning.
+The outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and
+`refit_reason`. The nonparametric bootstrap and `"mbco"` also need
+models that can be refitted with an intercept from the columns of
+`extract@data`, and stop otherwise (a factor covariate, no intercept, a
+lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome
+model has no treatment term.
 
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
