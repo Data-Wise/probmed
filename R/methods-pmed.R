@@ -338,11 +338,11 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
 #' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
 #'
-#' Known limitation: an extract from a model with a term such as
-#' `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)` can return a wrong P_med with
-#' at most a general warning (GitHub #233). Use models without such terms, or the
-#' formula interface of [pmed()], which stops for them except for a factor
-#' treatment `arm` whose data also hold its dummy column `armB`.
+#' An extract stops when a model has the treatment or the mediator inside an
+#' interaction with a covariate or a transformation, such as `X * poly(C, 2)`,
+#' `X * factor(G)` or `I(M > 0)`. The check reads the coefficient names, so it
+#' does not find a column that you computed yourself, such as `XC <- X * C`, or
+#' a term that names the variable in a string, such as `I(get("M")^2)`.
 #'
 #' An extract with a treatment-by-mediator interaction, such as the
 #' `@source_extract` of a formula result with `X:M`, gets the strict check

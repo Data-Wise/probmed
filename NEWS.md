@@ -1,6 +1,34 @@
 # probmed (development version)
 
-* No user-visible changes since 0.7.2 yet.
+No function or argument is added or removed. More extracts that gave a wrong P_med now stop, and some additive
+models that stopped now run. Seeded results of the other models are unchanged.
+
+## Bug fixes
+
+* `pmed()` and `pmed_probability_sensitivity()` now stop for an extract whose model has the treatment or the
+  mediator inside a term such as `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)` (#233). `X * C` and `I(M^2)`
+  already stopped, but the coefficient names of these terms were not recognized. The functions used the main effect
+  alone and returned a P_med that is wrong for these models, with at most a general warning. The estimate was
+  not affected when the only such terms were treatment terms in a Gaussian outcome model, but these stop too.
+  The message now says what to do about a listed term.
+* The same check now stops the formula interface for a factor treatment `arm` whose data also hold its dummy
+  column `armB`, when the model has a term such as `arm:C`.
+* An additive model with a factor level that contains the name of the treatment or the mediator after a colon,
+  such as `:X` or `1:M`, no longer stops as if it had an interaction. Three cases stop because the coefficient
+  name has two readings or cannot be read. The first two stopped before; the third is new:
+    - a factor with such a level that interacts with a term whose columns cannot be rebuilt, such as
+      `K * poly(C, 2)`: rename the level;
+    - a factor with a level `a` listed before a level `a:X`: rename the level;
+    - a factor that your own function makes in the formula, with a level that ends in `:X`: store the factor as a
+      column of `data`.
+* An extract without stored data whose treatment is a numeric column named like `dose.L` now stops when the
+  model also has a covariate `dose`, because the name reads as a contrast of an ordered factor. Extract with
+  `data =`.
+* The parametric bootstrap now pairs the covariance matrix of an extract with its estimates by name. It paired
+  them by position, so an extract edited to hold a matrix in another order gave a wrong interval. A matrix whose
+  names do not match the estimates stops. Extracts made by `extract_mediation()` are not affected.
+* An extract edited so that its treatment-by-mediator marker names another term, such as a covariate, now
+  stops.
 
 # probmed 0.7.2
 

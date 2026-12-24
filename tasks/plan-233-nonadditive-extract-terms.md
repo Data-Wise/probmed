@@ -1,6 +1,6 @@
 # Plan: stop on non-additive terms whose coefficient names do not parse (#233)
 
-Status: rev 3, approved by the author 2026-12-23 (T1 to T4). Build not started.
+Status: rev 3, approved by the author 2026-12-23 (T1 to T4). Built on `feature/233-nonadditive-terms` (T1, T4, T2); T3 checks in progress.
 Spec: `tasks/SPEC-233-nonadditive-extract-terms-2026-12-23.md` (rev 4, approved 2026-12-23). Target 0.7.3.
 
 ## Before any code
