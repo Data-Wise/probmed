@@ -40,6 +40,19 @@ Columns that neither model uses may contain missing values.
 > `X:C`. Covariate interactions and transformed treatment/mediator terms
 > are not implemented; …
 
+> pmed() supports additive single-mediator models only. Unsupported
+> term(s): `X:factor(G)b`. Covariates may be transformed or interact
+> with each other, but not with the treatment or the mediator. If a
+> listed term is only a factor level, rename the level, or store a
+> factor made in the formula as a column of `data`.
+
+> pmed() supports exactly one treatment-by-mediator term (`X:M`) on the
+> outcome side and no other term involving `X` or `M` beyond their main
+> effects. Unsupported term(s): `X:C`. …
+
+The first message is from the formula interface, the second from an
+extract, and the third from an extract that also has `X:M`.
+
 **Cause:** the formula has an interaction involving the treatment or
 mediator, or a transformed treatment or mediator such as `I(M^2)`. A
 treatment-by-mediator interaction `X:M` in the outcome model of a
@@ -48,8 +61,20 @@ model with that interaction, and every other interaction, stops with
 this message or with the message below that names GitHub \#192. **Fix:**
 fit the additive model `Y ~ X + M + C` with `M ~ X + C`. Covariates may
 be transformed (for example `stats::poly(C, 2)`); the treatment and
-mediator may not. The formula interface handles one mediator; for
-several, see [Parallel
+mediator may not.
+
+An extract holds coefficient names, not model terms, so a factor level
+that looks like an interaction, such as `a:X`, can be listed too. Rename
+the level. If your own function makes the factor inside the formula,
+store it as a column of `data` first. Three kinds of term are not found,
+and can give a wrong \\P\_{med}\\: a column that you computed yourself,
+such as `XC <- X * C` (a stored product of `X` and `M` is found); a term
+that names the variable in a string, such as `I(get("M")^2)`; and, in an
+extract without stored data, a covariate interaction built from the
+factor behind the treatment, such as `I(arm == "B"):C` with treatment
+`armB` (extract with `data =`).
+
+The formula interface handles one mediator; for several, see [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
 A formula with [`offset()`](https://rdrr.io/r/stats/offset.html) stops
 for a similar reason:
@@ -264,12 +289,8 @@ extract without stored data (extract with `data =`), or terms the check
 cannot rebuild ([`poly()`](https://rdrr.io/r/stats/poly.html), an
 unqualified non-base function such as
 [`plogis()`](https://rdrr.io/r/stats/Logistic.html), or a coefficient
-name that matches two design columns). **Fix:** first check the terms of
-a single-mediator extract. If a model has the treatment or the mediator
-inside an interaction with a covariate or a transformation, such as
-`X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`, do not use the
-estimate: it can be wrong (GitHub \#233). Otherwise none is needed if
-the models were fitted without weights, an offset or a `subset`. The
+name that matches two design columns). **Fix:** none is needed if the
+models were fitted without weights, an offset or a `subset`. The
 estimate assumes such fits, and the warning records that this assumption
 was not verified. To have the check run, extract with `data =` or use
 the formula interface. [`print()`](https://rdrr.io/r/base/print.html)

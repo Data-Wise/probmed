@@ -151,11 +151,13 @@ the coefficients unchanged) also warns; a Gaussian equation's covariance
 matrix is not compared, so a robust covariance matrix is accepted.</p></li>
 </ul><p>The outcome is recorded in <code>@diagnostics$refit_verified</code> (<code>TRUE</code> or <code>NA</code>),
 <code>@diagnostics$refit_reason</code> and <code>@diagnostics$refit_vcov_agrees</code>.</p>
-<p>Known limitation: an extract from a model with a term such as
-<code>X * poly(C, 2)</code>, <code>X * factor(G)</code> or <code>I(M &gt; 0)</code> can return a wrong P_med with
-at most a general warning (GitHub #233). Use models without such terms, or the
-formula interface of <code><a href="pmed.html">pmed()</a></code>, which stops for them except for a factor
-treatment <code>arm</code> whose data also hold its dummy column <code>armB</code>.</p>
+<p>An extract stops when a model has the treatment or the mediator inside an
+interaction with a covariate or a transformation, such as <code>X * poly(C, 2)</code>,
+<code>X * factor(G)</code> or <code>I(M &gt; 0)</code>. The check reads the coefficient names, so it
+does not find a column that you computed yourself, such as <code>XC &lt;- X * C</code>, or
+a term that names the variable in a string, such as <code>I(get("M")^2)</code>. Without
+stored data it also misses a term built from the factor behind the
+treatment, such as <code>I(arm == "B"):C</code> with treatment <code>armB</code>.</p>
 <p>An extract with a treatment-by-mediator interaction, such as the
 <code>@source_extract</code> of a formula result with <code>X:M</code>, gets the strict check
 described in <a href="pmed-InteractionMediationData.html">pmed-InteractionMediationData</a> instead (on its saved design
