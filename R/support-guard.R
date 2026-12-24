@@ -59,6 +59,7 @@ NULL
   tx <- extract@treatment
   med <- extract@mediator
   data <- extract@data
+  coefs <- labels
   labels <- setdiff(labels, c("(Intercept)", tx, med))
   vars <- c(tx, med, .own_label_vars(tx, data), .own_label_vars(med, data))
   # Without data, the linear contrast `o.L` of an ordered treatment is known by its name only.
@@ -78,6 +79,12 @@ NULL
     after <- vapply(at[at > 0L], function(i) substring(lab, i + 1L), "")
     behind <- any(unlist(lapply(after, .coef_label_vars)) %in% vars)
     if (unread && (joined || behind)) return(TRUE)
+    # `G1:X` beside a coefficient `G1` is an interaction, also when `G` has a level `1:X`.
+    margin <- vapply(at[at > 0L], function(i) {
+      substring(lab, 1L, i - 1L) %in% coefs &&
+        any(.coef_label_vars(.first_component(substring(lab, i + 1L))) %in% vars)
+    }, logical(1))
+    if (any(margin)) return(TRUE)
     if (any(.label_factor(lab, data) %in% tx_factor)) return(FALSE)
     any(.coef_label_vars(lab, data) %in% vars)
   }, logical(1))
@@ -95,8 +102,8 @@ NULL
   if (is.null(column)) return(vars)
   Filter(function(v) {
     level <- data[[v]]
-    !(is.factor(level) || is.character(level)) ||
-      !anyDuplicated(unique(data.frame(level, column))$level)
+    !(is.factor(level) || is.character(level) || is.logical(level)) ||
+      !anyDuplicated(unique(stats::na.omit(data.frame(level, column)))$level)
   }, vars)
 }
 

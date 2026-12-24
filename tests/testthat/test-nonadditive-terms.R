@@ -334,3 +334,52 @@ test_that("a stop on a term that draws random numbers leaves the stream alone", 
     expect_identical(.Random.seed, before, info = nm)
   }
 })
+
+test_that("a contrast column in an interaction is not read as a factor level", {
+  # With `contr.sum`, `G1:X` is column `G1` times `X`, although `G` has a level `1:X`.
+  d <- nt_data()
+  n <- nrow(d)
+  d$G <- factor(rep(c("ref", "1:X"), length.out = n)[order(d$C)], levels = c("ref", "1:X"))
+  d$H <- factor(rep(c("ref", "ref", "1:M"), length.out = n), levels = c("ref", "1:M"))
+  ext <- function(fm, fy, ...) {
+    medfit::extract_mediation(stats::lm(fm, d, ...), model_y = stats::lm(fy, d), treatment = "X",
+                              mediator = "M", data = d)
+  }
+  ex <- ext(M ~ G * X, Y ~ X + M, contrasts = list(G = "contr.sum"))
+  expect_true(all(c("G1", "G1:X") %in% ex@mediator_predictors))
+  for (method in c("plugin", "parametric_bootstrap")) {
+    expect_unsupported(suppressWarnings(pmed(ex, method = method, n_boot = 20, n_sim = 200, seed = 1)), "G1:X")
+  }
+  ey <- medfit::extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M", data = d,
+                                  model_y = stats::lm(Y ~ X + H * M, d, contrasts = list(H = "contr.sum")))
+  expect_unsupported(suppressWarnings(nt_run(ey)), "H1:M")
+  # The same factors in additive models run.
+  for (fm in list(M ~ X + G, M ~ X + G * C, M ~ X + C * G, M ~ X + G + H)) {
+    expect_runs(suppressWarnings(nt_run(ext(fm, Y ~ X + M + C))))
+  }
+})
+
+test_that("a logical covariate whose name starts the mediator's name is not behind it", {
+  d <- nt_data()
+  d$eligible <- rep(c(TRUE, TRUE, FALSE), length.out = nrow(d))
+  d$eligibleTRUE <- d$M
+  fy <- Y ~ X + eligibleTRUE + as.numeric(eligible)
+  expect_runs(suppressWarnings(pmed(fy, formula_m = eligibleTRUE ~ X, data = d, treatment = "X",
+                                    mediator = "eligibleTRUE", method = "plugin", n_sim = 200, seed = 1)))
+  # A real dummy column of a logical variable still counts.
+  own <- data.frame(b = c(TRUE, FALSE, TRUE, FALSE), bTRUE = c(1, 0, 1, 0))
+  expect_true("b" %in% .own_label_vars("bTRUE", own))
+})
+
+test_that("a missing value in a dummy column does not separate it from its factor", {
+  d <- nt_data()
+  d$armB <- as.numeric(d$arm == "B")
+  d$armB[2] <- NA
+  run <- function(fm) {
+    suppressWarnings(pmed(Y ~ arm + M + C, formula_m = fm, data = d, treatment = "armB", mediator = "M",
+                          method = "plugin", n_sim = 200, seed = 1))
+  }
+  expect_unsupported(run(M ~ arm + C + factor(arm):C), "C:factor(arm)B")
+  expect_unsupported(run(M ~ arm + C + I(arm == "B"):C), "C:I(arm == \"B\")TRUE")
+  expect_runs(run(M ~ arm + C))
+})

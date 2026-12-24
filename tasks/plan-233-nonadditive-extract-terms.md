@@ -86,3 +86,7 @@ On `c081ed2d` (the commits after it change only documentation):
 - Grid of 29,490 extracts against 0.7.2: all 3,542 additive runs are unchanged; non-additive runs drop from 7,272 to 164, and none is new. The 164 are one gap that 0.7.2 has too, listed in NEWS: no stored data, and a term built from the factor behind the treatment.
 - Mutation checks: each planned change to the code fails a test, except one listed in the plan as redundant.
 - Two blind reviews found one missed case and one false stop. Both are fixed and tested. There was no third review; the second reviewer's comparison was rerun in full instead.
+
+## Follow-up (2026-12-24, branch `feature/233-followup`)
+
+Two reviews of `release/0.7.3` found three gaps (spec rev 7). Fixed in `.offending_columns()` and `.own_label_vars()`, tests first: 12 failures without the fix, 319 passes and 0 failures with it. The mutation script has six more changes (the new rule removed; its coefficient test, its variable test and its first-piece limit removed; the logical column and the missing-value step removed). All 45 changes fail a test except the redundant one, the mediator label in `vars`.
