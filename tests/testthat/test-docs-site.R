@@ -802,3 +802,12 @@ testthat::test_that("the entry pages route to the sensitivity and parallel-media
     testthat::expect_match(cook, paste0(article, ".html"), fixed = TRUE, info = paste("cookbook:", article))
   }
 })
+
+testthat::test_that("the sensitivity article ties the class A range to the Makarov bound (#194)", {
+  path <- .site_path("vignettes", "sensitivity-analysis.qmd")
+  text <- gsub("\\s+", " ", paste(readLines(path, warn = FALSE), collapse = " "))
+  for (phrase in c("Makarov (1982)", "For a positive mediated effect", "not attained within class A",
+                   "Makarov, G. D. (1982)", "26(4), 803")) {
+    testthat::expect_match(text, phrase, fixed = TRUE, info = phrase)
+  }
+})

@@ -24,18 +24,15 @@ knitr::opts_chunk$set(
 )
 ```
 
-The `probmed` package integrates seamlessly with `lavaan`, the popular R package for structural equation modeling (SEM). This vignette demonstrates how to extract mediation structures from `lavaan` models and compute the probabilistic index of mediation ($P_{med}$).
+`probmed` reads mediation models fitted with `lavaan`, the R package for structural equation modeling (SEM). This article shows how to extract the mediation structure from a `lavaan` model and compute the probability of mediated shift ($P_{med}$).
 
 ## Prerequisites
 
-Ensure you have both `probmed` and `lavaan` installed:
+[Install probmed](introduction.html#installation) from GitHub (it is not on CRAN), and `lavaan` from CRAN:
 
 ```{r}
 #| eval: false
 install.packages("lavaan")
-# probmed is distributed on GitHub, not CRAN
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
 ```
 
 Load the packages:
@@ -87,6 +84,7 @@ summary(fit)
 ### 3. Extract Mediation Structure
 
 Use `extract_mediation()` to convert the `lavaan` object into a format `probmed` understands. You need to specify the treatment and mediator variables. The outcome variable is usually auto-detected, but you can specify it explicitly if needed.
+[Using probmed with medfit](medfit-integration.html) lists the extracts that `pmed()` accepts and how it checks them.
 
 ```{r}
 extract <- extract_mediation(fit, treatment = "X", mediator = "M")
@@ -123,9 +121,16 @@ are not detected (GitHub #219). When the model is an ordinary pair of regression
 `pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`, fits and checks both
 models itself. See [Troubleshooting](troubleshooting.html#the-extract-does-not-match-its-data).
 
+A treatment-by-mediator interaction is not supported for lavaan models, either as `X:M` in the model
+syntax or as a product column that you compute and enter as a covariate. `pmed()` stops in both cases,
+because it would hold the product fixed while the mediator varies (GitHub #219). For a Gaussian mediator
+and outcome, fit the interaction with the formula interface,
+`pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`.
+
 ## Models with Covariates
 
-`probmed` automatically handles covariates included in the `lavaan` model.
+`probmed` handles covariates included in the `lavaan` model. `method = "model_bootstrap"` returns no interval
+for a lavaan model with covariates; use one of the other methods.
 
 ```{r}
 # Add covariates
@@ -152,12 +157,15 @@ pmed(extract_cov, method = "plugin")
 
 A treatment-by-mediator interaction is supported through the formula interface (`Y ~ X * M + C`; see the
 [Cookbook](cookbook.html)), not through lavaan. Do not add a precomputed product column such as
-`XM = X * M` to a lavaan outcome model: `pmed()` would treat it as an ordinary covariate and return
-$P_{med}$ for a model without the interaction, with only the warning above (GitHub #219).
+`XM = X * M` to a lavaan outcome model: `pmed()` stops when it finds one, but it does not find every
+form of a product (GitHub #219; see `` ?`pmed-formula` ``).
 
 ## Standardized Estimates
 
-If you prefer to use standardized estimates, you can set `standardized = TRUE` in `extract_mediation()`. Note that this affects the interpretation of the path coefficients.
+You can set `standardized = TRUE` in `extract_mediation()`. The default contrast, from 0 to 1, is then one
+standard deviation of the treatment. Use such an extract with `method = "plugin"` only: the nonparametric
+bootstrap refits the raw data and returns the unstandardized $P_{med}$, and the other methods fail or return
+no interval. For an interval, standardize the columns of the data before you fit the model.
 
 ```{r}
 extract_std <- extract_mediation(
@@ -181,9 +189,8 @@ extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y")
 ```
 
 ### "Path not found"
-Ensure that the model actually contains the paths $M \sim X$, $Y \sim M$, and $Y \sim X$. If any of these are missing (e.g., if you fixed $c'$ to 0), `extract_mediation()` will fail because $P_{med}$ requires all three paths (though $c'$ can be 0, it must be in the model structure or handled as 0).
-
-Currently, `probmed` expects the direct effect $Y \sim X$ to be present in the model. If you omitted it (assuming full mediation), you can add it and fix it to 0 in `lavaan`: `Y ~ 0*X`.
+The model must contain the paths $M \sim X$ and $Y \sim M$. If you leave out the direct effect $Y \sim X$,
+`extract_mediation()` warns and sets it to 0.
 
 ::: {.next-action}
 **Next:** read [Comparing probmed Workflows](package-comparison.html).

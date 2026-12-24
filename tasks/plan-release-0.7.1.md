@@ -52,12 +52,12 @@ untouched formula and converter results are unaffected. Fixing it first delays 0
   merge `dev` into the branch (no force-push), re-run. Do not merge red.
 - [x] **R6. Adversarial review before merge** (global rule): the full `origin/main..release/0.7.1` diff, NEWS
   claims against the code, and #216's scope note; fix or triage its findings first.
-- [ ] **R7. Merge into `main` with a merge commit and `--match-head-commit` (Author).** Never squash.
-- [ ] **R8. Tag and GitHub release `v0.7.1` (Author).** Notes drafted from NEWS, leak-scanned. Close #209 and #210
+- [x] **R7. Merge into `main` with a merge commit and `--match-head-commit` (Author).** Never squash.
+- [x] **R8. Tag and GitHub release `v0.7.1` (Author).** Notes drafted from NEWS, leak-scanned. Close #209 and #210
   once the release is on `main` (they stay open until then); #216 stays open.
-- [ ] **R9. Verify site deploy and a clean install of `v0.7.1`**, including a seeded additive formula fit that records
+- [x] **R9. Verify site deploy and a clean install of `v0.7.1`**, including a seeded additive formula fit that records
   `refit_verified = TRUE` and a weighted bare extract that stops.
-- [ ] **R10. Post-release.** `release/post-0.7.1-dev-bump` (merge `main` into `dev`, bump to `0.7.1.9000`) as a merge
+- [x] **R10. Post-release.** `release/post-0.7.1-dev-bump` (merge `main` into `dev`, bump to `0.7.1.9000`) as a merge
   commit; update the `CLAUDE.md` Version line and `.STATUS`; CRAN stays unauthorized.
 
 ## Evidence already in hand (`dev` `2fafc4c`)
@@ -108,3 +108,16 @@ untouched formula and converter results are unaffected. Fixing it first delays 0
 - Re-run on the merged tree `f361ea2`: release gate passed; no-skip runner "89 tests in 6 files: none failed or
   skipped"; both site flavors and G9 "Built-site checks passed."; `rcmdcheck` 0/0/0; `parity-manuscript.R` 0 accuracy
   FAIL, 0 DRIFT; full suite 545 files, 6376 expectations, 0 failed, 0 skipped.
+- R7 (2026-12-21): after #224 and #225 were merged in, all eight hosted checks passed on `529c1e9` and the local
+  re-run there passed (release gate; no-skip runner "89 tests in 6 files: none failed or skipped"; both site flavors
+  and G9; `rcmdcheck` 0/0/0; `parity-manuscript.R` 0 accuracy FAIL, 0 DRIFT). The release diff was leak-scanned
+  clean. PR #217 merged into `main` as `dcb2102` with a merge commit (`--match-head-commit`); the pkgdown run on
+  `main` passed.
+- R8: tag `v0.7.1` and the GitHub release made from `dcb2102`, notes from NEWS (leak-scanned). #209 and #210 closed;
+  #216 open.
+- R9: the live site serves 0.7.1 (news page and the edited troubleshooting text). A clean install of the release
+  tarball reports 0.7.1; a seeded additive formula fit records `refit_verified = TRUE` (0.5344) and a weighted bare
+  extract stops. `remotes::install_github()` into a scratch library failed with "unable to install packages"; the
+  tarball was installed with `R CMD INSTALL` instead.
+- R10: `release/post-0.7.1-dev-bump` merges `main` into `dev`, bumps to `0.7.1.9000`, and updates the `CLAUDE.md`
+  Version line and `.STATUS`.

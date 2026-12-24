@@ -57,6 +57,57 @@ test_that("plot() draws for a bootstrap result and errors without a distribution
   expect_error(plot(.pp_fit("plugin")), "No bootstrap distribution")
 })
 
+.pp_plot_error <- function(x) conditionMessage(expect_error(plot(x), "No bootstrap distribution"))
+
+test_that("plot() names every bootstrap method for a single mediator without draws (#195)", {
+  skip_if_not_installed("nloptr")
+  for (method in c("plugin", "mbco")) {
+    msg <- .pp_plot_error(.pp_fit(method))
+    for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {
+      expect_match(msg, paste0("\"", m, "\""), fixed = TRUE, info = paste(method, m))
+    }
+    expect_no_match(msg, "@diagnostics", fixed = TRUE)
+    expect_match(msg, "need observed mediators", fixed = TRUE)
+  }
+})
+
+test_that("plot() draws a bootstrap in which only some draws failed", {
+  r <- .pp_fit("parametric_bootstrap")
+  S7::props(r) <- list(boot_estimates = replace(r@boot_estimates, 1:3, NA_real_))
+  tf <- tempfile(fileext = ".pdf")
+  grDevices::pdf(tf)
+  on.exit({ grDevices::dev.off(); unlink(tf) })
+  expect_no_error(plot(r))
+})
+
+test_that("plot() leaves out model_bootstrap for a parallel result without draws (#195)", {
+  ex <- extract_parallel(generate_parallel_data(n = 200, seed = 101))
+  msg <- .pp_plot_error(pmed(ex, method = "plugin"))
+  expect_match(msg, "\"parametric_bootstrap\"", fixed = TRUE)
+  expect_match(msg, "\"nonparametric_bootstrap\"", fixed = TRUE)
+  expect_no_match(msg, "model_bootstrap", fixed = TRUE)
+  expect_no_match(msg, "@diagnostics", fixed = TRUE)
+  # The advice is right: the parallel method rejects model_bootstrap.
+  expect_error(pmed(ex, method = "model_bootstrap", n_boot = 10L))
+})
+
+test_that("plot() says that every draw failed when a bootstrap ran (#195)", {
+  failed <- list(coef_m = NULL, coef_y = NULL, dy = NULL, eta_y = NULL,
+                 sigma_m_hat = NA_real_, sigma_y_hat = NA_real_, reason = "separated")
+  r <- with_mocked_bindings(.pp_fit("model_bootstrap", n_boot = 20L),
+                            .mb_draw = function(...) failed)
+  expect_length(r@boot_estimates, 20L)
+  msg <- .pp_plot_error(r)
+  expect_match(msg, "none of the 20 draws", fixed = TRUE)
+  # Both fields the message points to exist and explain the failure.
+  expect_match(msg, "@diagnostics$failures", fixed = TRUE)
+  expect_match(msg, "@diagnostics$n_valid", fixed = TRUE)
+  expect_identical(r@diagnostics$n_valid, 0L)
+  expect_identical(r@diagnostics$failures[["separated"]], 20L)
+  # No advice to run another bootstrap.
+  expect_no_match(msg, "parametric_bootstrap", fixed = TRUE)
+})
+
 test_that("PmedResult validator flags out-of-range estimate and bad ci bounds", {
   # estimate outside [0,1] -> warning branch (classes.R)
   expect_warning(

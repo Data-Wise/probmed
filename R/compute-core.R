@@ -8,9 +8,18 @@
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
                           n_sim = 10000, outcome_treatment = NULL, ...) {
+  # The X:M marker is not trusted: every marked extract gets the strict refit
+  # check, once, here and first, where the converter used to run it (#211, #216).
+  # Checks that rebuild a design do not move the random-number stream (#223).
+  refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) {
+    .with_preserved_rng(.xm_refit_stop(extract))
+  }
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
+  # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
+  .product_column_stop(extract)
   .stop_renamed_hold_at(...names())
+  .stop_fit_arguments(...names())
   if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (!is.null(marker)) {
@@ -26,13 +35,12 @@
   }
   # An additive extract carries no record of weights or an offset (#209). A
   # formula-interface extract is checked against its saved design, so a design
-  # attribute alone is not trusted; the X:M converter checks its own extracts.
-  refit <- NULL
+  # attribute alone is not trusted.
   if (is.null(marker)) {
-    refit <- .refit_stop(.refit_agreement(extract))
+    refit <- .refit_stop(.with_preserved_rng(.refit_agreement(extract)), extract)
   }
   # A separated binary fit has no MLE; stop rather than simulate from it.
-  separation <- .check_original_separation(extract)
+  separation <- .with_preserved_rng(.check_original_separation(extract))
   if (method %in% c("nonparametric_bootstrap", "model_bootstrap") &&
       (!.is_gaussian(extract@family_m) || !.is_gaussian(extract@family_y)) &&
       (!length(separation) || any(separation != "ok"))) {
@@ -49,9 +57,10 @@
     plugin = .pmed_plugin(
       extract, x_ref, x_value, n_sim = n_sim, seed = seed, ...
     ),
-    mbco = .pmed_mbco(
+    # Deterministic, but it rebuilds the designs.
+    mbco = .with_preserved_rng(.pmed_mbco(
       extract, x_ref, x_value, ci_level = ci_level, ...
-    ),
+    )),
     model_bootstrap = .pmed_model_boot(
       extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, ...
     )
@@ -161,7 +170,7 @@
 #' The common treatment term cancels for an additive Gaussian outcome.
 #' For a binary outcome it can shift both risks and change their difference. The intercepts and
 #' families matter only for non-Gaussian models (they cancel in the Gaussian
-#' linear contrast); their defaults keep Gaussian behaviour unchanged.
+#' linear contrast); their defaults keep Gaussian behavior unchanged.
 #' `lp_m0` / `lp_y0`, when given, are per-row covariate linear predictors
 #' (see `.std_linear_predictors()`); each pair then draws one analysis row and
 #' uses it in both arms, standardizing over the observed covariates.

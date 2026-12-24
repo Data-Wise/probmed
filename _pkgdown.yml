@@ -16,8 +16,8 @@ template:
     bg: "#ffffff"
     fg: "#212529"
     # Modern, readable fonts (consistent with mediationverse)
-    base_font: { google: "Inter" }
-    heading_font: { google: "Montserrat" }
+    base_font: { google: { family: "Inter", wght: [400, 600, 700] } }
+    heading_font: { google: { family: "Montserrat", wght: [400, 600, 700] } }
     code_font: { google: "Fira Code" }
     font-size-base: 1rem
 
@@ -81,21 +81,25 @@ navbar:
         href: articles/confidence-intervals.html
       - text: "Sensitivity analysis"
         href: articles/sensitivity-analysis.html
-      - text: "─────────────"
+      - text: "---------"
       - text: "Technical notes"
       - text: "The P_med estimand"
         href: articles/technical-note-estimand.html
     integrate:
       text: Integrate
       menu:
-      - text: "lavaan Integration"
+      - text: "Using probmed with medfit"
+        href: articles/medfit-integration.html
+      - text: "Working with lavaan models"
         href: articles/lavaan-integration.html
-      - text: "mediation Package Integration"
+      - text: "Using the mediation package"
         href: articles/mediation-integration.html
-      - text: "Package Comparison"
+      - text: "Comparing probmed workflows"
         href: articles/package-comparison.html
-      - text: "─────────────"
+      - text: "---------"
       - text: "Ecosystem"
+      - text: "medfit documentation"
+        href: https://data-wise.github.io/medfit/
       - text: "The mediationverse"
         href: https://data-wise.github.io/mediationverse/articles/ecosystem.html
       - text: "Development roadmap"
@@ -187,6 +191,7 @@ articles:
   - title: "Integration Guides"
     navbar: ~
     contents:
+      - medfit-integration
       - lavaan-integration
       - mediation-integration
       - package-comparison

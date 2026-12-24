@@ -31,7 +31,7 @@
 
 \item{seed}{Optional integer seed.}
 
-\item{...}{Passed to the method.}
+\item{...}{Passed to the method. \code{weights}, \code{offset} and \code{subset} raise an error.}
 }
 \description{
 Computes the joint P_med for k parallel mediators (all moved together from
@@ -42,10 +42,25 @@ See \code{vignette("parallel-mediation", package = "probmed")} for the estimand.
 The closed form assumes independent mediator residuals. When \code{extract@data} is present,
 the residual correlation is measured: a difference of more than 0.01 between the
 independent and the full-covariance plugin probability raises a warning, and both
-values are recorded in \verb{@diagnostics$parallel}. The nonparametric bootstrap and
-\code{"mbco"} refit unweighted least-squares models from \code{extract@data}; they stop when
-that refit does not reproduce the supplied a and b paths (weights, no intercept, another
-estimator) or, for MBCO, when the outcome model has no treatment term.
+values are recorded in \verb{@diagnostics$parallel}.
+
+Every method stops for a term that carries part of the effect outside the \code{a} and \code{b} paths: a
+transformed treatment in a mediator model (\code{I(X^2)}, \code{cut(X, 3)}), a treatment-by-covariate
+interaction there (\code{arm * age}), a transformed mediator in the outcome model (\code{I(M1^2)}), or one
+mediator in another mediator's model. The check reads the
+term labels, so a column built by hand, such as \code{X2 <- X^2}, is not found. A transformed
+treatment in the outcome model is accepted, because it cancels.
+
+Before computing, every method refits an \code{lm()} or \code{glm()} extract without weights on
+\code{extract@data} and stops when the refit does not reproduce its coefficients and residual
+SDs (weights, an offset, models fitted to different rows, an edited extract, or a
+transformed response such as \code{log(Y)}, which must be its own column of the data). An extract
+that cannot be checked (lavaan, no stored data, a \code{poly()} term) runs with a warning. The
+outcome is in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}) and \code{refit_reason}.
+The nonparametric bootstrap and \code{"mbco"} also need models that can be refitted with an
+intercept from the columns of \code{extract@data}, and stop otherwise (a factor covariate, no
+intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
+has no treatment term.
 
 The bootstraps report an interval only when at least 99\% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in

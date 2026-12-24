@@ -169,6 +169,50 @@ NULL
   invisible(TRUE)
 }
 
+#' Check a marked `X:M` extract before computing (#211, #216)
+#'
+#' Every extract carrying the `probmed_xm` marker reaches computation through
+#' `.pmed_compute()`, which calls this once: the marker itself is not trusted.
+#' Both models must be Gaussian with an identity link and pass
+#' `.xm_check_continuous()`, and an unweighted refit of both equations (on the
+#' saved design when there is one) must reproduce every coefficient, both
+#' residual SDs and both covariance blocks, with a zero cross-equation block.
+#' A mismatch or a check that cannot run stops.
+#' @param extract A marked `medfit::MediationData`.
+#' @return The list from `.refit_agreement()` (status `TRUE`).
+#' @keywords internal
+.xm_refit_stop <- function(extract) {
+  ident <- function(f) inherits(f, "family") && identical(f$family, "gaussian") &&
+    identical(f$link, "identity")
+  if (!ident(extract@family_m) || !ident(extract@family_y)) {
+    stop("pmed() supports a treatment-by-mediator interaction only for a ",
+         "continuous Gaussian mediator and outcome: this extract has a ",
+         "non-Gaussian or non-identity family (GitHub #192).", call. = FALSE)
+  }
+  .xm_check_continuous(extract)
+  chk <- .refit_agreement(extract, strict = TRUE)
+  if (isFALSE(chk$status)) {
+    stop("pmed() does not support weighted fits with a treatment-by-mediator ",
+         "interaction in v1: an unweighted refit of both equations from the ",
+         "stored data does not reproduce this extract (", chk$reason, "). ",
+         "Possible causes: non-unit weights, an offset, a robust covariance ",
+         "matrix, a model without an intercept or a function such as log() ",
+         "redefined when the model was fitted. Use the formula interface of ",
+         "pmed().", .refit_name_hint(extract, chk$reason), call. = FALSE)
+  }
+  if (is.na(chk$status)) {
+    # `.check_supported_extract()` runs later, so name aliased coefficients here.
+    .stop_aliased(extract)
+    # A result of the formula interface holds a saved design; that advice is spent.
+    saved <- !is.null(attr(extract, "probmed_design", exact = TRUE))
+    stop("pmed() cannot check this treatment-by-mediator extract for weights ",
+         "or an offset: an unweighted refit from the stored data could not be ",
+         "run: ", chk$reason, ".",
+         if (!saved) " Use the formula interface of pmed().", call. = FALSE)
+  }
+  chk
+}
+
 #' Convert a `medfit::InteractionMediationData` into a marked extract
 #'
 #' Keeps the raw coefficients (including the mediator slope `y_M` and the
@@ -177,12 +221,16 @@ NULL
 #' `probmed_design`: a bare extract rebuilds its design from the data.
 #' @param ix A `medfit::InteractionMediationData`.
 #' @param outcome_treatment `"x_value"` or `"x_ref"`.
-#' @param verified `TRUE` when the caller fitted both models itself without
-#'   weights or offsets (the formula method); otherwise the extract must be
-#'   reproduced by an unweighted refit from its stored data.
 #' @keywords internal
-.xm_as_mediation <- function(ix, outcome_treatment = "x_value", verified = FALSE) {
+.xm_as_mediation <- function(ix, outcome_treatment = "x_value") {
   .check_outcome_treatment(outcome_treatment)
+  # lavaan names its interaction coefficients differently, so none would be found below (#219).
+  if (identical(ix@source_package, "lavaan")) {
+    stop("lavaan extracts with a treatment-by-mediator interaction are not supported; ",
+         "for a continuous mediator and outcome, use the formula interface, `pmed(",
+         ix@outcome, " ~ ", ix@treatment, " * ", ix@mediator,
+         " + ..., formula_m = ...)` (GitHub #219).", call. = FALSE)
+  }
   .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator
@@ -234,34 +282,12 @@ NULL
     converged = ix@converged,
     source_package = ix@source_package
   )
-  # medfit sets the weights attribute from the mediator model only, so an
-  # outcome-only weighted fit or an outcome offset is caught by refitting both
-  # equations unweighted. A bare extract must pass that check: an inconclusive
-  # refit (a poly() term, say) is not evidence of an unweighted fit. The
-  # formula method fits both models itself and rejects weights and offsets.
+  # medfit sets the weights attribute from the mediator model only. An
+  # outcome-only weighted fit or an outcome offset is caught by the strict
+  # refit check, which .pmed_compute() runs on every marked extract (#216).
   if (!is.null(attr(ix@data, "medfit_weights"))) {
     stop("pmed() does not support weighted fits with a treatment-by-mediator ",
          "interaction in v1.", call. = FALSE)
-  }
-  if (!isTRUE(verified)) {
-    chk <- .refit_agreement(ex, strict = TRUE)
-    ok <- chk$status
-    if (isFALSE(ok)) {
-      stop("pmed() does not support weighted fits with a treatment-by-mediator ",
-           "interaction in v1: an unweighted refit of both equations from the ",
-           "stored data does not reproduce this extract (", chk$reason, "). ",
-           "Possible causes: non-unit weights, an offset, a robust covariance ",
-           "matrix, a model without an intercept or a function such as log() ",
-           "redefined when the model was fitted. Use the formula interface of ",
-           "pmed().", call. = FALSE)
-    }
-    if (is.na(ok)) {
-      stop("pmed() cannot check this treatment-by-mediator extract for weights ",
-           "or an offset: an unweighted refit from the stored data could not be ",
-           "run (no stored data, a poly() term or a column name with two ",
-           "possible meanings?). Use the ",
-           "formula interface of pmed().", call. = FALSE)
-    }
   }
   attr(ex, "probmed_xm") <- list(label = inter, outcome_treatment = outcome_treatment)
   ex

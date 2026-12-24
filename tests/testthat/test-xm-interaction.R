@@ -208,8 +208,9 @@ test_that("the converter stops on weighted fits with its own message", {
     stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + X:M, dat, weights = w), data = dat)
   expect_null(attr(out_w@data, "medfit_weights"))
-  expect_error(.xm_as_mediation(out_w, "x_value"), msg)
-  expect_error(.xm_as_mediation(out_w, "x_value"), "pmed()", fixed = TRUE)
+  # Outcome-only weights are caught by the strict check in .pmed_compute() (#216).
+  expect_error(pmed(out_w, method = "plugin"), msg)
+  expect_error(pmed(out_w, method = "plugin"), "formula interface of pmed()", fixed = TRUE)
   expect_no_error(.xm_as_mediation(xm_extract(dat), "x_value"))
 })
 
@@ -845,9 +846,16 @@ test_that("X:M MBCO with a covariate equals an additive model with the column (X
     xm <- pmed(fy, formula_m = M ~ X + C, data = dat, treatment = "X",
                mediator = "M", x_ref = ct[["x_ref"]], x_value = ct[["x_value"]],
                outcome_treatment = "x_value", method = "mbco")
-    ad <- pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
-               treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
-               x_value = ct[["x_value"]], method = "mbco")
+    additive <- function() {
+      pmed(Y ~ X + M + C + XMc, formula_m = M ~ X + C, data = dat,
+           treatment = "X", mediator = "M", x_ref = ct[["x_ref"]],
+           x_value = ct[["x_value"]], method = "mbco")
+    }
+    # Users are stopped on this column (#219). Here it is the reference: at the
+    # level h, holding (X - h) * M fixed leaves the slope theta_M(h) of M.
+    expect_error(additive(), "`XMc` equals the product", fixed = TRUE)
+    ad <- with_mocked_bindings(additive(),
+                               .product_column_stop = function(extract) invisible(NULL))
     expect_true(isTRUE(xm@converged) && isTRUE(ad@converged), label = lab)
     expect_lt(abs(xm@estimate - ad@estimate), 1e-8, label = lab)
     expect_lt(abs(xm@ci_lower - ad@ci_lower), 1e-8, label = lab)

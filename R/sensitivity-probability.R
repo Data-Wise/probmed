@@ -228,10 +228,12 @@ PmedProbabilitySensitivity <- S7::new_class(
 }
 
 #' The V1 stop for a treatment-by-mediator interaction
+#' @param detail Text added to the message, for a hand-built product column (#219).
 #' @keywords internal
-.pps_interaction_stop <- function() {
+.pps_interaction_stop <- function(detail = NULL) {
   stop("Treatment-by-mediator interactions are not supported in V1: ",
-       "pmed_probability_sensitivity() needs an additive model.", call. = FALSE)
+       "pmed_probability_sensitivity() needs an additive model",
+       if (!is.null(detail)) paste0("; ", detail), ".", call. = FALSE)
 }
 
 #' Eligibility checks (spec "Eligibility"); errors before any computation
@@ -245,7 +247,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   # from one) is not additive, so stop before any property is read.
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) .pps_interaction_stop()
   pkg <- extract@source_package
-  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats")) {
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats") %in% TRUE) {
     stop("pmed_probability_sensitivity() supports lm/glm extracts only ",
          "(source_package \"stats\", \"stats::lm\" or \"stats::glm\"); got \"", pkg, "\".", call. = FALSE)
   }
@@ -256,16 +258,21 @@ PmedProbabilitySensitivity <- S7::new_class(
          call. = FALSE)
   }
   .check_supported_extract(extract, method = "plugin")
+  found <- .with_preserved_rng(.product_column(extract))
+  if (!is.null(found)) {
+    .pps_interaction_stop(.product_column_text(extract, found$mediator, found$column))
+  }
   if (!is.null(attr(extract@data, "medfit_weights"))) {
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)
   }
-  refit <- .refit_agreement(extract)
+  refit <- .with_preserved_rng(.refit_agreement(extract))
   if (isFALSE(refit$status)) {
     stop("pmed_probability_sensitivity() supports unweighted fits only: the ",
          "extract does not reproduce an unweighted least-squares fit of its ",
          "stored data (", refit$reason, "; case weights, a `subset`, or a ",
-         "modified model?).", call. = FALSE)
+         "modified model?).",
+         .refit_name_hint(extract, refit$reason, formula = TRUE), call. = FALSE)
   }
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
   op <- setdiff(extract@outcome_predictors, "(Intercept)")
@@ -734,9 +741,13 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' nested outcome follows the fitted conditional outcome distribution at its
 #' own mediator value and the held treatment.
 #'
-#' `range_class_a` is the range of the cross-world probability over all
-#' couplings of the two nested outcome distributions, the Makarov (1982)
-#' bounds for the probability that one outcome exceeds the other.
+#' `range_class_a` is the range of the cross-world probability over class A. For
+#' a positive mediated effect, the infimum equals the Makarov (1982) lower bound
+#' for the two nested outcome distributions given covariates, which is approached
+#' but not attained within class A, and the supremum 1 is attained. For a negative effect, the
+#' infimum 0 is attained, and the supremum equals the Makarov upper bound, which
+#' is approached but not attained within class A. `outcome_order = "lower"` swaps
+#' the two cases. For a zero effect the range is the open interval (0, 1).
 #' Compare it with `range_attainable`, which covers the
 #' Gaussian dependence family, and `range_evaluated`, which covers the grid.
 #' Parentheses mark unattained endpoints. Crossings refer to the Gaussian
@@ -779,6 +790,12 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' @return A [PmedProbabilitySensitivity] object with the scenario table,
 #'   reference value, threshold, contrast, closed-form crossings, attainable and
 #'   evaluated ranges, the class A range for `gaussian_cross_world`, and diagnostics.
+#'
+#' @references
+#' Makarov, G. D. (1982). Estimates for the distribution function of a sum of
+#' two random variables when the marginal distributions are fixed. \emph{Theory
+#' of Probability and Its Applications}, 26(4), 803-806.
+#' \doi{10.1137/1126086}
 #'
 #' @examples
 #' set.seed(1)

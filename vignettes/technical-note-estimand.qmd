@@ -26,7 +26,7 @@ For treatment contrast $x$ (treated) versus $x^*$ (control), mediator $M$ and ou
 $$P_{med} = P\{Y(x, M(x)) > Y(x, M(x^*))\} + \tfrac12 P\{Y(x, M(x)) = Y(x, M(x^*))\}.$$
 
 Treatment is held at $x$ in both potential outcomes. Only the mediator is varied, and its two
-draws are independent. This matches Definition 1 of the manuscript and is implemented in
+draws are independent. This is Definition 1, implemented in
 `.pmed_core_simple()` (`R/compute-core.R`).
 
 ## Consequences

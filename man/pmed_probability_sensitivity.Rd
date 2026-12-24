@@ -100,9 +100,13 @@ mediators jointly (joint A2). Given both mediators and covariates, each
 nested outcome follows the fitted conditional outcome distribution at its
 own mediator value and the held treatment.
 
-\code{range_class_a} is the range of the cross-world probability over all
-couplings of the two nested outcome distributions, the Makarov (1982)
-bounds for the probability that one outcome exceeds the other.
+\code{range_class_a} is the range of the cross-world probability over class A. For
+a positive mediated effect, the infimum equals the Makarov (1982) lower bound
+for the two nested outcome distributions given covariates, which is approached
+but not attained within class A, and the supremum 1 is attained. For a negative effect, the
+infimum 0 is attained, and the supremum equals the Makarov upper bound, which
+is approached but not attained within class A. \code{outcome_order = "lower"} swaps
+the two cases. For a zero effect the range is the open interval (0, 1).
 Compare it with \code{range_attainable}, which covers the
 Gaussian dependence family, and \code{range_evaluated}, which covers the grid.
 Parentheses mark unattained endpoints. Crossings refer to the Gaussian
@@ -132,6 +136,12 @@ s1@crossings
 s2 <- pmed_probability_sensitivity(fit, method = "gaussian_cross_world")
 s2@range_class_a
 s2@range_attainable
+}
+\references{
+Makarov, G. D. (1982). Estimates for the distribution function of a sum of
+two random variables when the marginal distributions are fixed. \emph{Theory
+of Probability and Its Applications}, 26(4), 803-806.
+\doi{10.1137/1126086}
 }
 \seealso{
 Other sensitivity analyses:

@@ -85,7 +85,7 @@ test_that("an X:M extract fitted with a masked function stops", {
   expect_no_error(mf_run(ok, "nonparametric_bootstrap"))
 })
 
-test_that("a parallel extract fitted with a masked function stops on the refitting methods", {
+test_that("a parallel extract fitted with a masked function stops on every method", {
   d <- mf_data()
   ex <- mf_fit_masked(medfit::extract_mediation(
     object = stats::lm(M ~ X + log(C), d),
@@ -97,14 +97,17 @@ test_that("a parallel extract fitted with a masked function stops on the refitti
     expect_error(mf_run(ex, m), "does not reproduce the supplied a and b paths", info = m)
     expect_error(mf_run(ex, m), "redefined when the model was fitted", info = m)
   }
-  # The plug-in and parametric bootstrap read only the stored coefficients, so
-  # they run, but their residual-correlation diagnostic must not use the
-  # rebuilt (different) mediator models.
+  # The plug-in and parametric bootstrap read only the stored coefficients; the
+  # refit check stops them too (#218).
   for (m in c("plugin", "parametric_bootstrap")) {
-    res <- mf_run(ex, m)
-    expect_false(res@diagnostics$parallel$residual_correlation_checked, info = m)
-    expect_match(res@diagnostics$parallel$reason, "do not reproduce the extract's a paths", info = m)
+    expect_error(mf_run(ex, m), "redefined when the model was fitted", info = m)
   }
+  # The residual-correlation diagnostic must not use the rebuilt (different)
+  # mediator models.
+  res <- probmed:::.pmed_parallel_residual_check(
+    probmed:::.pmed_parallel_plugin(ex, 0, 1), ex, 0, 1)
+  expect_false(res@diagnostics$parallel$residual_correlation_checked)
+  expect_match(res@diagnostics$parallel$reason, "do not reproduce the extract's a paths")
   # Control: the same parallel fit with base log() passes both checks.
   ok <- medfit::extract_mediation(
     object = stats::lm(M ~ X + log(C), d),

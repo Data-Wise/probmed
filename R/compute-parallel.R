@@ -53,9 +53,16 @@
   # One Gaussian-only check for every method, ahead of the reproducibility check (which reads
   # the residual SDs): a non-Gaussian fit must get the Gaussian-only message, not a refit error.
   .pmed_parallel_require_gaussian(extract)
+  # A hand-built X*M covariate, before the checks that can stop or warn for another reason (#219).
+  .product_column_stop(extract)
+  .with_preserved_rng(.parallel_terms_stop(extract))
+  # Checks that rebuild a design do not move the random-number stream (#223).
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
-    .pmed_parallel_require_reproducible(extract, method)
+    .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
   }
+  # Every method: the plug-in and the parametric bootstrap read stored coefficients, so a
+  # weighted fit would otherwise pass unseen (#218).
+  refit <- .parallel_refit_stop(.with_preserved_rng(.parallel_refit_agreement(extract)), extract)
   res <- switch(method,
     plugin = .pmed_parallel_plugin(
       extract, x_ref, x_value, ...
@@ -66,11 +73,351 @@
     nonparametric_bootstrap = .pmed_parallel_nonparametric_boot(
       extract, x_ref, x_value, n_boot, ci_level, seed, ...
     ),
-    mbco = .pmed_parallel_mbco(
+    # Deterministic, but it rebuilds the designs.
+    mbco = .with_preserved_rng(.pmed_parallel_mbco(
       extract, x_ref, x_value, ci_level = ci_level, ...
-    )
+    ))
   )
-  .pmed_parallel_residual_check(res, extract, x_ref, x_value)
+  res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value))
+  .parallel_refit_warn(refit)
+  res@diagnostics <- c(res@diagnostics, list(
+    refit_verified = refit$status, refit_reason = refit$reason
+  ))
+  res
+}
+
+#' Stop for model terms that the joint closed form cannot represent
+#'
+#' The closed form moves each mediator by its `a` path and the outcome by its `b` paths only.
+#' Another function of the treatment in a mediator model, a function of a mediator in the
+#' outcome model, or one mediator in another's model carries part of the effect outside those
+#' paths, so P_med would be wrong. A function of the treatment in the outcome model cancels.
+#' @keywords internal
+.parallel_terms_stop <- function(extract) {
+  tx <- extract@treatment
+  meds <- extract@mediators
+  data <- extract@data
+  # The treatment is a coefficient label, such as `armB`, `factor(arm)1` or `log(dose)`: a term that
+  # uses the variable behind it counts too, except the main effects of the treatment's other levels.
+  tx_vars <- c(tx, .coef_label_vars(tx, data))
+  tx_factor <- .label_factor(tx, data)
+  # Without data, the linear contrast `o.L` of an ordered treatment is known by its name only.
+  if (is.null(data) && endsWith(tx, ".L")) {
+    tx_vars <- c(tx_vars, paste0(sub("[.]L$", "", tx), c("", ".Q")))
+  }
+  # Labels that use `vars` other than as a main effect.
+  transformed <- function(labels, vars) {
+    # A hand-built extract may hold no labels; the refit check reports that.
+    if (!is.character(labels)) return(character(0))
+    labels <- setdiff(labels, c("(Intercept)", tx, meds))
+    # Without data, a treatment label such as `hyhi-dose` cannot be parsed: match its text.
+    joined <- rep(FALSE, length(labels))
+    if (is.null(data) && tx %in% vars) {
+      joined <- startsWith(labels, paste0(tx, ":")) | endsWith(labels, paste0(":", tx))
+    }
+    labels[joined | vapply(labels, function(lab) {
+      any(.coef_label_vars(lab, data) %in% vars) && !any(.label_factor(lab, data) %in% tx_factor)
+    }, logical(1))]
+  }
+  # A term that lm() left out as aliased (an NA coefficient) carries no effect.
+  fitted_terms <- function(labels, prefix) {
+    if (!is.character(labels)) return(labels)
+    est <- extract@estimates
+    aliased <- names(est)[is.na(est)]
+    labels[!paste0(prefix, labels) %in% aliased]
+  }
+  quoted <- function(x) paste0("`", x, "`")
+  bad <- character(0)
+  for (j in seq_along(extract@mediator_predictors)) {
+    labels <- fitted_terms(extract@mediator_predictors[[j]], paste0("m", j, "_"))
+    hit <- c(intersect(labels, meds), transformed(labels, c(tx_vars, meds)))
+    if (length(hit)) bad <- c(bad, paste(quoted(hit), "in the model of", quoted(meds[j])))
+  }
+  hit <- transformed(fitted_terms(extract@outcome_predictors, "y_"), meds)
+  if (length(hit)) bad <- c(bad, paste(quoted(hit), "in the outcome model"))
+  if (length(bad)) {
+    stop("pmed() does not support these terms in a parallel model: ", paste(bad, collapse = ", "),
+         ". They carry part of the effect outside the a and b paths, so P_med would be wrong. Use ",
+         "the treatment and the mediators untransformed, and no mediator as a predictor of another; ",
+         "covariates may be transformed.",
+         if (endsWith(tx, ".L") && !tx %in% names(data)) {
+           " For an ordered treatment `o`, refit with `factor(o, ordered = FALSE)`."
+         },
+         if (is.null(data)) {
+           paste0(" This extract stores no data, so a factor level can look like a term: pass `data` ",
+                  "to extract_mediation().")
+         }, call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' Variables used by the model term behind a coefficient label
+#'
+#' The label is read by `.label_parts()`, so a name inside a factor level does not count. A component
+#' that cannot be read from the data is judged by its text.
+#' @keywords internal
+.coef_label_vars <- function(label, data = NULL) {
+  unique(unlist(lapply(.label_parts(label, data, asNamespace("stats")), `[[`, "vars")))
+}
+
+#' @rdname dot-coef_label_vars
+#' @keywords internal
+.label_factor <- function(label, data) {
+  # The factor whose level the whole label names: a column, or a call such as `factor(arm)`.
+  parts <- .label_parts(label, data, asNamespace("stats"))
+  if (length(parts) != 1L) return(NULL)
+  if (!is.null(parts[[1L]]$factor)) return(parts[[1L]]$factor)
+  # Indicators of two values of one variable, `I(arm == "a")` and `I(arm == "b")`, are never both 1.
+  expr <- .parse_label(sub("TRUE$", "", label))
+  repeat {
+    head <- if (is.call(expr)) as.character(expr[[1L]])[1L] else ""
+    if (length(expr) == 2L && head %in% c("I", "(", "as.numeric", "as.integer") ||
+        head == "ifelse" && identical(as.list(expr)[3:4], list(1, 0))) {
+      expr <- expr[[2L]]
+    } else if (head == "*" && identical(expr[[2L]], 1)) {
+      expr <- expr[[3L]]
+    } else {
+      break
+    }
+  }
+  if (head %in% c("==", "%in%") && is.symbol(expr[[2L]]) && !is.language(expr[[3L]])) {
+    return(paste(expr[[2L]], "=="))
+  }
+  # A call that was not evaluated is known by its name.
+  lead <- .leading_call(label)
+  if (is.null(lead) || is.data.frame(data) && .is_plain_call(lead)) return(NULL)
+  suffix <- .byte_text(label, nchar(lead, "bytes") + 1L)
+  head <- .parse_label(lead)[[1L]]
+  if (is.call(head)) head <- head[[length(head)]]
+  is_factor <- grepl("^(factor|as.factor|ordered|cut|relevel|reorder|droplevels|as.character|interaction|C|fct_.*)$",
+                     as.character(head)[1L])
+  if (is_factor && nzchar(suffix) && !grepl("^([.][LQC]|\\^[0-9]+)$", suffix)) lead
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.leading_call <- function(text) {
+  # The first complete call.
+  for (end in which(charToRaw(text) == charToRaw(")"))) {
+    lead <- .byte_text(text, 1L, end)
+    if (is.call(.parse_label(lead))) return(lead)
+  }
+  NULL
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.parse_label <- function(text) tryCatch(str2lang(text), error = function(e) NULL)
+
+#' @rdname label-parts
+#' @param text,from,to A string and byte positions in it: a level may hold bytes that are not valid text.
+#' @keywords internal
+.byte_text <- function(text, from, to = nchar(text, "bytes")) {
+  if (from > to) return("")
+  out <- rawToChar(charToRaw(text)[from:to])
+  Encoding(out) <- Encoding(text)
+  out
+}
+
+#' @rdname label-parts
+#' @keywords internal
+.first_component <- function(label) {
+  # The text before the first `:` outside brackets, `backticks` and quoted arguments. Brackets of
+  # either kind count, because the interval `(0.8,2.6]` closes with the other one.
+  bytes <- charToRaw(label)
+  bytes[bytes >= as.raw(128)] <- charToRaw("x")
+  ch <- rawToChar(bytes, multiple = TRUE)
+  depth <- 0L
+  quote <- ""
+  # The `::` of `stats::poly(X, 2)` is not a join.
+  i <- max(0L, attr(regexpr("^[[:alnum:].]+:::?[[:alnum:]._]+[(]", paste(ch, collapse = "")), "match.length") - 1L)
+  while (i < length(ch)) {
+    i <- i + 1L
+    if (nzchar(quote)) {
+      if (ch[i] == "\\") i <- i + 1L else if (ch[i] == quote) quote <- ""
+    } else if ((ch[i] == "`" || ch[i] == "\"" && depth > 0L) && ch[i] %in% ch[-seq_len(i)]) {
+      quote <- ch[i]
+    } else if (ch[i] %in% c("(", "[")) {
+      depth <- depth + 1L
+    } else if (ch[i] %in% c(")", "]")) {
+      depth <- depth - 1L
+    } else if (ch[i] == ":" && depth <= 0L) {
+      return(.byte_text(label, 1L, i - 1L))
+    }
+  }
+  label
+}
+
+#' @rdname dot-coef_label_vars
+#' @keywords internal
+.label_component_vars <- function(part) {
+  # The pattern functions below stop on invalid bytes.
+  if (!validEnc(part)) part <- iconv(part, "ASCII", "ASCII", sub = ".")
+  # `X > 0TRUE`, `C > XTRUE`; but a column named `XTRUE` keeps its name.
+  bare <- sub("(TRUE|FALSE)$", "", part)
+  if (is.call(.parse_label(bare))) part <- bare
+  # Text right after a call is a level or a column suffix (`factor(G)>X`, `poly(X, 2)1`), unless it
+  # can continue the expression: R writes `log(C) > X` with spaces.
+  lead <- .leading_call(part)
+  if (!is.null(lead) && !grepl("^[[:space:](^$@/[]", substring(part, nchar(lead) + 1L))) part <- lead
+  # The longest leading text that parses: `cut(X, 3)(0.8,2.6]`.
+  closing <- gregexpr(")", part, fixed = TRUE)[[1L]]
+  for (end in c(nchar(part), rev(closing[closing > 0L]))) {
+    text <- substr(part, 1L, end)
+    expr <- .parse_label(text)
+    if (is.null(expr)) next
+    # Arithmetic outside a call is formula syntax, so `Gpre-X` is a level of `G` and `factor(X)-1`
+    # a level of `factor(X)`: only the leading operand is a model expression.
+    level <- FALSE
+    while (is.call(expr) && as.character(expr[[1L]])[1L] %in% c("+", "-", "*", "/", "^")) {
+      expr <- expr[[2L]]
+      level <- TRUE
+    }
+    # `factor(G)(M)` is level `(M)`.
+    if (is.call(expr) && is.call(expr[[1L]]) &&
+        as.character(expr[[1L]][[1L]])[1L] %in%
+          c("factor", "as.factor", "ordered", "droplevels", "relevel", "reorder", "interaction", "cut")) {
+      expr <- expr[[1L]]
+    }
+    if (is.symbol(expr)) return(if (level) character(0) else as.character(expr))
+    # `Ga (M)` is level `a (M)` of `G`: a deparsed call has no space before its parenthesis.
+    if (is.call(expr) && is.symbol(expr[[1L]]) && grepl("^[[:alnum:]._]+ +\\(", text)) next
+    return(all.vars(expr))
+  }
+  character(0)
+}
+
+#' Refit agreement check for parallel extracts (#218)
+#'
+#' A parallel extract is k single-mediator extracts that share one outcome equation, so each
+#' mediator's view goes through `.refit_agreement()` (#209). A mismatch in any view outranks an
+#' unverifiable one. The parametric bootstrap draws from the aliases `a{j}` and `b{j}`, so these
+#' and their covariance block must equal the structural coefficients they copy.
+#'
+#' @param extract A `medfit::ParallelMediationData`.
+#' @return A list with `status` (`TRUE` agrees, `FALSE` does not, `NA` cannot be checked) and
+#'   `reason`.
+#' @name parallel-refit-check
+#' @keywords internal
+.parallel_refit_agreement <- function(extract) {
+  pkg <- extract@source_package
+  if (!is.character(pkg) || length(pkg) != 1L || !startsWith(pkg, "stats") %in% TRUE) {
+    return(list(status = NA, reason = paste0("extracts from \"", paste(pkg, collapse = ""),
+                                             "\" are not checked")))
+  }
+  if (!is.data.frame(extract@data) || nrow(extract@data) == 0L) {
+    return(list(status = NA, reason = "the extract stores no data"))
+  }
+  k <- length(extract@mediators)
+  alias <- .pmed_parallel_coef_names(extract)
+  alias <- c(alias$a, alias$b)
+  source <- c(paste0("m", seq_len(k), "_", extract@treatment), paste0("y_", extract@mediators))
+  est <- extract@estimates
+  V <- extract@vcov
+  unnamed <- list(status = NA, reason = paste0("the extract does not store named coefficients and ",
+                                               "covariances for every equation"))
+  if (is.null(names(est))) return(unnamed)
+  # Every equation has at least one predictor, so an empty list means it was left out.
+  preds <- c(extract@mediator_predictors, list(extract@outcome_predictors))
+  if (any(lengths(preds) == 0L) || !all(vapply(preds, is.character, logical(1)))) {
+    return(list(status = NA, reason = "the extract does not store the predictors of every equation"))
+  }
+  cov_missing <- FALSE
+  # A missing alias has its own stop in the parametric bootstrap.
+  if (all(c(alias, source) %in% names(est))) {
+    bad <- alias[!(unname(est[alias]) == unname(est[source])) %in% TRUE]
+    if (length(bad)) {
+      if (is.na(est[[bad[1L]]])) {
+        return(list(status = FALSE, reason = paste0("the `", bad[1L],
+          "` estimate is missing (collinear predictors?)")))
+      }
+      return(list(status = FALSE, reason = paste0("the `", bad[1L],
+        "` estimate differs from the coefficient it copies")))
+    }
+  }
+  if (all(c(alias, source) %in% rownames(V)) && all(c(alias, source) %in% colnames(V))) {
+    v_alias <- unname(V[alias, alias, drop = FALSE])
+    v_source <- unname(V[source, source, drop = FALSE])
+    # Scale each element by its own SDs: one large-scale mediator must not hide the others.
+    sds <- sqrt(abs(diag(v_source)))
+    # An element missing from both copies cannot be compared; from one copy only, it is an edit.
+    gap <- !is.finite(v_source)
+    same <- abs(v_alias - v_source) <= 1e-8 * outer(sds, sds)
+    cov_missing <- any(gap)
+    if (!identical(gap, !is.finite(v_alias)) || !all(same, na.rm = TRUE)) {
+      return(list(status = FALSE, reason = paste0("the covariance of the `a` and `b` estimates ",
+        "differs from that of the coefficients they copy")))
+    }
+  }
+  prefixes <- c(paste0("m", seq_len(k), "_"), "y_")
+  has_equation <- vapply(prefixes, function(p) any(startsWith(names(est), p)), logical(1))
+  if (!all(has_equation) || !all(names(est) %in% rownames(V)) || !all(names(est) %in% colnames(V))) {
+    return(unnamed)
+  }
+  checks <- lapply(seq_len(k), function(j) {
+    chk <- .refit_agreement(.parallel_view(extract, j))
+    if (!isTRUE(chk$status) && startsWith(chk$reason, "the mediator ")) {
+      chk$reason <- paste0(chk$reason, " (mediator `", extract@mediators[j], "`)")
+    }
+    chk
+  })
+  for (chk in checks) if (isFALSE(chk$status)) return(chk[c("status", "reason")])
+  for (chk in checks) if (is.na(chk$status)) return(chk[c("status", "reason")])
+  if (cov_missing) {
+    return(list(status = NA, reason = "covariances of the `a` and `b` estimates are missing"))
+  }
+  list(status = TRUE, reason = NA_character_)
+}
+
+#' @rdname parallel-refit-check
+#' @param j Index of the mediator.
+#' @keywords internal
+.parallel_view <- function(extract, j) {
+  prefix <- paste0("m", j, "_")
+  all_nm <- names(extract@estimates)
+  nm_m <- all_nm[startsWith(all_nm, prefix)]
+  keep <- c(nm_m, all_nm[startsWith(all_nm, "y_")])
+  nm <- c(paste0("m_", vapply(nm_m, .byte_text, "", nchar(prefix) + 1L)), keep[-seq_along(nm_m)])
+  medfit::MediationData(
+    a_path = extract@a_paths[j], b_path = extract@b_paths[j], c_prime = extract@c_prime,
+    estimates = stats::setNames(extract@estimates[keep], nm),
+    vcov = `dimnames<-`(extract@vcov[keep, keep, drop = FALSE], list(nm, nm)),
+    sigma_m = extract@sigma_mediators[j], sigma_y = extract@sigma_y,
+    family_m = stats::gaussian(), family_y = stats::gaussian(),
+    treatment = extract@treatment, mediator = extract@mediators[j], outcome = extract@outcome,
+    mediator_predictors = extract@mediator_predictors[[j]],
+    outcome_predictors = extract@outcome_predictors,
+    # The check reads neither `n_obs` nor `converged`, which a hand-built extract may lack.
+    data = extract@data, n_obs = nrow(extract@data), converged = TRUE,
+    source_package = extract@source_package
+  )
+}
+
+#' @rdname parallel-refit-check
+#' @param check The list from `.parallel_refit_agreement()`.
+#' @keywords internal
+.parallel_refit_stop <- function(check, extract) {
+  if (isFALSE(check$status)) {
+    stop("pmed() cannot use this parallel extract: ", check$reason, ". An unweighted refit of the ",
+         "stored data does not reproduce it (weights, an offset, a `subset`, models fitted to ",
+         "different rows, non-default contrasts, a transformed response such as log(Y), a function ",
+         "such as log() redefined when the model was fitted, or an edited extract?). Weighted P_med ",
+         "is not supported; refit every model with lm() without weights on the same complete rows, ",
+         "with a transformed response stored as its own column of `data` (GitHub #218).",
+         .refit_name_hint(extract, check$reason), call. = FALSE)
+  }
+  invisible(check)
+}
+
+#' @rdname parallel-refit-check
+#' @keywords internal
+.parallel_refit_warn <- function(check) {
+  if (is.na(check$status)) {
+    warning("pmed() could not check this parallel extract for weights or an offset: ",
+            check$reason, ". The estimate assumes unweighted fits without offsets (GitHub #218).",
+            call. = FALSE)
+  }
+  invisible(check)
 }
 
 #' Refit the parallel models from `extract@data` as the bootstrap and MBCO do.
@@ -84,12 +431,10 @@
   tryCatch({
     m <- lapply(seq_len(k), function(j) {
       preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
-      if (length(preds) == 0L) preds <- "1"
-      stats::lm(stats::reformulate(preds, response = meds[j]), data)
+      stats::lm(.label_formula(preds, meds[j], data), data)
     })
     preds_y <- setdiff(extract@outcome_predictors, "(Intercept)")
-    if (length(preds_y) == 0L) preds_y <- "1"
-    list(m = m, y = stats::lm(stats::reformulate(preds_y, response = extract@outcome), data))
+    list(m = m, y = stats::lm(.label_formula(preds_y, extract@outcome, data), data))
   }, error = function(e) conditionMessage(e))
 }
 
@@ -154,8 +499,11 @@
     stop("Refitting unweighted least-squares models from `extract@data` does not reproduce the ",
          "supplied a and b paths and residual SDs, so ", what, " would give intervals for a different model ",
          "(for example the fit used weights, no intercept, another estimator or a function such as ",
-         "log() redefined when the model was fitted).", hint, " Use ",
-         "method = \"plugin\" or \"parametric_bootstrap\" for this fit.", call. = FALSE)
+         "log() redefined when the model was fitted).", hint, .refit_name_hint(extract),
+         # Name the other methods only when they accept this fit (#218).
+         if (!isFALSE(.parallel_refit_agreement(extract)$status)) {
+           " Use method = \"plugin\" or \"parametric_bootstrap\" for this fit."
+         }, call. = FALSE)
   }
   invisible(NULL)
 }
@@ -187,8 +535,7 @@
   fits <- tryCatch(
     lapply(seq_len(k), function(j) {
       preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
-      if (length(preds) == 0L) preds <- "1"
-      stats::lm(stats::reformulate(preds, response = extract@mediators[j]), extract@data)
+      stats::lm(.label_formula(preds, extract@mediators[j], extract@data), extract@data)
     }),
     error = function(e) NULL
   )
@@ -376,12 +723,10 @@
 
   med_forms <- lapply(seq_len(k), function(j) {
     preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
-    if (length(preds) == 0L) preds <- "1"
-    stats::reformulate(preds, response = meds[j])
+    .label_formula(preds, meds[j], data)
   })
   preds_y <- setdiff(extract@outcome_predictors, "(Intercept)")
-  if (length(preds_y) == 0L) preds_y <- "1"
-  form_y <- stats::reformulate(preds_y, response = out)
+  form_y <- .label_formula(preds_y, out, data)
 
   delta <- x_value - x_ref
   boot_estimates <- rep(NA_real_, n_boot)
