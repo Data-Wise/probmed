@@ -90,10 +90,14 @@ at least 1000 draws, and report `n_boot`, `n_sim` and the seed.
 
 ## Reporting checklist
 
-1.  State the method and `n_boot` or the seed.
+1.  State the treatment contrast (`x_ref`, `x_value`) and the method.
+    For a bootstrap, add `n_boot`, `n_sim` and the seed. With an `X:M`
+    interaction, add `outcome_treatment`.
 2.  For MBCO, report the interval status and whether `near_double_null`
     is set.
-3.  For `model_bootstrap`, report the share of incomplete replications.
+3.  For the nonparametric and model bootstraps, report the number of
+    valid draws (`result@diagnostics$n_valid` out of
+    `result@diagnostics$n_requested`).
 4.  Do not claim nominal coverage outside the calibrated design: single
     mediator, binary treatment, with or without one binary covariate.
 

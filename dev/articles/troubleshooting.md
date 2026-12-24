@@ -64,15 +64,22 @@ be transformed (for example `stats::poly(C, 2)`); the treatment and
 mediator may not.
 
 An extract holds coefficient names, not model terms, so a factor level
-that looks like an interaction, such as `a:X`, can be listed too. Rename
-the level. If your own function makes the factor inside the formula,
-store it as a column of `data` first. Three kinds of term are not found,
-and can give a wrong \\P\_{med}\\: a column that you computed yourself,
-such as `XC <- X * C` (a stored product of `X` and `M` is found); a term
-that names the variable in a string, such as `I(get("M")^2)`; and, in an
+that looks like an interaction, such as `a:X`, can be listed too. This
+happens when a refit of the model cannot settle which it is, for example
+beside `poly(C, 2)`. Rename the level, or use the formula interface. If
+your own function makes the factor inside the formula, store it as a
+column of `data` first. Three kinds of term are not found, and can give
+a wrong \\P\_{med}\\: a column that you computed yourself, such as
+`XC <- X * C` (a stored product of `X` and `M` is found); a term that
+names the variable in a string, such as `I(get("M")^2)`; and, in an
 extract without stored data, a covariate interaction built from the
 factor behind the treatment, such as `I(arm == "B"):C` with treatment
-`armB` (extract with `data =`).
+`armB` (extract with `data =`, and check that `armB` agrees with `arm`
+in every row).
+
+An ordered treatment `ord` with three or more levels also stops, because
+its other contrasts, such as `ord.Q`, use the treatment. Store the
+contrasts as numeric columns `ord.L` and `ord.Q` and use those.
 
 The formula interface handles one mediator; for several, see [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
@@ -136,8 +143,12 @@ d$X <- as.integer(d$arm == "treated")
 > Binary responses must be numeric or logical and coded 0/1. Convert
 > factor labels explicitly before fitting.
 
-**Cause:** the binary outcome or mediator is a factor or character, or
-uses other codes. **Fix:** recode it before fitting.
+> y values must be 0 \<= y \<= 1
+
+**Cause:** the binary outcome or mediator is a factor (first message),
+or it is a character column or uses other codes, such as 1/2 (second
+message, from [`glm()`](https://rdrr.io/r/stats/glm.html)). **Fix:**
+recode it before fitting.
 
 ``` r
 

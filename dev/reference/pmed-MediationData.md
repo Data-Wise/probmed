@@ -69,7 +69,8 @@ coefficient names, so it does not find a column that you computed
 yourself, such as `XC <- X * C`, or a term that names the variable in a
 string, such as `I(get("M")^2)`. Without stored data it also misses a
 term built from the factor behind the treatment, such as
-`I(arm == "B"):C` with treatment `armB`.
+`I(arm == "B"):C` with treatment `armB`. With stored data it misses that
+term when `armB` disagrees with `arm` in some row.
 
 An extract with a treatment-by-mediator interaction, such as the
 `@source_extract` of a formula result with `X:M`, gets the strict check

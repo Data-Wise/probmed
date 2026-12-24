@@ -14,7 +14,7 @@ term, so callers wrap this in
 ## Usage
 
 ``` r
-.offending_columns(extract, labels)
+.offending_columns(extract, labels, levels = TRUE)
 ```
 
 ## Arguments
@@ -26,6 +26,12 @@ term, so callers wrap this in
 - labels:
 
   Coefficient names of one equation, without the `m_` or `y_` prefix.
+
+- levels:
+
+  Accept a name such as `G1:X` when `G` has a level `1:X`? With other
+  contrasts that name is column `G1` times `X`, so `FALSE` flags it; see
+  [`.unverified_level_stop()`](https://data-wise.github.io/probmed/dev/reference/dot-unverified_level_stop.md).
 
 ## Value
 
