@@ -38,6 +38,7 @@
   # attribute alone is not trusted.
   if (is.null(marker)) {
     refit <- .refit_stop(.with_preserved_rng(.refit_agreement(extract)), extract)
+    .unverified_level_stop(extract, refit)
   }
   # A separated binary fit has no MLE; stop rather than simulate from it.
   separation <- .with_preserved_rng(.check_original_separation(extract))

@@ -10,16 +10,21 @@ some additive models that stopped now run. Seeded results of the other models ar
   already stopped, but the coefficient names of these terms were not recognized. The functions used the main effect
   alone and returned a P_med that is wrong for these models, with at most a general warning. The estimate was
   not affected when the only such terms were treatment terms in a Gaussian outcome model, but these stop too.
-  The message now says what to do about a listed term. One case is still not found: in an extract without stored
-  data, a term built from the factor behind the treatment, such as `I(arm == "B"):C` with treatment `armB`.
-  Extract with `data =`.
-* The same check now stops the formula interface for a factor treatment `arm` whose data also hold its dummy
-  column `armB`, when the model has a term such as `arm:C`. With treatment `armB`, two valid kinds of term stop as
-  well, because they use the variable behind the treatment: `I(arm == "C")` (store that indicator as a column
-  `armC` and use it) and `armC * C` (it runs only if `arm` is not in the data).
+  The message now says what to do about a listed term. Three cases are still not found: a column that you
+  computed yourself, such as `XC <- X * C`; a term that names the variable in a string, such as `I(get("M")^2)`;
+  and, in an extract without stored data, a term built from the factor behind the treatment, such as
+  `I(arm == "B"):C` with treatment `armB` (extract with `data =`).
+* The same check now stops the formula interface for a factor treatment `arm` whose data also hold its dummy column
+  `armB`, when the model has a term such as `factor(arm):C` (`arm:C` already stopped). A row in which `armB`
+  disagrees with `arm` hides such a term, so check the dummy column. With treatment `armB`, two valid kinds of term
+  stop as well, because they use the variable behind the treatment: `I(arm == "C")` (store that indicator as a
+  column `armC` and use it) and `armC * C` (it runs only if `arm` is not in the data).
 * An additive model with a factor level that contains the name of the treatment or the mediator after a colon,
-  such as `:X` or `1:M`, no longer stops as if it had an interaction. Four cases stop because the coefficient
-  name has two readings or cannot be read. The first two stopped before; some of the others are new stops:
+  such as `:X` or `1:M`, no longer stops as if it had an interaction. Five cases stop because the coefficient
+  name has two readings or cannot be read. The first three stopped before, except for a few levels with
+  other symbols, such as `a-:X`; some of the others are new stops:
+    - an extract with such a level and a term that keeps `pmed()` from refitting the model, such as
+      `poly(C, 2)` or `factor(L)`: rename the level, or use the formula interface;
     - a factor with such a level that interacts with a term whose columns cannot be rebuilt, such as
       `K * poly(C, 2)`: rename the level;
     - a factor with a level `a` listed before a level `a:X`: rename the level;
@@ -29,7 +34,8 @@ some additive models that stopped now run. Seeded results of the other models ar
       `1:X:2`: store the factor as a column of `data`.
 * An extract without stored data whose treatment is a numeric column named like `dose.L` now stops when the
   model also has a covariate `dose`, because the name reads as a contrast of an ordered factor. Extract with
-  `data =`.
+  `data =`. An ordered treatment `ord` with three or more levels stops as well, because its other contrasts, such as
+  `ord.Q`, use the treatment. Store the contrasts as numeric columns `ord.L` and `ord.Q` and use those.
 * The parametric bootstrap now pairs the covariance matrix of an extract with its estimates by name. It paired
   them by position, so an extract edited to hold a matrix in another order gave a wrong interval. A matrix whose
   names do not match the estimates stops. Extracts made by `extract_mediation()` are not affected.
