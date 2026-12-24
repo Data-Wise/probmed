@@ -58,7 +58,8 @@ interaction with a covariate or a transformation, such as \code{X * poly(C, 2)},
 does not find a column that you computed yourself, such as \code{XC <- X * C}, or
 a term that names the variable in a string, such as \code{I(get("M")^2)}. Without
 stored data it also misses a term built from the factor behind the
-treatment, such as \code{I(arm == "B"):C} with treatment \code{armB}.
+treatment, such as \code{I(arm == "B"):C} with treatment \code{armB}. With stored data
+it misses that term when \code{armB} disagrees with \code{arm} in some row.
 
 An extract with a treatment-by-mediator interaction, such as the
 \verb{@source_extract} of a formula result with \code{X:M}, gets the strict check
