@@ -1,6 +1,6 @@
 Package: probmed
 Title: Probabilistic Effect Sizes for Causal Mediation Analysis
-Version: 0.7.1.9000
+Version: 0.7.2.9000
 Authors@R: person(given = "Davood", family = "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -29,6 +29,7 @@ Suggests:
     rmarkdown,
     testthat (>= 3.2.2),
     quarto,
+    withr,
     xml2,
     yaml
 Config/testthat/edition: 3

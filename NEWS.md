@@ -1,6 +1,10 @@
 # probmed (development version)
 
-This version makes `pmed()` stop, instead of returning a wrong or unchecked P_med, for more kinds of input,
+* No user-visible changes since 0.7.2 yet.
+
+# probmed 0.7.2
+
+A patch release; no function or argument is added or removed. It makes `pmed()` stop, instead of returning a wrong or unchecked P_med, for more kinds of input,
 and closes a way for text in the data to be run as R code. Seeded results of the models that still run are
 unchanged.
 
