@@ -588,3 +588,72 @@ test_that("an edited path covariance is found beside a huge intercept variance (
     0.6 * sqrt(cross@vcov["m_X", "m_X"] * cross@vcov["y_M", "y_M"])
   expect_error(run(cross), "nonzero cross-equation block", fixed = TRUE)
 })
+
+# ---- Edited extracts: covariance order and marker label (Codex review, 2026-12-23) -----------------
+
+rc_reverse_vcov <- function(ex) {
+  k <- rev(seq_len(nrow(ex@vcov)))
+  ex@vcov <- ex@vcov[k, k]
+  ex
+}
+
+rc_boot <- function(ex) pmed(ex, method = "parametric_bootstrap", n_boot = 50, n_sim = 200, seed = 1)
+
+rc_xm <- function(fy = Y ~ X * M + C) {
+  d <- rc_data()
+  pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = "plugin",
+       n_sim = 200, seed = 1)@source_extract
+}
+
+test_that("the parametric bootstrap pairs the covariance matrix with the estimates by name", {
+  d <- rc_data()
+  additive <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + C, d), d)
+  bare_xm <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X * M + C, d), d)
+  for (ex in list(additive, bare_xm, rc_xm())) {
+    expected <- rc_boot(ex)
+    got <- rc_boot(rc_reverse_vcov(ex))
+    expect_identical(got@boot_estimates, expected@boot_estimates)
+    expect_identical(c(got@ci_lower, got@ci_upper), c(expected@ci_lower, expected@ci_upper))
+  }
+})
+
+test_that("a covariance matrix whose names do not match the estimates stops", {
+  ex <- rc_extract(stats::lm(M ~ X + C, rc_data()), stats::lm(Y ~ X + M + C, rc_data()), rc_data())
+  expected <- ex@vcov
+  msg <- "covariance matrix must have the names of its estimates"
+  for (axis in list(1L, 2L, 1:2)) {
+    bad <- ex
+    names_bad <- dimnames(expected)
+    for (i in axis) names_bad[[i]][1L] <- "other"
+    v <- expected
+    dimnames(v) <- names_bad
+    attr(bad, "vcov") <- v
+    expect_error(.vcov_in_order(bad), msg, info = paste(axis, collapse = " "))
+  }
+  one_axis <- ex
+  attr(one_axis, "vcov") <- `colnames<-`(expected, NULL)
+  expect_error(.vcov_in_order(one_axis), msg)
+  twice <- ex
+  v <- expected
+  dimnames(v) <- lapply(dimnames(v), function(nm) replace(nm, 2L, nm[1L]))
+  attr(twice, "vcov") <- v
+  expect_error(.vcov_in_order(twice), msg)
+  # An unnamed matrix is used in the order it has.
+  unnamed <- ex
+  attr(unnamed, "vcov") <- unname(expected)
+  expect_identical(.vcov_in_order(unnamed), unname(expected))
+  expect_identical(.vcov_in_order(ex), expected)
+})
+
+test_that("the treatment-by-mediator marker must name that interaction", {
+  d <- rc_data()
+  marker <- attr(rc_xm(), "probmed_xm", exact = TRUE)
+  marker$label <- "C"
+  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + C, d), d)
+  attr(ex, "probmed_xm") <- marker
+  expect_error(rc_plugin(ex), "marker does not match")
+  expect_error(rc_boot(ex), "marker does not match")
+  for (fy in list(Y ~ X * M + C, Y ~ M * X + C)) {
+    expect_true(rc_plugin(rc_xm(fy))@diagnostics$refit_verified)
+  }
+})

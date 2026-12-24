@@ -48,7 +48,7 @@ R/
 ├── xm-interaction.R                                   # X:M support (#192): `.b_eff()`, `.xm_hold()`, `.xm_as_mediation()`, marker `probmed_xm`
 ├── refit-check.R                                      # refit agreement check for extracts (#209, #216, #218)
 ├── product-column.R                                   # stop on a hand-built `X*M` covariate (#219)
-└── support-guard.R, separation.R, standardize.R       # pre-RNG family guard, LP separation, standardization, `.design_matrices()`; `.label_parts()` reads coefficient labels: text from the data is matched, never parsed or evaluated
+└── support-guard.R, separation.R, standardize.R       # pre-RNG family guard (`.offending_columns()` finds non-additive terms in an extract's coefficient names, #233), LP separation, standardization, `.design_matrices()`; `.label_parts()` reads coefficient labels: text from the data is matched, never parsed or evaluated
 ```
 
 Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns `medfit::MediationData`). probmed's bootstrap is its own (`R/compute-bootstrap.R`), not `medfit::bootstrap_mediation()`. Requires medfit >= 0.21.3 (on CRAN; CRAN 0.3.2 fails to install under S7 1.0.0).
@@ -72,7 +72,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (38 test files, 6 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (39 test files, 6 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 - `test-parity-gate.R` with `helper-parity.R` (#181) is the numerical parity gate: closed-form, independent-oracle (MBCO helper solver, parametric-bootstrap percentiles) and outcome-shift pin checks on a seeded Gaussian stand-in. The heavy tier sits under `skip_on_cran()` and runs with no skips in the release gate. Layer B, `scripts/parity-manuscript.R` (the manuscript's Imagery calls on `RMediation::memory_exp`, loaded at runtime), is a manual release step, also run on Linux and Windows by `.github/workflows/parity-manuscript.yaml` (a pull request touching the script, the helper or the MBCO and core code, or by hand; the R-CMD-check jobs skip `test-parity-manuscript.R` because `scripts/` is not in the built package): run `Rscript scripts/parity-manuscript.R` before a release PR, copy the step into that release's `tasks/plan-release-*.md`, and report every DRIFT row in the PR. Accuracy rows (dataset pin, OLS sigma, plugin and binary against exact references, MBCO against an independent solver and a raw-data profile) set the exit status; drift rows never do. Its pure functions are tested in `test-parity-manuscript.R` (spec `tasks/SPEC-parity-t5-2026-12-19.md`).
 
 ## Ecosystem

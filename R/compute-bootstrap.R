@@ -1,3 +1,18 @@
+#' Covariance matrix of an extract, in the order of its estimates
+#'
+#' `MASS::mvrnorm()` pairs the two by position. Extracts made by medfit have one order; an edited
+#' extract may not. An unnamed matrix is used as it is.
+#' @keywords internal
+.vcov_in_order <- function(extract) {
+  v <- extract@vcov
+  nm <- names(extract@estimates)
+  if (is.null(dimnames(v))) return(v)
+  if (!setequal(rownames(v), nm) || !setequal(colnames(v), nm)) {
+    stop("The extract's covariance matrix must have the names of its estimates.", call. = FALSE)
+  }
+  v[nm, nm, drop = FALSE]
+}
+
 #' Parametric Bootstrap for P_med
 #'
 #' @keywords internal
@@ -13,7 +28,7 @@
   theta_star <- MASS::mvrnorm(
     n = n_boot,
     mu = extract@estimates,
-    Sigma = extract@vcov
+    Sigma = .vcov_in_order(extract)
   )
 
   # Resolve coefficient columns BY NAME. medfit names the joint estimate vector
