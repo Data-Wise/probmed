@@ -52,11 +52,14 @@ matrix is not compared, so a robust covariance matrix is accepted.
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
 
-Known limitation: an extract from a model with a term such as
-\code{X * poly(C, 2)}, \code{X * factor(G)} or \code{I(M > 0)} can return a wrong P_med with
-at most a general warning (GitHub #233). Use models without such terms, or the
-formula interface of \code{\link[=pmed]{pmed()}}, which stops for them except for a factor
-treatment \code{arm} whose data also hold its dummy column \code{armB}.
+An extract stops when a model has the treatment or the mediator inside an
+interaction with a covariate or a transformation, such as \code{X * poly(C, 2)},
+\code{X * factor(G)} or \code{I(M > 0)}. The check reads the coefficient names, so it
+does not find a column that you computed yourself, such as \code{XC <- X * C}, or
+a term that names the variable in a string, such as \code{I(get("M")^2)}. Without
+stored data it also misses a term built from the factor behind the
+treatment, such as \code{I(arm == "B"):C} with treatment \code{armB}. With stored data
+it misses that term when \code{armB} disagrees with \code{arm} in some row.
 
 An extract with a treatment-by-mediator interaction, such as the
 \verb{@source_extract} of a formula result with \code{X:M}, gets the strict check

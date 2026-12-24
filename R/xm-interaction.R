@@ -234,12 +234,11 @@ NULL
   .xm_check_continuous(ix)
   trt <- ix@treatment
   med <- ix@mediator
-  vars <- c(trt, med)
   y_terms <- setdiff(ix@outcome_predictors, "(Intercept)")
   inter <- intersect(y_terms, c(paste0(trt, ":", med), paste0(med, ":", trt)))
   bad <- unique(c(
-    .offending_terms(ix@mediator_predictors, vars),
-    setdiff(.offending_terms(y_terms, vars), inter)
+    .with_preserved_rng(.offending_columns(ix, ix@mediator_predictors)),
+    setdiff(.with_preserved_rng(.offending_columns(ix, y_terms)), inter)
   ))
   if (length(inter) != 1L || length(bad)) {
     stop(
@@ -247,7 +246,7 @@ NULL
       med, "`) on the outcome side and no other term involving `", trt,
       "` or `", med, "` beyond their main effects.",
       if (length(bad)) paste0(" Unsupported term(s): ",
-                              paste0("`", bad, "`", collapse = ", "), "."),
+                              paste0("`", bad, "`", collapse = ", "), ".", .unsupported_advice),
       call. = FALSE
     )
   }

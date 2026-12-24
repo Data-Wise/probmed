@@ -123,7 +123,9 @@ models itself. See [Troubleshooting](troubleshooting.html#the-extract-does-not-m
 
 A treatment-by-mediator interaction is not supported for lavaan models, either as `X:M` in the model
 syntax or as a product column that you compute and enter as a covariate. `pmed()` stops in both cases,
-because it would hold the product fixed while the mediator varies (GitHub #219). For a Gaussian mediator
+because it would hold the product fixed while the mediator varies (GitHub #219). For `X:M`,
+`extract_mediation()` can stop first and ask for `meanstructure = TRUE`; `pmed()` stops after that refit too.
+For a Gaussian mediator
 and outcome, fit the interaction with the formula interface,
 `pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`.
 

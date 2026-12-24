@@ -271,9 +271,9 @@ res_sem@diagnostics$refit_reason
 
 ## Known limits
 
-- For a single mediator, an extract with a term such as `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)` can
-  return a wrong $P_{med}$, with at most the general "could not check this extract" warning (GitHub #233).
-  The formula interface stops for these terms. Use models without them.
+- For a single mediator, a model with the treatment or the mediator inside an interaction with a covariate or a
+  transformation, such as `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`, stops. A column that you computed
+  yourself, such as `XC <- X * C`, is not found and can give a wrong $P_{med}$.
 - `pmed()` has no method for `SerialMediationData`, `JointMediationData`, `TwoLevelMediationData`,
   `ClusterMediationData` or a bare `SEMFit`.
 - medfit's `extract_mediation()` stops with "invalid 'y' type in 'x && y'" for a `glm()` mediator model

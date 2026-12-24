@@ -156,7 +156,7 @@ You can also get a more detailed summary including bootstrap distribution statis
 summary(result)
 ```
 
-And visualize the bootstrap distribution:
+And visualize the bootstrap distribution (`plot()` needs a bootstrap method; `"plugin"` and `"mbco"` have no draws):
 
 ```{r}
 #| label: plot
