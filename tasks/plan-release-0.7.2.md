@@ -43,5 +43,10 @@ nonparametric bootstrap, and `model_bootstrap` gives no interval with covariates
   lavaan parallel notice); no-skip runner "90 tests in 6 files: none failed or skipped"; "Release gate passed.";
   `rcmdcheck --no-manual` 0/0/0; `parity-manuscript.R` 0 accuracy FAIL, 0 DRIFT; both site flavors "Built-site checks
   passed."
+- R5, first run (2026-12-23, `2fd4b29`): hosted R-CMD-check failed on all five platforms with one warning, "'::' or
+  ':::' import not declared from: 'withr'" (read on four; the devel message was not read). `test-label-text.R` (#234)
+  uses `withr`, which `DESCRIPTION` did not list. Fix: `withr` in `Suggests`. The R4 `rcmdcheck` ran without `--as-cran`
+  and did not report it; `rcmdcheck --as-cran --no-tests` gives 1 warning before the fix and 0/0/0 after. Use
+  `--as-cran` in R4 from now on.
 - Invariance against 0.7.1 (run at `a10d557`; only roxygen comments changed in `R/` since): 1,104 calls, no returned
   value changed; 93 calls that stopped by mistake now run; 2 now stop on purpose.
