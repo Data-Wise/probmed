@@ -47,7 +47,8 @@ NULL
 #' An extract holds coefficient names, not terms, and a name such as `X:factor(G)b` is not R code
 #' (GitHub #233). The names are read by `.label_parts()`, so text from a factor level does not count
 #' as a variable. A name that cannot be read, or that has two readings, is flagged when the treatment
-#' or mediator label is one of its `:`-separated pieces. Another level of the treatment's own factor
+#' or mediator label is one of its `:`-separated pieces, or when the text after a `:` uses one of their
+#' variables. Another level of the treatment's own factor
 #' is a main effect.
 #' Reading a name can evaluate a term, so callers wrap this in `.with_preserved_rng()`.
 #' @param extract A medfit extract with one mediator.
@@ -72,7 +73,11 @@ NULL
     joined <- any(vapply(c(tx, med), function(v) {
       grepl(paste0(":", v, ":"), paste0(":", lab, ":"), fixed = TRUE)
     }, logical(1)))
-    if (unread && joined) return(TRUE)
+    # An open bracket in a level hides the rest of the label, so the text after each `:` is read too.
+    at <- gregexpr(":", lab, fixed = TRUE)[[1L]]
+    after <- vapply(at[at > 0L], function(i) substring(lab, i + 1L), "")
+    behind <- any(unlist(lapply(after, .coef_label_vars)) %in% vars)
+    if (unread && (joined || behind)) return(TRUE)
     if (any(.label_factor(lab, data) %in% tx_factor)) return(FALSE)
     any(.coef_label_vars(lab, data) %in% vars)
   }, logical(1))

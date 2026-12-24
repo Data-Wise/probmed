@@ -18,7 +18,8 @@ The names in \code{labels} that are not supported.
 An extract holds coefficient names, not terms, and a name such as \verb{X:factor(G)b} is not R code
 (GitHub #233). The names are read by \code{.label_parts()}, so text from a factor level does not count
 as a variable. A name that cannot be read, or that has two readings, is flagged when the treatment
-or mediator label is one of its \code{:}-separated pieces. Another level of the treatment's own factor
+or mediator label is one of its \code{:}-separated pieces, or when the text after a \code{:} uses one of their
+variables. Another level of the treatment's own factor
 is a main effect.
 Reading a name can evaluate a term, so callers wrap this in \code{.with_preserved_rng()}.
 }

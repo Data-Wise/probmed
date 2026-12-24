@@ -1,7 +1,7 @@
 # Plan: stop on non-additive terms whose coefficient names do not parse (#233)
 
 Status: rev 3, approved by the author 2026-12-23 (T1 to T4). Built on `feature/233-nonadditive-terms` (T1, T4, T2); T3 checks in progress.
-Spec: `tasks/SPEC-233-nonadditive-extract-terms-2026-12-23.md` (rev 4, approved 2026-12-23). Target 0.7.3.
+Spec: `tasks/SPEC-233-nonadditive-extract-terms-2026-12-23.md` (rev 5, approved 2026-12-23). Target 0.7.3.
 
 ## Before any code
 
@@ -57,7 +57,7 @@ In a scratch copy, both fixes gave these results, and the support-guard, refit, 
 
 ## Mutation checks
 
-Run as one script; each must fail a named test: an unreadable label counts as harmless; `data` not passed to the reader; in *unread*, `clash` dropped, the no-value case dropped, `is.null(p$value)` dropped; rule 1 without the treatment, without the mediator, start only, end only, not the middle; the treatment-factor exemption removed; the variables behind the treatment label, and the mediator label, dropped; the `o.L` line without `o`, without `.Q`, and without its no-data condition; the lookup environment changed to `baseenv()`; the wrapper removed, and the old check restored, at each of the four calls.
+Run as one script; each must fail a named test: an unreadable label counts as harmless; `data` not passed to the reader; in *unread*, `clash` dropped, the no-value case dropped, `is.null(p$value)` dropped; rule 1 without the treatment, without the mediator, start only, end only, not the middle; the treatment-factor exemption removed; the variables behind the treatment label, and the mediator label, dropped; the `o.L` line without `o`, without `.Q`, and without its no-data condition; the lookup environment changed to `baseenv()`; the text after each `:` not read, only the first `:`, only the last `:` (rev 5); (since rev 5, rule 1 without the mediator label changes no result, because the text rule finds the mediator; the label stays as a second guard); the wrapper removed, and the old check restored, at each of the four calls.
 
 ## Finish
 

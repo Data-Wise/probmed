@@ -32,6 +32,7 @@ nt_data <- function(n = 600) {
 # Factors made by the user's own function: probmed cannot rebuild them.
 nt_rec <- function(z) factor(ifelse(z == 1, "q:X", "p"), levels = c("p", "q:X"))
 nt_mk <- function(p) factor(as.character(p), levels = c("p", "a(b"))
+nt_q <- function(z) factor(ifelse(z > 0, "c(d", "a(b"))
 
 nt_fm <- M ~ X + C
 nt_fy <- Y ~ X + M + C
@@ -193,6 +194,8 @@ test_that("labels are read from their text when the extract stores no data", {
   expect_unsupported(bare(M ~ o + C, Y ~ o + M + C, tx = "o.L"), "o.Q")
   expect_unsupported(bare(M ~ dose.L + dose, Y ~ dose.L + M, tx = "dose.L"), "dose")
   expect_runs(nt_run(nt_ex(M ~ dose.L + dose, Y ~ dose.L + M, tx = "dose.L")))
+  # `hyhi-dose` is not R code, and only the middle of this label names the treatment.
+  expect_unsupported(bare(M ~ Q + hy + C + Q:hy:C, Y ~ hy + M + C, tx = "hyhi-dose"), "Qa(b:hyhi-dose:C")
   # Only the middle of `Qc(d:M:C` names the mediator.
   expect_unsupported(bare(nt_fm, Y ~ X + Q + M + C + Q:M:C), "Qc(d:M:C")
 })
@@ -206,6 +209,28 @@ test_that("a level that is not R code does not hide an interaction", {
   for (drop_data in c(FALSE, TRUE)) {
     expect_runs(nt_run(nt_ex(M ~ X + P, Y ~ X + M + P, drop_data = drop_data)))
     expect_runs(nt_run(nt_ex(M ~ X + nt_mk(P), nt_fy, drop_data = drop_data)))
+  }
+})
+
+test_that("an open bracket in every level does not hide a transformed treatment or mediator", {
+  # No level closes its bracket, so the label is one unreadable component.
+  terms <- c("I(M^2)", "exp(M)", "I(X * C)", "stats::poly(M, 2)", "base::I(M^2)",
+             "I(M > 0 & C %in% 1:3)", "nt_q(C):I(M^2)")
+  for (term in terms) {
+    fy <- stats::as.formula(paste("Y ~ X + M + C + nt_q(N):", term))
+    msg <- nt_message(nt_run(nt_ex(nt_fm, fy)))
+    expect_match(msg, "Unsupported term(s): `nt_q(N)a(b:", fixed = TRUE, info = term)
+  }
+  stored <- Y ~ X + M + C + Q:I(M^2)
+  expect_unsupported(nt_run(nt_ex(nt_fm, stored, drop_data = TRUE)), "Qa(b:I(M^2)")
+  expect_unsupported(nt_run(nt_ex(nt_fm, stored)), "Qa(b:I(M^2)")
+  expect_unsupported(nt_run(nt_ex(M ~ X + C + nt_q(N):I(X * C))), "nt_q(N)a(b:I(X * C)")
+  additive <- list(M ~ X + nt_q(N) * C, M ~ X + nt_q(N) * poly(C, 2), M ~ X + Q * C,
+                   M ~ X + Q * I(N %in% 1:3))
+  for (fm in additive) {
+    for (drop_data in c(FALSE, TRUE)) {
+      expect_runs(nt_run(nt_ex(fm, drop_data = drop_data)), info = paste(deparse(fm), drop_data))
+    }
   }
 })
 
