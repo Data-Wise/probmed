@@ -2,9 +2,13 @@
 
 ## probmed (development version)
 
-No function or argument is added or removed. More extracts that gave a
-wrong P_med now stop, and some additive models that stopped now run.
-Seeded results of the other models are unchanged.
+- No user-visible changes since 0.7.3 yet.
+
+## probmed 0.7.3
+
+A patch release; no function or argument is added or removed. More
+extracts that gave a wrong P_med now stop, and some additive models that
+stopped now run. Seeded results of the other models are unchanged.
 
 ### Bug fixes
 

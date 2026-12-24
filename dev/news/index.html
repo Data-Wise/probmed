@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.2.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.3.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -78,9 +78,13 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<p>No function or argument is added or removed. More extracts that gave a wrong P_med now stop, and some additive models that stopped now run. Seeded results of the other models are unchanged.</p>
+<ul><li>No user-visible changes since 0.7.3 yet.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.7.3" id="probmed-073">probmed 0.7.3<a class="anchor" aria-label="anchor" href="#probmed-073"></a></h2>
+<p>A patch release; no function or argument is added or removed. More extracts that gave a wrong P_med now stop, and some additive models that stopped now run. Seeded results of the other models are unchanged.</p>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-0-7-3">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-7-3"></a></h3>
 <ul><li>
 <code><a href="../reference/pmed.html">pmed()</a></code> and <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> now stop for an extract whose model has the treatment or the mediator inside a term such as <code>X * poly(C, 2)</code>, <code>X * factor(G)</code> or <code>I(M &gt; 0)</code> (<a href="https://github.com/data-wise/probmed/issues/233" class="external-link">#233</a>). <code>X * C</code> and <code>I(M^2)</code> already stopped, but the coefficient names of these terms were not recognized. The functions used the main effect alone and returned a P_med that is wrong for these models, with at most a general warning. The estimate was not affected when the only such terms were treatment terms in a Gaussian outcome model, but these stop too. The message now says what to do about a listed term. Three cases are still not found: a column that you computed yourself, such as <code>XC &lt;- X * C</code>; a term that names the variable in a string, such as <code>I(get("M")^2)</code>; and, in an extract without stored data, a term built from the factor behind the treatment, such as <code>I(arm == "B"):C</code> with treatment <code>armB</code> (extract with <code>data =</code>).</li>
 <li>The same check now stops the formula interface for a factor treatment <code>arm</code> whose data also hold its dummy column <code>armB</code>, when the model has a term such as <code>factor(arm):C</code> (<code>arm:C</code> already stopped). A row in which <code>armB</code> disagrees with <code>arm</code> hides such a term, so check the dummy column. With treatment <code>armB</code>, two valid kinds of term stop as well, because they use the variable behind the treatment: <code>I(arm == "C")</code> (store that indicator as a column <code>armC</code> and use it) and <code>armC * C</code> (it runs only if <code>arm</code> is not in the data).</li>
