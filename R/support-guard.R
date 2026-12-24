@@ -29,7 +29,8 @@ NULL
 #' Model terms that involve a variable other than as its own main effect
 #'
 #' Returns the term labels (e.g. `"X:M"`, `"I(M^2)"`, `"log(X)"`) that mention
-#' any of `vars` without being exactly one of them.
+#' any of `vars` without being exactly one of them. For the terms of a formula, which are R code;
+#' `.offending_columns()` reads the coefficient names of an extract.
 #' @keywords internal
 .offending_terms <- function(labels, vars) {
   labels <- setdiff(labels, "(Intercept)")
@@ -40,6 +41,51 @@ NULL
   }, logical(1))
   labels[bad]
 }
+
+#' Model-matrix columns that use the treatment or the mediator beyond a main effect
+#'
+#' An extract holds coefficient names, not terms, and a name such as `X:factor(G)b` is not R code
+#' (GitHub #233). The names are read by `.label_parts()`, so text from a factor level does not count
+#' as a variable. A name that cannot be read, or that has two readings, is flagged when the treatment
+#' or mediator label is one of its `:`-separated pieces. Another level of the treatment's own factor
+#' is a main effect.
+#' Reading a name can evaluate a term, so callers wrap this in `.with_preserved_rng()`.
+#' @param extract A medfit extract with one mediator.
+#' @param labels Coefficient names of one equation, without the `m_` or `y_` prefix.
+#' @return The names in `labels` that are not supported.
+#' @keywords internal
+.offending_columns <- function(extract, labels) {
+  tx <- extract@treatment
+  med <- extract@mediator
+  data <- extract@data
+  labels <- setdiff(labels, c("(Intercept)", tx, med))
+  vars <- c(tx, med, .coef_label_vars(tx, data), .coef_label_vars(med, data))
+  # Without data, the linear contrast `o.L` of an ordered treatment is known by its name only.
+  if (is.null(data) && endsWith(tx, ".L")) {
+    vars <- c(vars, paste0(sub("[.]L$", "", tx), c("", ".Q")))
+  }
+  tx_factor <- .label_factor(tx, data)
+  bad <- vapply(labels, function(lab) {
+    unread <- any(vapply(.label_parts(lab, data, asNamespace("stats")), function(part) {
+      part$clash || (is.null(part$value) && is.null(part$factor) && !part$term)
+    }, logical(1)))
+    joined <- any(vapply(c(tx, med), function(v) {
+      grepl(paste0(":", v, ":"), paste0(":", lab, ":"), fixed = TRUE)
+    }, logical(1)))
+    if (unread && joined) return(TRUE)
+    if (any(.label_factor(lab, data) %in% tx_factor)) return(FALSE)
+    any(.coef_label_vars(lab, data) %in% vars)
+  }, logical(1))
+  labels[bad]
+}
+
+#' What to do about an unsupported term, for the messages of both extract paths
+#' @keywords internal
+.unsupported_advice <- paste0(
+  " Covariates may be transformed or interact with each other, but not with the treatment or the ",
+  "mediator. If a listed term is only a factor level, rename the level, or store a factor made in ",
+  "the formula as a column of `data`."
+)
 
 #' Reject missing values in the user's data before any model is fitted
 #'
@@ -151,11 +197,10 @@ NULL
          paste0("`", .covariate_terms(extract), "`", collapse = ", "),
          ") with a binary mediator or outcome.", call. = FALSE)
   }
-  vars <- c(extract@treatment, extract@mediator)
   # The treatment-by-mediator label is accepted only on an extract carrying the
   # marker; a plain extract listing it would silently drop the d * h term.
   marker <- attr(extract, "probmed_xm", exact = TRUE)
-  bad_y <- .offending_terms(extract@outcome_predictors, vars)
+  bad_y <- .with_preserved_rng(.offending_columns(extract, extract@outcome_predictors))
   if (!is.null(marker)) {
     if (!marker$label %in% extract@outcome_predictors ||
         !paste0("y_", marker$label) %in% names(extract@estimates)) {
@@ -164,11 +209,11 @@ NULL
     }
     bad_y <- setdiff(bad_y, marker$label)
   }
-  bad <- c(.offending_terms(extract@mediator_predictors, vars), bad_y)
+  bad <- c(.with_preserved_rng(.offending_columns(extract, extract@mediator_predictors)), bad_y)
   if (length(bad)) {
     stop(
       "pmed() supports additive single-mediator models only. Unsupported ",
-      "term(s): ", paste0("`", unique(bad), "`", collapse = ", "), ".",
+      "term(s): ", paste0("`", unique(bad), "`", collapse = ", "), ".", .unsupported_advice,
       call. = FALSE
     )
   }

@@ -8,6 +8,7 @@
 }
 \description{
 Returns the term labels (e.g. \code{"X:M"}, \code{"I(M^2)"}, \code{"log(X)"}) that mention
-any of \code{vars} without being exactly one of them.
+any of \code{vars} without being exactly one of them. For the terms of a formula, which are R code;
+\code{.offending_columns()} reads the coefficient names of an extract.
 }
 \keyword{internal}
