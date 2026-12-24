@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.7.3 yet.
+
 # probmed 0.7.3
 
 A patch release; no function or argument is added or removed. More extracts that gave a wrong P_med now stop, and
