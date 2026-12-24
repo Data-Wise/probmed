@@ -26,12 +26,12 @@ nonparametric bootstrap, and `model_bootstrap` gives no interval with covariates
 - [x] R2. `DESCRIPTION` 0.7.2 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
 - [x] R4. Local checks on this tree.
-- [ ] R5. Pull request into `main`; hosted checks green.
+- [x] R5. Pull request into `main`; hosted checks green.
 - [x] R6. Adversarial review triaged.
-- [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
-- [ ] R8. Tag and GitHub release `v0.7.2` (author); close #216, #218, #219, #223 and #228 as each applies.
-- [ ] R9. Live site and clean install.
-- [ ] R10. Merge `main` back into `dev`, bump to `0.7.2.9000`, update `CLAUDE.md` and `.STATUS`.
+- [x] R7. Merge with a merge commit and `--match-head-commit` (author).
+- [x] R8. Tag and GitHub release `v0.7.2` (author); close #216, #218, #219, #223 and #228 as each applies.
+- [x] R9. Live site and clean install.
+- [x] R10. Merge `main` back into `dev`, bump to `0.7.2.9000`, update `CLAUDE.md` and `.STATUS`.
 
 ## Release record
 
@@ -50,3 +50,13 @@ nonparametric bootstrap, and `model_bootstrap` gives no interval with covariates
   `--as-cran` in R4 from now on.
 - Invariance against 0.7.1 (run at `a10d557`; only roxygen comments changed in `R/` since): 1,104 calls, no returned
   value changed; 93 calls that stopped by mistake now run; 2 now stop on purpose.
+- R5, second run: all eight hosted checks passed on `812c95f`.
+- R7 (2026-12-23, author's go-ahead): PR #235 merged into `main` as `e0257e0` with a merge commit
+  (`--match-head-commit`); the tree equals `812c95f`; the pkgdown run on `main` passed.
+- R8: tag `v0.7.2` and the GitHub release made from `e0257e0`, notes from NEWS. #218 and #223 closed (#216, #221 and
+  #228 were closed before); #219 open for lavaan `sampling.weights`.
+- R9: the live site serves 0.7.2 and all 172 sitemap URLs return 200. A clean install of the release tarball reports
+  0.7.2; a seeded additive fit records `refit_verified = TRUE` (0.5485); a hand-built `X*M` column, `weights` passed to
+  `pmed()` and a weighted parallel extract stop; the unweighted parallel extract runs.
+- R10: `release/post-0.7.2-dev-bump` returns `main` to `dev`, bumps to `0.7.2.9000`, and updates the `CLAUDE.md`
+  Version line and `.STATUS`.
