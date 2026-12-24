@@ -1,6 +1,7 @@
 # Plan: build the five approved specs (2026-12-22)
 
-Status: approved by the author 2026-12-22.
+Status: approved by the author 2026-12-22. 0.7.2 (S0, A, B, C) was released 2026-12-23 and 0.7.3 (#233, not in this plan)
+2026-12-24. Next is 0.7.4 (G, added 2026-12-24), then 0.8.0. G is not started: paused at the author's request.
 
 `plan-open-issues-2026-12-22.md` stays the index (T3 to T10). This file splits those tasks into build
 slices. The specs hold the behavior and the full test lists; a slice is done only when the spec tests it
@@ -13,7 +14,9 @@ S0 finish #218
  └─ A1 ─ A2 ─ A3   #223   random-number stream, LTRUE message
      └─ B1 ─ B2 ─ B3 ─ B4   #219   product column, lavaan X:M message
 C1 (#195 plot message), C2 (#194 article): independent of A and B
- ── Checkpoint 1: release 0.7.2 (author)
+ ── Checkpoint 1: release 0.7.2 (author), done 2026-12-23
+G1 ─ G2 ─ G3   #243, #241, #242   lavaan fixes
+ ── release 0.7.4 (author)
 D1 ─ D2 ─ D3 ─ D4   #190   closed form
  └─ E1 ─ E2 ─ E3 ─ E4 ─ E5   #191   NIE
      └─ F1 ─ F2   #195   as.data.frame, confint, autoplot
@@ -100,6 +103,19 @@ reviewed again.
   - Open, already in 0.7.1: a hand-built transformed column in a parallel model (`X2 <- X^2`) is not found and gives a wrong
     P_med (documented; terms such as `I(X^2)` now stop, added after the checkpoint at the author's request, together with a security fix for factor-level text and outcome names run as R code); an asymmetric hand-edited covariance passes the strict check; a forged `probmed_xm`
     label; `Y ~ X*M + XM` and an aliased mediator covariate with `X:M` give raw error text.
+
+## 0.7.4
+
+### G: #243, #241, #242 (`SPEC-241-242-lavaan-stops-2026-12-24.md`)
+
+Before 0.8.0, because #243 and #241 give wrong results today and D3, D4, E3 and E4 edit the same bootstrap files.
+The spec sets the process: tests first, one full check run.
+
+- [ ] **G1. Intercepts (#243, rule 3).** Both refitting bootstraps use an intercept column for SEM extracts.
+  - Done when: the spec's rule 3 tests, on uncentered data, fail on the 0.7.3 code and pass.
+  - Files: `R/compute-bootstrap.R`, `R/compute-model-bootstrap.R`, tests.
+- [ ] **G2. Standardized lavaan extracts (#241, rule 1)** stop for every method except `plugin`.
+- [ ] **G3. Covariates in `model_bootstrap` (#242, rule 2)** stop with a clear message.
 
 ## 0.8.0
 
