@@ -4,12 +4,15 @@
 \alias{.offending_columns}
 \title{Model-matrix columns that use the treatment or the mediator beyond a main effect}
 \usage{
-.offending_columns(extract, labels)
+.offending_columns(extract, labels, levels = TRUE)
 }
 \arguments{
 \item{extract}{A medfit extract with one mediator.}
 
 \item{labels}{Coefficient names of one equation, without the \code{m_} or \code{y_} prefix.}
+
+\item{levels}{Accept a name such as \code{G1:X} when \code{G} has a level \code{1:X}? With other contrasts that name
+is column \code{G1} times \code{X}, so \code{FALSE} flags it; see \code{.unverified_level_stop()}.}
 }
 \value{
 The names in \code{labels} that are not supported.

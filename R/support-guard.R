@@ -53,13 +53,14 @@ NULL
 #' Reading a name can evaluate a term, so callers wrap this in `.with_preserved_rng()`.
 #' @param extract A medfit extract with one mediator.
 #' @param labels Coefficient names of one equation, without the `m_` or `y_` prefix.
+#' @param levels Accept a name such as `G1:X` when `G` has a level `1:X`? With other contrasts that name
+#'   is column `G1` times `X`, so `FALSE` flags it; see `.unverified_level_stop()`.
 #' @return The names in `labels` that are not supported.
 #' @keywords internal
-.offending_columns <- function(extract, labels) {
+.offending_columns <- function(extract, labels, levels = TRUE) {
   tx <- extract@treatment
   med <- extract@mediator
   data <- extract@data
-  coefs <- labels
   labels <- setdiff(labels, c("(Intercept)", tx, med))
   vars <- c(tx, med, .own_label_vars(tx, data), .own_label_vars(med, data))
   # Without data, the linear contrast `o.L` of an ordered treatment is known by its name only.
@@ -78,13 +79,7 @@ NULL
     at <- gregexpr(":", lab, fixed = TRUE)[[1L]]
     after <- vapply(at[at > 0L], function(i) substring(lab, i + 1L), "")
     behind <- any(unlist(lapply(after, .coef_label_vars)) %in% vars)
-    if (unread && (joined || behind)) return(TRUE)
-    # `G1:X` beside a coefficient `G1` is an interaction, also when `G` has a level `1:X`.
-    margin <- vapply(at[at > 0L], function(i) {
-      substring(lab, 1L, i - 1L) %in% coefs &&
-        any(.coef_label_vars(.first_component(substring(lab, i + 1L))) %in% vars)
-    }, logical(1))
-    if (any(margin)) return(TRUE)
+    if ((unread || !levels) && (joined || behind)) return(TRUE)
     if (any(.label_factor(lab, data) %in% tx_factor)) return(FALSE)
     any(.coef_label_vars(lab, data) %in% vars)
   }, logical(1))
@@ -241,13 +236,7 @@ NULL
     bad_y <- setdiff(bad_y, marker$label)
   }
   bad <- c(.with_preserved_rng(.offending_columns(extract, extract@mediator_predictors)), bad_y)
-  if (length(bad)) {
-    stop(
-      "pmed() supports additive single-mediator models only. Unsupported ",
-      "term(s): ", paste0("`", unique(bad), "`", collapse = ", "), ".", .unsupported_advice,
-      call. = FALSE
-    )
-  }
+  if (length(bad)) .unsupported_stop(bad)
   if (!extract@treatment %in% extract@mediator_predictors ||
       !extract@mediator %in% extract@outcome_predictors) {
     stop(
@@ -259,6 +248,33 @@ NULL
   .check_supported_data(extract, method = method)
   .stop_aliased(extract)
   invisible(TRUE)
+}
+
+#' @keywords internal
+.unsupported_stop <- function(bad, why = NULL) {
+  stop(
+    "pmed() supports additive single-mediator models only. Unsupported ",
+    "term(s): ", paste0("`", unique(bad), "`", collapse = ", "), ".", why, .unsupported_advice,
+    call. = FALSE
+  )
+}
+
+#' Stop when only a refit could tell a factor level from an interaction
+#'
+#' `G1:X` is level `1:X` of `G`, or with other contrasts column `G1` times `X`. A refit that agrees
+#' settles it. Without one, the name counts as an interaction (GitHub #233).
+#' @param extract An additive extract that passed `.check_supported_extract()`.
+#' @param check The list from `.refit_agreement()`.
+#' @keywords internal
+.unverified_level_stop <- function(extract, check) {
+  if (!is.na(check$status)) return(invisible(NULL))
+  labels <- union(extract@mediator_predictors, extract@outcome_predictors)
+  bad <- .with_preserved_rng(.offending_columns(extract, labels, levels = FALSE))
+  if (length(bad)) {
+    .unsupported_stop(bad, paste0(" The name may be a factor level or an interaction, and pmed() could ",
+                                  "not refit the model to tell: ", check$reason, "."))
+  }
+  invisible(NULL)
 }
 
 #' Stop for coefficients that a rank-deficient fit left unestimated

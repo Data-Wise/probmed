@@ -127,7 +127,7 @@ test_that("a second term beside `X:M` stops with the message of the interaction 
 })
 
 test_that("a level that holds `:X` or `:M` is not an interaction", {
-  for (fm in list(M ~ X + K, M ~ X + K * C, M ~ X + K * L, M ~ X + K * I(C / sd(C)))) {
+  for (fm in list(M ~ X + K, M ~ X + K * C, M ~ X + K * L)) {
     expect_runs(nt_run(nt_ex(fm)), info = deparse(fm))
   }
   expect_runs(nt_run(nt_ex(nt_fm, Y ~ X + M + K)))
@@ -279,6 +279,12 @@ test_that("the accepted stops of valid models and their fixes are pinned", {
   expect_runs(nt_formula(M ~ X + R))
   expect_unsupported(nt_run(nt_ex(M ~ X + K * poly(C, 2))), "K:X:poly(C, 2)1")
   expect_runs(nt_run(nt_ex(M ~ X + K2 * poly(C, 2))))
+  # The refit cannot rebuild these columns, so nothing tells the level from an interaction.
+  for (fm in list(M ~ X + K * I(C / sd(C)), M ~ X + factor(K), M ~ X + K + poly(C, 2))) {
+    expect_match(nt_message(nt_run(nt_ex(fm))), "could not refit the model to tell", fixed = TRUE)
+    expect_runs(nt_formula(fm), info = deparse(fm))
+    expect_runs(nt_run(nt_formula(fm)@source_extract), info = paste(deparse(fm), "fed back"))
+  }
 })
 
 test_that("earlier stops keep their own message", {
@@ -293,7 +299,7 @@ test_that("earlier stops keep their own message", {
 # ---- C. No side effects -------------------------------------------------------------------------
 
 test_that("additive models run as extracts, as formulas and fed back in", {
-  rhs <- c("C", "poly(C, 2)", "factor(N)", "G * C", "H", "factor(H) * C", "K", "factor(K)", "o",
+  rhs <- c("C", "poly(C, 2)", "factor(N)", "G * C", "H", "factor(H) * C", "K", "o",
            "splines::ns(C, 3)", "J")
   for (term in rhs) {
     fm <- stats::as.formula(paste("M ~ X +", term))
@@ -323,6 +329,7 @@ test_that("a stop on a term that draws random numbers leaves the stream alone", 
   cases <- list(
     mediator = list(M ~ X * I(C + stats::rnorm(600)), nt_fy),
     outcome = list(nt_fm, Y ~ X + M * I(C + stats::rnorm(600))),
+    level = list(M ~ X + K * I(C + stats::rnorm(600)) + poly(C, 2), nt_fy),
     xm_mediator = list(M ~ X * I(C + stats::rnorm(600)), Y ~ X * M + C),
     xm_outcome = list(nt_fm, Y ~ X * M + X:I(C + stats::rnorm(600)))
   )
@@ -353,6 +360,18 @@ test_that("a contrast column in an interaction is not read as a factor level", {
   ey <- medfit::extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M", data = d,
                                   model_y = stats::lm(Y ~ X + H * M, d, contrasts = list(H = "contr.sum")))
   expect_unsupported(suppressWarnings(nt_run(ey)), "H1:M")
+  # Without the main effect of `G` no column is named `G1`; `poly()` keeps the refit from settling it.
+  gx <- stats::lm(M ~ G:X + X + poly(C, 2), d, contrasts = list(G = "contr.sum"))
+  gy <- stats::lm(Y ~ G + X + M + poly(C, 2), d)
+  ez <- medfit::extract_mediation(gx, model_y = gy, treatment = "X", mediator = "M", data = d)
+  expect_false("G1" %in% ez@mediator_predictors)
+  expect_unsupported(suppressWarnings(nt_run(ez)), "G1:X")
+  expect_unsupported(suppressWarnings(pmed_probability_sensitivity(ez)), "G1:X")
+  # An additive extract with that name stops too when the refit cannot run; the formula interface runs.
+  add <- ext(M ~ X + G + poly(C, 2), Y ~ X + M + C)
+  expect_error(suppressWarnings(nt_run(add)), "could not refit the model to tell")
+  expect_runs(pmed(Y ~ X + M + C, formula_m = M ~ X + G + poly(C, 2), data = d, treatment = "X",
+                   mediator = "M", method = "plugin"))
   # The same factors in additive models run.
   for (fm in list(M ~ X + G, M ~ X + G * C, M ~ X + C * G, M ~ X + G + H)) {
     expect_runs(suppressWarnings(nt_run(ext(fm, Y ~ X + M + C))))

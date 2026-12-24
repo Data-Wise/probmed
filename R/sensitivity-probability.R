@@ -274,6 +274,7 @@ PmedProbabilitySensitivity <- S7::new_class(
          "modified model?).",
          .refit_name_hint(extract, refit$reason, formula = TRUE), call. = FALSE)
   }
+  .unverified_level_stop(extract, refit)
   mp <- setdiff(extract@mediator_predictors, "(Intercept)")
   op <- setdiff(extract@outcome_predictors, "(Intercept)")
   lost <- setdiff(mp, op)

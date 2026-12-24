@@ -89,4 +89,6 @@ On `c081ed2d` (the commits after it change only documentation):
 
 ## Follow-up (2026-12-24, branch `feature/233-followup`)
 
-Two reviews of `release/0.7.3` found three gaps (spec rev 7). Fixed in `.offending_columns()` and `.own_label_vars()`, tests first: 12 failures without the fix, 319 passes and 0 failures with it. The mutation script has six more changes (the new rule removed; its coefficient test, its variable test and its first-piece limit removed; the logical column and the missing-value step removed). All 45 changes fail a test except the redundant one, the mediator label in `vars`.
+Two reviews of `release/0.7.3` found three gaps, and a Codex review of the first fix (`fa0a198`) found one more (spec rev 7). Fixed in `.offending_columns()`, `.unverified_level_stop()` and `.own_label_vars()`, tests first. Mutation checks: 48 changes to the code; each fails a test except two that are redundant, the mediator label in `vars` and the two-readings test (`clash`), which design item 4 now also covers.
+
+The website audit of the same day (one blind reader, code run against the articles) found no article missing. Five corrections are on this branch: the message for a character or 1/2 binary column, the lavaan `meanstructure` stop, the reporting checklist, the simulation noise of the plug-in estimate, and the ordered-treatment stop.
