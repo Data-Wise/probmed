@@ -152,12 +152,12 @@ res_extract
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.563 
-#> 95% CI: [ 0.542 ,  0.587 ]
+#> Estimate: 0.564 
+#> 95% CI: [ 0.545 ,  0.583 ]
 #> 
 #> Product of Coefficients (fitted scales):
-#> Estimate: 0.269 
-#> 95% CI: [ 0.197 ,  0.354 ]
+#> Estimate: 0.271 
+#> 95% CI: [ 0.192 ,  0.351 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 100 
