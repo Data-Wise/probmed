@@ -202,7 +202,10 @@ NULL
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   bad_y <- .with_preserved_rng(.offending_columns(extract, extract@outcome_predictors))
   if (!is.null(marker)) {
-    if (!marker$label %in% extract@outcome_predictors ||
+    # Another label would let a covariate's coefficient act as the interaction.
+    xm <- c(paste0(extract@treatment, ":", extract@mediator),
+            paste0(extract@mediator, ":", extract@treatment))
+    if (!marker$label %in% intersect(xm, extract@outcome_predictors) ||
         !paste0("y_", marker$label) %in% names(extract@estimates)) {
       stop("The treatment-by-mediator marker does not match the extract's ",
            "outcome terms.", call. = FALSE)
