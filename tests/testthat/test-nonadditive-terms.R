@@ -18,6 +18,7 @@ nt_data <- function(n = 600) {
   d$Q <- lev(c("a(b", "c(d"))
   d$arm <- lev(c("p", "B", "C"))
   d$armB <- as.numeric(d$arm == "B")
+  d$armC <- as.numeric(d$arm == "C")
   d$hy <- lev(c("lo", "hi-dose"))
   d$o <- factor(d$N, ordered = TRUE)
   d$dose.L <- d$X
@@ -234,7 +235,44 @@ test_that("an open bracket in every level does not hide a transformed treatment 
   }
 })
 
+test_that("a column named like a level of an unrelated factor is not that level", {
+  # `m1` is also how level `1` of `m` would be written, and `x2` level `2` of `x`.
+  d <- nt_data()
+  d$m <- factor(rep(1:3, length.out = nrow(d)))
+  d$x <- as.character(d$m)
+  d$m1 <- d$M
+  d$x1 <- d$X
+  d$m2 <- d$C
+  d$x2 <- cos(seq_len(nrow(d)))
+  ext <- function(fm, fy, tx) {
+    medfit::extract_mediation(stats::lm(fm, d), model_y = stats::lm(fy, d), treatment = tx,
+                              mediator = "m1", data = d)
+  }
+  run <- function(fm, fy, tx) {
+    ex <- ext(fm, fy, tx)
+    fml <- suppressWarnings(pmed(fy, formula_m = fm, data = d, treatment = tx, mediator = "m1",
+                                 method = "plugin", n_sim = 200, seed = 1))
+    expect_identical(suppressWarnings(nt_run(ex))@estimate, fml@estimate)
+  }
+  expect_runs(run(m1 ~ X + m2, Y ~ X + m1 + m2, "X"))
+  expect_runs(run(m1 ~ X + m * C, Y ~ X + m1 + m, "X"))
+  expect_runs(run(m1 ~ x1 + x2 * C, Y ~ x1 + m1 + C, "x1"))
+  expect_unsupported(nt_run(ext(m1 ~ X + poly(m2, 2), Y ~ X + m2 + m1 * poly(m2, 2), "X")),
+                     "m1:poly(m2, 2)1")
+  # A numeric variable behind a stored column always counts.
+  num <- data.frame(Z = c(0, 0, 1, 1), C = 1:4)
+  num[["I(Z * C)"]] <- num$Z * num$C
+  expect_setequal(setdiff(.own_label_vars("I(Z * C)", num), "I(Z * C)"), c("Z", "C"))
+  # The dummy column `armB` is level `B` of `arm`.
+  expect_unsupported(nt_run(nt_ex(M ~ armB + C + factor(arm):C, Y ~ armB + M + C, tx = "armB")),
+                     "C:factor(arm)B")
+})
+
 test_that("the accepted stops of valid models and their fixes are pinned", {
+  arm_y <- Y ~ armB + M + C
+  expect_unsupported(nt_run(nt_ex(M ~ armB + I(arm == "C") + C, arm_y, tx = "armB")), "I(arm == \"C\")TRUE")
+  expect_unsupported(nt_run(nt_ex(M ~ armB + armC * C, arm_y, tx = "armB")), "armC:C")
+  expect_runs(nt_run(nt_ex(M ~ armB + armC + C, arm_y, tx = "armB")))
   expect_unsupported(nt_run(nt_ex(M ~ X + nt_rec(N))), "nt_rec(N)q:X")
   expect_unsupported(nt_formula(M ~ X + nt_rec(N)), "nt_rec(N)q:X")
   expect_runs(nt_run(nt_ex(M ~ X + R)))

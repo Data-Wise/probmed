@@ -60,7 +60,7 @@ NULL
   med <- extract@mediator
   data <- extract@data
   labels <- setdiff(labels, c("(Intercept)", tx, med))
-  vars <- c(tx, med, .coef_label_vars(tx, data), .coef_label_vars(med, data))
+  vars <- c(tx, med, .own_label_vars(tx, data), .own_label_vars(med, data))
   # Without data, the linear contrast `o.L` of an ordered treatment is known by its name only.
   if (is.null(data) && endsWith(tx, ".L")) {
     vars <- c(vars, paste0(sub("[.]L$", "", tx), c("", ".Q")))
@@ -82,6 +82,22 @@ NULL
     any(.coef_label_vars(lab, data) %in% vars)
   }, logical(1))
   labels[bad]
+}
+
+#' Variables behind the treatment or mediator label
+#'
+#' A stored column `m1` also reads as level `1` of a stored factor `m`. The factor counts only when the
+#' column is constant within each of its levels, as a dummy column `armB` of `arm` is.
+#' @keywords internal
+.own_label_vars <- function(label, data) {
+  vars <- .coef_label_vars(label, data)
+  column <- if (is.data.frame(data)) data[[label]]
+  if (is.null(column)) return(vars)
+  Filter(function(v) {
+    level <- data[[v]]
+    !(is.factor(level) || is.character(level)) ||
+      !anyDuplicated(unique(data.frame(level, column))$level)
+  }, vars)
 }
 
 #' What to do about an unsupported term, for the messages of both extract paths
