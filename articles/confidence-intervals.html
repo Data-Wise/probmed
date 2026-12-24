@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.3</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -193,9 +193,9 @@
 </section><section class="level2"><h2 id="reporting-checklist">Reporting checklist<a class="anchor" aria-label="anchor" href="#reporting-checklist"></a>
 </h2>
 <ol type="1">
-<li>State the method and <code>n_boot</code> or the seed.</li>
+<li>State the treatment contrast (<code>x_ref</code>, <code>x_value</code>) and the method. For a bootstrap, add <code>n_boot</code>, <code>n_sim</code> and the seed. With an <code>X:M</code> interaction, add <code>outcome_treatment</code>.</li>
 <li>For MBCO, report the interval status and whether <code>near_double_null</code> is set.</li>
-<li>For <code>model_bootstrap</code>, report the share of incomplete replications.</li>
+<li>For the nonparametric and model bootstraps, report the number of valid draws (<code>result@diagnostics$n_valid</code> out of <code>result@diagnostics$n_requested</code>).</li>
 <li>Do not claim nominal coverage outside the calibrated design: single mediator, binary treatment, with or without one binary covariate.</li>
 </ol></section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>

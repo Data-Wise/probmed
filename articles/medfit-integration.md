@@ -151,12 +151,12 @@ res_extract
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.563 
-#> 95% CI: [ 0.542 ,  0.587 ]
+#> Estimate: 0.564 
+#> 95% CI: [ 0.545 ,  0.583 ]
 #> 
 #> Product of Coefficients (fitted scales):
-#> Estimate: 0.269 
-#> 95% CI: [ 0.197 ,  0.354 ]
+#> Estimate: 0.271 
+#> 95% CI: [ 0.192 ,  0.351 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 100 
@@ -411,11 +411,11 @@ covers the extraction.
 
 ## Known limits
 
-- For a single mediator, an extract with a term such as
-  `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)` can return a wrong
-  \\P\_{med}\\, with at most the general “could not check this extract”
-  warning (GitHub \#233). The formula interface stops for these terms.
-  Use models without them.
+- For a single mediator, a model with the treatment or the mediator
+  inside an interaction with a covariate or a transformation, such as
+  `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`, stops. A column that
+  you computed yourself, such as `XC <- X * C`, is not found and can
+  give a wrong \\P\_{med}\\.
 - [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) has
   no method for `SerialMediationData`, `JointMediationData`,
   `TwoLevelMediationData`, `ClusterMediationData` or a bare `SEMFit`.

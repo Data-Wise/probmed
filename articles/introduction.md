@@ -182,7 +182,9 @@ distribution statistics:
 summary(result)
 ```
 
-And visualize the bootstrap distribution:
+And visualize the bootstrap distribution
+([`plot()`](https://rdrr.io/r/graphics/plot.default.html) needs a
+bootstrap method; `"plugin"` and `"mbco"` have no draws):
 
 ``` r
 

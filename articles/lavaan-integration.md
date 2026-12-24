@@ -130,8 +130,12 @@ either as `X:M` in the model syntax or as a product column that you
 compute and enter as a covariate.
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
 in both cases, because it would hold the product fixed while the
-mediator varies (GitHub \#219). For a Gaussian mediator and outcome, fit
-the interaction with the formula interface,
+mediator varies (GitHub \#219). For `X:M`,
+[`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
+can stop first and ask for `meanstructure = TRUE`;
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
+after that refit too. For a Gaussian mediator and outcome, fit the
+interaction with the formula interface,
 `pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`.
 
 ## Models with Covariates

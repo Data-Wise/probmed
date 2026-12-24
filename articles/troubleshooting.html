@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.3</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -143,7 +143,17 @@
 <blockquote>
 <p>pmed() supports additive single-mediator models only: the treatment <code>X</code> and mediator <code>M</code> must enter as main effects. Unsupported term(s): <code>X:C</code>. Covariate interactions and transformed treatment/mediator terms are not implemented; …</p>
 </blockquote>
-<p><strong>Cause:</strong> the formula has an interaction involving the treatment or mediator, or a transformed treatment or mediator such as <code>I(M^2)</code>. A treatment-by-mediator interaction <code>X:M</code> in the outcome model of a Gaussian mediator and outcome is accepted by every method; a binary model with that interaction, and every other interaction, stops with this message or with the message below that names GitHub #192. <strong>Fix:</strong> fit the additive model <code>Y ~ X + M + C</code> with <code>M ~ X + C</code>. Covariates may be transformed (for example <code>stats::poly(C, 2)</code>); the treatment and mediator may not. The formula interface handles one mediator; for several, see <a href="parallel-mediation.html">Parallel mediation</a>. A formula with <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> stops for a similar reason:</p>
+<blockquote>
+<p>pmed() supports additive single-mediator models only. Unsupported term(s): <code>X:factor(G)b</code>. Covariates may be transformed or interact with each other, but not with the treatment or the mediator. If a listed term is only a factor level, rename the level, or store a factor made in the formula as a column of <code>data</code>.</p>
+</blockquote>
+<blockquote>
+<p>pmed() supports exactly one treatment-by-mediator term (<code>X:M</code>) on the outcome side and no other term involving <code>X</code> or <code>M</code> beyond their main effects. Unsupported term(s): <code>X:C</code>. …</p>
+</blockquote>
+<p>The first message is from the formula interface, the second from an extract, and the third from an extract that also has <code>X:M</code>.</p>
+<p><strong>Cause:</strong> the formula has an interaction involving the treatment or mediator, or a transformed treatment or mediator such as <code>I(M^2)</code>. A treatment-by-mediator interaction <code>X:M</code> in the outcome model of a Gaussian mediator and outcome is accepted by every method; a binary model with that interaction, and every other interaction, stops with this message or with the message below that names GitHub #192. <strong>Fix:</strong> fit the additive model <code>Y ~ X + M + C</code> with <code>M ~ X + C</code>. Covariates may be transformed (for example <code>stats::poly(C, 2)</code>); the treatment and mediator may not.</p>
+<p>An extract holds coefficient names, not model terms, so a factor level that looks like an interaction, such as <code>a:X</code>, can be listed too. This happens when a refit of the model cannot settle which it is, for example beside <code>poly(C, 2)</code>. Rename the level, or use the formula interface. If your own function makes the factor inside the formula, store it as a column of <code>data</code> first. Three kinds of term are not found, and can give a wrong <span class="math inline">\(P_{med}\)</span>: a column that you computed yourself, such as <code>XC &lt;- X * C</code> (a stored product of <code>X</code> and <code>M</code> is found); a term that names the variable in a string, such as <code>I(get("M")^2)</code>; and, in an extract without stored data, a covariate interaction built from the factor behind the treatment, such as <code>I(arm == "B"):C</code> with treatment <code>armB</code> (extract with <code>data =</code>, and check that <code>armB</code> agrees with <code>arm</code> in every row).</p>
+<p>An ordered treatment <code>ord</code> with three or more levels also stops, because its other contrasts, such as <code>ord.Q</code>, use the treatment. Store the contrasts as numeric columns <code>ord.L</code> and <code>ord.Q</code> and use those.</p>
+<p>The formula interface handles one mediator; for several, see <a href="parallel-mediation.html">Parallel mediation</a>. A formula with <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> stops for a similar reason:</p>
 <blockquote>
 <p>pmed() does not support <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> terms: the simulation core would ignore them.</p>
 </blockquote>
@@ -180,7 +190,10 @@
 <blockquote>
 <p>Binary responses must be numeric or logical and coded 0/1. Convert factor labels explicitly before fitting.</p>
 </blockquote>
-<p><strong>Cause:</strong> the binary outcome or mediator is a factor or character, or uses other codes. <strong>Fix:</strong> recode it before fitting.</p>
+<blockquote>
+<p>y values must be 0 &lt;= y &lt;= 1</p>
+</blockquote>
+<p><strong>Cause:</strong> the binary outcome or mediator is a factor (first message), or it is a character column or uses other codes, such as 1/2 (second message, from <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>). <strong>Fix:</strong> recode it before fitting.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span><span class="op">$</span><span class="va">Y_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">Y_label</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span></span></code></pre></div>
@@ -245,7 +258,7 @@
 <blockquote>
 <p>pmed() could not check this extract for weights or an offset: extracts from “lavaan” are not checked. The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this (GitHub #209).</p>
 </blockquote>
-<p><strong>Cause:</strong> the check could not be run, so <code><a href="../reference/pmed.html">pmed()</a></code> computed the estimate and then warned once. The reason after the colon names why: an extract from lavaan or another non-<code>stats</code> source, an extract without stored data (extract with <code>data =</code>), or terms the check cannot rebuild (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, an unqualified non-base function such as <code><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis()</a></code>, or a coefficient name that matches two design columns). <strong>Fix:</strong> first check the terms of a single-mediator extract. If a model has the treatment or the mediator inside an interaction with a covariate or a transformation, such as <code>X * poly(C, 2)</code>, <code>X * factor(G)</code> or <code>I(M &gt; 0)</code>, do not use the estimate: it can be wrong (GitHub #233). Otherwise none is needed if the models were fitted without weights, an offset or a <code>subset</code>. The estimate assumes such fits, and the warning records that this assumption was not verified. To have the check run, extract with <code>data =</code> or use the formula interface. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> repeats the reason on a line beginning “Refit check: not run”.</p>
+<p><strong>Cause:</strong> the check could not be run, so <code><a href="../reference/pmed.html">pmed()</a></code> computed the estimate and then warned once. The reason after the colon names why: an extract from lavaan or another non-<code>stats</code> source, an extract without stored data (extract with <code>data =</code>), or terms the check cannot rebuild (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, an unqualified non-base function such as <code><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis()</a></code>, or a coefficient name that matches two design columns). <strong>Fix:</strong> none is needed if the models were fitted without weights, an offset or a <code>subset</code>. The estimate assumes such fits, and the warning records that this assumption was not verified. To have the check run, extract with <code>data =</code> or use the formula interface. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> repeats the reason on a line beginning “Refit check: not run”.</p>
 </section><section class="level3"><h3 id="the-covariance-of-a-binary-equation-differs">The covariance of a binary equation differs<a class="anchor" aria-label="anchor" href="#the-covariance-of-a-binary-equation-differs"></a>
 </h3>
 <blockquote>

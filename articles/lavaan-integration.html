@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.3</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -201,7 +201,7 @@
 The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this
 (GitHub #209).</code></pre>
 <p>The warning is expected. Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> checks an <code>lm</code>/<code>glm</code> extract against an unweighted refit of its stored data. It does not refit lavaan models, so it cannot confirm that a lavaan fit used no sampling weights. The estimate assumes that the model was fitted without <code>sampling.weights</code>; such weights are not detected (GitHub #219). When the model is an ordinary pair of regressions, the formula interface, <code>pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")</code>, fits and checks both models itself. See <a href="troubleshooting.html#the-extract-does-not-match-its-data">Troubleshooting</a>.</p>
-<p>A treatment-by-mediator interaction is not supported for lavaan models, either as <code>X:M</code> in the model syntax or as a product column that you compute and enter as a covariate. <code><a href="../reference/pmed.html">pmed()</a></code> stops in both cases, because it would hold the product fixed while the mediator varies (GitHub #219). For a Gaussian mediator and outcome, fit the interaction with the formula interface, <code>pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")</code>.</p>
+<p>A treatment-by-mediator interaction is not supported for lavaan models, either as <code>X:M</code> in the model syntax or as a product column that you compute and enter as a covariate. <code><a href="../reference/pmed.html">pmed()</a></code> stops in both cases, because it would hold the product fixed while the mediator varies (GitHub #219). For <code>X:M</code>, <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> can stop first and ask for <code>meanstructure = TRUE</code>; <code><a href="../reference/pmed.html">pmed()</a></code> stops after that refit too. For a Gaussian mediator and outcome, fit the interaction with the formula interface, <code>pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")</code>.</p>
 </section></section><section class="level2"><h2 id="models-with-covariates">Models with Covariates<a class="anchor" aria-label="anchor" href="#models-with-covariates"></a>
 </h2>
 <p><code>probmed</code> handles covariates included in the <code>lavaan</code> model. <code>method = "model_bootstrap"</code> returns no interval for a lavaan model with covariates; use one of the other methods.</p>

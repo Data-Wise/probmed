@@ -75,8 +75,10 @@
 <url><loc>https://data-wise.github.io/probmed/reference/dot-named_or.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-needs_standardization.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-no_draws_message.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/reference/dot-offending_columns.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-offending_terms.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-ols_sse.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/reference/dot-own_label_vars.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-parallel_terms_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-pmed_compute.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-pmed_compute_parallel.html</loc></url>
@@ -137,6 +139,9 @@
 <url><loc>https://data-wise.github.io/probmed/reference/dot-stop_fit_arguments.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-stop_renamed_hold_at.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-supported_family.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/reference/dot-unsupported_advice.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/reference/dot-unverified_level_stop.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/reference/dot-vcov_in_order.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-with_preserved_rng.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-xm_as_mediation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/reference/dot-xm_check_continuous.html</loc></url>

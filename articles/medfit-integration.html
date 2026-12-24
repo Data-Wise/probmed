@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.3</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -244,12 +244,12 @@
 <span><span class="co">#&gt; P_med: Probability of Mediated Shift</span></span>
 <span><span class="co">#&gt; ====================================</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Estimate: 0.563 </span></span>
-<span><span class="co">#&gt; 95% CI: [ 0.542 ,  0.587 ]</span></span>
+<span><span class="co">#&gt; Estimate: 0.564 </span></span>
+<span><span class="co">#&gt; 95% CI: [ 0.545 ,  0.583 ]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Product of Coefficients (fitted scales):</span></span>
-<span><span class="co">#&gt; Estimate: 0.269 </span></span>
-<span><span class="co">#&gt; 95% CI: [ 0.197 ,  0.354 ]</span></span>
+<span><span class="co">#&gt; Estimate: 0.271 </span></span>
+<span><span class="co">#&gt; 95% CI: [ 0.192 ,  0.351 ]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference: parametric_bootstrap </span></span>
 <span><span class="co">#&gt; Bootstrap samples: 100 </span></span>
@@ -396,7 +396,7 @@
 </section><section class="level2"><h2 id="known-limits">Known limits<a class="anchor" aria-label="anchor" href="#known-limits"></a>
 </h2>
 <ul>
-<li>For a single mediator, an extract with a term such as <code>X * poly(C, 2)</code>, <code>X * factor(G)</code> or <code>I(M &gt; 0)</code> can return a wrong <span class="math inline">\(P_{med}\)</span>, with at most the general “could not check this extract” warning (GitHub #233). The formula interface stops for these terms. Use models without them.</li>
+<li>For a single mediator, a model with the treatment or the mediator inside an interaction with a covariate or a transformation, such as <code>X * poly(C, 2)</code>, <code>X * factor(G)</code> or <code>I(M &gt; 0)</code>, stops. A column that you computed yourself, such as <code>XC &lt;- X * C</code>, is not found and can give a wrong <span class="math inline">\(P_{med}\)</span>.</li>
 <li>
 <code><a href="../reference/pmed.html">pmed()</a></code> has no method for <code>SerialMediationData</code>, <code>JointMediationData</code>, <code>TwoLevelMediationData</code>, <code>ClusterMediationData</code> or a bare <code>SEMFit</code>.</li>
 <li>medfit’s <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> stops with “invalid ‘y’ type in ‘x &amp;&amp; y’” for a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> mediator model paired with an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> outcome model. Fit both equations with <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, using <code>family = gaussian</code> for a continuous variable, or both with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</li>
