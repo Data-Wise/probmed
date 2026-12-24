@@ -43,7 +43,8 @@ fit@estimate
 `"plugin"` returns the point estimate with no interval. Use it for quick checks.
 It simulates `n_sim` pairs of outcomes (10,000 by default), so it changes slightly with the seed; raise `n_sim`,
 for example to 1e6, for a stable value. The parametric and nonparametric bootstraps report the mean of their
-draws, so their estimates differ slightly from it.
+draws, so their estimates differ slightly from it. When too many nonparametric draws fail and the interval is
+withheld, the estimate is the plug-in value.
 
 ## Choose the treatment contrast
 

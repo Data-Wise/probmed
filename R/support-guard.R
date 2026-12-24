@@ -272,7 +272,8 @@ NULL
   bad <- .with_preserved_rng(.offending_columns(extract, labels, levels = FALSE))
   if (length(bad)) {
     .unsupported_stop(bad, paste0(" The name may be a factor level or an interaction, and pmed() could ",
-                                  "not refit the model to tell: ", check$reason, "."))
+                                  "not refit the model to tell: ", check$reason, ". Rename the ",
+                                  "level, or use the formula interface."))
   }
   invisible(NULL)
 }

@@ -21,9 +21,10 @@ models that stopped now run. Seeded results of the other models are unchanged.
   column `armC` and use it) and `armC * C` (it runs only if `arm` is not in the data).
 * An additive model with a factor level that contains the name of the treatment or the mediator after a colon,
   such as `:X` or `1:M`, no longer stops as if it had an interaction. Five cases stop because the coefficient
-  name has two readings or cannot be read. The first three stopped before; some of the others are new stops:
+  name has two readings or cannot be read. The first three stopped before, except for a few levels with
+  other symbols, such as `a-:X`; some of the others are new stops:
     - an extract with such a level and a term that keeps `pmed()` from refitting the model, such as
-      `poly(C, 2)` or `factor(L)`: rename the level, write `stats::poly(C, 2)`, or use the formula interface;
+      `poly(C, 2)` or `factor(L)`: rename the level, or use the formula interface;
     - a factor with such a level that interacts with a term whose columns cannot be rebuilt, such as
       `K * poly(C, 2)`: rename the level;
     - a factor with a level `a` listed before a level `a:X`: rename the level;
