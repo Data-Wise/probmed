@@ -56,7 +56,9 @@ An extract stops when a model has the treatment or the mediator inside an
 interaction with a covariate or a transformation, such as \code{X * poly(C, 2)},
 \code{X * factor(G)} or \code{I(M > 0)}. The check reads the coefficient names, so it
 does not find a column that you computed yourself, such as \code{XC <- X * C}, or
-a term that names the variable in a string, such as \code{I(get("M")^2)}.
+a term that names the variable in a string, such as \code{I(get("M")^2)}. Without
+stored data it also misses a term built from the factor behind the
+treatment, such as \code{I(arm == "B"):C} with treatment \code{armB}.
 
 An extract with a treatment-by-mediator interaction, such as the
 \verb{@source_extract} of a formula result with \code{X:M}, gets the strict check

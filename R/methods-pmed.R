@@ -342,7 +342,9 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' interaction with a covariate or a transformation, such as `X * poly(C, 2)`,
 #' `X * factor(G)` or `I(M > 0)`. The check reads the coefficient names, so it
 #' does not find a column that you computed yourself, such as `XC <- X * C`, or
-#' a term that names the variable in a string, such as `I(get("M")^2)`.
+#' a term that names the variable in a string, such as `I(get("M")^2)`. Without
+#' stored data it also misses a term built from the factor behind the
+#' treatment, such as `I(arm == "B"):C` with treatment `armB`.
 #'
 #' An extract with a treatment-by-mediator interaction, such as the
 #' `@source_extract` of a formula result with `X:M`, gets the strict check

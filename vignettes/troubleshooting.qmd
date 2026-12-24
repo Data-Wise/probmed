@@ -60,9 +60,10 @@ may be transformed (for example `stats::poly(C, 2)`); the treatment and mediator
 
 An extract holds coefficient names, not model terms, so a factor level that looks like an interaction, such as
 `a:X`, can be listed too. Rename the level. If your own function makes the factor inside the formula, store it
-as a column of `data` first. Two kinds of term are not found, and can give a wrong $P_{med}$: a column that you computed
-yourself, such as `XC <- X * C` (a stored product of `X` and `M` is found), and a term that names the variable in
-a string, such as `I(get("M")^2)`.
+as a column of `data` first. Three kinds of term are not found, and can give a wrong $P_{med}$: a column that you computed
+yourself, such as `XC <- X * C` (a stored product of `X` and `M` is found); a term that names the variable in
+a string, such as `I(get("M")^2)`; and, in an extract without stored data, a covariate interaction built from the factor
+behind the treatment, such as `I(arm == "B"):C` with treatment `armB` (extract with `data =`).
 
 The formula interface handles one mediator; for several, see [Parallel mediation](parallel-mediation.html). A formula with `offset()` stops for a
 similar reason:

@@ -10,7 +10,9 @@ models that stopped now run. Seeded results of the other models are unchanged.
   already stopped, but the coefficient names of these terms were not recognized. The functions used the main effect
   alone and returned a P_med that is wrong for these models, with at most a general warning. The estimate was
   not affected when the only such terms were treatment terms in a Gaussian outcome model, but these stop too.
-  The message now says what to do about a listed term.
+  The message now says what to do about a listed term. One case is still not found: in an extract without stored
+  data, a term built from the factor behind the treatment, such as `I(arm == "B"):C` with treatment `armB`.
+  Extract with `data =`.
 * The same check now stops the formula interface for a factor treatment `arm` whose data also hold its dummy
   column `armB`, when the model has a term such as `arm:C`. With treatment `armB`, two valid kinds of term stop as
   well, because they use the variable behind the treatment: `I(arm == "C")` (store that indicator as a column
