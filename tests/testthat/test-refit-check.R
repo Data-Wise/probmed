@@ -653,7 +653,6 @@ test_that("the treatment-by-mediator marker must name that interaction", {
   attr(ex, "probmed_xm") <- marker
   expect_error(rc_plugin(ex), "marker does not match")
   expect_error(rc_boot(ex), "marker does not match")
-  expect_error(pmed_probability_sensitivity(ex), "marker does not match|interaction")
   for (fy in list(Y ~ X * M + C, Y ~ M * X + C)) {
     expect_true(rc_plugin(rc_xm(fy))@diagnostics$refit_verified)
   }

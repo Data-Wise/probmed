@@ -18,7 +18,8 @@ models that stopped now run. Seeded results of the other models are unchanged.
   name has two readings or cannot be read. The first two stopped before; the third is new:
     - a factor with such a level that interacts with a term whose columns cannot be rebuilt, such as
       `K * poly(C, 2)`: rename the level;
-    - a factor with a level `a` listed before a level `a:X`: rename the level;
+    - a factor with a level `a` listed before a level `a:X`, or any level that ends in `:X` when the extract
+      stores no data: rename the level;
     - a factor that your own function makes in the formula, with a level that ends in `:X`: store the factor as a
       column of `data`.
 * An extract without stored data whose treatment is a numeric column named like `dose.L` now stops when the
