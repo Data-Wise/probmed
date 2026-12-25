@@ -340,8 +340,9 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'
 #' An extract also stops when a Gaussian model has no residual standard deviation
 #' (`sigma_m` or `sigma_y`), as in an object pooled over imputations with
-#' missingmed. Only `method = "nonparametric_bootstrap"` runs without them: it
-#' takes them from its refits of the stored data.
+#' missingmed. Only `method = "nonparametric_bootstrap"` can run without them,
+#' for a lavaan or `medfit::fit_sem()` extract that holds its data: it takes
+#' them from its refits.
 #'
 #' An extract stops when a model has the treatment or the mediator inside an
 #' interaction with a covariate or a transformation, such as `X * poly(C, 2)`,

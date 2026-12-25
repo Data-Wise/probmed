@@ -297,8 +297,8 @@ NULL
 
 #' Stop when a Gaussian model has no residual SD
 #'
-#' Simulated with an SD of 0, P_med would be exactly 0 or 1. A pooled object from missingmed has
-#' neither SD. An SD of 0 is a value and passes; a binary model needs none.
+#' With both SDs taken as 0, each simulated P_med would be 0 or 1. A pooled object from missingmed
+#' has neither SD. An SD of 0 is a value and passes; a binary model needs none.
 #' @param extract A `MediationData` extract.
 #' @keywords internal
 .residual_sd_stop <- function(extract) {
