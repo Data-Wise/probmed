@@ -56,6 +56,7 @@
   # A hand-built X*M covariate, before the checks that can stop or warn for another reason (#219).
   .product_column_stop(extract)
   .with_preserved_rng(.parallel_terms_stop(extract))
+  .sem_standardized_stop(extract, method)
   .recorded_fit_stop(extract)
   # Checks that rebuild a design do not move the random-number stream (#223).
   if (method %in% c("nonparametric_bootstrap", "mbco")) {

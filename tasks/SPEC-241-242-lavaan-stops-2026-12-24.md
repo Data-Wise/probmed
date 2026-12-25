@@ -1,6 +1,6 @@
 # SPEC: lavaan fixes: two clear stops (#241, #242) and missing intercepts (#243)
 
-Status: rev 2, 2026-12-24, after the one review. All three rules are approved by the author for 0.7.4 (2026-12-24). No code yet; paused at the author's request.
+Status: rev 2, 2026-12-24, after the one review. All three rules are approved by the author for 0.7.4 (2026-12-24). Built 2026-12-25 at the author's request (`R/`, `tests/testthat/test-sem-extracts.R`).
 
 ## Problem
 

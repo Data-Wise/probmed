@@ -71,4 +71,14 @@ An extract with a treatment-by-mediator interaction, such as the
 described in \link{pmed-InteractionMediationData} instead (on its saved design
 when it has one, where a model without an intercept is accepted); a mismatch,
 a non-Gaussian model or a check that cannot be run stops (GitHub #216).
+
+For an extract from lavaan or \code{medfit::fit_sem()}:
+\itemize{
+\item \code{"nonparametric_bootstrap"} and \code{"model_bootstrap"} refit both equations with an
+intercept, which these extracts do not carry (GitHub #243).
+\item \code{"model_bootstrap"} stops when the model has covariates (GitHub #242).
+\item A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only, because its
+data and covariance matrix are not standardized; every other method stops
+(GitHub #241). For an interval, standardize the columns before fitting the model.
+}
 }
