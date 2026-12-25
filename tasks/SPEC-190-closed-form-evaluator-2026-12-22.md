@@ -27,7 +27,7 @@ For Gaussian models P_med has a closed form, used by `"mbco"` and by parallel me
 P_med = Phi( a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)) ), with D = `x_value - x_ref`. theta = b for an additive model and b + d * h with `X:M`, where h is `outcome_treatment`.
 
 - Covariates cancel because both outcomes share the same covariate values.
-- **Zero denominator:** 0.5 if the numerator is 0, otherwise 0 or 1 by its sign. A missing or non-finite sigma stops before any draw for the plug-in and for the parametric and model bootstraps, which use the extract's sigmas. It gives an invalid draw only where a refit supplies the sigma. Simulation today treats a missing (`NULL`) sigma as 0; that stays and is not copied.
+- **Zero denominator:** 0.5 if the numerator is 0, otherwise 0 or 1 by its sign. A missing or non-finite sigma stops before any draw for the plug-in and for the parametric and model bootstraps, which use the extract's sigmas. It gives an invalid draw only where a refit supplies the sigma. Simulation also stops for a missing sigma of a Gaussian model since 0.7.4 (author decision 2026-12-25; it was treated as 0 before).
 - `x_value == x_ref` gives exactly 0.5 where simulation gives 0.4972 in a probe.
 - **Which residual variance:** the one stored in the extract, the same one simulation uses. `lm`/`glm` store the df-corrected SD. lavaan stores the ML SD by default and the n - 1 version under Wishart likelihood. MBCO uses ML variances, so it differs slightly from the closed-form plug-in on an `lm` extract (0.569063 against 0.568642 in one probe) and equals it on a default lavaan extract. Document this; do not convert.
 

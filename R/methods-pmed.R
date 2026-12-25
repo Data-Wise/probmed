@@ -338,6 +338,11 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
 #' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
 #'
+#' An extract also stops when a Gaussian model has no residual standard deviation
+#' (`sigma_m` or `sigma_y`), as in an object pooled over imputations with
+#' missingmed. Only `method = "nonparametric_bootstrap"` runs without them: it
+#' takes them from its refits of the stored data.
+#'
 #' An extract stops when a model has the treatment or the mediator inside an
 #' interaction with a covariate or a transformation, such as `X * poly(C, 2)`,
 #' `X * factor(G)` or `I(M > 0)`. The check reads the coefficient names, so it
