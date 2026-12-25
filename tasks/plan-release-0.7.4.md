@@ -18,7 +18,7 @@ are not detected (#219).
 - [x] R1. NEWS header and summary.
 - [x] R2. `DESCRIPTION` 0.7.4 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
-- [ ] R4. Local checks on this tree, with `rcmdcheck --as-cran`.
+- [x] R4. Local checks on this tree, with `rcmdcheck --as-cran`.
 - [ ] R5. Pull request into `main`; hosted checks green.
 - [x] R6. Adversarial reviews triaged.
 - [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
@@ -30,3 +30,8 @@ are not detected (#219).
 
 - **R6:** one independent review before PR #244 (one blocker, an article wording that failed the release gate, fixed
   there) and a second review of the whole diff against `main`, which found no important issue.
+- **R4** on `cba0766` (later commits change only this record): suite 40 files, 696 tests, 8,228 expectations, 0 failed, 1
+  expected skip (the release-version test, which passes in the no-skip run); `rcmdcheck --as-cran --no-manual` 0 errors,
+  0 warnings, 1 note (new submission); release gate passed; no-skip run 90 tests in 6 files, none failed or skipped;
+  parity 0 accuracy FAIL, 0 DRIFT; both sites built and checked. Every probmed value in the Psychological Methods example
+  and its 8 classroom fits is the same as under 0.4.2 (MBCO limits within 3e-15).
