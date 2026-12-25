@@ -32,3 +32,8 @@ as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one
   comparison based on group means; a P_med root located to 1e-9 could miss the cutoff for a small contrast, so the interval was
   withheld (now retried at 1e-13); NEWS corrected. Not taken up: levels unused in the fitted rows leave the check off, with a
   warning. The wrong primary estimate for `0 + arm` in parallel models is older than 0.7.5 and is in NEWS.
+- **R6, Codex confirmation on `71c20e6`:** no wrong MBCO limit from the second root search. Two more cases in the parallel check, both
+  reproduced, fixed and tested: a stored treatment indicator hid the group mean, and five or more columns that share a factor's
+  name switched the check off. The readings of a name are now built from whole factors. Codex has not reviewed this last change.
+  Instead, 2,000 random designs with clashing names were compared with the true residual correlation (scratch run): 1,483 usable, 952
+  checked and right, 0 wrong, 531 not checked with a reason, and none lost that 0.7.4 had right (0.7.4 checked 176).

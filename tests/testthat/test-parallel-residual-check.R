@@ -286,3 +286,30 @@ test_that("a dummy for every treatment level gives no comparison of correlated r
   expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
   expect_match(res$value@diagnostics$parallel$reason, "every level of the treatment")
 })
+
+test_that("a saved treatment indicator does not hide that an a path is a group mean", {
+  d <- residual_check_data()
+  d$arm1 <- as.numeric(d$arm == "1")
+  fits <- list(stats::lm(M1 ~ 0 + arm, d), stats::lm(M2 ~ 0 + arm, d))
+  ex <- medfit::extract_mediation(fits[[1]], model_y = stats::lm(Y ~ arm + M1 + M2, d), treatment = "arm1",
+                                  mediator = c("M1", "M2"), mediator_models = fits[2], structure = "parallel", data = d)
+  res <- count_warnings(pmed(ex, method = "plugin"))
+  expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+  expect_match(res$value@diagnostics$parallel$reason, "every level of the treatment")
+})
+
+test_that("many columns that share a factor's name keep the check", {
+  d <- residual_check_data()
+  set.seed(6)
+  d$site <- factor(sample(1:6, nrow(d), TRUE))
+  dummies <- stats::model.matrix(~site, d)[, -1]
+  scores <- matrix(stats::rnorm(5 * nrow(d)), ncol = 5, dimnames = list(NULL, paste0("visit", 1:5)))
+  d <- cbind(d, dummies, scores, visit = factor(sample(1:5, nrow(d), TRUE)))
+  d$M1 <- d$M1 + 0.4 * d$visit1 + 0.5 * (d$site == "3")
+  for (cv in list("site", colnames(dummies), colnames(scores))) {
+    case <- residual_check_extract(d, cv)
+    res <- count_warnings(pmed(case$ex, method = "plugin"))
+    expect_equal(c(res$correlated, res$unchecked), c(1L, 0L), info = cv[1L])
+    expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10, info = cv[1L])
+  }
+})

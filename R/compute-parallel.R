@@ -574,13 +574,11 @@
   }
   # Without an intercept and with a dummy for every level of the treatment, an a path is the mean of
   # one group, so a P_med with the correlation counted would compare nothing.
-  arm <- if (is_lm) .factor_dummy_sources(tx, data) else character(0)
-  if (length(arm) == 1L && !tx %in% names(data)) {
-    all_levels <- paste0(arm, levels(as.factor(data[[arm]])))
-    if (any(vapply(seq_len(k), function(j) !has_int(j) && all(all_levels %in% labels(j)), logical(1)))) {
-      return(unchecked(paste("a mediator model has no intercept and a dummy for every level of the treatment,",
-                             "so its a path is the mean of a group and not a difference")))
-    }
+  is_group_mean <- function(j, dummies) {
+    if (has_int(j) || !tx %in% dummies) return(FALSE)
+    any(vapply(.factor_dummy_sources(tx, data), function(v) {
+      all(paste0(v, levels(as.factor(data[[v]]))) %in% dummies)
+    }, logical(1)))
   }
   # The rebuilt mediator models must be the fitted ones (GitHub #210: a function such as log()
   # redefined when the model was fitted gives a different design). The a path is compared with the
@@ -594,8 +592,8 @@
     if (!is_lm) return(TRUE)
     isTRUE(abs(sqrt(sum(fit$residuals^2) / fit$df.residual) / extract@sigma_mediators[j] - 1) <= 1e-6)
   }
-  # The residuals of the fitted model, TRUE when nothing could be rebuilt, or FALSE when no rebuild
-  # reproduces the model or two that do have other residuals.
+  # The residuals of the fitted model, "group mean" for an a path that is one, TRUE when nothing
+  # could be rebuilt, or FALSE when no rebuild reproduces the model or two that do have other residuals.
   rebuild <- function(j) {
     readings <- if (is_lm) .label_readings(labels(j), data, has_int(j)) else list(character(0))
     if (!length(readings)) return(FALSE)
@@ -607,6 +605,7 @@
         if (is.null(fit)) next
         failed <- FALSE
         if (!is_fitted(fit, j)) next
+        if (is_group_mean(j, dummies)) return("group mean")
         if (is.null(found)) found <- fit$residuals
         if (!identical(names(found), names(fit$residuals)) ||
             max(abs(found - fit$residuals)) > 1e-6 * stats::sd(found)) return(FALSE)
@@ -616,6 +615,10 @@
     if (is.null(found)) failed else found
   }
   rebuilt <- lapply(seq_len(k), function(j) tryCatch(rebuild(j), error = function(e) TRUE))
+  if (any(vapply(rebuilt, identical, logical(1), "group mean"))) {
+    return(unchecked(paste("a mediator model has no intercept and a dummy for every level of the treatment,",
+                           "so its a path is the mean of a group and not a difference")))
+  }
   if (any(vapply(rebuilt, isTRUE, logical(1)))) {
     return(unchecked("the mediator models could not be rebuilt from the data"))
   }

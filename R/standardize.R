@@ -50,34 +50,31 @@ NULL
 #' Which columns can a model's labels stand for?
 #'
 #' An extract keeps only the column names. `A1` may be a data column or the dummy for level `1` of
-#' a factor `A`. Each reading is a set of labels taken as dummies. A reading counts only when its
-#' dummies are complete default sets: part of a set, or another one, shows that the model used other
-#' contrasts. A complete set gives the same residuals under any contrasts.
+#' a factor `A`. Each reading is a set of labels taken as dummies. A factor enters a reading with
+#' its complete default set or not at all: part of a set, or another one, shows that the model used
+#' other contrasts. A complete set gives the same residuals under any contrasts.
 #' @return A list of character vectors, one per possible reading.
 #' @keywords internal
 .label_readings <- function(labels, data, intercept) {
   from <- lapply(labels, .factor_dummy_sources, data = data)
-  names(from) <- labels
-  can <- lengths(from) > 0L
-  either <- labels[can & labels %in% names(data)]
-  if (length(either) > 4L) return(list())
-  picks <- unlist(lapply(0:length(either), function(m) utils::combn(either, m, simplify = FALSE)), recursive = FALSE)
-  readings <- lapply(picks, function(p) c(labels[can & !labels %in% names(data)], p))
-  Filter(function(dummies) .complete_dummies(dummies, unique(unlist(from[dummies])), data, intercept), readings)
-}
-
-#' @rdname dot-label_readings
-#' @keywords internal
-.complete_dummies <- function(dummies, sources, data, intercept) {
-  spare <- !intercept # without an intercept one factor keeps all its levels
-  for (v in sources) {
+  forced <- labels[lengths(from) > 0L & !labels %in% names(data)]
+  readings <- list(list(dummies = character(0), full = FALSE))
+  for (v in unique(unlist(from))) {
     lev <- paste0(v, levels(as.factor(data[[v]])))
-    given <- intersect(lev, dummies)
-    if (setequal(given, lev[-1L])) next
-    if (!spare || !setequal(given, lev)) return(FALSE)
-    spare <- FALSE
+    add <- list()
+    if (length(lev) > 1L && all(lev[-1L] %in% labels)) {
+      add <- lapply(readings, function(r) list(dummies = c(r$dummies, lev[-1L]), full = r$full))
+    }
+    # Without an intercept one factor keeps all its levels.
+    if (!intercept && all(lev %in% labels)) {
+      free <- Filter(function(r) !r$full, readings)
+      add <- c(add, lapply(free, function(r) list(dummies = c(r$dummies, lev), full = TRUE)))
+    }
+    readings <- c(readings, add)
+    if (length(readings) > 64L) return(list())
   }
-  TRUE
+  readings <- lapply(readings, `[[`, "dummies")
+  Filter(function(dummies) all(forced %in% dummies), readings)
 }
 
 #' Functions that a model-matrix column label may call
