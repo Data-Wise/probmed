@@ -12,8 +12,9 @@ make it describe a different joint distribution. When \code{extract@data} can be
 residual correlation is measured, the full-covariance plugin probability is computed, and
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 \verb{@diagnostics$parallel}. Without data, or when the mediator models cannot be rebuilt from
-the data (a factor covariate, \code{poly()}), the check cannot run: the diagnostics then say
-\code{residual_correlation_checked = FALSE} with the reason. The same holds when the rebuilt
-mediator models do not reproduce the extract's a paths (GitHub #210).
+the data (\code{poly()}), the check cannot run: the diagnostics then say
+\code{residual_correlation_checked = FALSE} with the reason, and a warning says so (GitHub #247). The
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+An SEM extract is refitted with free intercepts and slopes, so a fixed one is not noticed.
 }
 \keyword{internal}

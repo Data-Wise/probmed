@@ -4,7 +4,14 @@
 \alias{.mbco_nlopt}
 \title{One nloptr run in the \code{optim()} result shape}
 \usage{
-.mbco_nlopt(start, fn, algorithm, maxeval, ftol_rel = 1e-12)
+.mbco_nlopt(
+  start,
+  fn,
+  algorithm,
+  maxeval,
+  ftol_rel = 1e-12,
+  equal_step = FALSE
+)
 }
 \description{
 One nloptr run in the \code{optim()} result shape
