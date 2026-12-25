@@ -138,7 +138,7 @@ On an earlier version, use `"parametric_bootstrap"`, `"mbco"` or the formula int
 
 **Intercepts fixed at 0.** Both of these bootstraps refit with a free intercept, also when your model fixes an
 intercept at 0. The extract does not record the constraint, but `"nonparametric_bootstrap"` warns when the refit has
-other paths than your model and they alone would move P_med by more than 0.01. `"model_bootstrap"` does not warn. For such a
+other paths than your model and they alone would move P_med by more than 0.01. `"model_bootstrap"` does not give this warning. For such a
 model, use `"parametric_bootstrap"` with an unstandardized extract.
 
 ## Models with Covariates

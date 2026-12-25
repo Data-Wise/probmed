@@ -18,8 +18,9 @@ other methods, are unchanged.
   disagree, no interval is given and `result@diagnostics$ie$reason` says why. That part of the diagnostics no longer has
   `scan_spacing` and `root_tolerance`, because it no longer scans candidate values.
 * `method = "mbco"` with one mediator gives no interval when the residuals are only rounding error, as in a perfect fit.
-* `method = "mbco"` now stops for a lavaan model with one mediator that fixes one of the two paths, such as `M ~ 0*X`.
-  It estimates both paths. Most of these models stopped before, but not when the free estimate equaled the fixed value.
+* `method = "mbco"` now stops for a lavaan or `medfit::fit_sem()` model with one mediator that fixes one of the two paths,
+  such as `M ~ 0*X`, because it estimates both paths. Before, such a model could run when the free estimate was almost equal
+  to the fixed value.
 * The check for correlated mediator residuals in parallel models now also runs for `lm()` models with a factor or
   logical covariate or a factor treatment, and for models without an intercept (#247). It was skipped without a warning
   about the correlation for the first group. In one example P_med was 0.767 with no warning, and 0.977 with the correlation counted. The
@@ -33,14 +34,16 @@ other methods, are unchanged.
 
 ## Known problems
 
-* With parallel mediators, `method = "mbco"` is unchanged: P_med limits can be slightly off with the status `"ok"` (the largest
-  error found was 0.0015, with 50 rows), and the interval for the indirect effect can be cut short or missing when the paths are small (#248).
+* With parallel mediators, `method = "mbco"` is unchanged: P_med limits can be slightly off with the status `"ok"`
+  (in one data set with 50 rows a lower limit was off by about 0.0015), and the interval for the indirect effect can be cut short or missing when the paths are small (#248).
 * With one mediator, the `method = "mbco"` interval for P_med can still be missing when the contrast from `x_ref` to `x_value`
-  is about 0.01 standard deviations of the treatment or less. Use a larger contrast.
+  is about 0.01 standard deviations of the treatment or less. A larger contrast avoids this, but it is another probability:
+  use it only if it answers your question.
 * The new warning of the nonparametric bootstrap does not find clusters, fixed residual variances, or anything that moves
-  P_med by 0.01 or less. `method = "model_bootstrap"` also refits without weights or fixed terms and does not warn.
+  P_med by 0.01 or less. `method = "model_bootstrap"` also refits without weights or fixed terms and does not give this warning.
 * For parallel lavaan models, the check for correlated residuals refits with free intercepts and slopes, so it can
-  miss a correlation in a model that fixes them.
+  miss a correlation in a model that fixes them. It also ignores sampling weights. For `lm()` models it cannot find an
+  offset that changes no coefficient and no residual standard deviation.
 * `method = "nonparametric_bootstrap"` stops with "no valid draws" for a lavaan model whose outcome equation
   leaves out the treatment.
 * The three kinds of `lm()`/`glm()` extract listed under 0.7.4 (#247) and clustered lavaan models are unchanged.
