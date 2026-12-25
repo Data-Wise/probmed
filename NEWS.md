@@ -2,7 +2,7 @@
 
 A patch release; no function or argument is added or removed. It corrects results for lavaan and
 `medfit::fit_sem()` extracts. **Rerun single-mediator results from 0.7.3 and earlier** that used
-`method = "nonparametric_bootstrap"` or `"model_bootstrap"` on such an extract, unless the variables were centered.
+`method = "nonparametric_bootstrap"` or `"model_bootstrap"` on such an extract, also if the variables were centered.
 Results from `lm()`/`glm()` extracts and from the formula interface are unchanged.
 
 ## Bug fixes
@@ -10,7 +10,10 @@ Results from `lm()`/`glm()` extracts and from the formula interface are unchange
 * The nonparametric and model bootstraps now refit lavaan and `medfit::fit_sem()` extracts with an intercept (#243).
   These extracts carry no intercept coefficient, so both equations were refitted through the origin. For variables
   that were not centered, the nonparametric bootstrap gave a wrong estimate and interval, and the model bootstrap
-  gave an interval that was too narrow. The other methods and parallel mediators were not affected.
+  gave an interval that was too narrow. Centered variables gave slightly wrong intervals, mostly in small samples.
+  The other methods and parallel mediators were not affected. A model with an intercept fixed at 0 is now refitted
+  with a free intercept, which is not the fitted model: use `method = "parametric_bootstrap"` for it. The extract
+  does not record the constraint, so `pmed()` cannot detect it.
 * `pmed()` now stops for a lavaan extract made with `standardized = TRUE`, for every method except `"plugin"` (#241).
   Such an extract holds standardized paths with the raw data and covariance matrix. The nonparametric bootstrap
   returned a wrong P_med (the unstandardized one if the data were centered), and with parallel mediators the
@@ -20,6 +23,16 @@ Results from `lm()`/`glm()` extracts and from the formula interface are unchange
   paths are labeled `m_X` and `y_M` (for treatment `X` and mediator `M`) and whose residual variances are labeled.
 * `method = "model_bootstrap"` now stops for a lavaan or `medfit::fit_sem()` extract with covariates and names them
   (#242). It returned an estimate with a missing interval. Use one of the other interval methods.
+
+## Known problems
+
+* Three kinds of `lm()`/`glm()` extract give a wrong P_med with only the warning that `pmed()` "could not check this
+  extract" (#247). This is not new in 0.7.4.
+    - A binary outcome with a factor covariate that has sum contrasts: use the formula interface.
+    - A stored product of the treatment and the mediator inside `poly()` or a spline: use `X * M` in the outcome
+      formula of the formula interface.
+    - A mediator model for `log(M)` with a `poly()` covariate, when the outcome model uses `M`: `pmed()` does not
+      support this model.
 
 # probmed 0.7.3
 

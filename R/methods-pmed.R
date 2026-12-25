@@ -356,11 +356,14 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' For an extract from lavaan or `medfit::fit_sem()`:
 #'
 #' * `"nonparametric_bootstrap"` and `"model_bootstrap"` refit both equations with an
-#'   intercept, which these extracts do not carry (GitHub #243).
+#'   intercept, which these extracts do not carry (GitHub #243). An intercept that your
+#'   model fixes at 0 is refitted as free; use `"parametric_bootstrap"` for such a model.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).
 #' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, because its
 #'   data and covariance matrix are not standardized; every other method stops
-#'   (GitHub #241). For an interval, standardize the columns before fitting the model.
+#'   (GitHub #241). An extract is not recognized as standardized when its paths are labeled
+#'   `m_X` and `y_M` (treatment `X`, mediator `M`) and its residual variances are labeled.
+#'   For an interval, standardize the columns before fitting the model.
 #'
 #' @name pmed-MediationData
 S7::method(pmed, medfit::MediationData) <- function(object,
@@ -495,7 +498,9 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
 #' has no treatment term.
 #'
-#' A lavaan extract made with `standardized = TRUE` works with `"plugin"` only (GitHub #241).
+#' A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, and the other
+#' methods stop (GitHub #241). The extract is not recognized when all its residual variances are
+#' labeled or fixed; the other methods then give a wrong interval or stop with another message.
 #'
 #' The bootstraps report an interval only when at least 99% of the requested
 #' draws are valid, as the single-mediator bootstraps do; the counts are in

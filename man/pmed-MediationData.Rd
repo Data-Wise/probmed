@@ -70,10 +70,13 @@ a non-Gaussian model or a check that cannot be run stops (GitHub #216).
 For an extract from lavaan or \code{medfit::fit_sem()}:
 \itemize{
 \item \code{"nonparametric_bootstrap"} and \code{"model_bootstrap"} refit both equations with an
-intercept, which these extracts do not carry (GitHub #243).
+intercept, which these extracts do not carry (GitHub #243). An intercept that your
+model fixes at 0 is refitted as free; use \code{"parametric_bootstrap"} for such a model.
 \item \code{"model_bootstrap"} stops when the model has covariates (GitHub #242).
 \item A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only, because its
 data and covariance matrix are not standardized; every other method stops
-(GitHub #241). For an interval, standardize the columns before fitting the model.
+(GitHub #241). An extract is not recognized as standardized when its paths are labeled
+\code{m_X} and \code{y_M} (treatment \code{X}, mediator \code{M}) and its residual variances are labeled.
+For an interval, standardize the columns before fitting the model.
 }
 }
