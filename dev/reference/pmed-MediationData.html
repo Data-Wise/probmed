@@ -37,7 +37,7 @@ stop as well."><meta property="og:image" content="https://data-wise.github.io/pr
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.3.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.4.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -151,6 +151,11 @@ the coefficients unchanged) also warns; a Gaussian equation's covariance
 matrix is not compared, so a robust covariance matrix is accepted.</p></li>
 </ul><p>The outcome is recorded in <code>@diagnostics$refit_verified</code> (<code>TRUE</code> or <code>NA</code>),
 <code>@diagnostics$refit_reason</code> and <code>@diagnostics$refit_vcov_agrees</code>.</p>
+<p>An extract also stops when a Gaussian model has no residual standard deviation
+(<code>sigma_m</code> or <code>sigma_y</code>), as in an object pooled over imputations with
+missingmed. Only <code>method = "nonparametric_bootstrap"</code> can run without them,
+for a lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> extract that holds its data: it takes
+them from its refits.</p>
 <p>An extract stops when a model has the treatment or the mediator inside an
 interaction with a covariate or a transformation, such as <code>X * poly(C, 2)</code>,
 <code>X * factor(G)</code> or <code>I(M &gt; 0)</code>. The check reads the coefficient names, so it
@@ -165,11 +170,14 @@ described in <a href="pmed-InteractionMediationData.html">pmed-InteractionMediat
 when it has one, where a model without an intercept is accepted); a mismatch,
 a non-Gaussian model or a check that cannot be run stops (GitHub #216).</p>
 <p>For an extract from lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>:</p><ul><li><p><code>"nonparametric_bootstrap"</code> and <code>"model_bootstrap"</code> refit both equations with an
-intercept, which these extracts do not carry (GitHub #243).</p></li>
+intercept, which these extracts do not carry (GitHub #243). An intercept that your
+model fixes at 0 is refitted as free; use <code>"parametric_bootstrap"</code> for such a model.</p></li>
 <li><p><code>"model_bootstrap"</code> stops when the model has covariates (GitHub #242).</p></li>
 <li><p>A lavaan extract made with <code>standardized = TRUE</code> works with <code>"plugin"</code> only, because its
 data and covariance matrix are not standardized; every other method stops
-(GitHub #241). For an interval, standardize the columns before fitting the model.</p></li>
+(GitHub #241). An extract is not recognized as standardized when its paths are labeled
+<code>m_X</code> and <code>y_M</code> (treatment <code>X</code>, mediator <code>M</code>) and its residual variances are labeled.
+For an interval, standardize the columns before fitting the model.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

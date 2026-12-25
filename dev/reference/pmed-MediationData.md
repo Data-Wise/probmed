@@ -62,6 +62,13 @@ pmed(
 The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or
 `NA`), `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
 
+An extract also stops when a Gaussian model has no residual standard
+deviation (`sigma_m` or `sigma_y`), as in an object pooled over
+imputations with missingmed. Only `method = "nonparametric_bootstrap"`
+can run without them, for a lavaan or
+[`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+extract that holds its data: it takes them from its refits.
+
 An extract stops when a model has the treatment or the mediator inside
 an interaction with a covariate or a transformation, such as
 `X * poly(C, 2)`, `X * factor(G)` or `I(M > 0)`. The check reads the
@@ -85,12 +92,15 @@ For an extract from lavaan or
 
 - `"nonparametric_bootstrap"` and `"model_bootstrap"` refit both
   equations with an intercept, which these extracts do not carry (GitHub
-  \#243).
+  \#243). An intercept that your model fixes at 0 is refitted as free;
+  use `"parametric_bootstrap"` for such a model.
 
 - `"model_bootstrap"` stops when the model has covariates (GitHub
   \#242).
 
 - A lavaan extract made with `standardized = TRUE` works with `"plugin"`
   only, because its data and covariance matrix are not standardized;
-  every other method stops (GitHub \#241). For an interval, standardize
-  the columns before fitting the model.
+  every other method stops (GitHub \#241). An extract is not recognized
+  as standardized when its paths are labeled `m_X` and `y_M` (treatment
+  `X`, mediator `M`) and its residual variances are labeled. For an
+  interval, standardize the columns before fitting the model.
