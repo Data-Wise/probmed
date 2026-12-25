@@ -246,3 +246,83 @@ test_that("the SEM stops leave the random-number stream alone", {
     expect_identical(.Random.seed, before)
   }
 })
+
+# --- The nonparametric bootstrap says when its refit has other paths (#219, #243) ---
+
+path_note <- "draws use those refits"
+
+sem_path_data <- function() {
+  set.seed(1)
+  n <- 600
+  X <- stats::rbinom(n, 1, 0.5)
+  u <- stats::rnorm(n)
+  M <- 1 + 0.5 * X + stats::rnorm(n)
+  Y <- 2 + 0.5 * M + 0.2 * X + stats::rnorm(n) + 0.5 * u
+  g <- stats::rbinom(n, 1, 0.3)
+  Mw <- 1 + (0.2 + 0.8 * g) * X + stats::rnorm(n)
+  data.frame(X, M, Y, Z = 0.4 * M + stats::rnorm(n) + 0.5 * u, w = ifelse(g == 1, 0.2, 1), Mw,
+             Yw = (0.2 + 0.8 * g) * Mw + stats::rnorm(n))
+}
+
+path_warnings <- function(ext, method = "nonparametric_bootstrap", ...) {
+  w <- character()
+  res <- withCallingHandlers(pmed(ext, method = method, n_boot = 20, n_sim = 200, seed = 1, ...),
+                             warning = function(e) {
+                               w <<- c(w, conditionMessage(e))
+                               invokeRestart("muffleWarning")
+                             })
+  list(res = res, note = grep(path_note, w, value = TRUE, fixed = TRUE))
+}
+
+test_that("weights, fixed intercepts and a fixed path are reported with both sets of paths", {
+  skip_if_not_installed("lavaan")
+  d <- sem_path_data()
+  fit <- function(model, ...) {
+    suppressWarnings(lavaan::sem(model, data = d, meanstructure = TRUE, ...))
+  }
+  ext <- function(f, m = "M", y = "Y") {
+    suppressWarnings(medfit::extract_mediation(f, treatment = "X", mediator = m, outcome = y))
+  }
+  cases <- list(
+    intercepts = list(ext(fit("M ~ X + 0*1\nY ~ M + X + 0*1")), stats::lm(M ~ X, d), stats::lm(Y ~ M + X, d)),
+    fixed_b = list(ext(fit("M ~ X\nY ~ 0*M + X")), stats::lm(M ~ X, d), stats::lm(Y ~ M + X, d)),
+    weights = list(ext(fit("Mw ~ X\nYw ~ Mw + X", sampling.weights = "w"), "Mw", "Yw"),
+                   stats::lm(Mw ~ X, d), stats::lm(Yw ~ Mw + X, d))
+  )
+  for (nm in names(cases)) {
+    ex <- cases[[nm]][[1]]
+    out <- path_warnings(ex)
+    expect_length(out$note, 1L)
+    g <- function(v) format(unname(v), digits = 4)
+    expect_match(out$note, paste0("refit gives a = ", g(stats::coef(cases[[nm]][[2]])["X"]), " and b = ",
+                                  g(stats::coef(cases[[nm]][[3]])[ex@mediator])), fixed = TRUE, info = nm)
+    expect_match(out$note, paste0("extract has a = ", g(ex@a_path), " and b = ", g(ex@b_path)), fixed = TRUE, info = nm)
+    expect_length(path_warnings(ex, "parametric_bootstrap")$note, 0L)
+  }
+})
+
+test_that("ordinary SEM fits get no path warning, and the draws do not change", {
+  skip_if_not_installed("lavaan")
+  d <- sem_path_data()
+  for (args in list(list("M ~ X\nY ~ M + X"), list("M ~ X\nY ~ M + X", estimator = "GLS"),
+                    list("M ~ X\nY ~ M + X\nZ ~ M"))) {
+    f <- do.call(lavaan::sem, c(args[1], list(data = d, meanstructure = TRUE), args[-1]))
+    ex <- medfit::extract_mediation(f, treatment = "X", mediator = "M", outcome = "Y")
+    expect_length(path_warnings(ex)$note, 0L)
+  }
+  # The comparison runs before the seed and leaves the stream alone.
+  ex <- medfit::extract_mediation(lavaan::sem("M ~ X\nY ~ 0*M + X", d, meanstructure = TRUE),
+                                  treatment = "X", mediator = "M", outcome = "Y")
+  got <- path_warnings(ex)$res@boot_estimates
+  testthat::local_mocked_bindings(.sem_refit_note = function(...) NULL, .package = "probmed")
+  expect_identical(got, path_warnings(ex)$res@boot_estimates)
+})
+
+test_that("a model without a direct effect and with b fixed at 0 gives no interval", {
+  skip_if_not_installed("lavaan")
+  d <- sem_path_data()
+  ex <- medfit::extract_mediation(lavaan::sem("M ~ X\nY ~ 0*M", d, meanstructure = TRUE),
+                                  treatment = "X", mediator = "M", outcome = "Y")
+  expect_error(suppressWarnings(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1)),
+               "no valid draws")
+})
