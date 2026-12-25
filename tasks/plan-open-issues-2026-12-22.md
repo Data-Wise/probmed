@@ -4,6 +4,10 @@ Tasks are tracked in GitHub Issues (one issue per task, or a split noted below).
 ordered index, with the acceptance criteria and the decisions that the issues do not record.
 `tasks/plan.md` and `tasks/todo.md` are historical (superseded 2026-10-15) and are not replaced.
 
+**State, 2026-12-24:** Phase 1 shipped in 0.7.2 (2026-12-23); #219 stays open for `sampling.weights`. 0.7.3 (2026-12-24)
+fixed #233. Three lavaan issues opened after this plan come next, as 0.7.4 (Phase 1b): #243, #241 and #242. Then Phase 2.
+The task boxes below were not kept up; the build record is `tasks/plan-spec-builds-2026-12-22.md`.
+
 Base: `dev` `652acbb` (0.7.1.9000, after #229). Each task gets its own `feature/*` branch and a
 squash PR into `dev`, with the failing test first, the full suite (`NOT_CRAN=true`) and
 `rcmdcheck(args = "--no-manual")`.
@@ -144,6 +148,17 @@ the message. **Size:** XS.
 - [ ] `scripts/release-gate.R`, the no-skip runner and the parity script pass.
 - [ ] An adversarial review (Codex) of `origin/main..dev` before the release PR.
 - [ ] The author approves the release PR into `main` (not automatic).
+
+## Phase 1b: lavaan fixes (patch release 0.7.4, added 2026-12-24)
+
+One spec, `tasks/SPEC-241-242-lavaan-stops-2026-12-24.md`, approved by the author 2026-12-24. Built
+2026-12-25; the release is the author's decision.
+
+| Issue | Problem | Fix |
+|---|---|---|
+| #243 | lavaan and `fit_sem()` extracts are refitted without intercepts: wrong nonparametric results, `model_bootstrap` interval too narrow | add the intercept column |
+| #241 | a standardized lavaan extract mixes standardized paths with raw data and covariance | stop, except `plugin` |
+| #242 | `model_bootstrap` gives no interval for lavaan extracts with covariates | stop with a clear message |
 
 ## Phase 2: outputs and evaluator (minor release 0.8.0)
 

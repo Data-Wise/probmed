@@ -385,6 +385,25 @@ NULL
   )
 }
 
+#' Is this a Gaussian SEM extract (lavaan or `medfit::fit_sem()`)?
+#' @keywords internal
+.is_gaussian_sem <- function(extract) {
+  isTRUE(extract@source_package %in% c("lavaan", "medfit")) &&
+    .is_gaussian(extract@family_m) && .is_gaussian(extract@family_y)
+}
+
+#' Design matrices for refitting both equations
+#'
+#' SEM extracts carry no `m_(Intercept)` or `y_(Intercept)`, even with a mean structure, so
+#' `.design_matrices()` leaves the column out and a refit would go through the origin (#243).
+#' An `lm`/`glm` extract without an intercept was fitted without one and stays so.
+#' @keywords internal
+.refit_design <- function(extract) {
+  design <- .design_matrices(extract)
+  if (.is_gaussian_sem(extract)) design <- lapply(design, .mbco_with_intercept)
+  design
+}
+
 #' Split a joint coefficient vector into mediator and outcome parts
 #' @keywords internal
 .split_coefs <- function(theta, design) {

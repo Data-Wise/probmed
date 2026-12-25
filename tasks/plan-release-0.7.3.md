@@ -21,12 +21,12 @@ treatment (NEWS, `?pmed-MediationData`; also in 0.7.2); a miscoded row in a dumm
 - [x] R2. `DESCRIPTION` 0.7.3 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
 - [x] R4. Local checks on this tree, with `rcmdcheck --as-cran`.
-- [ ] R5. Pull request into `main`; hosted checks green.
+- [x] R5. Pull request into `main`; hosted checks green.
 - [x] R6. Adversarial reviews triaged (spec rev 7).
-- [ ] R7. Merge with a merge commit and `--match-head-commit`.
-- [ ] R8. Tag and GitHub release `v0.7.3`; close #233.
-- [ ] R9. Live site and clean install.
-- [ ] R10. Merge `main` back into `dev`, bump to `0.7.3.9000`, update `CLAUDE.md` and `.STATUS`.
+- [x] R7. Merge with a merge commit and `--match-head-commit`.
+- [x] R8. Tag and GitHub release `v0.7.3`; close #233.
+- [x] R9. Live site and clean install.
+- [x] R10. Merge `main` back into `dev`, bump to `0.7.3.9000`, update `CLAUDE.md` and `.STATUS`.
 
 ## Release record
 
@@ -39,3 +39,10 @@ treatment (NEWS, `?pmed-MediationData`; also in 0.7.2); a miscoded row in a dumm
   --no-manual` 0 errors, 0 warnings, 1 note (new submission); parity 0 accuracy FAIL, 0 DRIFT; release gate passed;
   no-skip gate 90 tests, none failed or skipped; both sites built and checked. Seeded calls: 59 of 59 identical to
   0.7.2 and 56 of 56 to 0.7.1. Grid: 3,542 additive runs unchanged, no additive model stopped.
+- **R5:** all eight hosted checks passed on `11a289f`. Hosted parity: Windows 0 DRIFT; Ubuntu 2 DRIFT, the same two
+  seeded bootstrap rows as for 0.7.2 (lower 0.6411975, upper 0.7150075, against the macOS baseline).
+- **R7** (author's request to finish the release): PR #239 merged into `main` as `6bd9c79` with a merge commit.
+- **R8:** tag `v0.7.3` and the GitHub release made from `6bd9c79`, notes from NEWS. #233 closed.
+- **R9:** the live site serves 0.7.3 with the corrected articles, and all 177 sitemap URLs return 200. A clean install
+  of the tag reports 0.7.3; an additive fit runs (0.5657) and an extract with `X * poly(C, 2)` stops.
+- **R10:** `release/post-0.7.3-dev-bump` returns `main` to `dev` and bumps to `0.7.3.9000`.
