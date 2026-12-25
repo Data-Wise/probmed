@@ -45,9 +45,12 @@ unchanged.
 * `method = "mbco"` can give a wrong P_med interval, marked as verified, or no interval when a residual variance is 1
   to about six decimals, as in data simulated or scaled to have that variance. In such data a limit was off by up to
   0.014 with 10 rows and by 0.0005 with 50; in 263 ordinary simulated data sets the largest error found in
-  a lower limit was 0.0001.
-  To check a result, multiply the mediator and the outcome by constants such as 1.7 and 2.3 and fit again: P_med
-  must not change. This is not new in 0.7.4.
+  a lower limit was 0.0001. To check a result, multiply the mediator and the outcome by constants such as 1.7 and
+  2.3 and fit again: P_med must not change. This is not new in 0.7.4.
+* The `method = "mbco"` interval for the indirect effect can be wrong when both paths are small (#248). Most often it
+  is cut short or missing, which `result@diagnostics$ie$status` shows as `"truncated"` or `"failed"`; in a few data
+  sets one limit was slightly wrong with the status `"ok"`. With paths of 0.001 and 100 rows it was [-0.0017, 0.0017]
+  instead of [-0.0195, 0.0198]. Use a bootstrap interval for the indirect effect. This is not new in 0.7.4.
 * `method = "nonparametric_bootstrap"` ignores the sampling weights of a single-mediator lavaan or `medfit::fit_sem()`
   model, so its estimate and interval are those of the unweighted model (#219). `"model_bootstrap"` keeps the weighted
   estimate, but its interval can be too narrow. Use `"parametric_bootstrap"`, for `fit_sem()` with

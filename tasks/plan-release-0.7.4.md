@@ -14,8 +14,8 @@ nonparametric and model bootstrap results for SEM extracts (NEWS).
 are not detected (#219); an SEM intercept fixed at 0 is refitted as free in the two refitting bootstraps (new in 0.7.4,
 NEWS); three kinds of `lm`/`glm` extract give a wrong P_med (#247, also in 0.7.3; NEWS); the MBCO interval for the
 indirect effect can be truncated, missing or slightly wrong when both paths are near zero (#248, since 0.4.2 or
-earlier). Added to NEWS on 2026-12-25 after a second review, none new in 0.7.4: MBCO limits for P_med when a residual
-variance is 1 to about six decimals (no issue yet), sampling weights in the nonparametric bootstrap (#219), and
+earlier; NEWS). Added to NEWS on 2026-12-25 after a second review, none new in 0.7.4: MBCO limits for P_med when a
+residual variance is 1 to about six decimals (no issue yet), sampling weights in the nonparametric bootstrap (#219), and
 clustered lavaan fits (no issue yet). The fixes for these are proposed for 0.7.5, not for this release.
 
 ## Steps
