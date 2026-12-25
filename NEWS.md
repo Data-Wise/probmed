@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.7.4 yet.
+
 # probmed 0.7.4
 
 A patch release; no function or argument is added or removed. It corrects results for lavaan and

@@ -1,7 +1,8 @@
 # Release plan: probmed v0.7.4 (GitHub release only)
 
-Requested by the author on 2026-12-25 as a release pull request into `main`. Not authorized: the merge, the tag, the
-GitHub release, CRAN, win-builder, the pmed manuscript. Template: `tasks/plan-release-0.7.3.md`.
+Requested by the author on 2026-12-25 as a release pull request into `main`. The author authorized
+the merge, the tag, the GitHub release and the merge back into `dev` later that day. Not authorized: CRAN, win-builder, the
+pmed manuscript. Template: `tasks/plan-release-0.7.3.md`.
 
 ## Scope (`dev` `890c5ea` against `origin/main` `6bd9c79`)
 
@@ -25,12 +26,12 @@ clustered lavaan fits (no issue yet). The fixes for these are proposed for 0.7.5
 - [x] R2. `DESCRIPTION` 0.7.4 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
 - [x] R4. Local checks on this tree, with `rcmdcheck --as-cran`.
-- [ ] R5. Pull request into `main`; hosted checks green.
+- [x] R5. Pull request into `main`; hosted checks green.
 - [x] R6. Adversarial reviews triaged.
-- [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
-- [ ] R8. Tag and GitHub release `v0.7.4` (author); close #241, #242 and #243.
-- [ ] R9. Live site and clean install.
-- [ ] R10. Merge `main` back into `dev`, bump to `0.7.4.9000`, update `CLAUDE.md` and `.STATUS`.
+- [x] R7. Merge with a merge commit and `--match-head-commit` (author).
+- [x] R8. Tag and GitHub release `v0.7.4` (author); close #241, #242 and #243.
+- [x] R9. Live site and clean install.
+- [x] R10. Merge `main` back into `dev`, bump to `0.7.4.9000`, update `CLAUDE.md` and `.STATUS`.
 
 ## Release record
 
@@ -54,3 +55,12 @@ clustered lavaan fits (no issue yet). The fixes for these are proposed for 0.7.5
 - **R6, Codex adversarial review of the release diff:** needs attention. All three findings reproduced and handled in the notes,
   the help and the lavaan article, at the author's request, with no code change: the undetected standardized parallel
   extract (help promised a stop), the intercept fixed at 0, and the advice that centered variables need no rerun.
+- **R5:** all eight hosted checks passed on `69f43d6`. Hosted parity: Windows 0 DRIFT; Ubuntu 2 DRIFT, the two seeded
+  bootstrap rows (lower and upper) that also drifted for 0.7.2 and 0.7.3; 0 accuracy FAIL on both.
+- **R7** (author's request): PR #246 merged into `main` as `abb6632` with a merge commit; the tree equals the tested one.
+- **R8** (author's request): tag `v0.7.4` and the GitHub release made from `abb6632` after the site build passed, notes
+  from NEWS. #241, #242 and #243 closed.
+- **R9:** the live site serves 0.7.4 and its notes, and all 182 sitemap URLs return 200. In a clean install of the tag the
+  nonparametric bootstrap gives the same result from lavaan as from the formula interface (0.5442 [0.5265, 0.5613]); a
+  standardized extract and a model without a residual SD stop.
+- **R10** (author's request): `release/post-0.7.4-dev-bump` returns `main` to `dev` and bumps to `0.7.4.9000`.
