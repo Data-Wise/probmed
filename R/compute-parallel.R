@@ -519,7 +519,7 @@
 #' the data (`poly()`), the check cannot run: the diagnostics then say
 #' `residual_correlation_checked = FALSE` with the reason, and a warning says so (GitHub #247). The
 #' same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
-#' or, for `lm()` fits, all coefficients and residual SDs. An offset that changes none of them is
+#' or, for `lm()` fits, its residual SDs, and when factor dummies could mean another coding. An offset that changes none of them is
 #' not found. An SEM extract is refitted with free intercepts and slopes,
 #' so its constraints can escape detection.
 #'
@@ -564,29 +564,19 @@
     fit
   }
   # The rebuilt mediator models must be the fitted ones (GitHub #210: a function such as log()
-  # redefined when the model was fitted gives a different design). An lm fit must give every
-  # coefficient and the residual SD: with balanced data, dummies in place of another contrast can
-  # leave the a path and even the SD unchanged. An SEM names its covariate paths its own way, and
-  # the residual SD of a lavaan GLS fit, whose slopes match OLS, is another one, so there only the
-  # a path is compared, with the tolerance of the reproducibility check.
+  # redefined when the model was fitted gives a different design). The a path is compared with the
+  # tolerance of the reproducibility check, and for an lm fit also the residual SD. A lavaan GLS
+  # fit has another residual SD with the same slopes, so for an SEM only the a path is compared.
   is_fitted <- function(fit, j) {
-    got <- fit$coefficients
-    if (is_lm) {
-      want <- extract@estimates[paste0("m", j, "_", names(got))]
-      if (!identical(unname(is.na(got)), unname(is.na(want)))) return(FALSE)
-      # Sum of squared changes in the fitted values, so the tolerance has no units.
-      root <- qr.R(fit$qr)[seq_len(fit$rank), seq_len(fit$rank), drop = FALSE]
-      gap <- (want - got)[fit$qr$pivot[seq_len(fit$rank)]]
-      rss <- sum(fit$residuals^2)
-      return(isTRUE(sum((root %*% gap)^2) <= 1e-8 * rss) &&
-               isTRUE(abs(sqrt(rss / fit$df.residual) / extract@sigma_mediators[j] - 1) <= 1e-6))
-    }
     a <- extract@a_paths[j]
-    a_re <- unname(got[tx])
+    a_re <- unname(fit$coefficients[tx])
     tol <- 1e-4 * max(abs(a), abs(a_re), 1e-3 * sd_col(extract@mediators[j]) / sd_col(tx), na.rm = TRUE)
-    isTRUE(abs(a_re - a) <= tol)
+    if (!isTRUE(abs(a_re - a) <= tol)) return(FALSE)
+    if (!is_lm) return(TRUE)
+    isTRUE(abs(sqrt(sum(fit$residuals^2) / fit$df.residual) / extract@sigma_mediators[j] - 1) <= 1e-6)
   }
   rebuilt <- lapply(seq_len(k), function(j) {
+    if (is_lm && tryCatch(.dummies_unclear(labels(j), data, has_int(j)), error = function(e) TRUE)) return(FALSE)
     failed <- TRUE
     for (build in c(by_formula, if (is_lm) by_columns)) {
       fit <- tryCatch(build(j), error = function(e) NULL)
@@ -600,8 +590,7 @@
     return(unchecked("the mediator models could not be rebuilt from the data"))
   }
   if (any(vapply(rebuilt, isFALSE, logical(1)))) {
-    return(unchecked(paste0("the mediator models rebuilt from the data do not reproduce the extract's ",
-                            if (is_lm) "coefficients and residual SDs" else "a paths")))
+    return(unchecked("the mediator models rebuilt from the data may not be, or do not reproduce, the fitted ones"))
   }
   # Rows dropped by na.omit differ by model; align on the rows every model kept.
   rows <- Reduce(intersect, lapply(rebuilt, names))

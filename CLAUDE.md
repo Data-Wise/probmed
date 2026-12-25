@@ -47,7 +47,7 @@ R/
 ├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals (designs from `.design_matrices()`, not coefficient names; `.mbco_center_xm()` centers `X:M` at `h`)
 ├── mbco-ie-limits.R                                   # one-mediator MBCO limits of a*b: quartic root, checked against the accepted region (#248)
 ├── xm-interaction.R                                   # X:M support (#192): `.b_eff()`, `.xm_hold()`, `.xm_as_mediation()`, marker `probmed_xm`
-├── refit-check.R                                      # refit agreement check for extracts (#209, #216, #218); `.sem_refit_note()` warns when the nonparametric refit has other paths than an SEM (#219)
+├── refit-check.R                                      # refit agreement check for extracts (#209, #216, #218); `.sem_refit_note()` warns when the nonparametric refit has other paths than an SEM (#219); the parallel residual check is in `compute-parallel.R` with `.dummies_unclear()` (#247)
 ├── product-column.R                                   # stop on a hand-built `X*M` covariate (#219)
 └── support-guard.R, separation.R, standardize.R       # pre-RNG family guard (`.offending_columns()` finds non-additive terms in an extract's coefficient names, #233), LP separation, standardization, `.design_matrices()`; `.label_parts()` reads coefficient labels: text from the data is matched, never parsed or evaluated
 ```

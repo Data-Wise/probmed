@@ -115,7 +115,7 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 ```
 
 The warning is expected. Since version 0.7.1, `pmed()` checks an `lm`/`glm` extract against an unweighted
-refit of its stored data. It does not refit lavaan models, so it cannot confirm that a lavaan fit used no
+refit of its stored data. This check does not refit lavaan models, so it cannot confirm that a lavaan fit used no
 sampling weights. The estimate assumes that the model was fitted without `sampling.weights`; such weights
 are not detected directly (GitHub #219). `method = "nonparametric_bootstrap"` refits the model without weights, and
 warns when the changed paths alone would move P_med by more than 0.01. When the model is an ordinary pair of regressions, the formula interface,

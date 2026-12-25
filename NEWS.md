@@ -4,7 +4,7 @@ No public function or argument is added or removed. This version corrects `metho
 adds two warnings. **Rerun one-mediator `method = "mbco"` results** when the residual variance of the mediator is
 close to 1, as in standardized data with a weak treatment-to-mediator path, when an interval is missing, or when you
 report the interval for the indirect effect and both paths are small. Estimates, and seeded draws and intervals of the
-other methods, are unchanged.
+other methods, are unchanged for models that still run.
 
 ## Bug fixes
 
@@ -23,7 +23,7 @@ other methods, are unchanged.
   to the fixed value.
 * The check for correlated mediator residuals in parallel models now also runs for `lm()` models with a factor or
   logical covariate or a factor treatment, and for models without an intercept (#247). It was skipped without a warning
-  about the correlation for the first group. In one example P_med was 0.767 with no warning, and 0.977 with the correlation counted. The
+  about the correlation for the first group. In one example P_med was 0.767 with no warning about it, and 0.977 with the correlation counted. The
   estimate still assumes independent residuals; the warning gives the other value. When the check cannot run, for
   example with a `poly()` covariate, a factor with other contrasts or no stored data, `pmed()` now warns.
 * `method = "nonparametric_bootstrap"` now warns when it refits a different model than the lavaan or
@@ -41,8 +41,8 @@ other methods, are unchanged.
   use it only if it answers your question.
 * The new warning of the nonparametric bootstrap does not find clusters, fixed residual variances, or anything that moves
   P_med by 0.01 or less. `method = "model_bootstrap"` also refits without weights or fixed terms and does not give this warning.
-* For parallel lavaan models, the check for correlated residuals refits with free intercepts and slopes, so it can
-  miss a correlation in a model that fixes them. It also ignores sampling weights. For `lm()` models it cannot find an
+* For parallel lavaan and `medfit::fit_sem()` models, the check for correlated residuals refits with free intercepts and
+  slopes. It can miss a correlation, or report a wrong one, in a model that fixes them or sets them equal. It also ignores sampling weights. For `lm()` models it cannot find an
   offset that changes no coefficient and no residual standard deviation.
 * `method = "nonparametric_bootstrap"` stops with "no valid draws" for a lavaan model whose outcome equation
   leaves out the treatment.

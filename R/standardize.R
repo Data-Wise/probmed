@@ -47,6 +47,40 @@ NULL
   out
 }
 
+#' Could the dummy columns of a model stand for something else than the default dummies?
+#'
+#' An extract keeps only the column names. `G1` may be a dummy of `G` or a data column `G1` with
+#' other values, and part of a factor's dummies, or another set than R's default, shows that the
+#' model used other contrasts. A complete set gives the same residuals under any contrasts.
+#' @keywords internal
+.dummies_unclear <- function(labels, data, intercept) {
+  used <- character(0)
+  for (label in labels) {
+    from <- .factor_dummy_sources(label, data)
+    if (label %in% names(data)) {
+      same <- vapply(from, function(v) {
+        isTRUE(all.equal(as.numeric(paste0(v, data[[v]]) == label), suppressWarnings(as.numeric(data[[label]]))))
+      }, logical(1))
+      if (!all(same)) return(TRUE)
+    } else {
+      used <- c(used, from)
+    }
+  }
+  sources <- unique(used)
+  full <- if (intercept) 0L else 1L # without an intercept one factor keeps all its levels
+  for (v in sources) {
+    lev <- paste0(v, levels(as.factor(data[[v]])))
+    given <- intersect(lev, labels)
+    if (setequal(given, lev[-1L])) next
+    if (full > 0L && setequal(given, lev)) {
+      full <- full - 1L
+      next
+    }
+    return(TRUE)
+  }
+  FALSE
+}
+
 #' Functions that a model-matrix column label may call
 #'
 #' None of them calls a function that it is given or has a side effect other than drawing random

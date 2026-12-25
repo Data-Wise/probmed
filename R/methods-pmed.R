@@ -368,8 +368,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   intercept, which these extracts do not carry (GitHub #243). An intercept that your
 #'   model fixes at 0 is refitted as free; use `"parametric_bootstrap"` for such a model.
 #' * `"nonparametric_bootstrap"` warns and names both sets of paths when its refit has other
-#'   paths than your model and changing them alone would move P_med by more than 0.01, for
-#'   example with sampling weights or fixed intercepts or paths. It does not find clusters or
+#'   paths than your model and changing them alone, at the residual
+#'   SDs of the refit, would move P_med by more than 0.01, for example with sampling weights or fixed intercepts or paths. It does not find clusters or
 #'   fixed residual variances (GitHub #219). For such a model use `"parametric_bootstrap"` with an
 #'   unstandardized extract.
 #' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.

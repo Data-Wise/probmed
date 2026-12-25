@@ -206,3 +206,56 @@ test_that("an offset that changes only the residual SD leaves the correlation un
   res <- count_warnings(pmed(ex, method = "plugin"))
   expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
 })
+
+test_that("one dummy of a three-level factor, or a dummy that is also another column, is refused", {
+  # The first two dose groups swap, so every coefficient and the residual SD agree and the
+  # residual correlation changes its sign.
+  n <- 240
+  X <- rep(0:1, n / 2)
+  G <- factor(rep(1:3, each = n / 3))
+  e <- rep(c(-1, -1, 1, 1), n / 4)
+  M1 <- 0.5 + 0.5 * X + c(0.5, 0.5, 0)[G] + 0.3 * e
+  M2 <- 0.5 + 0.5 * X + c(0.6, -0.6, 0)[G] + 0.3 * e
+  set.seed(1)
+  d <- data.frame(X, G, M1, M2, Y = M1 + M2 + 0.2 * X + 0.4 * stats::rnorm(n))
+  one <- list(G = matrix(c(0, 1, 0), 3, 1))
+  ms <- c("M1", "M2")
+  run <- function(first, d) {
+    ex <- medfit::extract_mediation(first, model_y = stats::lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = ms,
+                                    mediator_models = list(stats::lm(M2 ~ X, d)), structure = "parallel", data = d)
+    res <- count_warnings(pmed(ex, method = "plugin"))
+    expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+  }
+  coded <- stats::lm(M1 ~ X + G, d, contrasts = one)
+  expect_equal(unname(stats::coef(coded)), unname(stats::coef(stats::lm(M1 ~ X + I(G == 1), d))))
+  run(coded, d)
+  d$L <- G == 2
+  d$LTRUE <- as.numeric(G == 1)
+  run(stats::lm(M1 ~ X + L, d), d)
+})
+
+test_that("a scaled covariate keeps its check when a row was dropped", {
+  # The model scaled C with the dropped row, the rebuild without it: another coefficient of C,
+  # the same residuals.
+  d <- residual_check_data()
+  d$M1 <- d$M1 + 0.5 * d$C
+  d$X[7] <- NA
+  d$C[7] <- 5
+  case <- residual_check_extract(d, "I(C/sd(C))")
+  res <- count_warnings(pmed(case$ex, method = "plugin"))
+  expect_equal(c(res$correlated, res$unchecked), c(1L, 0L))
+  expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10)
+})
+
+test_that("a complete set of dummy names gives the right correlation under other contrasts", {
+  # contr.sum names its columns G1 and G2, as the default dummies of the levels 0, 1 and 2.
+  d <- residual_check_data()
+  d$G <- factor(d$G, labels = 0:2)
+  stats::contrasts(d$G) <- stats::contr.sum(3)
+  d$M1 <- d$M1 + as.numeric(d$G)
+  case <- residual_check_extract(d, "G")
+  expect_true(all(c("m1_G1", "m1_G2") %in% names(case$ex@estimates)))
+  res <- count_warnings(pmed(case$ex, method = "plugin"))
+  expect_equal(c(res$correlated, res$unchecked), c(1L, 0L))
+  expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10)
+})
