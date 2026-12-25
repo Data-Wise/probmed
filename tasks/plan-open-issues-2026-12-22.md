@@ -151,8 +151,8 @@ the message. **Size:** XS.
 
 ## Phase 1b: lavaan fixes (patch release 0.7.4, added 2026-12-24)
 
-One spec, `tasks/SPEC-241-242-lavaan-stops-2026-12-24.md`, approved by the author 2026-12-24. No code yet; paused at
-the author's request.
+One spec, `tasks/SPEC-241-242-lavaan-stops-2026-12-24.md`, approved by the author 2026-12-24. Built
+2026-12-25; the release is the author's decision.
 
 | Issue | Problem | Fix |
 |---|---|---|

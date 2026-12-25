@@ -62,6 +62,8 @@ intercept from the columns of \code{extract@data}, and stop otherwise (a factor 
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
 has no treatment term.
 
+A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only (GitHub #241).
+
 The bootstraps report an interval only when at least 99\% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
 \verb{@diagnostics}. MBCO returns missing bounds when a constrained fit fails.

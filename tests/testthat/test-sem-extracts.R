@@ -1,0 +1,248 @@
+# SEM extracts (lavaan and medfit::fit_sem()): standardized extracts stop (#241), model_bootstrap
+# stops without the design coefficients (#242), and the refitting bootstraps use an intercept (#243).
+
+sem_data <- function(n = 400, seed = 1) {
+  set.seed(seed)
+  X <- rnorm(n, mean = 3)
+  C <- rnorm(n, mean = 2)
+  M <- 5 + 0.4 * X + 0.3 * C + rnorm(n)
+  M2 <- -4 + 0.5 * X + rnorm(n)
+  Y <- 10 + 0.3 * M + 0.2 * M2 + 0.2 * X + 0.2 * C + rnorm(n)
+  data.frame(X = X, C = C, M = M, M2 = M2, Y = Y)
+}
+
+sem_single <- "M ~ X\nY ~ M + X"
+sem_single_c <- "M ~ X + C\nY ~ M + X + C"
+sem_par <- "M ~ X\nM2 ~ X\nY ~ M + M2 + X"
+
+sem_extract <- function(model, data, source = "lavaan", standardized = FALSE,
+                        mediator = "M", ...) {
+  if (source == "medfit") {
+    return(medfit::extract_mediation(medfit::fit_sem(model, data), treatment = "X",
+                                     mediator = mediator))
+  }
+  fit <- lavaan::sem(model, data = data, ...)
+  args <- list(fit, treatment = "X", mediator = mediator, outcome = "Y",
+               standardized = standardized)
+  if (length(mediator) > 1L) args$structure <- "parallel"
+  do.call(medfit::extract_mediation, args)
+}
+
+# Every SEM extract warns that it cannot be checked for weights (#209).
+sem_pmed <- function(...) suppressWarnings(pmed(...))
+
+# P_med in closed form, from any fitted slopes and residual SDs.
+sem_closed <- function(a, b, sigma_m, sigma_y, delta = 1) {
+  stats::pnorm(sum(a * b) * delta / sqrt(2 * (sum(b^2 * sigma_m^2) + sigma_y^2)))
+}
+
+sem_closed_lm <- function(d, meds, delta = 1) {
+  ml <- function(f) sqrt(mean(stats::resid(f)^2))
+  fm <- lapply(meds, function(m) stats::lm(stats::reformulate("X", m), d))
+  fy <- stats::lm(stats::reformulate(c("X", meds), "Y"), d)
+  sem_closed(vapply(fm, function(f) stats::coef(f)[["X"]], numeric(1)),
+             stats::coef(fy)[meds], vapply(fm, ml, numeric(1)), ml(fy), delta)
+}
+
+sem_settings <- list(
+  ml = list(), mlr = list(estimator = "MLR"), gls = list(estimator = "GLS"),
+  uls = list(estimator = "ULS"), wishart = list(likelihood = "wishart"),
+  eqs = list(mimic = "EQS"), random_x = list(fixed.x = FALSE), std_ov = list(std.ov = TRUE),
+  means = list(meanstructure = TRUE)
+)
+
+# --- Rule 1: standardized extracts (#241) -------------------------------------------------------
+
+test_that("a standardized single-mediator extract stops for every method except plugin (#241)", {
+  skip_if_not_installed("lavaan")
+  ext <- sem_extract(sem_single, sem_data(), standardized = TRUE)
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
+    expect_error(sem_pmed(ext, method = m, n_boot = 5, n_sim = 100, seed = 1),
+                 "standardized coefficients", info = m)
+  }
+})
+
+test_that("a standardized parallel extract stops for every method except plugin (#241)", {
+  skip_if_not_installed("lavaan")
+  ext <- sem_extract(sem_par, sem_data(), standardized = TRUE, mediator = c("M", "M2"))
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco")) {
+    expect_error(sem_pmed(ext, method = m, n_boot = 5, seed = 1),
+                 "standardized coefficients", info = m)
+  }
+})
+
+test_that("each residual SD of a parallel extract is compared with its variance (#241)", {
+  skip_if_not_installed("lavaan")
+  raw <- sem_extract(sem_par, sem_data(), mediator = c("M", "M2"))
+  for (edit in 1:3) {
+    ext <- raw
+    if (edit < 3) ext@sigma_mediators[edit] <- ext@sigma_mediators[edit] * 0.9
+    if (edit == 3) ext@sigma_y <- ext@sigma_y * 0.9
+    expect_error(sem_pmed(ext, method = "parametric_bootstrap", n_boot = 5, seed = 1),
+                 "standardized coefficients", info = as.character(edit))
+  }
+})
+
+test_that("the plug-in estimate of a standardized extract is that of standardized columns", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  z <- as.data.frame(scale(d))
+  one <- sem_pmed(sem_extract(sem_single, d, standardized = TRUE), method = "plugin",
+                  n_sim = 1e6, seed = 1)
+  expect_equal(one@estimate, sem_closed_lm(z, "M"), tolerance = 0.004)
+  two <- sem_pmed(sem_extract(sem_par, d, standardized = TRUE, mediator = c("M", "M2")),
+                  method = "plugin")
+  expect_equal(two@estimate, sem_closed_lm(z, c("M", "M2")), tolerance = 0.004)
+})
+
+test_that("raw lavaan extracts are not taken for standardized ones (#241)", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  for (s in names(sem_settings)) {
+    one <- suppressWarnings(do.call(sem_extract, c(list(sem_single, d), sem_settings[[s]])))
+    two <- suppressWarnings(do.call(sem_extract, c(
+      list(sem_par, d, mediator = c("M", "M2")), sem_settings[[s]])))
+    expect_no_error(.sem_standardized_stop(one, "parametric_bootstrap"))
+    expect_no_error(.sem_standardized_stop(two, "parametric_bootstrap"))
+    res <- sem_pmed(one, method = "parametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1)
+    expect_true(is.finite(res@ci_lower), info = s)
+  }
+})
+
+test_that("columns standardized before the fit give an interval around the closed form", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  z <- as.data.frame(lapply(d, function(v) v / stats::sd(v))) # scaled, not centered
+  target <- sem_closed_lm(z, "M")
+  ext <- sem_extract(sem_single, z)
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
+    res <- sem_pmed(ext, method = m, n_boot = 200, n_sim = 2000, seed = 1)
+    expect_lt(res@ci_lower, target)
+    expect_gt(res@ci_upper, target)
+  }
+})
+
+test_that("a standardized extract with a labeled residual variance stops (#241)", {
+  skip_if_not_installed("lavaan")
+  ext <- sem_extract(paste0(sem_single, "\nM ~~ vm * M\nY ~~ vy * Y"), sem_data(),
+                     standardized = TRUE)
+  expect_false(any(c("M~~M", "Y~~Y") %in% names(ext@estimates)))
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
+    expect_error(sem_pmed(ext, method = m, n_boot = 5, n_sim = 100, seed = 1),
+                 "no coefficient named `m_X`", info = m)
+  }
+})
+
+test_that("a raw extract with a labeled residual variance runs", {
+  skip_if_not_installed("lavaan")
+  ext <- sem_extract(paste0(sem_single, "\nM ~~ vm * M\nY ~~ vy * Y"), sem_data())
+  res <- sem_pmed(ext, method = "parametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1)
+  expect_true(is.finite(res@ci_lower))
+})
+
+# --- Rule 2: missing design coefficients (#242) -------------------------------------------------
+
+test_that("model_bootstrap stops for an SEM extract with covariates (#242)", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  for (source in c("lavaan", "medfit")) {
+    ext <- sem_extract(sem_single_c, d, source)
+    expect_error(sem_pmed(ext, method = "model_bootstrap", n_boot = 5, n_sim = 100, seed = 1),
+                 "no coefficient for `C`", info = source)
+  }
+})
+
+test_that("a covariate in one equation only is named too (#242)", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  for (model in c("M ~ X + C\nY ~ M + X", "M ~ X\nY ~ M + X + C")) {
+    expect_error(sem_pmed(sem_extract(model, d), method = "model_bootstrap", n_boot = 5,
+                          n_sim = 100, seed = 1), "no coefficient for `C`", info = model)
+  }
+})
+
+test_that("a missing path is not blamed on covariates (#242)", {
+  skip_if_not_installed("lavaan")
+  # Labels hide this standardized extract from the #241 stop (a documented limit).
+  ext <- sem_extract("M ~ m_X * X\nY ~ y_M * M + X\nM ~~ vm * M\nY ~~ vy * Y", sem_data(),
+                     standardized = TRUE)
+  err <- expect_error(sem_pmed(ext, method = "model_bootstrap", n_boot = 5, n_sim = 100, seed = 1),
+                      "no coefficient for `X`")
+  expect_match(conditionMessage(err), "standardized = FALSE", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "covariates", fixed = TRUE)
+})
+
+# --- Rule 3: intercepts (#243) ------------------------------------------------------------------
+
+test_that("the nonparametric bootstrap of an SEM extract equals the formula interface's (#243)", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  run <- function(...) sem_pmed(..., method = "nonparametric_bootstrap", n_boot = 100,
+                                n_sim = 1000, seed = 1)
+  ref <- list(run(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M"),
+              run(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M"))
+  models <- c(sem_single, sem_single_c)
+  for (source in c("lavaan", "medfit")) for (j in 1:2) {
+    res <- run(sem_extract(models[j], d, source))
+    expect_equal(res@boot_estimates, ref[[j]]@boot_estimates, tolerance = 1e-8)
+    expect_equal(c(res@estimate, res@ci_lower, res@ci_upper),
+                 c(ref[[j]]@estimate, ref[[j]]@ci_lower, ref[[j]]@ci_upper), tolerance = 1e-8)
+  }
+})
+
+test_that("the model bootstrap of an SEM extract agrees with the formula interface's (#243)", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  run <- function(...) sem_pmed(..., method = "model_bootstrap", n_boot = 500, n_sim = 2000,
+                                seed = 1)
+  ref <- run(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M")
+  for (source in c("lavaan", "medfit")) {
+    res <- run(sem_extract(sem_single, d, source))
+    expect_lt(abs(res@ci_lower - ref@ci_lower), 0.002)
+    expect_lt(abs(res@ci_upper - ref@ci_upper), 0.002)
+  }
+})
+
+test_that("a constant added to M and Y leaves both refitting bootstraps unchanged (#243)", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  shifted <- transform(d, M = M + 50, Y = Y - 30)
+  for (source in c("lavaan", "medfit")) {
+    for (m in c("nonparametric_bootstrap", "model_bootstrap")) {
+      run <- function(data) sem_pmed(sem_extract(sem_single, data, source), method = m,
+                                     n_boot = 50, n_sim = 500, seed = 1)
+      expect_equal(run(shifted)@boot_estimates, run(d)@boot_estimates, tolerance = 1e-4,
+                   info = paste(source, m))
+    }
+  }
+})
+
+test_that("an lm extract without an intercept is still refitted without one (#243)", {
+  d <- sem_data()
+  ext <- medfit::extract_mediation(stats::lm(M ~ 0 + X, d), model_y = stats::lm(Y ~ 0 + X + M, d),
+                                   treatment = "X", mediator = "M", data = d)
+  # medfit takes the first coefficient for the intercept, so name the predictors here.
+  ext@mediator_predictors <- "X"
+  ext@outcome_predictors <- c("X", "M")
+  design <- .refit_design(ext)
+  expect_identical(colnames(design$m), "X")
+  expect_identical(colnames(design$y), c("X", "M"))
+})
+
+# --- The stops come before any random draw ------------------------------------------------------
+
+test_that("the SEM stops leave the random-number stream alone", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  std <- sem_extract(sem_single, d, standardized = TRUE)
+  par <- sem_extract(sem_par, d, standardized = TRUE, mediator = c("M", "M2"))
+  cov <- sem_extract(sem_single_c, d)
+  cases <- list(list(std, "nonparametric_bootstrap"), list(par, "parametric_bootstrap"),
+                list(cov, "model_bootstrap"))
+  set.seed(42)
+  before <- .Random.seed
+  for (case in cases) {
+    expect_error(sem_pmed(case[[1]], method = case[[2]], n_boot = 5, seed = 1))
+    expect_identical(.Random.seed, before)
+  }
+})

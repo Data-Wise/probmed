@@ -36,8 +36,6 @@
     stop("method = \"model_bootstrap\" needs the source data (and, for binary ",
          "models, the 'lpSolve' package to check separation).", call. = FALSE)
   }
-  if (!is.null(seed)) set.seed(seed)
-
   family_m <- if (is.null(extract@family_m)) stats::gaussian() else extract@family_m
   family_y <- if (is.null(extract@family_y)) stats::gaussian() else extract@family_y
   gaussian_m <- .is_gaussian(family_m)
@@ -45,8 +43,10 @@
   tx <- extract@treatment
   med <- extract@mediator
 
-  design <- .design_matrices(extract)
-  co <- .split_coefs(extract@estimates, design)
+  # Before the seed, so that a stop leaves the random-number stream alone.
+  design <- .with_preserved_rng(.refit_design(extract))
+  co <- .model_boot_coefs(extract, design)
+  if (!is.null(seed)) set.seed(seed)
   sigma_m <- extract@sigma_m
   sigma_y <- extract@sigma_y
   needs_std <- .needs_standardization(extract)
@@ -156,6 +156,36 @@
       n_sim = as.integer(n_sim)
     )
   )
+}
+
+#' Coefficients of the two fitted equations, one per design column
+#'
+#' SEM extracts name a covariate's coefficient `M~C`, not `m_C`, so it is not found: stop, because
+#' every draw would fail (#242). They carry no `m_(Intercept)` either. The intercept that
+#' `.refit_design()` adds gets the coefficient 0: both equations are Gaussian there, and a constant
+#' shift changes neither the refitted slopes and residual SDs nor P_med (#243).
+#' @keywords internal
+.model_boot_coefs <- function(extract, design) {
+  co <- .split_coefs(extract@estimates, design)
+  if (.is_gaussian_sem(extract)) {
+    co <- lapply(co, function(b) replace(b, names(b) == "(Intercept)" & is.na(b), 0))
+  }
+  missing <- unique(unlist(lapply(co, function(b) names(b)[is.na(b)])))
+  if (length(missing)) {
+    stop("method = \"model_bootstrap\" cannot use this extract: it has no coefficient for ",
+         paste0("`", missing, "`", collapse = ", "), " under the name that this method looks up, ",
+         if (any(c(extract@treatment, extract@mediator) %in% missing)) {
+           # A raw SEM extract always names its paths, so this is a standardized one that
+           # `.sem_standardized_stop()` could not recognize.
+           paste0("as in a lavaan extract made with standardized = TRUE. Extract with ",
+                  "standardized = FALSE (GitHub #241).")
+         } else {
+           paste0("as in lavaan and medfit::fit_sem() models with covariates. Use method = ",
+                  "\"parametric_bootstrap\", \"nonparametric_bootstrap\" or \"mbco\" ",
+                  "(GitHub #242).")
+         }, call. = FALSE)
+  }
+  co
 }
 
 #' One draw of the model-based response bootstrap
