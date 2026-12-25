@@ -229,6 +229,11 @@ test_that("one dummy of a three-level factor, or a dummy that is also another co
   coded <- stats::lm(M1 ~ X + G, d, contrasts = one)
   expect_equal(unname(stats::coef(coded)), unname(stats::coef(stats::lm(M1 ~ X + I(G == 1), d))))
   run(coded, d)
+  # With the levels 0, 1 and 2 the name G1 is also one of the two default dummies.
+  d0 <- transform(d, G = factor(as.integer(G) %% 3L))
+  other <- stats::lm(M1 ~ X + G, d0, contrasts = list(G = matrix(c(0, 0, 1), 3, 1)))
+  expect_equal(unname(stats::coef(other)), unname(stats::coef(coded)))
+  run(other, d0)
   d$L <- G == 2
   d$LTRUE <- as.numeric(G == 1)
   run(stats::lm(M1 ~ X + L, d), d)
