@@ -281,9 +281,11 @@ NULL
     converged = ix@converged,
     source_package = ix@source_package
   )
+  # By assignment, and only if both objects have it: a saved extract may come from another medfit version.
+  if (S7::prop_exists(ix, "equations") && S7::prop_exists(ex, "equations")) ex@equations <- ix@equations
   # medfit sets the weights attribute from the mediator model only. An
-  # outcome-only weighted fit or an outcome offset is caught by the strict
-  # refit check, which .pmed_compute() runs on every marked extract (#216).
+  # outcome-only weighted fit or an outcome offset is caught by medfit's record,
+  # or by the strict refit check; .pmed_compute() uses both on a marked extract (#216).
   if (!is.null(attr(ix@data, "medfit_weights"))) {
     stop("pmed() does not support weighted fits with a treatment-by-mediator ",
          "interaction in v1.", call. = FALSE)

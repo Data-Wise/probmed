@@ -159,14 +159,27 @@ test_that("the formula interface reads every column from its saved design", {
                "`local_f(XM)` equals", fixed = TRUE)
 })
 
-test_that("a formula without an intercept keeps the explanatory stop", {
-  # medfit then drops the first column, here the treatment, from the saved outcome design.
+test_that("a formula without an intercept is fitted correctly or stops", {
+  # medfit 0.21.3 drops the first column, here the treatment, from the saved outcome design; newer versions keep it.
   d <- pc_data()
-  for (fy in list(Y ~ 0 + X + M + C, Y ~ X + M + C + XM - 1)) {
-    msg <- pc_text(pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M",
-                        method = "plugin"))
-    expect_match(msg, "refitted coefficients differ", fixed = TRUE, info = deparse(fy))
+  run <- function(fy) {
+    tryCatch(pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = "plugin",
+                  n_sim = 1e5, seed = 1), error = conditionMessage)
   }
+  plain <- run(Y ~ 0 + X + M + C)
+  if (is.character(plain)) {
+    expect_match(plain, "refitted coefficients differ", fixed = TRUE)
+  } else {
+    m <- stats::lm(M ~ X + C, d)
+    y <- stats::lm(Y ~ 0 + X + M + C, d)
+    b <- stats::coef(y)[["M"]]
+    expect_true(plain@diagnostics$refit_verified)
+    # The plug-in is a simulation; its standard error is below 0.002 here.
+    expect_equal(plain@estimate, tolerance = 0.012, stats::pnorm(
+      b * stats::coef(m)[["X"]] / sqrt(2 * (b^2 * stats::sigma(m)^2 + stats::sigma(y)^2))
+    ))
+  }
+  expect_match(run(Y ~ X + M + C + XM - 1), "refitted coefficients differ|`XM` equals the product")
 })
 
 test_that("an ambiguous treatment or mediator name does not switch the check off in an extract", {

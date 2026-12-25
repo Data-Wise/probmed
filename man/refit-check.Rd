@@ -6,6 +6,8 @@
 \alias{.refit_equation}
 \alias{.refit_compare}
 \alias{.refit_name_hint}
+\alias{.recorded_fit}
+\alias{.recorded_fit_stop}
 \alias{.refit_stop}
 \alias{.refit_warn}
 \title{Refit agreement check for bare additive extracts (#209)}
@@ -18,9 +20,13 @@
 
 .refit_name_hint(extract, reason = "refitted", formula = FALSE)
 
+.recorded_fit(extract)
+
+.recorded_fit_stop(extract, caller = "pmed()")
+
 .refit_stop(check, extract)
 
-.refit_warn(check)
+.refit_warn(check, extract)
 }
 \arguments{
 \item{extract}{A \code{medfit::MediationData} (an \code{X:M} extract with the
@@ -40,6 +46,8 @@ coefficients or residual SDs can come from a wrong column.}
 
 \item{formula}{Also offer the formula interface as a remedy.}
 
+\item{caller}{The function named in the message.}
+
 \item{check}{The list from \code{.refit_agreement()}.}
 }
 \value{
@@ -50,9 +58,13 @@ checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_
 \code{.refit_compare()}: the list that \code{.refit_equation()} returns.
 
 \code{.refit_name_hint()}: a sentence to append to a stop, or \code{""}.
+
+\code{.recorded_fit()}: a list with \code{found}, a phrase that names an equation with weights or an
+offset, or \code{NULL}; and \code{plain}, \code{TRUE} only when every equation is recorded without them.
 }
 \description{
-\code{medfit::MediationData} records no weights, offset, row index or formula, so
+An extract may be edited, and one from a medfit version before 0.27 has no
+record of weights or an offset (see \code{.recorded_fit()} for the record), so
 \code{pmed()} refits each equation without weights on \code{extract@data}, using the
 design that the computing methods use (the saved design of a
 formula-interface extract, otherwise one rebuilt by \code{.design_column()}), and compares
@@ -66,5 +78,10 @@ intercept). When the data also hold a numeric or logical column of that
 name, the refit uses that column, which may be why it disagrees (#223). An
 extract with a saved design does not rebuild its columns, so it gets no hint.
 Only a plain logical column is recognized, not a term such as \code{C > 0} or \code{factor(L)}.
+
+Newer medfit versions record how each \code{lm()} or \code{glm()} equation was fitted, in the property
+\code{equations}. It finds what a refit cannot, such as constant weights in a binary equation. It does
+not see later edits, so the refit check stays. The property is read from the object, not from the
+installed medfit: an extract may have been saved under another version.
 }
 \keyword{internal}

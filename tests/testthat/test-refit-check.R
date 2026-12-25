@@ -16,7 +16,7 @@ rc_data <- function(n = 300, seed = 209) {
 }
 
 rc_extract <- function(fit_m, fit_y, data, mediator = "M", ...) {
-  medfit::extract_mediation(fit_m, treatment = "X", mediator = mediator,
+  extract_unrecorded(fit_m, treatment = "X", mediator = mediator,
                             model_y = fit_y, data = data, ...)
 }
 
@@ -357,7 +357,7 @@ test_that("the strict check runs exactly once per call (#216)", {
   skip_if_not_installed("nloptr")
   d <- xm216_data()
   r <- xm216_formula(d)
-  ix <- medfit::extract_mediation(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
+  ix <- extract_unrecorded(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
                                   model_y = stats::lm(Y ~ X * M + C, d), data = d)
   orig <- .refit_agreement
   n_strict <- 0L
@@ -383,7 +383,7 @@ test_that("untouched X:M results round-trip and record refit_verified (#216)", {
   rt <- pmed(r@source_extract, method = "plugin", n_sim = 300L, seed = 1L)
   expect_true(isTRUE(rt@diagnostics$refit_verified))
   expect_identical(rt@estimate, r@estimate)
-  ix <- medfit::extract_mediation(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
+  ix <- extract_unrecorded(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
                                   model_y = stats::lm(Y ~ X * M + C, d), data = d)
   ri <- pmed(ix, method = "plugin", n_sim = 300L, seed = 1L)
   expect_true(isTRUE(ri@diagnostics$refit_verified))
@@ -489,7 +489,7 @@ test_that("an X:M fit with an aliased covariate names the coefficient (#216)", {
 
 test_that("an X:M extract that cannot be checked gives the reason (#216)", {
   d <- xm216_data()
-  ix <- medfit::extract_mediation(stats::lm(M ~ X + poly(C, 2), d), treatment = "X", mediator = "M",
+  ix <- extract_unrecorded(stats::lm(M ~ X + poly(C, 2), d), treatment = "X", mediator = "M",
                                   model_y = stats::lm(Y ~ X * M + C, d), data = d)
   msg <- tryCatch(pmed(ix, method = "plugin"), error = conditionMessage)
   expect_match(msg, "cannot rebuild the model column `poly(C, 2)1`", fixed = TRUE)
@@ -537,7 +537,7 @@ test_that("rounding between lm() and glm() is not read as weights (#216, #218)",
   # Weights are still found on such a design.
   d <- dat(1, 2000:2020)
   w <- rep_len(c(1, 3), nrow(d))
-  exw <- medfit::extract_mediation(
+  exw <- extract_unrecorded(
     stats::glm(M ~ X + z + I(z^2) + I(z^3), data = d, weights = w),
     model_y = stats::glm(Y ~ X + M + z + I(z^2) + I(z^3), data = d, weights = w),
     treatment = "X", mediator = "M", data = d)
@@ -564,7 +564,7 @@ test_that("a Gaussian equation agrees when only glm.fit() reproduces it (#216)",
     real(extract, eq, fit, ...)
   })
   expect_true(xm216_formula(d)@diagnostics$refit_verified)
-  exw <- medfit::extract_mediation(stats::lm(M ~ X + C, d, weights = w), treatment = "X",
+  exw <- extract_unrecorded(stats::lm(M ~ X + C, d, weights = w), treatment = "X",
                                    mediator = "M", data = d,
                                    model_y = stats::lm(Y ~ X + M + C, d, weights = w))
   # When neither agrees, the reason is that of the single pass.
@@ -573,7 +573,7 @@ test_that("a Gaussian equation agrees when only glm.fit() reproduces it (#216)",
 
 test_that("an edited path covariance is found beside a huge intercept variance (#216)", {
   d <- near_collinear_data()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::glm(M ~ X, data = d), treatment = "X", mediator = "M", data = d,
     model_y = stats::glm(Y ~ X * M + year + I(year^2) + I(year^3), data = d))
   run <- function(e) pmed(e, method = "plugin", seed = 1L)

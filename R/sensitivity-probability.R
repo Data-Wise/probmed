@@ -262,6 +262,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   if (!is.null(found)) {
     .pps_interaction_stop(.product_column_text(extract, found$mediator, found$column))
   }
+  .recorded_fit_stop(extract, "pmed_probability_sensitivity()")
   if (!is.null(attr(extract@data, "medfit_weights"))) {
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)

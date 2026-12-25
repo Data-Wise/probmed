@@ -1,6 +1,12 @@
 # probmed (development version)
 
-* No user-visible changes since 0.7.3 yet.
+* `pmed()` and `pmed_probability_sensitivity()` stop for an extract whose models medfit recorded as fitted with
+  weights or an offset, and name the model. This needs an extract made by a medfit version after 0.26.0; with
+  other versions nothing changes. Two kinds of extract stop that only warned: a binary model with constant weights,
+  which a refit without weights cannot tell from a robust covariance matrix, and a weighted or offset model that
+  cannot be refitted from the stored data, such as one with `poly()` terms.
+* When an extract cannot be refitted but medfit recorded no weights and no offset, the warning and `print()` say so.
+  `@diagnostics$refit_recorded` is `TRUE` in that case.
 
 # probmed 0.7.3
 

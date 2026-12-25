@@ -1,6 +1,7 @@
 #' Refit agreement check for bare additive extracts (#209)
 #'
-#' `medfit::MediationData` records no weights, offset, row index or formula, so
+#' An extract may be edited, and one from a medfit version before 0.27 has no
+#' record of weights or an offset (see `.recorded_fit()` for the record), so
 #' `pmed()` refits each equation without weights on `extract@data`, using the
 #' design that the computing methods use (the saved design of a
 #' formula-interface extract, otherwise one rebuilt by `.design_column()`), and compares
@@ -259,6 +260,58 @@ NULL
          if (formula) ", or use the formula interface of pmed()", " (GitHub #223).")
 }
 
+#' What medfit recorded about weights and offsets
+#'
+#' Newer medfit versions record how each `lm()` or `glm()` equation was fitted, in the property
+#' `equations`. It finds what a refit cannot, such as constant weights in a binary equation. It does
+#' not see later edits, so the refit check stays. The property is read from the object, not from the
+#' installed medfit: an extract may have been saved under another version.
+#' @rdname refit-check
+#' @return `.recorded_fit()`: a list with `found`, a phrase that names an equation with weights or an
+#'   offset, or `NULL`; and `plain`, `TRUE` only when every equation is recorded without them.
+#' @keywords internal
+.recorded_fit <- function(extract) {
+  none <- list(found = NULL, plain = FALSE)
+  if (!S7::prop_exists(extract, "equations")) return(none)
+  eqs <- extract@equations
+  if (!is.list(eqs) || !length(eqs)) return(none)
+  parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
+  keys <- c(if (parallel) paste0("m", seq_along(extract@mediators)) else "m", "y")
+  what <- c(if (parallel) paste0("the model of mediator `", extract@mediators, "`") else "the mediator model",
+            "the outcome model")
+  # `n * w / sum(w)` differs from 1 by rounding; the refit check decides there.
+  differs <- function(flag, values, none) {
+    isTRUE(flag) && !(is.numeric(values) && isTRUE(all(abs(values - none) <= 1e-8)))
+  }
+  for (i in seq_along(keys)) {
+    eq <- eqs[[keys[i], exact = TRUE]]
+    if (differs(eq[["weighted"]], eq[["weights"]], 1)) {
+      return(list(found = paste(what[i], "was fitted with weights"), plain = FALSE))
+    }
+    if (differs(eq[["has_offset"]], eq[["offset"]], 0)) {
+      return(list(found = paste(what[i], "was fitted with an offset"), plain = FALSE))
+    }
+  }
+  clean <- vapply(keys, function(k) {
+    isFALSE(eqs[[k, exact = TRUE]][["weighted"]]) && isFALSE(eqs[[k, exact = TRUE]][["has_offset"]])
+  }, logical(1))
+  list(found = NULL, plain = all(clean))
+}
+
+#' Stop when medfit recorded weights or an offset
+#' @rdname refit-check
+#' @param caller The function named in the message.
+#' @keywords internal
+.recorded_fit_stop <- function(extract, caller = "pmed()") {
+  found <- .recorded_fit(extract)$found
+  if (!is.null(found)) {
+    stop(caller, " cannot use this extract: ", found, ", as medfit recorded. Only unweighted fits ",
+         "without an offset are supported (the trial counts of a two-column binomial response are ",
+         "weights too). Fit the models again without them (GitHub #209).", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' Stop on a refit mismatch (before any computation)
 #' @rdname refit-check
 #' @param check The list from `.refit_agreement()`.
@@ -281,15 +334,22 @@ NULL
 #' later guard's error is not preceded by a warning)
 #' @rdname refit-check
 #' @keywords internal
-.refit_warn <- function(check) {
+.refit_warn <- function(check, extract) {
+  plain <- .recorded_fit(extract)$plain
   if (is.na(check$status)) {
-    warning("pmed() could not check this extract for weights or an offset: ",
-            check$reason, ". The estimate assumes unweighted fits without offsets; ",
-            "the formula interface of pmed() checks this (GitHub #209).",
-            call. = FALSE)
+    if (plain) {
+      warning("pmed() could not check this extract against its stored data: ", check$reason,
+              ". medfit recorded no weights and no offset. The formula interface of pmed() ",
+              "checks this (GitHub #209).", call. = FALSE)
+    } else {
+      warning("pmed() could not check this extract for weights or an offset: ",
+              check$reason, ". The estimate assumes unweighted fits without offsets; ",
+              "the formula interface of pmed() checks this (GitHub #209).",
+              call. = FALSE)
+    }
   } else if (isFALSE(check$vcov_agrees)) {
     warning("The covariance matrix of a binary equation differs from its model-based ",
-            "covariance (a robust covariance, or weights?). Coefficients agree, so ",
+            "covariance (a robust covariance", if (!plain) ", or weights", "?). Coefficients agree, so ",
             "pmed() continues; check the fit if no robust covariance was intended ",
             "(GitHub #209).", call. = FALSE)
   }

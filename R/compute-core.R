@@ -8,6 +8,8 @@
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
                           n_sim = 10000, outcome_treatment = NULL, ...) {
+  # First, because a refit cannot see every weight (constant weights in a binary equation).
+  .recorded_fit_stop(extract)
   # The X:M marker is not trusted: every marked extract gets the strict refit
   # check, once, here and first, where the converter used to run it (#211, #216).
   # Checks that rebuild a design do not move the random-number stream (#223).
@@ -74,11 +76,12 @@
   if (!is.null(refit)) {
     # pmed() fitted a formula-interface extract itself, so an unverifiable
     # refit there is recorded, not warned about.
-    if (is.null(attr(extract, "probmed_design", exact = TRUE))) .refit_warn(refit)
+    if (is.null(attr(extract, "probmed_design", exact = TRUE))) .refit_warn(refit, extract)
     diagnostics <- result@diagnostics
     diagnostics$refit_verified <- refit$status
     diagnostics$refit_reason <- refit$reason
     diagnostics$refit_vcov_agrees <- refit$vcov_agrees
+    diagnostics$refit_recorded <- .recorded_fit(extract)$plain
     result@diagnostics <- diagnostics
   }
   if (!is.null(marker)) {

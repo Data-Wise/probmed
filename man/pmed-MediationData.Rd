@@ -36,6 +36,9 @@ stop as well.
 }
 \details{
 \itemize{
+\item Extracts made by a medfit version after 0.26.0 record the weights and the
+offset of each model. A recorded weight or offset stops first, also when a
+refit could not show it.
 \item A mismatch stops and points to the formula interface of \code{\link[=pmed]{pmed()}}, which
 fits both models itself.
 \item When the check cannot be run (no stored data, a variable missing from it,
@@ -44,13 +47,15 @@ a factor with stored non-default contrasts, or an extract from a source
 other than \code{stats}, such as lavaan), \code{pmed()} computes the estimate, warns
 once and \code{print()} notes it; if the computation stops, no warning is given.
 \item A binary equation whose covariance matrix differs from its model-based
-covariance (a robust covariance matrix, or constant weights, which leave
-the coefficients unchanged) also warns; a Gaussian equation's covariance
+covariance (a robust covariance matrix, or constant weights that medfit
+did not record) also warns; a Gaussian equation's covariance
 matrix is not compared, so a robust covariance matrix is accepted.
 }
 
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
+\verb{@diagnostics$refit_recorded} is \code{TRUE} when medfit recorded no weights and no
+offset in either model.
 
 An extract stops when a model has the treatment or the mediator inside an
 interaction with a covariate or a transformation, such as \code{X * poly(C, 2)},

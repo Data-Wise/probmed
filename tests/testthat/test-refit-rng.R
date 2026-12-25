@@ -22,7 +22,7 @@ rng_extract <- function(term, d = rng_data(), y = "Y", xm = FALSE, weights = NUL
   model_y <- if (y == "B") {
     stats::glm(fy, stats::binomial(), d)
   } else if (is.null(weights)) stats::lm(fy, d) else stats::lm(fy, d, weights = w)
-  medfit::extract_mediation(stats::lm(fm, d), model_y = model_y, treatment = "X",
+  extract_unrecorded(stats::lm(fm, d), model_y = model_y, treatment = "X",
                             mediator = "M", data = d)
 }
 
@@ -124,7 +124,7 @@ rng_parallel <- function(term, d = rng_data(), weights = NULL) {
     environment(f) <- environment()
     if (is.null(weights)) stats::lm(f, d) else stats::lm(f, d, weights = w)
   }
-  medfit::extract_mediation(fit("M"), model_y = fit("Y"), treatment = "X",
+  extract_unrecorded(fit("M"), model_y = fit("Y"), treatment = "X",
                             mediator = c("M", "M2"), mediator_models = list(fit("M2")),
                             structure = "parallel", data = d)
 }

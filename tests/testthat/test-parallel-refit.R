@@ -15,7 +15,7 @@ p218_data <- function(n = 300) {
 }
 
 p218_extract <- function(m1, m2, y, data) {
-  medfit::extract_mediation(
+  extract_unrecorded(
     m1, model_y = y, treatment = "X", mediator = c("M", "M2"),
     mediator_models = list(m2), structure = "parallel", data = data
   )
@@ -613,7 +613,7 @@ test_that("a colon in a backticked name does not hide a transformed treatment", 
     d[[name]] <- d$X
     q <- paste0("`", name, "`")
     f <- function(y, ...) stats::lm(stats::as.formula(paste(y, "~", paste(c(q, ...), collapse = " + "))), d)
-    ex <- medfit::extract_mediation(f("M", paste0("I(", q, "^2)")), model_y = f("Y", "M", "M2"), treatment = q,
+    ex <- extract_unrecorded(f("M", paste0("I(", q, "^2)")), model_y = f("Y", "M", "M2"), treatment = q,
                                     mediator = c("M", "M2"), mediator_models = list(f("M2")),
                                     structure = "parallel", data = d)
     for (m in p218_methods) expect_error(p218_run(ex, m), "does not support these terms", info = paste(name, m))
@@ -650,7 +650,7 @@ test_that("dummies stored beside the treatment factor do not stop, in any column
   dummies <- data.frame(armB = as.numeric(d$arm == "B"), armC = as.numeric(d$arm == "C"))
   value <- function(d, rhs = "arm + age") {
     f <- function(y, more = NULL) stats::lm(stats::as.formula(paste(c(paste(y, "~", rhs), more), collapse = " + ")), d)
-    ex <- medfit::extract_mediation(f("M"), model_y = f("Y", c("M", "M2")), treatment = "armB",
+    ex <- extract_unrecorded(f("M"), model_y = f("Y", c("M", "M2")), treatment = "armB",
                                     mediator = c("M", "M2"), mediator_models = list(f("M2")),
                                     structure = "parallel", data = d)
     suppressWarnings(pmed(ex, method = "plugin"))@estimate
@@ -674,7 +674,7 @@ test_that("a treatment interaction is found from the label of the treatment itse
   d$Y <- d$M + stats::rnorm(n)
   extract <- function(rhs, main, treatment) {
     f <- function(y, x) stats::lm(stats::as.formula(paste(y, "~", x)), d)
-    medfit::extract_mediation(f("M", rhs), model_y = f("Y", paste(main, "+ M + M2")), treatment = treatment,
+    extract_unrecorded(f("M", rhs), model_y = f("Y", paste(main, "+ M + M2")), treatment = treatment,
                               mediator = c("M", "M2"), mediator_models = list(f("M2", main)),
                               structure = "parallel", data = d)
   }

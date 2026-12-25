@@ -85,7 +85,7 @@ test_that("a data column named like a factor dummy is not used in its place", {
 
   # A bare extract carries no fitted design and cannot tell the two apart:
   # it must stop, not pick one.
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(f_m, d_junk),
     model_y = stats::lm(f_y, d_junk),
     treatment = "x", mediator = "m", data = d_junk
@@ -99,7 +99,7 @@ test_that("a bare extract with a factor covariate rebuilds the same design", {
   f_y <- y ~ x + m + g3 + z
   f_m <- m ~ x + g3 + z
   via_formula <- fit_mbco_cov(d, f_y, f_m)
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(f_m, d),
     model_y = stats::lm(f_y, d),
     treatment = "x", mediator = "m", data = d
@@ -112,7 +112,7 @@ test_that("a bare extract with a factor covariate rebuilds the same design", {
 
 test_that("a bare extract with a term it cannot rebuild stops and names the term", {
   d <- parity_generate_covariates()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(m ~ x + poly(z, 2), d),
     model_y = stats::lm(y ~ x + m + poly(z, 2), d),
     treatment = "x", mediator = "m", data = d
@@ -125,7 +125,7 @@ test_that("a bare extract with a term it cannot rebuild stops and names the term
 
 test_that("a rebuilt design that does not reproduce the extract fails closed", {
   d <- parity_generate_covariates()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(m ~ x + z, d),
     model_y = stats::lm(y ~ x + m + z, d),
     treatment = "x", mediator = "m", data = d
@@ -137,7 +137,7 @@ test_that("a rebuilt design that does not reproduce the extract fails closed", {
   expect_error(probmed:::.mbco_prep(bad, 0, 1), "does not reproduce.*`m_x`")
   # A fit that used case weights: the unweighted refit differs from the extract.
   w <- rep(c(1, 3), length.out = nrow(d))
-  ex_w <- medfit::extract_mediation(
+  ex_w <- extract_unrecorded(
     stats::lm(m ~ x + z, d, weights = w),
     model_y = stats::lm(y ~ x + m + z, d, weights = w),
     treatment = "x", mediator = "m", data = d
@@ -181,7 +181,7 @@ test_that("an SEM-sourced extract with a numeric covariate is unchanged from v0.
   # recorded from the unmodified v0.6.0 code (7 digits printed).
   d <- parity_generate_covariates()
   fit <- lavaan::sem("m ~ x + z\n y ~ x + m + z", data = d)
-  ex <- medfit::extract_mediation(fit,
+  ex <- extract_unrecorded(fit,
     treatment = "x", mediator = "m", outcome = "y", data = d
   )
   # lavaan extracts are not refit-checked (#209); pmed() says so once.
@@ -198,7 +198,7 @@ test_that("parallel MBCO with a factor covariate stops rather than guess", {
   d <- parity_generate_covariates()
   set.seed(3)
   d$m2 <- 0.3 * d$x + stats::rnorm(nrow(d))
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     object = stats::lm(m ~ x + g3, d),
     model_y = stats::lm(y ~ x + m + m2 + g3, d),
     treatment = "x", mediator = c("m", "m2"),
@@ -210,7 +210,7 @@ test_that("parallel MBCO with a factor covariate stops rather than guess", {
   set.seed(4)
   d$g3B <- stats::rnorm(nrow(d))
   d$g3C <- stats::rnorm(nrow(d))
-  ex_junk <- medfit::extract_mediation(
+  ex_junk <- extract_unrecorded(
     object = stats::lm(m ~ x + g3, d),
     model_y = stats::lm(y ~ x + m + m2 + g3, d),
     treatment = "x", mediator = c("m", "m2"),
@@ -222,7 +222,7 @@ test_that("parallel MBCO with a factor covariate stops rather than guess", {
 
 test_that("weights that leave the coefficients unchanged still stop, through the residual SD", {
   d <- parity_generate_covariates()
-  ex_ok <- medfit::extract_mediation(
+  ex_ok <- extract_unrecorded(
     stats::lm(m ~ x, d), model_y = stats::lm(y ~ x + m, d),
     treatment = "x", mediator = "m", data = d
   )
@@ -231,14 +231,14 @@ test_that("weights that leave the coefficients unchanged still stop, through the
   # intercept of m ~ x equal the OLS ones, so the coefficient check passes, but
   # the extract's residual SD is the weighted one.
   w <- ifelse(d$x == 1, 3, 1)
-  ex_m <- medfit::extract_mediation(
+  ex_m <- extract_unrecorded(
     stats::lm(m ~ x, d, weights = w), model_y = stats::lm(y ~ x + m, d),
     treatment = "x", mediator = "m", data = d
   )
   expect_equal(ex_m@estimates[["m_x"]], ex_ok@estimates[["m_x"]], tolerance = 1e-10)
   expect_error(pmed(ex_m, method = "mbco"), "mediator model.*residual SD")
   # A constant weight leaves every Y coefficient unchanged and scales its SD.
-  ex_y <- medfit::extract_mediation(
+  ex_y <- extract_unrecorded(
     stats::lm(m ~ x, d), model_y = stats::lm(y ~ x + m, d, weights = rep(4, nrow(d))),
     treatment = "x", mediator = "m", data = d
   )
@@ -255,7 +255,7 @@ test_that("the residual SD check accepts the ML and OLS conventions and shifted 
     fit <- lavaan::sem(
       sprintf("%s ~ x + z\n %s ~ x + %s + z", v[1], v[2], v[1]), data = d
     )
-    ex <- medfit::extract_mediation(fit,
+    ex <- extract_unrecorded(fit,
       treatment = "x", mediator = v[1], outcome = v[2], data = d
     )
     expect_no_error(probmed:::.mbco_prep(ex, 0, 1))
@@ -264,7 +264,7 @@ test_that("the residual SD check accepts the ML and OLS conventions and shifted 
 
 test_that("the coefficient check separates a 1e-4 relative difference from 1e-9", {
   d <- parity_generate_covariates()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(m ~ x + z, d), model_y = stats::lm(y ~ x + m + z, d),
     treatment = "x", mediator = "m", data = d
   )
@@ -293,7 +293,7 @@ test_that("lavaan fits reporting the n - 1 residual SD are accepted and match v0
     eqs = lavaan::sem(model, data = d, mimic = "EQS")
   )
   for (nm in names(fits)) {
-    ex <- medfit::extract_mediation(fits[[nm]],
+    ex <- extract_unrecorded(fits[[nm]],
       treatment = "x", mediator = "m", outcome = "y", data = d
     )
     expect_warning(res <- pmed(ex, method = "mbco"), "could not check this extract")
@@ -312,7 +312,7 @@ with_sigma <- function(ex, side, sigma) {
 
 test_that("the residual SD tolerance is relative 1e-3 and the band is [rss/n, rss/(n - p)]", {
   d <- parity_generate_covariates()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(m ~ x + z, d), model_y = stats::lm(y ~ x + m + z, d),
     treatment = "x", mediator = "m", data = d
   )
@@ -347,7 +347,7 @@ test_that("the residual SD tolerance is relative 1e-3 and the band is [rss/n, rs
 
 test_that("an extract without a residual SD gets its own message", {
   d <- parity_generate_covariates()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(m ~ x + z, d), model_y = stats::lm(y ~ x + m + z, d),
     treatment = "x", mediator = "m", data = d
   )

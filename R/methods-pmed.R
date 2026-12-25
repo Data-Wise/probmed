@@ -323,6 +323,9 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' matrix passed to `lm(contrasts = )` is not recorded in the extract and can
 #' stop as well.
 #'
+#' * Extracts made by a medfit version after 0.26.0 record the weights and the
+#'   offset of each model. A recorded weight or offset stops first, also when a
+#'   refit could not show it.
 #' * A mismatch stops and points to the formula interface of [pmed()], which
 #'   fits both models itself.
 #' * When the check cannot be run (no stored data, a variable missing from it,
@@ -331,12 +334,14 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   other than `stats`, such as lavaan), `pmed()` computes the estimate, warns
 #'   once and `print()` notes it; if the computation stops, no warning is given.
 #' * A binary equation whose covariance matrix differs from its model-based
-#'   covariance (a robust covariance matrix, or constant weights, which leave
-#'   the coefficients unchanged) also warns; a Gaussian equation's covariance
+#'   covariance (a robust covariance matrix, or constant weights that medfit
+#'   did not record) also warns; a Gaussian equation's covariance
 #'   matrix is not compared, so a robust covariance matrix is accepted.
 #'
 #' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
 #' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
+#' `@diagnostics$refit_recorded` is `TRUE` when medfit recorded no weights and no
+#' offset in either model.
 #'
 #' An extract stops when a model has the treatment or the mediator inside an
 #' interaction with a covariate or a transformation, such as `X * poly(C, 2)`,
@@ -481,6 +486,8 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' transformed response such as `log(Y)`, which must be its own column of the data). An extract
 #' that cannot be checked (lavaan, no stored data, a `poly()` term) runs with a warning. The
 #' outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and `refit_reason`.
+#' Weights or an offset that medfit recorded stop first; `refit_recorded` is `TRUE` when it
+#' recorded none.
 #' The nonparametric bootstrap and `"mbco"` also need models that can be refitted with an
 #' intercept from the columns of `extract@data`, and stop otherwise (a factor covariate, no
 #' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
