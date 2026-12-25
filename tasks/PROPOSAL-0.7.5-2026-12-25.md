@@ -82,3 +82,14 @@ Two old tests that pin the skipped check for a factor covariate move to a `poly(
 
 One branch from `dev`, tests first, one commit per item in the order 1, 2, 3, 4; then one review, the full checks, and a pull request into `dev`. Items are independent, so any can be left out.
 An issue is needed for item 2, which has none.
+
+## 8. As built
+
+Codex reviewed the finished code three times and rejected it each time; every named regression was reproduced, fixed and
+tested. Its counterexamples were rerun on the final code by the author's session, not by Codex. Changes from sections 1 to 3:
+
+- `mbco` stops for an SEM with one mediator that fixes the a or b path. The refit check missed this when the free estimate was almost
+  equal to the fixed value, and the new limits would then have been marked verified for another model.
+- The parallel check accepts a rebuilt `lm()` model only when the a path and the residual SD agree, with the model's own intercept,
+  and only for a complete set of default dummies. Other cases are reported as not checked.
+- Still wrong, and in NEWS: an offset that changes no coefficient and no residual SD, and parallel SEMs that fix or equate slopes.
