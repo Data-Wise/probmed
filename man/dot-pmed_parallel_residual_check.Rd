@@ -13,7 +13,9 @@ residual correlation is measured, the full-covariance plugin probability is comp
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 \verb{@diagnostics$parallel}. Without data, or when the mediator models cannot be rebuilt from
 the data (a factor covariate, \code{poly()}), the check cannot run: the diagnostics then say
-\code{residual_correlation_checked = FALSE} with the reason. The same holds when the rebuilt
-mediator models do not reproduce the extract's a paths (GitHub #210).
+\code{residual_correlation_checked = FALSE} with the reason, and a warning says so (GitHub #247). The
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+The extract does not say enough to rebuild factors safely: \code{G1} can be a dummy, another contrast
+or a column, and an a path can be the mean of a group. Do not guess here.
 }
 \keyword{internal}

@@ -517,14 +517,18 @@
 #' a warning is raised if the two differ by more than 0.01. The result is recorded in
 #' `@diagnostics$parallel`. Without data, or when the mediator models cannot be rebuilt from
 #' the data (a factor covariate, `poly()`), the check cannot run: the diagnostics then say
-#' `residual_correlation_checked = FALSE` with the reason. The same holds when the rebuilt
-#' mediator models do not reproduce the extract's a paths (GitHub #210).
+#' `residual_correlation_checked = FALSE` with the reason, and a warning says so (GitHub #247). The
+#' same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+#' The extract does not say enough to rebuild factors safely: `G1` can be a dummy, another contrast
+#' or a column, and an a path can be the mean of a group. Do not guess here.
 #'
 #' @keywords internal
 .pmed_parallel_residual_check <- function(res, extract, x_ref, x_value) {
   k <- length(extract@mediators)
   if (k < 2L) return(res)
   unchecked <- function(reason) {
+    warning("pmed() could not check whether the mediator residuals are correlated (", reason,
+            "). The parallel estimate assumes that they are independent (GitHub #247).", call. = FALSE)
     res@diagnostics <- c(res@diagnostics, list(parallel = list(
       residual_correlation_checked = FALSE, reason = reason
     )))

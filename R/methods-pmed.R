@@ -106,12 +106,15 @@
 #' Single-mediator MBCO uses ML residual variances (SSE/n) for both its
 #' point estimate and likelihood. This can change the point estimate relative
 #' to the earlier residual-df scale convention.
-#' Numerical statuses and scan resolution are in `result@diagnostics`.
-#' Verified roots use tolerance at most 1e-9. The bounded-domain scan has
+#' Numerical statuses and, for P_med, the scan resolution are in `result@diagnostics`.
+#' Verified P_med roots use tolerance at most 1e-9. The bounded-domain scan for P_med has
 #' spacing at most half the outward-search step and can miss narrower
 #' components; it does not prove global connectedness. Detected disconnected
 #' sets or failed profiles return missing interval bounds. Domain-truncated
 #' bounds remain diagnostic bounds and are not verified LR endpoints.
+#' With one mediator, the limits of the indirect effect need no scan over candidate
+#' values: the likelihood ratio rises on each side of the estimate, so each limit is a single root
+#' (GitHub #248).
 #'
 #' `method = "model_bootstrap"` (opt-in; not the default) simulates complete
 #' synthetic datasets from the fitted sequential models with the observed
@@ -137,9 +140,9 @@
 #' For single-mediator `method = "mbco"`, `converged` requires two verified
 #' **P_med** LR endpoints and no detected re-entry on the scan. It does not
 #' establish coverage calibration. The indirect-effect interval is reported
-#' separately and may be `NA` on
-#' a degenerate design (e.g. a non-finite delta-method scale for `a*b`) even when
-#' the P_med interval converges; check `ie_ci_lower` / `ie_ci_upper` directly.
+#' separately. It is `NA` when its two calculations disagree or cannot be done, and
+#' `@diagnostics$ie$reason` then says why; check `ie_ci_lower` / `ie_ci_upper` directly.
+#' Both intervals are `NA` when the residuals are only rounding error (a perfect fit).
 #'
 #' **Composite null.** MBCO inverts profile likelihood-ratio tests over
 #' candidate values of P_med. For a nonzero contrast, the test of P_med = 0.5
@@ -364,6 +367,12 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' * `"nonparametric_bootstrap"` and `"model_bootstrap"` refit both equations with an
 #'   intercept, which these extracts do not carry (GitHub #243). An intercept that your
 #'   model fixes at 0 is refitted as free; use `"parametric_bootstrap"` for such a model.
+#' * `"nonparametric_bootstrap"` warns and names both sets of paths when its refit has other
+#'   paths than your model and changing them alone, at the residual
+#'   SDs of the refit, would move P_med by more than 0.01, for example with sampling weights or fixed intercepts or paths. It does not find clusters or
+#'   fixed residual variances (GitHub #219). For such a model use `"parametric_bootstrap"` with an
+#'   unstandardized extract.
+#' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).
 #' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, because its
 #'   data and covariance matrix are not standardized; every other method stops
