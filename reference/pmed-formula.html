@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.4</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.5</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -261,12 +261,15 @@ both reduced-model likelihoods are fitted and their maximum is used.
 Single-mediator MBCO uses ML residual variances (SSE/n) for both its
 point estimate and likelihood. This can change the point estimate relative
 to the earlier residual-df scale convention.
-Numerical statuses and scan resolution are in <code>result@diagnostics</code>.
-Verified roots use tolerance at most 1e-9. The bounded-domain scan has
+Numerical statuses and, for P_med, the scan resolution are in <code>result@diagnostics</code>.
+Verified P_med roots use tolerance at most 1e-9. The bounded-domain scan for P_med has
 spacing at most half the outward-search step and can miss narrower
 components; it does not prove global connectedness. Detected disconnected
 sets or failed profiles return missing interval bounds. Domain-truncated
-bounds remain diagnostic bounds and are not verified LR endpoints.</p>
+bounds remain diagnostic bounds and are not verified LR endpoints.
+With one mediator, the limits of the indirect effect need no scan over candidate
+values: the likelihood ratio rises on each side of the estimate, so each limit is a single root
+(GitHub #248).</p>
 <p><code>method = "model_bootstrap"</code> (opt-in; not the default) simulates complete
 synthetic datasets from the fitted sequential models with the observed
 treatment and covariate rows held fixed: the mediator from its model, then
@@ -289,9 +292,9 @@ with logit or probit links. Other families and links are unsupported.</p>
 <p>For single-mediator <code>method = "mbco"</code>, <code>converged</code> requires two verified
 <strong>P_med</strong> LR endpoints and no detected re-entry on the scan. It does not
 establish coverage calibration. The indirect-effect interval is reported
-separately and may be <code>NA</code> on
-a degenerate design (e.g. a non-finite delta-method scale for <code>a*b</code>) even when
-the P_med interval converges; check <code>ie_ci_lower</code> / <code>ie_ci_upper</code> directly.</p>
+separately. It is <code>NA</code> when its two calculations disagree or cannot be done, and
+<code>@diagnostics$ie$reason</code> then says why; check <code>ie_ci_lower</code> / <code>ie_ci_upper</code> directly.
+Both intervals are <code>NA</code> when the residuals are only rounding error (a perfect fit).</p>
 <p><strong>Composite null.</strong> MBCO inverts profile likelihood-ratio tests over
 candidate values of P_med. For a nonzero contrast, the test of P_med = 0.5
 uses the union null a = 0 or b = 0 in an additive model and a = 0 or
@@ -374,11 +377,11 @@ errors from zero, so the flag can be <code>FALSE</code> in conservative configur
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.533 ,  0.618 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.532 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.147 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.065 ,  0.248 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.0629 ,  0.249 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 200 </span>

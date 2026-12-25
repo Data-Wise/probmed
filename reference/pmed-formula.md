@@ -195,12 +195,15 @@ reduced-model likelihoods are fitted and their maximum is used.
 Single-mediator MBCO uses ML residual variances (SSE/n) for both its
 point estimate and likelihood. This can change the point estimate
 relative to the earlier residual-df scale convention. Numerical statuses
-and scan resolution are in `result@diagnostics`. Verified roots use
-tolerance at most 1e-9. The bounded-domain scan has spacing at most half
-the outward-search step and can miss narrower components; it does not
-prove global connectedness. Detected disconnected sets or failed
-profiles return missing interval bounds. Domain-truncated bounds remain
-diagnostic bounds and are not verified LR endpoints.
+and, for P_med, the scan resolution are in `result@diagnostics`.
+Verified P_med roots use tolerance at most 1e-9. The bounded-domain scan
+for P_med has spacing at most half the outward-search step and can miss
+narrower components; it does not prove global connectedness. Detected
+disconnected sets or failed profiles return missing interval bounds.
+Domain-truncated bounds remain diagnostic bounds and are not verified LR
+endpoints. With one mediator, the limits of the indirect effect need no
+scan over candidate values: the likelihood ratio rises on each side of
+the estimate, so each limit is a single root (GitHub \#248).
 
 `method = "model_bootstrap"` (opt-in; not the default) simulates
 complete synthetic datasets from the fitted sequential models with the
@@ -227,9 +230,10 @@ logit or probit links. Other families and links are unsupported.
 For single-mediator `method = "mbco"`, `converged` requires two verified
 **P_med** LR endpoints and no detected re-entry on the scan. It does not
 establish coverage calibration. The indirect-effect interval is reported
-separately and may be `NA` on a degenerate design (e.g. a non-finite
-delta-method scale for `a*b`) even when the P_med interval converges;
-check `ie_ci_lower` / `ie_ci_upper` directly.
+separately. It is `NA` when its two calculations disagree or cannot be
+done, and `@diagnostics$ie$reason` then says why; check `ie_ci_lower` /
+`ie_ci_upper` directly. Both intervals are `NA` when the residuals are
+only rounding error (a perfect fit).
 
 **Composite null.** MBCO inverts profile likelihood-ratio tests over
 candidate values of P_med. For a nonzero contrast, the test of P_med =
@@ -315,11 +319,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.533 ,  0.618 ]
+#> 95% CI: [ 0.532 ,  0.618 ]
 #> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.065 ,  0.248 ]
+#> 95% CI: [ 0.0629 ,  0.249 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 200 

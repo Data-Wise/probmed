@@ -115,12 +115,14 @@ Each call warns once:
 
 The warning is expected. Since version 0.7.1,
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) checks
-an `lm`/`glm` extract against an unweighted refit of its stored data. It
-does not refit lavaan models, so it cannot confirm that a lavaan fit
-used no sampling weights. The estimate assumes that the model was fitted
-without `sampling.weights`; such weights are not detected (GitHub
-\#219). When the model is an ordinary pair of regressions, the formula
-interface,
+an `lm`/`glm` extract against an unweighted refit of its stored data.
+This check does not refit lavaan models, so it cannot confirm that a
+lavaan fit used no sampling weights. The estimate assumes that the model
+was fitted without `sampling.weights`; such weights are not detected
+directly (GitHub \#219). `method = "nonparametric_bootstrap"` refits the
+model without weights, and warns when the changed paths alone would move
+P_med by more than 0.01. When the model is an ordinary pair of
+regressions, the formula interface,
 `pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`,
 fits and checks both models itself. See
 [Troubleshooting](https://data-wise.github.io/probmed/articles/troubleshooting.html#the-extract-does-not-match-its-data).
@@ -151,9 +153,11 @@ formula interface.
 
 **Intercepts fixed at 0.** Both of these bootstraps refit with a free
 intercept, also when your model fixes an intercept at 0. The extract
-does not record the constraint, so
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) cannot
-detect it. For such a model, use `"parametric_bootstrap"`.
+does not record the constraint, but `"nonparametric_bootstrap"` warns
+when the refit has other paths than your model and they alone would move
+P_med by more than 0.01. `"model_bootstrap"` does not give this warning.
+For such a model, use `"parametric_bootstrap"` with an unstandardized
+extract.
 
 ## Models with Covariates
 
