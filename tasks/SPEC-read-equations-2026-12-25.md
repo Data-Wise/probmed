@@ -45,8 +45,8 @@ An extract with a recorded weight or offset stops where 0.7.3 only warned:
 With a medfit that has the property (skipped otherwise): R1 for weights and offsets in either equation, constant weights in a
 binary and a Gaussian equation, `poly()`, no stored data, parallel mediators, `X:M`, the sensitivity function, and rounding
 near 1; the R2 texts; an edited extract with a clean record stops; the estimate of a plain extract equals that of the same
-extract without its record. Always: an extract whose record is missing, `NULL` or `NA` behaves as in 0.7.3. Existing tests
-that assert the wording of a stop accept both sources.
+extract without its record. Always: an extract whose record is missing, `NULL` or `NA` behaves as in 0.7.3. The existing
+tests of the refit check use `extract_unrecorded()`, so they test the refit under every medfit version.
 
 Mutations: ignore the record; treat `NA` as recorded plain; drop the rounding rule; drop the record in `.xm_as_mediation()`.
 

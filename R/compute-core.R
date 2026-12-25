@@ -8,16 +8,18 @@
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
                           n_sim = 10000, outcome_treatment = NULL, ...) {
-  # First, because a refit cannot see every weight (constant weights in a binary equation).
-  .recorded_fit_stop(extract)
   # The X:M marker is not trusted: every marked extract gets the strict refit
   # check, once, here and first, where the converter used to run it (#211, #216).
   # Checks that rebuild a design do not move the random-number stream (#223).
   refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) {
+    .recorded_fit_stop(extract)
     .with_preserved_rng(.xm_refit_stop(extract))
   }
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
+  # Before the refit check, which cannot see every weight (constant weights in a binary equation), and
+  # after the family check: a grouped binomial response is not made usable by dropping its weights.
+  .recorded_fit_stop(extract)
   # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
   .product_column_stop(extract)
   .stop_renamed_hold_at(...names())
@@ -35,7 +37,7 @@
          "binary mediator or outcome has no treatment-by-mediator interaction ",
          "to hold (GitHub #192).", call. = FALSE)
   }
-  # An additive extract carries no record of weights or an offset (#209). A
+  # An additive extract may have been edited, or have no record of weights or an offset (#209). A
   # formula-interface extract is checked against its saved design, so a design
   # attribute alone is not trusted.
   if (is.null(marker)) {

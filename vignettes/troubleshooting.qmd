@@ -200,9 +200,18 @@ Fit from a formula with `data =`, or extract the model with its data attached. T
 Since version 0.7.1, `pmed()` checks an extracted model (a `medfit::MediationData` passed directly, or the
 models behind a formula result) against an unweighted refit of the data stored with it. Each equation is
 refitted with its own family, and every coefficient and each Gaussian residual standard deviation is
-compared with the extract. The check exists because medfit does not record case weights, an offset or a
-`subset`, and the resampling methods refit on the stored data: an extract that the stored data do not
+compared with the extract. The check exists because an extract may have been edited, and because medfit 0.26.0 and
+earlier do not record case weights, an offset or a `subset`. The resampling methods refit on the stored data, so an extract that the stored data do not
 reproduce would otherwise yield $P_{med}$ for a different model.
+
+### The extract records weights or an offset
+
+> pmed() cannot use this extract: the outcome model was fitted with weights, as medfit recorded. Only
+> unweighted fits without an offset are supported (the trial counts of a two-column binomial response are
+> weights too). Fit the models again without them (GitHub #209).
+
+**Cause:** medfit versions after 0.26.0 record the weights and the offset of each `lm()` or `glm()` model, and
+this model has some. **Fix:** fit the models again without them. $P_{med}$ for a weighted fit is not supported.
 
 ### The refit differs
 
@@ -232,6 +241,9 @@ assumption was not verified. To have the check run, extract with
 `data =` or use the formula interface. `print()` repeats the reason on a line beginning "Refit check: not
 run".
 
+If medfit recorded no weights and no offset, the warning begins "pmed() could not check this extract against its
+stored data" and says so.
+
 ### The covariance of a binary equation differs
 
 > The covariance matrix of a binary equation differs from its model-based covariance (a robust covariance,
@@ -239,7 +251,8 @@ run".
 > (GitHub #209).
 
 **Cause:** the coefficients of a binary equation agree with the refit but its stored covariance does not.
-Constant case weights in a logistic model change only the covariance. **Fix:** refit without weights if
+Constant case weights in a logistic model change only the covariance; if medfit recorded them, `pmed()` stops
+instead. **Fix:** refit without weights if
 none were intended.
 
 ### Parallel extracts
@@ -272,6 +285,7 @@ the last colon gives the reason. **Fix:** use the formula interface, `pmed(Y ~ X
 The result records the outcome of the check: `res@diagnostics$refit_verified` is `TRUE` when it passed
 and `NA` when it could not be run (a failed check stops instead), `res@diagnostics$refit_reason` gives the
 reason, and `res@diagnostics$refit_vcov_agrees` reports the covariance comparison for binary equations.
+`res@diagnostics$refit_recorded` is `TRUE` when medfit recorded no weights and no offset.
 `pmed_probability_sensitivity()` applies the same check and records `diagnostics$unweighted_verified`.
 
 Two related stops come from the formula interface and the saved design:

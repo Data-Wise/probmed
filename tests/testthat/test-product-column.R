@@ -167,6 +167,8 @@ test_that("a formula without an intercept is fitted correctly or stops", {
                   n_sim = 1e5, seed = 1), error = conditionMessage)
   }
   plain <- run(Y ~ 0 + X + M + C)
+  # A medfit that has the record also keeps the column, so there the model must run.
+  if ("equations" %in% names(medfit::MediationData@properties)) expect_false(is.character(plain))
   if (is.character(plain)) {
     expect_match(plain, "refitted coefficients differ", fixed = TRUE)
   } else {

@@ -20,8 +20,8 @@
 )}
 }
 \description{
-A \code{medfit::MediationData} object records no case weights, offset, row index
-or formula, and \code{pmed()} assumes unweighted fits without offsets. Before any
+\code{pmed()} assumes unweighted fits without offsets, and an extract may have been
+edited or, from medfit 0.26.0 or earlier, carry no record of them. Before any
 computation, \code{pmed()} therefore refits each equation without weights on the
 data stored in the object (\verb{@data}), rebuilding factor, logical and
 transformed predictors from their coefficient names, and compares every

@@ -18,12 +18,13 @@ pmed_probability_sensitivity(
 \arguments{
 \item{fit}{A \link{PmedResult} (its \code{x_ref}, \code{x_value} and source model are used) or
 a \code{medfit::MediationData} from an \code{lm}/\code{glm} fit with Gaussian mediator and
-outcome, no case weights, and no treatment-by-mediator interaction. medfit
-does not record \code{lm} case weights, so they are detected by refitting both
+outcome, no case weights, and no treatment-by-mediator interaction. Weights or
+an offset that medfit recorded stop (versions after 0.26.0). An extract without that
+record is checked by refitting both
 equations unweighted on the stored data, with the design \code{pmed()} uses,
 and comparing every coefficient and the residual SDs (the check of
 \code{\link[=pmed]{pmed()}}, GitHub #209; an offset that moves only an intercept is
-rejected too). Weights are detected only when they change a compared
+rejected too), which finds weights only when they change a compared
 quantity. When the check cannot run (no stored data, or a bare extract
 whose terms cannot be rebuilt, such as an unqualified non-base function
 or an ambiguous dummy name) the analysis runs unverified (see

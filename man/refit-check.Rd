@@ -63,7 +63,7 @@ checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_
 offset, or \code{NULL}; and \code{plain}, \code{TRUE} only when every equation is recorded without them.
 }
 \description{
-An extract may be edited, and one from a medfit version before 0.27 has no
+An extract may be edited, and one from medfit 0.26.0 or earlier has no
 record of weights or an offset (see \code{.recorded_fit()} for the record), so
 \code{pmed()} refits each equation without weights on \code{extract@data}, using the
 design that the computing methods use (the saved design of a

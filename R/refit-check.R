@@ -1,6 +1,6 @@
 #' Refit agreement check for bare additive extracts (#209)
 #'
-#' An extract may be edited, and one from a medfit version before 0.27 has no
+#' An extract may be edited, and one from medfit 0.26.0 or earlier has no
 #' record of weights or an offset (see `.recorded_fit()` for the record), so
 #' `pmed()` refits each equation without weights on `extract@data`, using the
 #' design that the computing methods use (the saved design of a

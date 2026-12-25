@@ -309,8 +309,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 
 #' Compute P_med from MediationData
 #'
-#' A `medfit::MediationData` object records no case weights, offset, row index
-#' or formula, and `pmed()` assumes unweighted fits without offsets. Before any
+#' `pmed()` assumes unweighted fits without offsets, and an extract may have been
+#' edited or, from medfit 0.26.0 or earlier, carry no record of them. Before any
 #' computation, `pmed()` therefore refits each equation without weights on the
 #' data stored in the object (`@data`), rebuilding factor, logical and
 #' transformed predictors from their coefficient names, and compares every
@@ -414,8 +414,8 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' The object must also pass a consistency check: an unweighted refit of both
 #' equations from the data stored in it must reproduce every coefficient, the
 #' covariance matrix and both residual standard deviations. Otherwise `pmed()`
-#' stops, because it cannot verify that the fit has no non-unit weights and no
-#' offset. The check therefore also rejects a robust (sandwich) covariance
+#' stops, because it cannot verify that the stored data and unweighted fits
+#' without an offset give this extract. The check therefore also rejects a robust (sandwich) covariance
 #' matrix and an outcome model without an intercept. Factor and logical
 #' covariates with default contrasts are rebuilt from their coefficient names. The check cannot be run
 #' when `@data` is `NULL`, with `poly()` or spline terms, or when a coefficient

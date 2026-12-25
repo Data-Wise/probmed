@@ -206,8 +206,8 @@ the edge of the search range: the bounds are reported, but `converged` is `FALSE
   weights and stops when they do not match, so a weighted fit stops, and so do models fitted to
   different rows: drop incomplete rows before fitting. A model with a transformed response, such as
   `lm(log(Y) ~ ...)`, stops too: store the transformed variable as its own column of `data`. An extract that
-  cannot be checked (lavaan, no stored data, or a `poly()` term) runs with a warning, so weights in it are not
-  detected.
+  cannot be checked (lavaan, no stored data, or a `poly()` term) runs with a warning; weights in it are
+  found only if medfit recorded them (`lm()` and `glm()` extracts from versions after 0.26.0).
 - **Linear paths only.** A transformed treatment in a mediator model (`I(X^2)`), a
   treatment-by-covariate interaction there (`arm * age`), a transformed mediator in the outcome model, or one mediator in another mediator's model stops, because the closed form would
   leave out part of the effect. A transformed column that you add to the data yourself is not found.

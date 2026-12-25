@@ -62,12 +62,19 @@ test_that("weights that a refit cannot see, or cannot be run for, stop", {
   expect_error(rf_plugin(poly), "outcome model was fitted with weights")
 })
 
+test_that("an unsupported response keeps its own message", {
+  skip_without_record()
+  d <- rf_data()
+  d$s <- stats::rbinom(nrow(d), 5, 0.4)
+  d$f <- 5 - d$s
+  grouped <- rf_extract(stats::lm(M ~ X + C, d), stats::glm(cbind(s, f) ~ X + M + C, stats::binomial(), d), d)
+  expect_error(rf_plugin(grouped), "needs it coded 0/1")
+})
+
 test_that("weights equal to 1 up to rounding do not stop", {
   skip_without_record()
   d <- rf_data()
-  n <- nrow(d)
-  d$one <- n * rep(0.1, n) / sum(rep(0.1, n))
-  skip_if(all(d$one == 1), "no rounding on this platform")
+  d$one <- rep(1 + 1e-12, nrow(d)) # as n * w / sum(w) can give
   m <- stats::lm(M ~ X + C, d)
   y <- stats::lm(Y ~ X + M + C, d, weights = one)
   expect_true(rf_extract(m, y, d)@equations$y$weighted)
@@ -101,6 +108,8 @@ test_that("the X:M route and the sensitivity function stop too", {
   m <- stats::lm(M ~ X + C, d)
   xm <- rf_extract(m, stats::lm(Y ~ X * M + C, d, offset = 0.5 * M), d)
   expect_error(rf_plugin(xm), "the outcome model was fitted with an offset, as medfit recorded")
+  unchecked <- rf_extract(m, stats::lm(Y ~ X * M + poly(C, 2), d), d)
+  expect_error(rf_plugin(unchecked), "cannot check this treatment-by-mediator extract against its stored data")
   # The converted extract carries the record
   ok <- rf_plugin(rf_extract(m, stats::lm(Y ~ X * M + C, d), d))
   expect_named(ok@source_extract@equations, c("m", "y"))

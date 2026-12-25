@@ -205,8 +205,9 @@ NULL
     .stop_aliased(extract)
     # A result of the formula interface holds a saved design; that advice is spent.
     saved <- !is.null(attr(extract, "probmed_design", exact = TRUE))
-    stop("pmed() cannot check this treatment-by-mediator extract for weights ",
-         "or an offset: an unweighted refit from the stored data could not be ",
+    stop("pmed() cannot check this treatment-by-mediator extract ",
+         if (.recorded_fit(extract)$plain) "against its stored data" else "for weights or an offset",
+         ": an unweighted refit from the stored data could not be ",
          "run: ", chk$reason, ".",
          if (!saved) " Use the formula interface of pmed().", call. = FALSE)
   }

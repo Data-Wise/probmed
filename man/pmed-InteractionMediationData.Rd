@@ -40,8 +40,8 @@ supported.
 The object must also pass a consistency check: an unweighted refit of both
 equations from the data stored in it must reproduce every coefficient, the
 covariance matrix and both residual standard deviations. Otherwise \code{pmed()}
-stops, because it cannot verify that the fit has no non-unit weights and no
-offset. The check therefore also rejects a robust (sandwich) covariance
+stops, because it cannot verify that the stored data and unweighted fits
+without an offset give this extract. The check therefore also rejects a robust (sandwich) covariance
 matrix and an outcome model without an intercept. Factor and logical
 covariates with default contrasts are rebuilt from their coefficient names. The check cannot be run
 when \verb{@data} is \code{NULL}, with \code{poly()} or spline terms, or when a coefficient
