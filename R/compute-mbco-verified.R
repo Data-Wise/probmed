@@ -20,14 +20,21 @@
 #' `par`, `value`, and `convergence` (0 on an nloptr success status 1-4).
 #' @keywords internal
 .mbco_optim <- function(start, fn) {
-  first <- .mbco_nlopt(start, fn, "NLOPT_LN_BOBYQA", maxeval = 3000L)
+  first <- .mbco_nlopt(start, fn, "NLOPT_LN_BOBYQA", maxeval = 3000L, equal_step = TRUE)
   if (!is.null(first) && first$convergence == 0 && is.finite(first$value) && first$value < 1e99) return(first)
-  .mbco_nlopt(start, fn, "NLOPT_LN_SBPLX", maxeval = 6000L)
+  .mbco_nlopt(start, fn, "NLOPT_LN_SBPLX", maxeval = 6000L, equal_step = TRUE)
 }
 
 #' One nloptr run in the `optim()` result shape
 #' @keywords internal
-.mbco_nlopt <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12) {
+.mbco_nlopt <- function(start, fn, algorithm, maxeval, ftol_rel = 1e-12, equal_step = FALSE) {
+  if (equal_step) {
+    # nloptr sizes its first step from the starting value, so a start near 0 would never move.
+    # Searching over d with x = start + d - 1 gives every coordinate the same first step.
+    o <- .mbco_nlopt(rep(1, length(start)), function(d) fn(start + d - 1), algorithm, maxeval, ftol_rel)
+    if (!is.null(o)) o$par <- start + o$par - 1
+    return(o)
+  }
   o <- tryCatch(nloptr::nloptr(
     x0 = start, eval_f = fn,
     opts = list(algorithm = algorithm, maxeval = maxeval, ftol_rel = ftol_rel, xtol_rel = 1e-10)
@@ -66,7 +73,8 @@
         .mbco_gll(.mbco_sse(prep$quad_y, v$b), v$Vy, prep$n)
       if (is.finite(ll)) -ll else 1e100
     }
-    bm <- max(abs(prep$b_hat), 0.1)
+    # The floor follows the units of the data.
+    bm <- max(abs(prep$b_hat), 1e-3 * sqrt(prep$Vy_hat / prep$Vm_hat))
     base <- log(c(prep$Vm_hat, prep$Vy_hat / bm^2))
     starts <- list(base, base + c(0, -log(4)))
     # Near the null each sign basin has two branches: a ~ 0 (b near b_hat,
