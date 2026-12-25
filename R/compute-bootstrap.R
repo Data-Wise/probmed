@@ -141,7 +141,7 @@
   # Rebuild the design matrices once from the stored data. medfit stores
   # model-matrix column names (e.g. factor dummies "Fb"), which a formula
   # rebuilt with reformulate() cannot evaluate, so refits use the matrices.
-  design <- .design_matrices(extract)
+  design <- .refit_design(extract)
   m_resp <- as.numeric(data[[extract@mediator]])
   y_resp <- as.numeric(data[[extract@outcome]])
   needs_std <- .needs_standardization(extract)

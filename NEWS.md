@@ -1,6 +1,24 @@
 # probmed (development version)
 
-* No user-visible changes since 0.7.3 yet.
+This version corrects results for lavaan and `medfit::fit_sem()` extracts. **Rerun single-mediator results from
+0.7.3 and earlier** that used `method = "nonparametric_bootstrap"` or `"model_bootstrap"` on such an extract, unless the
+variables were centered. Results from `lm()`/`glm()` extracts and from the formula interface are unchanged.
+
+## Bug fixes
+
+* The nonparametric and model bootstraps now refit lavaan and `medfit::fit_sem()` extracts with an intercept (#243).
+  These extracts carry no intercept coefficient, so both equations were refitted through the origin. For variables
+  that were not centered, the nonparametric bootstrap gave a wrong estimate and interval, and the model bootstrap
+  gave an interval that was too narrow. The other methods and parallel mediators were not affected.
+* `pmed()` now stops for a lavaan extract made with `standardized = TRUE`, for every method except `"plugin"` (#241).
+  Such an extract holds standardized paths with the raw data and covariance matrix. The nonparametric bootstrap
+  returned a wrong P_med (the unstandardized one if the data were centered), and with parallel mediators the
+  default method gave a wrong interval. For an interval, standardize the columns before you fit the model and
+  extract with `standardized = FALSE`. A standardized extract stops even when the columns already had unit variance.
+  Two cases are not found: parallel mediators whose residual variances are all labeled or fixed, and a model whose
+  paths are labeled `m_X` and `y_M` (for treatment `X` and mediator `M`) and whose residual variances are labeled.
+* `method = "model_bootstrap"` now stops for a lavaan or `medfit::fit_sem()` extract with covariates and names them
+  (#242). It returned an estimate with a missing interval. Use one of the other interval methods.
 
 # probmed 0.7.3
 

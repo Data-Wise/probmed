@@ -250,6 +250,51 @@ NULL
   invisible(TRUE)
 }
 
+#' Stop for a standardized lavaan extract (#241)
+#'
+#' `medfit::extract_mediation(standardized = TRUE)` puts standardized paths and residual SDs in the
+#' slots but keeps the raw residual variances, covariance matrix and data. Every method except the
+#' plug-in would mix the two scales. The extract has no flag for this, so the stored residual
+#' variances (`M~~M`) are compared with the residual SD slots. A labeled variance has another name
+#' and is not compared; a single-mediator extract then shows it by lacking `m_<treatment>`.
+#' @param extract A `MediationData` or `ParallelMediationData` extract.
+#' @keywords internal
+.sem_standardized_stop <- function(extract, method) {
+  if (identical(method, "plugin") || !identical(extract@source_package, "lavaan")) {
+    return(invisible(NULL))
+  }
+  parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
+  est <- stats::setNames(as.numeric(extract@estimates), names(extract@estimates))
+  meds <- if (parallel) extract@mediators else extract@mediator
+  sds <- list(if (parallel) extract@sigma_mediators else extract@sigma_m, extract@sigma_y)
+  sds <- lapply(sds, function(s) if (is.null(s)) NA_real_ else as.numeric(s))
+  vars <- c(meds, extract@outcome)
+  # A slot of the wrong length cannot be matched to its variances.
+  sds <- c(rep_len(if (length(sds[[1L]]) == length(meds)) sds[[1L]] else NA_real_, length(meds)),
+           sds[[2L]][1L])
+  stored <- unname(est[paste0(vars, "~~", vars)])
+  mixed <- any(abs(stored - sds^2) > 1e-8 * abs(stored), na.rm = TRUE)
+  advice <- paste0(
+    "Use method = \"plugin\", or standardize the columns before fitting the model and extract ",
+    "with standardized = FALSE (GitHub #241)."
+  )
+  if (mixed) {
+    stop("This lavaan extract has standardized coefficients, but its data and covariance matrix ",
+         "are not standardized, so method = \"", method, "\" would mix two scales. ", advice,
+         call. = FALSE)
+  }
+  if (!parallel) {
+    want <- c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))
+    lost <- want[!want %in% names(est)]
+    if (length(lost)) {
+      stop("This lavaan extract has no coefficient named `", lost[1L], "`, as when it was made ",
+           "with standardized = TRUE or has a latent or ordered variable, so method = \"", method,
+           "\" cannot use it. ", advice, call. = FALSE)
+    }
+  }
+  invisible(NULL)
+}
+
 #' @keywords internal
 .unsupported_stop <- function(bad, why = NULL) {
   stop(
