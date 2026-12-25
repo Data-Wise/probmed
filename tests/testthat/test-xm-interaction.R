@@ -930,6 +930,7 @@ test_that("a bare interaction extract must be verified as an unweighted fit with
   dat <- xm_dgp(n = 600L)
   dat$F <- factor(rep(c("a", "b", "c"), length.out = nrow(dat)))
   dat$w <- stats::runif(nrow(dat), 0.2, 3)
+  dat$o <- 0.5 * dat$M # a column: medfit after 0.27.0 refuses offset(0.5 * M) itself (medfit #798)
   why <- "does not reproduce this extract"
   why_na <- "an unweighted refit from the stored data could not be run"
   fm <- stats::lm(M ~ X + F, dat)
@@ -939,7 +940,7 @@ test_that("a bare interaction extract must be verified as an unweighted fit with
     model_y = stats::lm(Y ~ X + M + X:M + F, dat, weights = w), data = dat)
   expect_error(pmed(w_out, method = "plugin", n_sim = 200L), why, fixed = TRUE)
   off <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
-    model_y = stats::lm(Y ~ X + M + X:M + F + offset(0.5 * M), dat), data = dat)
+    model_y = stats::lm(Y ~ X + M + X:M + F + offset(o), dat), data = dat)
   expect_error(pmed(off, method = "plugin", n_sim = 200L), why, fixed = TRUE)
   # The valid factor fit passes and equals the formula interface.
   ok_f <- medfit::extract_mediation(fm, treatment = "X", mediator = "M",
@@ -954,7 +955,7 @@ test_that("a bare interaction extract must be verified as an unweighted fit with
   expect_error(pmed(pol, method = "plugin", n_sim = 200L), why_na, fixed = TRUE)
   # Without a factor the check is conclusive and an offset still stops.
   off2 <- medfit::extract_mediation(stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
-    model_y = stats::lm(Y ~ X + M + X:M + offset(0.5 * M), dat), data = dat)
+    model_y = stats::lm(Y ~ X + M + X:M + offset(o), dat), data = dat)
   expect_error(pmed(off2, method = "plugin", n_sim = 200L), why, fixed = TRUE)
   # A no-intercept outcome model is not reproduced by the refit either.
   noint <- medfit::extract_mediation(stats::lm(M ~ X, dat), treatment = "X", mediator = "M",
@@ -981,7 +982,8 @@ test_that("the refit check compares every coefficient, so an offset or weights t
   why <- "does not reproduce this extract"
   fm <- stats::lm(M ~ X, dat)
   # An offset on X*M shifts only the interaction coefficient d: a, b and both SDs are unchanged.
-  fy_off <- stats::lm(Y ~ X + M + X:M + offset(0.5 * X * M), dat)
+  dat$o <- 0.5 * dat$X * dat$M
+  fy_off <- stats::lm(Y ~ X + M + X:M + offset(o), dat)
   fy_ref <- stats::lm(Y ~ X + M + X:M, dat)
   expect_equal(unname(stats::coef(fy_off)["M"]), unname(stats::coef(fy_ref)["M"]), tolerance = 1e-10)
   expect_equal(stats::sigma(fy_off), stats::sigma(fy_ref), tolerance = 1e-10)
