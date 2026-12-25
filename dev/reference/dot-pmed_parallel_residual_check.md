@@ -6,11 +6,16 @@ mediator residuals make it describe a different joint distribution. When
 full-covariance plugin probability is computed, and a warning is raised
 if the two differ by more than 0.01. The result is recorded in
 `@diagnostics$parallel`. Without data, or when the mediator models
-cannot be rebuilt from the data (a factor covariate,
-[`poly()`](https://rdrr.io/r/stats/poly.html)), the check cannot run:
+cannot be rebuilt from the data
+([`poly()`](https://rdrr.io/r/stats/poly.html)), the check cannot run:
 the diagnostics then say `residual_correlation_checked = FALSE` with the
-reason. The same holds when the rebuilt mediator models do not reproduce
-the extract's a paths (GitHub \#210).
+reason, and a warning says so (GitHub \#247). The same holds when the
+rebuilt mediator models do not reproduce the extract's a paths (GitHub
+\#210) or, for [`lm()`](https://rdrr.io/r/stats/lm.html) fits, its
+residual SDs, and when factor dummies could mean another coding. An
+offset that changes none of them is not found. An SEM extract is
+refitted with free intercepts and slopes, so its constraints can escape
+detection.
 
 ## Usage
 

@@ -37,9 +37,11 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-design_column.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-design_matrices.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-detect_separation.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-dummies_unclear.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-extract_separation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-factor_dummy_sources.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-family_label.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-ie_result.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-is_gaussian.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-is_gaussian_sem.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-label_formula.html</loc></url>
@@ -49,6 +51,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_branch_lr.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_center_xm.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_fit_pmed.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_fixed_path_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_free_fit.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_gll.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_invert.html</loc></url>
@@ -71,6 +74,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_response.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_scan_offsets.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_sse.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_unresolved.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_with_intercept.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-model_boot_coefs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-named_or.html</loc></url>
@@ -135,6 +139,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-residual_sd_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-resolve_family.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-saved_design_stop.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-sem_refit_note.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-sem_standardized_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-split_coefs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-std_for.html</loc></url>

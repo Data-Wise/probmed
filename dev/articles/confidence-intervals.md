@@ -56,9 +56,12 @@ the conservative region, not all of it.
 - **Numerical status.** Only verified endpoints set `converged = TRUE`.
   A disconnected confidence set or a failed profile returns missing
   bounds, and a truncated bound is not a verified likelihood-ratio
-  endpoint. The scan for a disconnected set has a finite resolution,
-  recorded in `@diagnostics`, and can miss narrower pieces. Parallel
-  mediators use a separate scan; see [Parallel
+  endpoint. The scan for a disconnected P_med set has a finite
+  resolution, recorded in `@diagnostics`, and can miss narrower pieces.
+  With one mediator, the interval for the indirect effect needs no such
+  scan: the accepted values always form one interval, and each limit is
+  computed in two ways. Parallel mediators use a separate scan; see
+  [Parallel
   mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
 - **Null and residual variance.** The test of no mediation takes the
   better of the two reduced models, a = 0 and b = 0. For a single
