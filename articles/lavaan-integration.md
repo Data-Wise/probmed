@@ -138,11 +138,28 @@ after that refit too. For a Gaussian mediator and outcome, fit the
 interaction with the formula interface,
 `pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`.
 
+**Rerun older bootstrap results.** Since version 0.7.4,
+`"nonparametric_bootstrap"` and `"model_bootstrap"` refit a
+single-mediator lavaan or
+[`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+extract with intercepts. Earlier versions refitted it without them. The
+nonparametric bootstrap then gave a wrong estimate and interval, and the
+model bootstrap gave an interval that was too narrow (GitHub \#243).
+Centering the variables makes the error small but does not remove it. On
+an earlier version, use `"parametric_bootstrap"`, `"mbco"` or the
+formula interface.
+
+**Intercepts fixed at 0.** Both of these bootstraps refit with a free
+intercept, also when your model fixes an intercept at 0. The extract
+does not record the constraint, so
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) cannot
+detect it. For such a model, use `"parametric_bootstrap"`.
+
 ## Models with Covariates
 
 `probmed` handles covariates included in the `lavaan` model.
-`method = "model_bootstrap"` returns no interval for a lavaan model with
-covariates; use one of the other methods.
+`method = "model_bootstrap"` stops for a lavaan model with covariates
+(GitHub \#242); use one of the other methods.
 
 ``` r
 
@@ -183,11 +200,12 @@ when it finds one, but it does not find every form of a product (GitHub
 You can set `standardized = TRUE` in
 [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md).
 The default contrast, from 0 to 1, is then one standard deviation of the
-treatment. Use such an extract with `method = "plugin"` only: the
-nonparametric bootstrap refits the raw data and returns the
-unstandardized \\P\_{med}\\, and the other methods fail or return no
-interval. For an interval, standardize the columns of the data before
-you fit the model.
+treatment. Such an extract works with `method = "plugin"` only. Its data
+and covariance matrix are not standardized, so
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
+for every other method (GitHub \#241). It cannot detect every
+standardized extract: with parallel mediators, it misses one whose
+residual variances are all labeled or fixed.
 
 ``` r
 
@@ -199,7 +217,21 @@ extract_std <- extract_mediation(
 )
 
 print(extract_std)
+pmed(extract_std, method = "plugin")
 ```
+
+For an interval, standardize the columns before you fit the model, and
+extract without `standardized = TRUE`:
+
+``` r
+
+data_std <- as.data.frame(scale(data))
+fit_std <- sem(model, data = data_std)
+extract_z <- extract_mediation(fit_std, treatment = "X", mediator = "M")
+pmed(extract_z, method = "parametric_bootstrap", n_boot = 200, seed = 456)
+```
+
+This interval treats the standard deviations used for scaling as known.
 
 ## Troubleshooting
 

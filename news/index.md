@@ -1,5 +1,123 @@
 # Changelog
 
+## probmed 0.7.4
+
+A patch release; no function or argument is added or removed. It
+corrects results for lavaan and
+[`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+extracts, and stops when a Gaussian model has no residual standard
+deviation, as in an object pooled with missingmed. **Rerun
+single-mediator results from 0.7.3 and earlier** that used
+`method = "nonparametric_bootstrap"` or `"model_bootstrap"` on a lavaan
+or
+[`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+extract, also if the variables were centered. Results from
+[`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+extracts that hold their residual standard deviations and from the
+formula interface are unchanged.
+
+### Bug fixes
+
+- The nonparametric and model bootstraps now refit lavaan and
+  [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+  extracts with an intercept
+  ([\#243](https://github.com/data-wise/probmed/issues/243)). These
+  extracts carry no intercept coefficient, so both equations were
+  refitted through the origin. For variables that were not centered, the
+  nonparametric bootstrap gave a wrong estimate and interval, and the
+  model bootstrap gave an interval that was too narrow. Centered
+  variables gave slightly wrong intervals, mostly in small samples. The
+  other methods and parallel mediators were not affected. A model with
+  an intercept fixed at 0 is now refitted with a free intercept, which
+  is not the fitted model: use `method = "parametric_bootstrap"` for it.
+  The extract does not record the constraint, so
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  cannot detect it.
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) now
+  stops for a lavaan extract made with `standardized = TRUE`, for every
+  method except `"plugin"`
+  ([\#241](https://github.com/data-wise/probmed/issues/241)). Such an
+  extract holds standardized paths with the raw data and covariance
+  matrix. The nonparametric bootstrap returned a wrong P_med (the
+  unstandardized one if the data were centered), and with parallel
+  mediators the default method gave a wrong interval. For an interval,
+  standardize the columns before you fit the model and extract with
+  `standardized = FALSE`. A standardized extract stops even when the
+  columns already had unit variance. Two cases are not found: parallel
+  mediators whose residual variances are all labeled or fixed, and a
+  model whose paths are labeled `m_X` and `y_M` (for treatment `X` and
+  mediator `M`) and whose residual variances are labeled.
+- `method = "model_bootstrap"` now stops for a lavaan or
+  [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+  extract with covariates and names them
+  ([\#242](https://github.com/data-wise/probmed/issues/242)). It
+  returned an estimate with a missing interval. Use one of the other
+  interval methods.
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) now
+  stops when a Gaussian mediator or outcome model has no residual
+  standard deviation. It used 0 instead. With neither, as in an object
+  pooled with missingmed, every simulated P_med was 0 or 1 by the sign
+  of the indirect effect: `method = "plugin"` returned exactly 0 or 1,
+  and the default method returned the share of positive draws, with an
+  interval such as \[1, 1\] or \[0, 1\]. With one missing, P_med was
+  wrong too. **Do not use a P_med computed from a pooled object with a
+  Gaussian mediator or outcome model.**
+  `method = "nonparametric_bootstrap"` still runs for a lavaan or
+  [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+  extract that holds its data, because it takes the standard deviations
+  from its refits. `"mbco"` already stopped.
+
+### Known problems
+
+- Three kinds of
+  [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+  extract give a wrong P_med with only the warning that
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  “could not check this extract”
+  ([\#247](https://github.com/data-wise/probmed/issues/247)). This is
+  not new in 0.7.4.
+  - A binary outcome with a factor covariate that has sum contrasts: use
+    the formula interface.
+  - A stored product of the treatment and the mediator inside
+    [`poly()`](https://rdrr.io/r/stats/poly.html) or a spline: use
+    `X * M` in the outcome formula of the formula interface.
+  - A mediator model for `log(M)` with a
+    [`poly()`](https://rdrr.io/r/stats/poly.html) covariate, when the
+    outcome model uses `M`:
+    [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+    does not support this model.
+- `method = "mbco"` can give a wrong P_med interval, marked as verified,
+  or no interval when the residual variance of the mediator (residual
+  sum of squares over the number of rows) is within about 0.0001 of 1,
+  as in data simulated or scaled to have that variance. The largest
+  errors found in a limit were 0.05 with 8 rows, 0.02 with 10 and 0.001
+  with
+  50. In 263 ordinary simulated data sets the largest error found in a
+      lower limit was 0.0001, and with parallel mediators limits were
+      off by up to 0.0007. To check a result, multiply the mediator and
+      the outcome by constants such as 1.7 and 2.3 and fit again: P_med
+      must not change. This is not new in 0.7.4.
+- The `method = "mbco"` interval for the indirect effect can be wrong
+  when both paths are small
+  ([\#248](https://github.com/data-wise/probmed/issues/248)). Most often
+  it is cut short or missing, which `result@diagnostics$ie$status` shows
+  as `"truncated"` or `"failed"`; in a few data sets one limit was
+  slightly wrong with the status `"ok"`. With paths of 0.001 and 100
+  rows it was \[-0.0017, 0.0017\] instead of \[-0.0195, 0.0198\]. Use a
+  bootstrap interval for the indirect effect. This is not new in 0.7.4.
+- `method = "nonparametric_bootstrap"` ignores the sampling weights of a
+  single-mediator lavaan or
+  [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
+  model, so its estimate and interval are those of the unweighted model
+  ([\#219](https://github.com/data-wise/probmed/issues/219)).
+  `"model_bootstrap"` keeps the weighted estimate, but its interval can
+  be too narrow. Use `"parametric_bootstrap"`, for `fit_sem()` with
+  `se_type = "sandwich"`. This is not new in 0.7.4.
+- For a lavaan model fitted with `cluster =`, every interval method
+  except `"parametric_bootstrap"` treats the rows as independent, with
+  no message about the clusters, so its interval can be much too narrow.
+  This is not new in 0.7.4.
+
 ## probmed 0.7.3
 
 A patch release; no function or argument is added or removed. More
