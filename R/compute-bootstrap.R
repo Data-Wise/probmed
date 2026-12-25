@@ -130,6 +130,8 @@
     stop("Data is required for nonparametric bootstrap (and, for binary ",
          "models, the 'lpSolve' package to check separation).")
   }
+  # Before the seed, so that the random-number stream is not moved.
+  sem_note <- .with_preserved_rng(.sem_refit_note(extract, .refit_design(extract), x_ref, x_value))
   if (!is.null(seed)) set.seed(seed)
   n <- nrow(data)
 
@@ -260,6 +262,7 @@
                                sep = " = ", collapse = ", "),
          "); the design cannot be bootstrapped.", call. = FALSE)
   }
+  if (!is.null(sem_note)) warning(sem_note, call. = FALSE)
   complete <- n_valid >= ceiling(0.99 * n_boot)
   alpha <- 1 - ci_level
   probs <- c(alpha / 2, 1 - alpha / 2)

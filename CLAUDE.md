@@ -45,8 +45,9 @@ R/
 ├── sensitivity-catalog.R                              # sensitivity_catalog(), sensitivity_info()
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
 ├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals (designs from `.design_matrices()`, not coefficient names; `.mbco_center_xm()` centers `X:M` at `h`)
+├── mbco-ie-limits.R                                   # one-mediator MBCO limits of a*b: quartic root, checked against the accepted region (#248)
 ├── xm-interaction.R                                   # X:M support (#192): `.b_eff()`, `.xm_hold()`, `.xm_as_mediation()`, marker `probmed_xm`
-├── refit-check.R                                      # refit agreement check for extracts (#209, #216, #218)
+├── refit-check.R                                      # refit agreement check for extracts (#209, #216, #218); `.sem_refit_note()` warns when the nonparametric refit has other paths than an SEM (#219); the parallel residual check is in `compute-parallel.R` with `.dummies_unclear()` (#247)
 ├── product-column.R                                   # stop on a hand-built `X*M` covariate (#219)
 └── support-guard.R, separation.R, standardize.R       # pre-RNG family guard (`.offending_columns()` finds non-additive terms in an extract's coefficient names, #233), LP separation, standardization, `.design_matrices()`; `.label_parts()` reads coefficient labels: text from the data is matched, never parsed or evaluated
 ```
@@ -72,7 +73,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (41 test files, 6 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (43 test files, 6 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 - `test-parity-gate.R` with `helper-parity.R` (#181) is the numerical parity gate: closed-form, independent-oracle (MBCO helper solver, parametric-bootstrap percentiles) and outcome-shift pin checks on a seeded Gaussian stand-in. The heavy tier sits under `skip_on_cran()` and runs with no skips in the release gate. Layer B, `scripts/parity-manuscript.R` (the manuscript's Imagery calls on `RMediation::memory_exp`, loaded at runtime), is a manual release step, also run on Linux and Windows by `.github/workflows/parity-manuscript.yaml` (a pull request touching the script, the helper or the MBCO and core code, or by hand; the R-CMD-check jobs skip `test-parity-manuscript.R` because `scripts/` is not in the built package): run `Rscript scripts/parity-manuscript.R` before a release PR, copy the step into that release's `tasks/plan-release-*.md`, and report every DRIFT row in the PR. Accuracy rows (dataset pin, OLS sigma, plugin and binary against exact references, MBCO against an independent solver and a raw-data profile) set the exit status; drift rows never do. Its pure functions are tested in `test-parity-manuscript.R` (spec `tasks/SPEC-parity-t5-2026-12-19.md`).
 
 ## Ecosystem

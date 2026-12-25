@@ -295,3 +295,31 @@ NULL
   }
   invisible(check)
 }
+
+#' Say when the nonparametric bootstrap's refit has other paths than the SEM extract (#219, #243)
+#'
+#' The bootstrap refits each equation by unweighted least squares with a free intercept. Weights, a
+#' fixed intercept or path, or a residual covariance are not carried over. The paths are reported
+#' when changing them alone, at the refit's residual SDs, moves P_med by more than 0.01, the limit
+#' used for correlated parallel mediators.
+#' @keywords internal
+.sem_refit_note <- function(extract, design, x_ref, x_value) {
+  if (!.is_gaussian_sem(extract)) return(NULL)
+  part <- function(D, y, col) {
+    fit <- stats::lm.fit(D, y)
+    if (fit$rank < ncol(D) || nrow(D) <= ncol(D)) return(NULL)
+    list(est = fit$coefficients[[col]], v = sum(fit$residuals^2) / (nrow(D) - ncol(D)))
+  }
+  m <- part(design$m, as.numeric(extract@data[[extract@mediator]]), extract@treatment)
+  y <- part(design$y, as.numeric(extract@data[[extract@outcome]]), extract@mediator)
+  if (is.null(m) || is.null(y)) return(NULL)
+  p <- function(a, b) stats::pnorm(a * b * (x_value - x_ref) / sqrt(2 * (b^2 * m$v + y$v)))
+  moved <- abs(p(extract@a_path, extract@b_path) - p(m$est, y$est))
+  if (!is.finite(moved) || moved <= 0.01) return(NULL)
+  g <- function(v) format(v, digits = 4)
+  paste0("The nonparametric bootstrap refits both equations by unweighted least squares with free intercepts, and its ",
+         "draws use those refits. On the full data the refit gives a = ", g(m$est), " and b = ", g(y$est),
+         "; the extract has a = ", g(extract@a_path), " and b = ", g(extract@b_path), ". Check whether the paths are in ",
+         "the same units (standardized = TRUE gives other units) and whether the SEM used sampling weights, fixed terms ",
+         "or residual covariances (GitHub #219, #243).")
+}

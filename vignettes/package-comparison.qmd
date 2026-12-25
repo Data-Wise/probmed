@@ -42,7 +42,7 @@ Models fitted for the `mediation` package are used through route 2: pass the sam
 | **Parallel mediators** | No | Yes (`structure = "parallel"`) | Yes (`structure = "parallel"`) |
 | **Latent mediator** | No | No | Point estimate only; the bootstrap methods stop |
 | **Missing data** | Stops; drop incomplete rows first | Uses the complete rows if both models dropped the same ones; otherwise stops | FIML in the fit; `pmed()` still needs complete model variables |
-| **Weights, offsets, `subset`** | Not accepted | With `data =`, stops when they change a compared coefficient or residual SD beyond a relative tolerance | Not detected (GitHub #219) |
+| **Weights, offsets, `subset`** | Not accepted | With `data =`, stops when they change a compared coefficient or residual SD beyond a relative tolerance | Not detected directly; the nonparametric bootstrap warns when the paths of its unweighted refit would move P_med by more than 0.01 (GitHub #219) |
 | **Standardized estimates** | No | No | `standardized = TRUE`, plug-in only |
 
 ## Workflow 1: Base R (`lm`/`glm`)

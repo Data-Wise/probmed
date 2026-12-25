@@ -8,6 +8,7 @@
 }
 \description{
 The exact null is the union of a = 0 and b = 0. For nonzero targets,
-pins b = ie0 / a and profiles linear nuisance terms by OLS.
+pins b = ie0 / a and profiles linear nuisance terms by OLS. The interval comes from
+\code{.mbco_ie_limits()}; this search is kept as a numerical comparison for the tests.
 }
 \keyword{internal}
