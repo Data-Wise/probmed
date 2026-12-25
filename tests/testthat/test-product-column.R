@@ -159,13 +159,32 @@ test_that("the formula interface reads every column from its saved design", {
                "`local_f(XM)` equals", fixed = TRUE)
 })
 
-test_that("a formula without an intercept keeps the explanatory stop", {
-  # medfit then drops the first column, here the treatment, from the saved outcome design.
+test_that("a formula without an intercept stops, or gives the right estimate when medfit keeps the treatment", {
+  # Before 0.24.2 medfit drops the first column, here the treatment, from the saved outcome design.
   d <- pc_data()
-  for (fy in list(Y ~ 0 + X + M + C, Y ~ X + M + C + XM - 1)) {
-    msg <- pc_text(pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M",
-                        method = "plugin"))
-    expect_match(msg, "refitted coefficients differ", fixed = TRUE, info = deparse(fy))
+  fit_m <- stats::lm(M ~ X + C, d)
+  fit_y <- stats::lm(Y ~ 0 + X + M + C, d)
+  saved <- medfit::extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M", data = d)
+  complete <- "X" %in% saved@outcome_predictors
+  run <- function(fy, method = "plugin") {
+    pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = method,
+         n_boot = 20, seed = 1)
+  }
+  plain <- Y ~ 0 + X + M + C
+  hidden_product <- Y ~ X + M + C + XM - 1
+  if (complete) {
+    b <- stats::coef(fit_y)[["M"]]
+    want <- stats::pnorm(stats::coef(fit_m)[["X"]] * b /
+                           sqrt(2 * (b^2 * stats::sigma(fit_m)^2 + stats::sigma(fit_y)^2)))
+    # The estimate is simulated; a 1% error in a path would exceed this tolerance.
+    expect_equal(suppressWarnings(run(plain, "model_bootstrap"))@estimate, want, tolerance = 5e-4)
+    # MBCO profiles an intercept, so it refuses the model.
+    expect_match(pc_text(run(plain, "mbco")), "which the extract has no coefficient for", fixed = TRUE)
+    expect_match(pc_text(run(hidden_product)), "`XM` equals the product of `X` and `M`", fixed = TRUE)
+  } else {
+    for (fy in list(plain, hidden_product)) {
+      expect_match(pc_text(run(fy)), "refitted coefficients differ", fixed = TRUE, info = deparse(fy))
+    }
   }
 })
 
