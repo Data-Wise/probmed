@@ -47,7 +47,8 @@ clustered lavaan fits (no issue yet). The fixes for these are proposed for 0.7.5
   parity 0 accuracy FAIL, 0 DRIFT; both sites built and checked.
 - **Evidence for the added known problems:** scratch runs, not in the repository. MBCO: 24 data sets with the residual
   variance set to 1 + e, against the same code with a fixed first optimizer step; wrong or missing for some e up to
-  1e-6, equal from 1e-4. Weights (n = 867): 0.5901 [0.5615, 0.6200] against 0.5384 [0.5130, 0.5645] for the parametric bootstrap.
+  1e-6, equal from 1e-4. A later review found errors up to e = 1e-4 and larger ones (0.046 at n = 8, 0.0196 at n = 10,
+  0.0008 at n = 50; parallel P_med 0.0007), checked at feasible points with the raw-data likelihood ratio; NEWS corrected. Weights (n = 867): 0.5901 [0.5615, 0.6200] against 0.5384 [0.5130, 0.5645] for the parametric bootstrap.
   Clusters (60 of 10): interval widths 0.0575, 0.0365 and 0.0347 (nonparametric, model, MBCO) against 0.0770 for the
   parametric bootstrap and 0.0626 for resampling whole clusters.
 - **R6, Codex adversarial review of the release diff:** needs attention. All three findings reproduced and handled in the notes,
