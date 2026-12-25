@@ -76,7 +76,10 @@ test_that("only methods that use the extract's residual SDs need them", {
   whole <- medfit::extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y")
   bare <- whole
   bare@sigma_m <- bare@sigma_y <- NULL
-  expect_error(sd_pmed(bare, "model_bootstrap"), "SD of the mediator and outcome models")
+  set.seed(5)
+  before <- .Random.seed
+  expect_error(sd_pmed(bare, "model_bootstrap", seed = 9), "SD of the mediator and outcome models")
+  expect_identical(.Random.seed, before)
   expect_error(sd_pmed(bare, "mbco"), "carries no residual SD")
   # The nonparametric bootstrap takes the residual SDs from its refits.
   boot <- function(ex) sd_pmed(ex, "nonparametric_bootstrap", seed = 3)@boot_estimates
