@@ -118,7 +118,7 @@ The warning is expected. Since version 0.7.1, `pmed()` checks an `lm`/`glm` extr
 refit of its stored data. It does not refit lavaan models, so it cannot confirm that a lavaan fit used no
 sampling weights. The estimate assumes that the model was fitted without `sampling.weights`; such weights
 are not detected directly (GitHub #219). `method = "nonparametric_bootstrap"` refits the model without weights, and
-warns when that changes the paths enough to move P_med by more than 0.01. When the model is an ordinary pair of regressions, the formula interface,
+warns when the changed paths alone would move P_med by more than 0.01. When the model is an ordinary pair of regressions, the formula interface,
 `pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`, fits and checks both
 models itself. See [Troubleshooting](troubleshooting.html#the-extract-does-not-match-its-data).
 
@@ -138,8 +138,8 @@ On an earlier version, use `"parametric_bootstrap"`, `"mbco"` or the formula int
 
 **Intercepts fixed at 0.** Both of these bootstraps refit with a free intercept, also when your model fixes an
 intercept at 0. The extract does not record the constraint, but `"nonparametric_bootstrap"` warns when the refit has
-other paths than your model and they move P_med by more than 0.01. `"model_bootstrap"` does not warn. For such a
-model, use `"parametric_bootstrap"`.
+other paths than your model and they alone would move P_med by more than 0.01. `"model_bootstrap"` does not warn. For such a
+model, use `"parametric_bootstrap"` with an unstandardized extract.
 
 ## Models with Covariates
 

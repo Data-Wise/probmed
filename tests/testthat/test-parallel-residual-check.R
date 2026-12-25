@@ -121,3 +121,32 @@ test_that("a lavaan GLS fit keeps its correlation check", {
   expect_equal(res$correlated, 1L)
   expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, 0.3802907, tolerance = 1e-6)
 })
+
+test_that("a covariate with other contrasts is not rebuilt as dummies", {
+  # Balanced, so the dummy design has the same a paths; only the residuals differ.
+  set.seed(19)
+  n <- 300
+  X <- rep(0:1, n / 2)
+  G <- factor(rep(1:3, n / 3))
+  stats::contrasts(G, 1) <- c(-1, 0, 1)
+  u <- stats::rnorm(n)
+  g <- as.numeric(G) - 2
+  M1 <- 0.8 * X + 2 * g + u
+  M2 <- 0.7 * X + 2 * g - 0.9 * u + 0.35 * stats::rnorm(n)
+  case <- residual_check_extract(data.frame(X, G, M1, M2, Y = M1 + M2 + 0.25 * X + 0.4 * stats::rnorm(n)), "G")
+  expect_lt(case$r, -0.9)
+  res <- count_warnings(pmed(case$ex, method = "plugin"))
+  expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+  expect_false(res$value@diagnostics$parallel$residual_correlation_checked)
+})
+
+test_that("transformed and redundant covariates keep the check they had in 0.7.4", {
+  d <- residual_check_data()
+  d$D <- 2 * d$C
+  for (cv in list("I(C/sd(C))", "pnorm(C)", c("C", "D"))) {
+    case <- residual_check_extract(d, cv)
+    res <- count_warnings(pmed(case$ex, method = "plugin"))
+    expect_equal(c(res$correlated, res$unchecked), c(1L, 0L), info = cv[1L])
+    expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10, info = cv[1L])
+  }
+})

@@ -1,9 +1,11 @@
 #' MBCO limits of the indirect effect from the likelihood region (#248)
 #'
 #' With the variances and nuisance terms profiled out, the likelihood ratio is
-#' `n * sum(log1p((x - u)^2)) + n * log1p(q(b))`. It rises along every ray from the estimate, so the
-#' accepted indirect effects are one interval. For a target `p` the smallest ratio is
-#' at a real root of a quartic (van Giersbergen, 2014) and each limit is the only root on its side.
+#' `n * (log1p((x - u)^2) + log1p((y - v)^2))` for the paths `x` and `y` in units of their standard
+#' errors divided by `sqrt(n)`, with estimates `u` and `v`. It rises along every ray from the estimate, so the
+#' accepted indirect effects are one interval. For a target `p = x * y` other than 0 the smallest ratio is
+#' at a real root of a quartic (van Giersbergen, 2014); for 0 it is at `x = 0` or `y = 0`. Each limit
+#' is the only root on its side.
 #' @keywords internal
 .ie_result <- function(bounds = NULL, reason = NA_character_) {
   ok <- !is.null(bounds) && all(is.finite(bounds))

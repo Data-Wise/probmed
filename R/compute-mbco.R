@@ -134,6 +134,7 @@
   if (!requireNamespace("nloptr", quietly = TRUE)) {
     stop("MBCO requires the nloptr package. Install nloptr before fitting.", call. = FALSE)
   }
+  .mbco_fixed_path_stop(extract)
   prep <- .mbco_prep(extract, x_ref, x_value)
 
   # Use prep's own refit (a_hat, b_hat, Vm_hat, Vy_hat) for the point estimate
@@ -497,4 +498,24 @@
   size <- vapply(c(extract@mediator, extract@outcome),
                  function(v) max(abs(as.numeric(extract@data[[v]])), na.rm = TRUE), numeric(1))
   !isTRUE(all(sqrt(c(prep$Vm_hat, prep$Vy_hat)) > 1e-12 * size))
+}
+
+#' Stop when an SEM fixes the a or the b path
+#'
+#' MBCO refits both equations with free paths, so its limits would belong to another model. The
+#' refit check misses this when the free estimate happens to equal the fixed value. A fixed path
+#' has sampling variance 0.
+#' @keywords internal
+.mbco_fixed_path_stop <- function(extract) {
+  if (!.is_gaussian_sem(extract)) return(invisible(NULL))
+  paths <- c("treatment to the mediator", "mediator to the outcome")
+  names(paths) <- c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))
+  known <- intersect(names(paths), colnames(extract@vcov))
+  fixed <- known[diag(extract@vcov[known, known, drop = FALSE]) %in% 0]
+  if (length(fixed)) {
+    stop("method = \"mbco\" estimates both paths, but this model fixes the path of the ",
+         paste(paths[fixed], collapse = " and the path of the "),
+         ". Use method = \"parametric_bootstrap\".", call. = FALSE)
+  }
+  invisible(NULL)
 }

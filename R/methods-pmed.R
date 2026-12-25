@@ -112,8 +112,8 @@
 #' components; it does not prove global connectedness. Detected disconnected
 #' sets or failed profiles return missing interval bounds. Domain-truncated
 #' bounds remain diagnostic bounds and are not verified LR endpoints.
-#' With one mediator, the limits of the indirect effect need no scan: the likelihood
-#' ratio rises on each side of the estimate, so each limit is a single root
+#' With one mediator, the limits of the indirect effect need no scan over candidate
+#' values: the likelihood ratio rises on each side of the estimate, so each limit is a single root
 #' (GitHub #248).
 #'
 #' `method = "model_bootstrap"` (opt-in; not the default) simulates complete
@@ -368,9 +368,10 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   intercept, which these extracts do not carry (GitHub #243). An intercept that your
 #'   model fixes at 0 is refitted as free; use `"parametric_bootstrap"` for such a model.
 #' * `"nonparametric_bootstrap"` warns and names both sets of paths when its refit has other
-#'   paths than your model and they alone move P_med by more than 0.01, for example with sampling
-#'   weights or fixed intercepts or paths. It does not find clusters or fixed residual variances
-#'   (GitHub #219).
+#'   paths than your model and changing them alone would move P_med by more than 0.01, for
+#'   example with sampling weights or fixed intercepts or paths. It does not find clusters or
+#'   fixed residual variances (GitHub #219).
+#' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).
 #' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, because its
 #'   data and covariance matrix are not standardized; every other method stops

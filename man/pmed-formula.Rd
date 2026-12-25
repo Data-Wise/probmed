@@ -156,8 +156,8 @@ spacing at most half the outward-search step and can miss narrower
 components; it does not prove global connectedness. Detected disconnected
 sets or failed profiles return missing interval bounds. Domain-truncated
 bounds remain diagnostic bounds and are not verified LR endpoints.
-With one mediator, the limits of the indirect effect need no scan: the likelihood
-ratio rises on each side of the estimate, so each limit is a single root
+With one mediator, the limits of the indirect effect need no scan over candidate
+values: the likelihood ratio rises on each side of the estimate, so each limit is a single root
 (GitHub #248).
 
 \code{method = "model_bootstrap"} (opt-in; not the default) simulates complete

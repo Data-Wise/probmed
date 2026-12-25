@@ -17,8 +17,10 @@
 }
 \description{
 With the variances and nuisance terms profiled out, the likelihood ratio is
-\code{n * sum(log1p((x - u)^2)) + n * log1p(q(b))}. It rises along every ray from the estimate, so the
-accepted indirect effects are one interval. For a target \code{p} the smallest ratio is
-at a real root of a quartic (van Giersbergen, 2014) and each limit is the only root on its side.
+\code{n * (log1p((x - u)^2) + log1p((y - v)^2))} for the paths \code{x} and \code{y} in units of their standard
+errors divided by \code{sqrt(n)}, with estimates \code{u} and \code{v}. It rises along every ray from the estimate, so the
+accepted indirect effects are one interval. For a target \code{p = x * y} other than 0 the smallest ratio is
+at a real root of a quartic (van Giersbergen, 2014); for 0 it is at \code{x = 0} or \code{y = 0}. Each limit
+is the only root on its side.
 }
 \keyword{internal}

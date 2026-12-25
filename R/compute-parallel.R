@@ -518,8 +518,9 @@
 #' `@diagnostics$parallel`. Without data, or when the mediator models cannot be rebuilt from
 #' the data (`poly()`), the check cannot run: the diagnostics then say
 #' `residual_correlation_checked = FALSE` with the reason, and a warning says so (GitHub #247). The
-#' same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
-#' An SEM extract is refitted with free intercepts and slopes, so a fixed one is not noticed.
+#' same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
+#' or, for `lm()` fits, its residual SDs. An SEM extract is refitted with free intercepts and slopes,
+#' so its constraints can escape detection.
 #'
 #' @keywords internal
 .pmed_parallel_residual_check <- function(res, extract, x_ref, x_value) {
@@ -536,46 +537,64 @@
   if (is.null(extract@data)) return(unchecked("no data in the extract"))
   # Only the mediator models are rebuilt: the outcome model plays no part in the correlation,
   # and an outcome-only factor must not disable the check.
-  fits <- tryCatch(
-    lapply(seq_len(k), function(j) {
-      preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
-      if (!startsWith(extract@source_package, "stats")) {
-        return(stats::lm(.label_formula(preds, extract@mediators[j], extract@data), extract@data))
-      }
-      # The columns are rebuilt as the refit check rebuilds them, factor dummies included. An
-      # extract without an intercept coefficient was fitted without one.
-      int <- paste0("m", j, "_(Intercept)") %in% names(extract@estimates)
-      D <- do.call(cbind, c(if (int) list(rep(1, nrow(extract@data))), lapply(preds, .design_column, data = extract@data)))
-      colnames(D) <- c(if (int) "(Intercept)", preds)
-      y <- as.numeric(extract@data[[extract@mediators[j]]])
-      rownames(D) <- names(y) <- seq_along(y)
-      ok <- stats::complete.cases(D) & !is.na(y)
-      fit <- stats::lm.fit(D[ok, , drop = FALSE], y[ok], tol = 1e-11)
-      if (fit$rank < ncol(D)) stop("rank")
-      fit
-    }),
-    error = function(e) NULL
-  )
-  if (is.null(fits)) {
-    return(unchecked("the mediator models could not be rebuilt from the data"))
+  data <- extract@data
+  rownames(data) <- NULL
+  tx <- extract@treatment
+  is_lm <- isTRUE(startsWith(extract@source_package, "stats"))
+  sd_col <- function(v) stats::sd(data[[v]], na.rm = TRUE)
+  by_formula <- function(j) {
+    preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
+    stats::lm(.label_formula(preds, extract@mediators[j], data), data)
+  }
+  # Factor dummies are rebuilt as the refit check rebuilds them. An extract without an
+  # intercept coefficient was fitted without one.
+  by_columns <- function(j) {
+    preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
+    int <- paste0("m", j, "_(Intercept)") %in% names(extract@estimates)
+    D <- do.call(cbind, c(if (int) list(rep(1, nrow(data))), lapply(preds, .design_column, data = data)))
+    colnames(D) <- c(if (int) "(Intercept)", preds)
+    y <- as.numeric(data[[extract@mediators[j]]])
+    rownames(D) <- names(y) <- seq_along(y)
+    ok <- stats::complete.cases(D) & !is.na(y)
+    fit <- stats::lm.fit(D[ok, , drop = FALSE], y[ok], tol = 1e-11)
+    if (fit$rank < ncol(D)) stop("rank")
+    fit
   }
   # The rebuilt mediator models must be the fitted ones (GitHub #210: a function such as log()
   # redefined when the model was fitted gives a different design). Compare the a paths with the
-  # tolerance of the reproducibility check; the residual SDs are not compared, so a lavaan GLS fit,
-  # whose slopes match OLS, keeps the check.
-  tx <- extract@treatment
-  a_re <- vapply(fits, function(fm) unname(fm$coefficients[tx]), numeric(1))
-  sd_col <- function(v) stats::sd(extract@data[[v]], na.rm = TRUE)
-  scale_a <- vapply(extract@mediators, function(m) sd_col(m) / sd_col(tx), numeric(1))
-  tol_a <- 1e-4 * pmax(abs(extract@a_paths), abs(a_re), 1e-3 * scale_a, na.rm = TRUE)
-  if (anyNA(a_re) || any(abs(a_re - extract@a_paths) > tol_a)) {
-    return(unchecked("the mediator models rebuilt from the data do not reproduce the extract's a paths"))
+  # tolerance of the reproducibility check. An lm fit must also give the same residual SD: with
+  # balanced data, dummies in place of another contrast leave the a path unchanged. An SEM's
+  # residual SD is not compared, so a lavaan GLS fit, whose slopes match OLS, keeps the check.
+  is_fitted <- function(fit, j) {
+    a <- extract@a_paths[j]
+    a_re <- unname(fit$coefficients[tx])
+    tol <- 1e-4 * max(abs(a), abs(a_re), 1e-3 * sd_col(extract@mediators[j]) / sd_col(tx), na.rm = TRUE)
+    if (is.na(a_re) || abs(a_re - a) > tol) return(FALSE)
+    if (!is_lm) return(TRUE)
+    sds <- sqrt(sum(fit$residuals^2) / c(fit$df.residual, length(fit$residuals)))
+    isTRUE(min(abs(sds / extract@sigma_mediators[j] - 1)) <= 1e-6)
+  }
+  rebuilt <- lapply(seq_len(k), function(j) {
+    failed <- TRUE
+    for (build in c(by_formula, if (is_lm) by_columns)) {
+      fit <- tryCatch(build(j), error = function(e) NULL)
+      if (is.null(fit)) next
+      failed <- FALSE
+      if (is_fitted(fit, j)) return(fit$residuals)
+    }
+    failed
+  })
+  if (any(vapply(rebuilt, isTRUE, logical(1)))) {
+    return(unchecked("the mediator models could not be rebuilt from the data"))
+  }
+  if (any(vapply(rebuilt, isFALSE, logical(1)))) {
+    return(unchecked(paste0("the mediator models rebuilt from the data do not reproduce the extract's a paths",
+                            if (is_lm) " and residual SDs")))
   }
   # Rows dropped by na.omit differ by model; align on the rows every model kept.
-  resid_list <- lapply(fits, function(fm) fm$residuals)
-  rows <- Reduce(intersect, lapply(resid_list, names))
+  rows <- Reduce(intersect, lapply(rebuilt, names))
   if (length(rows) < 3L) return(unchecked("too few complete rows to correlate the mediator residuals"))
-  resid_m <- vapply(resid_list, function(r) unname(r[rows]), numeric(length(rows)))
+  resid_m <- vapply(rebuilt, function(r) unname(r[rows]), numeric(length(rows)))
   r <- suppressWarnings(stats::cor(resid_m))
   max_r <- if (is.matrix(r)) max(abs(r[upper.tri(r)])) else NA_real_
   if (!is.finite(max_r)) return(unchecked("the mediator residual correlation is undefined"))

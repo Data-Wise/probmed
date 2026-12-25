@@ -1,42 +1,48 @@
 # probmed (development version)
 
-No function or argument is added or removed. This version corrects `method = "mbco"` limits for models with one mediator and
+No public function or argument is added or removed. This version corrects `method = "mbco"` limits for models with one mediator and
 adds two warnings. **Rerun one-mediator `method = "mbco"` results** when the residual variance of the mediator is
 close to 1, as in standardized data with a weak treatment-to-mediator path, when an interval is missing, or when you
-report the interval for the indirect effect and both paths are small. Estimates, and seeded results of the other
-methods, are unchanged.
+report the interval for the indirect effect and both paths are small. Estimates, and seeded draws and intervals of the
+other methods, are unchanged.
 
 ## Bug fixes
 
-* `method = "mbco"` with one mediator no longer gives a wrong or missing P_med interval when the residual variance of the
-  mediator is close to 1 (#251). The search for the limits hardly moved from its starting point in that case. In a data
-  set with 8 rows the lower limit was 0.670 instead of 0.623, marked as verified; in standardized data with a weak first
-  path and 5,000 or 20,000 rows the interval was sometimes missing.
+* A cause of wrong or missing `method = "mbco"` intervals for P_med with one mediator is fixed (#251). When the residual
+  variance of the mediator was close to 1, the search for the limits hardly moved from its starting point. In a data set
+  with 8 rows the lower limit was 0.467 instead of 0.454, marked as verified; in standardized data with a weak first path
+  and 5,000 or 20,000 rows the interval was sometimes missing.
 * `method = "mbco"` with one mediator now computes the limits of the indirect effect directly from the likelihood ratio
-  (#248). They could be cut short, missing or slightly wrong when both paths were small. With paths of 0.001 and 100 rows
-  the interval was [-0.0017, 0.0017]; it is now [-0.0195, 0.0198]. A second calculation checks both limits. If the two
+  (#248). They could be cut short, missing or slightly wrong when both paths were small. In a data set with paths of 0.001
+  and 100 rows the interval was [-0.0017, 0.0017]; it is now [-0.0195, 0.0198]. A second calculation checks both limits. If the two
   disagree, no interval is given and `result@diagnostics$ie$reason` says why. That part of the diagnostics no longer has
-  `scan_spacing` and `root_tolerance`, because there is no scan.
+  `scan_spacing` and `root_tolerance`, because it no longer scans candidate values.
 * `method = "mbco"` with one mediator gives no interval when the residuals are only rounding error, as in a perfect fit.
+* `method = "mbco"` now stops for a lavaan model with one mediator that fixes one of the two paths, such as `M ~ 0*X`.
+  It estimates both paths. Most of these models stopped before, but not when the free estimate equaled the fixed value.
 * The check for correlated mediator residuals in parallel models now also runs for `lm()` models with a factor or
   logical covariate or a factor treatment, and for models without an intercept (#247). It was skipped without a warning
-  for the first group. In one example P_med was 0.767 with no warning, and 0.977 with the correlation counted. The
+  about the correlation for the first group. In one example P_med was 0.767 with no warning, and 0.977 with the correlation counted. The
   estimate still assumes independent residuals; the warning gives the other value. When the check cannot run, for
-  example with a `poly()` covariate or without stored data, `pmed()` now warns.
+  example with a `poly()` covariate, a factor with other contrasts or no stored data, `pmed()` now warns.
 * `method = "nonparametric_bootstrap"` now warns when it refits a different model than the lavaan or
   `medfit::fit_sem()` model with one mediator, for example one with sampling weights (#219) or with intercepts or paths fixed at a
-  value (#243). The message gives the a and b paths of both. The results do not change: use
-  `method = "parametric_bootstrap"` for such a model. The warning appears when the paths alone move P_med by more than 0.01.
+  value (#243). The message gives the a and b paths of both. The results do not change. For such a
+  model use `method = "parametric_bootstrap"` with an extract made with `standardized = FALSE`. The warning appears when
+  changing the two paths alone, at the residual standard deviations of the refit, would move P_med by more than 0.01.
 
 ## Known problems
 
-* With parallel mediators, `method = "mbco"` is unchanged: P_med limits can be off by up to about 0.0008 with the status `"ok"`,
-  and the interval for the indirect effect can be cut short or missing when the paths are small (#248).
+* With parallel mediators, `method = "mbco"` is unchanged: P_med limits can be slightly off with the status `"ok"` (the largest
+  error found was 0.0015, with 50 rows), and the interval for the indirect effect can be cut short or missing when the paths are small (#248).
+* With one mediator, the `method = "mbco"` interval for P_med can still be missing when the contrast from `x_ref` to `x_value`
+  is about 0.01 standard deviations of the treatment or less. Use a larger contrast.
 * The new warning of the nonparametric bootstrap does not find clusters, fixed residual variances, or anything that moves
   P_med by 0.01 or less. `method = "model_bootstrap"` also refits without weights or fixed terms and does not warn.
 * For parallel lavaan models, the check for correlated residuals refits with free intercepts and slopes, so it can
   miss a correlation in a model that fixes them.
-* `method = "nonparametric_bootstrap"` stops with "no valid draws" for a lavaan model without a direct effect.
+* `method = "nonparametric_bootstrap"` stops with "no valid draws" for a lavaan model whose outcome equation
+  leaves out the treatment.
 * The three kinds of `lm()`/`glm()` extract listed under 0.7.4 (#247) and clustered lavaan models are unchanged.
 
 # probmed 0.7.4

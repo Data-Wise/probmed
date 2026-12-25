@@ -14,7 +14,8 @@ a warning is raised if the two differ by more than 0.01. The result is recorded 
 \verb{@diagnostics$parallel}. Without data, or when the mediator models cannot be rebuilt from
 the data (\code{poly()}), the check cannot run: the diagnostics then say
 \code{residual_correlation_checked = FALSE} with the reason, and a warning says so (GitHub #247). The
-same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
-An SEM extract is refitted with free intercepts and slopes, so a fixed one is not noticed.
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
+or, for \code{lm()} fits, its residual SDs. An SEM extract is refitted with free intercepts and slopes,
+so its constraints can escape detection.
 }
 \keyword{internal}

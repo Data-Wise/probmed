@@ -195,3 +195,20 @@ test_that("a perfect fit keeps the estimate and gives no interval, with one reas
   # Small but real noise is not a perfect fit.
   expect_identical(limit_fit(data.frame(X, M, Y = 0.5 * M + 1e-6 * noise))@diagnostics$ie$status, "ok")
 })
+
+test_that("an SEM path fixed at a value stops instead of giving limits for a free path", {
+  skip_if_not_installed("lavaan")
+  # Matched mediator scores: the free estimate of a is 0 too, so the refit check passes.
+  set.seed(859)
+  X <- rep(0:1, each = 50)
+  M <- rep(round(stats::rnorm(50, 50, 9)), 2)
+  d <- data.frame(X, M, Y = round(60 + 3 * X + stats::rnorm(100, 0, 12)))
+  run <- function(model) {
+    fit <- lavaan::sem(model, d, meanstructure = TRUE)
+    suppressWarnings(pmed(medfit::extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y"),
+                          method = "mbco"))
+  }
+  expect_error(run("M ~ 0*X\nY ~ M + X"), "fixes the path of the treatment to the mediator", fixed = TRUE)
+  expect_error(run("M ~ X\nY ~ 0*M + X"), "fixes the path of the mediator to the outcome", fixed = TRUE)
+  expect_true(run("M ~ X\nY ~ M + X")@diagnostics$ie$verified)
+})
