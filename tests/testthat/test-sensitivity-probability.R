@@ -1082,9 +1082,11 @@ test_that("terms that are not raw columns do not bypass the unweighted check", {
     pmed_probability_sensitivity(
       ex(stats::lm(M ~ X + I(C^2), d, weights = exp(X)))),
     "unweighted")
-  ## a treatment-dependent offset is not an ordinary least-squares fit either
+  ## a treatment-dependent offset is not an ordinary least-squares fit either (a
+  ## column, because medfit after 0.27.0 refuses offset(X) itself, medfit #798)
+  d$o <- d$X
   expect_error(
-    pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2) + offset(X), d))),
+    pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2) + offset(o), d))),
     "unweighted")
   ## the genuine unweighted fit with a transformed term is accepted and verified
   ok <- pmed_probability_sensitivity(ex(stats::lm(M ~ X + I(C^2), d)))

@@ -22,9 +22,13 @@ rc_extract <- function(fit_m, fit_y, data, mediator = "M", ...) {
 
 rc_plugin <- function(ex) pmed(ex, method = "plugin", n_sim = 500, seed = 1)
 
+# medfit after 0.27.0 refuses an offset that names the treatment or the mediator
+# (medfit #798). An offset computed beforehand as a column reaches this check on
+# every medfit version, so these tests use `o`.
 test_that("the #209 reproduction stops: factor covariate plus an outcome offset", {
   d <- rc_data()
-  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + F + offset(0.5 * M), d), d)
+  d$o <- 0.5 * d$M
+  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + F + offset(o), d), d)
   expect_error(rc_plugin(ex), "outcome model's refitted coefficients differ")
   expect_error(pmed(ex, method = "parametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1),
                "GitHub #209")
@@ -116,6 +120,19 @@ test_that("binary equations are refitted with their own family and link", {
   }
 })
 
+test_that("an offset that names the mediator or the treatment stops, in medfit or here", {
+  d <- rc_data()
+  fits <- list(
+    list(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + C + offset(0.5 * M), d)),
+    list(stats::lm(M ~ X + C + offset(0.5 * X), d), stats::lm(Y ~ X + M + C, d))
+  )
+  for (f in fits) {
+    cnd <- expect_error(rc_plugin(rc_extract(f[[1]], f[[2]], d)))
+    expect_true(inherits(cnd, "medfit_error_path_offset") ||
+                  grepl("model's refitted coefficients differ", conditionMessage(cnd), fixed = TRUE))
+  }
+})
+
 test_that("binary weights or an offset stop", {
   d <- rc_data()
   ex_w <- suppressWarnings(rc_extract(
@@ -153,7 +170,8 @@ test_that("a raw column named like a factor dummy is not trusted as the design",
   # verify such an extract.
   d <- rc_data()
   d$Fb <- as.numeric(d$F == "b") + d$M
-  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + F + offset(0.7 * M), d), d)
+  d$o <- 0.7 * d$M
+  ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + F + offset(o), d), d)
   expect_warning(res <- rc_plugin(ex), "could not check this extract")
   expect_false(isTRUE(res@diagnostics$refit_verified))
 })
@@ -167,8 +185,9 @@ test_that("the warning comes after the computation, so a later stop is not prece
 
 test_that("an unverifiable equation does not hide a mismatch in the other (Codex review)", {
   d <- rc_data()
+  d$o <- 0.5 * d$M
   ex <- rc_extract(stats::lm(M ~ X + poly(C, 2), d),
-                   stats::lm(Y ~ X + M + C + offset(0.5 * M), d), d)
+                   stats::lm(Y ~ X + M + C + offset(o), d), d)
   expect_error(rc_plugin(ex), "outcome model's refitted coefficients")
 })
 
