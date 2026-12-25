@@ -127,7 +127,7 @@
   components <- matrix(NA_real_, length(starts), 2, dimnames = list(NULL, c("lower", "upper")))
   statuses <- matrix("root", length(starts), 2)
   tol <- min(1e-9, step / 1000000)
-  used <- tol
+  used <- tol # reported: the tightest tolerance that either end needed
   # A narrow interval can need a closer root than `tol` to meet the likelihood-ratio cutoff.
   root <- function(i, j) {
     out <- root_at(i, j, tol)

@@ -743,8 +743,8 @@ test_that("parallel inference still stops on weights that leave the slopes uncha
 
 test_that("an unchecked residual correlation is recorded, not silent", {
   d <- generate_parallel_data(n = 400, seed = 7)
-  d$C <- stats::rnorm(nrow(d))
-  ex <- extract_parallel(d, covariates = "poly(C, 2)")
+  d$G <- factor(sample(c("a", "b", "c"), nrow(d), replace = TRUE))
+  ex <- extract_parallel(d, covariates = "G")
   res <- suppressWarnings(pmed(ex, method = "plugin"))
   expect_false(res@diagnostics$parallel$residual_correlation_checked)
   expect_match(res@diagnostics$parallel$reason, "rebuilt")
@@ -795,8 +795,8 @@ test_that("print and summary show the parallel diagnostics only when they matter
   out <- paste(utils::capture.output(print(ok)), collapse = "\n")
   expect_false(grepl("residual correlation", out))
   # A check that could not run says so.
-  d$C <- stats::rnorm(n)
-  un <- suppressWarnings(pmed(extract_parallel(d, covariates = "poly(C, 2)"), method = "plugin"))
+  d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
+  un <- suppressWarnings(pmed(extract_parallel(d, covariates = "G"), method = "plugin"))
   expect_output(print(un), "residual correlation not checked")
 })
 

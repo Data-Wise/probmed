@@ -4,7 +4,7 @@ Requested by the author on 2026-12-25 as a release pull request into `main`. The
 
 ## Scope (`dev` `20aa9ae` against `origin/main` `abb6632`)
 
-A patch release with the four fixes of PR #252 (#251, #248 for one mediator, part of #247, the refit warning for #219 and
+A patch release with the four fixes of PR #252 (#251, #248 for one mediator, a warning for #247, the refit warning for #219 and
 #243) and a stop in `mbco` for an SEM that fixes the a or b path. `NAMESPACE` and `data/` do not change. Proposal and
 as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one-mediator `mbco` results (NEWS).
 
@@ -40,3 +40,9 @@ as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one
   name switched the check off. The readings of a name are now built from whole factors. Codex has not reviewed this last change.
   Instead, 2,000 random designs with clashing names were compared with the true residual correlation (scratch run): 1,483 usable, 952
   checked and right, 0 wrong, 531 not checked with a reason, and none lost that 0.7.4 had right (0.7.4 checked 176).
+- **R6, final Codex review on `f683e52`** (author's request; also covers #254 and #255): no numerical problem in the one-mediator limits,
+  the fixed-path stop, the refit warning or the test changes. The wider parallel residual check was rejected again, with two new
+  ordinary cases: a factor with an unused first arm, and seven yes/no covariates that share factor names. It recommended to keep the
+  0.7.4 calculation and only add the warning. **Done:** `R/standardize.R` is that of 0.7.4 again, and `R/compute-parallel.R` differs from it
+  only in the warning and its comment. The earlier entries above on that check describe code that is no longer in the release.
+- **medfit 0.27.0:** 38 test files (without the site, gate and manuscript files), 651 tests, 0 failed, on `f683e52`.

@@ -12,12 +12,10 @@ make it describe a different joint distribution. When \code{extract@data} can be
 residual correlation is measured, the full-covariance plugin probability is computed, and
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 \verb{@diagnostics$parallel}. Without data, or when the mediator models cannot be rebuilt from
-the data (\code{poly()}), the check cannot run: the diagnostics then say
+the data (a factor covariate, \code{poly()}), the check cannot run: the diagnostics then say
 \code{residual_correlation_checked = FALSE} with the reason, and a warning says so (GitHub #247). The
-same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
-or, for \code{lm()} fits, its residual SDs, when factor dummies could mean another coding, and
-when an a path is a group mean (\code{M ~ 0 + arm}). An offset that changes none of them is
-not found. An SEM extract is refitted with free intercepts and slopes,
-so its constraints can escape detection.
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+The extract does not say enough to rebuild factors safely: \code{G1} can be a dummy, another contrast
+or a column, and an a path can be the mean of a group. Do not guess here.
 }
 \keyword{internal}

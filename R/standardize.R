@@ -47,36 +47,6 @@ NULL
   out
 }
 
-#' Which columns can a model's labels stand for?
-#'
-#' An extract keeps only the column names. `A1` may be a data column or the dummy for level `1` of
-#' a factor `A`. Each reading is a set of labels taken as dummies. A factor enters a reading with
-#' its complete default set or not at all: part of a set, or another one, shows that the model used
-#' other contrasts. A complete set gives the same residuals under any contrasts.
-#' @return A list of character vectors, one per possible reading.
-#' @keywords internal
-.label_readings <- function(labels, data, intercept) {
-  from <- lapply(labels, .factor_dummy_sources, data = data)
-  forced <- labels[lengths(from) > 0L & !labels %in% names(data)]
-  readings <- list(list(dummies = character(0), full = FALSE))
-  for (v in unique(unlist(from))) {
-    lev <- paste0(v, levels(as.factor(data[[v]])))
-    add <- list()
-    if (length(lev) > 1L && all(lev[-1L] %in% labels)) {
-      add <- lapply(readings, function(r) list(dummies = c(r$dummies, lev[-1L]), full = r$full))
-    }
-    # Without an intercept one factor keeps all its levels.
-    if (!intercept && all(lev %in% labels)) {
-      free <- Filter(function(r) !r$full, readings)
-      add <- c(add, lapply(free, function(r) list(dummies = c(r$dummies, lev), full = TRUE)))
-    }
-    readings <- c(readings, add)
-    if (length(readings) > 64L) return(list())
-  }
-  readings <- lapply(readings, `[[`, "dummies")
-  Filter(function(dummies) all(forced %in% dummies), readings)
-}
-
 #' Functions that a model-matrix column label may call
 #'
 #' None of them calls a function that it is given or has a side effect other than drawing random

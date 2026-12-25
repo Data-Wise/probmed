@@ -93,3 +93,8 @@ tested. Its counterexamples were rerun on the final code by the author's session
 - The parallel check accepts a rebuilt `lm()` model only when the a path and the residual SD agree, with the model's own intercept,
   and only for a complete set of default dummies. Other cases are reported as not checked.
 - Still wrong, and in NEWS: an offset that changes no coefficient and no residual SD, and parallel SEMs that fix or equate slopes.
+
+**Fix 1 was reduced before the release.** Section 1, row 1, and the parallel points above describe code that did not ship. The extract keeps
+only column names, so a rebuilt factor design can be the wrong one, and an a path can be a group mean; each of five reviews found another
+ordinary case. 0.7.5 keeps the 0.7.4 check and warns when it cannot run. A real fix needs the design, the residuals and the treatment
+contrast in the extract (medfit).
