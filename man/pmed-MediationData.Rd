@@ -52,6 +52,12 @@ matrix is not compared, so a robust covariance matrix is accepted.
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
 
+An extract also stops when a Gaussian model has no residual standard deviation
+(\code{sigma_m} or \code{sigma_y}), as in an object pooled over imputations with
+missingmed. Only \code{method = "nonparametric_bootstrap"} can run without them,
+for a lavaan or \code{medfit::fit_sem()} extract that holds its data: it takes
+them from its refits.
+
 An extract stops when a model has the treatment or the mediator inside an
 interaction with a covariate or a transformation, such as \code{X * poly(C, 2)},
 \code{X * factor(G)} or \code{I(M > 0)}. The check reads the coefficient names, so it

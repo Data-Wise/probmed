@@ -1,9 +1,11 @@
 # probmed 0.7.4
 
 A patch release; no function or argument is added or removed. It corrects results for lavaan and
-`medfit::fit_sem()` extracts. **Rerun single-mediator results from 0.7.3 and earlier** that used
-`method = "nonparametric_bootstrap"` or `"model_bootstrap"` on such an extract, also if the variables were centered.
-Results from `lm()`/`glm()` extracts and from the formula interface are unchanged.
+`medfit::fit_sem()` extracts, and stops when a Gaussian model has no residual standard deviation, as in an object pooled
+with missingmed. **Rerun single-mediator results from 0.7.3 and earlier** that used `method = "nonparametric_bootstrap"`
+or `"model_bootstrap"` on a lavaan or `medfit::fit_sem()` extract, also if the variables were centered.
+Results from `lm()`/`glm()` extracts that hold their residual standard deviations and from the formula interface are
+unchanged.
 
 ## Bug fixes
 
@@ -23,6 +25,13 @@ Results from `lm()`/`glm()` extracts and from the formula interface are unchange
   paths are labeled `m_X` and `y_M` (for treatment `X` and mediator `M`) and whose residual variances are labeled.
 * `method = "model_bootstrap"` now stops for a lavaan or `medfit::fit_sem()` extract with covariates and names them
   (#242). It returned an estimate with a missing interval. Use one of the other interval methods.
+* `pmed()` now stops when a Gaussian mediator or outcome model has no residual standard deviation. It used 0 instead.
+  With neither, as in an object pooled with missingmed, every simulated P_med was 0 or 1 by the sign of the indirect
+  effect: `method = "plugin"` returned exactly 0 or 1, and the default method returned the share of positive draws,
+  with an interval such as [1, 1] or [0, 1]. With one missing, P_med was wrong too. **Do not use a P_med computed from
+  a pooled object with a Gaussian mediator or outcome model.** `method = "nonparametric_bootstrap"` still runs for a
+  lavaan or `medfit::fit_sem()` extract that holds its data, because it takes the standard deviations from its refits.
+  `"mbco"` already stopped.
 
 ## Known problems
 
