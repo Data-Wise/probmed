@@ -203,9 +203,10 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 (GitHub #209).</code></pre>
 <p>The warning is expected. Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> checks an <code>lm</code>/<code>glm</code> extract against an unweighted refit of its stored data. It does not refit lavaan models, so it cannot confirm that a lavaan fit used no sampling weights. The estimate assumes that the model was fitted without <code>sampling.weights</code>; such weights are not detected (GitHub #219). When the model is an ordinary pair of regressions, the formula interface, <code>pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")</code>, fits and checks both models itself. See <a href="troubleshooting.html#the-extract-does-not-match-its-data">Troubleshooting</a>.</p>
 <p>A treatment-by-mediator interaction is not supported for lavaan models, either as <code>X:M</code> in the model syntax or as a product column that you compute and enter as a covariate. <code><a href="../reference/pmed.html">pmed()</a></code> stops in both cases, because it would hold the product fixed while the mediator varies (GitHub #219). For <code>X:M</code>, <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> can stop first and ask for <code>meanstructure = TRUE</code>; <code><a href="../reference/pmed.html">pmed()</a></code> stops after that refit too. For a Gaussian mediator and outcome, fit the interaction with the formula interface, <code>pmed(Y ~ X * M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")</code>.</p>
+<p><strong>Rerun older bootstrap results.</strong> Since version 0.7.4, <code>"nonparametric_bootstrap"</code> and <code>"model_bootstrap"</code> refit a single-mediator lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> extract with intercepts. Earlier versions refitted it without them. Unless the variables were centered, the nonparametric bootstrap then gave a wrong estimate and interval, and the model bootstrap gave an interval that was too narrow (GitHub #243). On an earlier version, use <code>"parametric_bootstrap"</code>, <code>"mbco"</code> or the formula interface, or center the variables before you fit the model.</p>
 </section></section><section class="level2"><h2 id="models-with-covariates">Models with Covariates<a class="anchor" aria-label="anchor" href="#models-with-covariates"></a>
 </h2>
-<p><code>probmed</code> handles covariates included in the <code>lavaan</code> model. <code>method = "model_bootstrap"</code> returns no interval for a lavaan model with covariates; use one of the other methods.</p>
+<p><code>probmed</code> handles covariates included in the <code>lavaan</code> model. <code>method = "model_bootstrap"</code> stops for a lavaan model with covariates (GitHub #242); use one of the other methods.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Add covariates</span></span>
@@ -232,7 +233,7 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 <p>A treatment-by-mediator interaction is supported through the formula interface (<code>Y ~ X * M + C</code>; see the <a href="cookbook.html">Cookbook</a>), not through lavaan. Do not add a precomputed product column such as <code>XM = X * M</code> to a lavaan outcome model: <code><a href="../reference/pmed.html">pmed()</a></code> stops when it finds one, but it does not find every form of a product (GitHub #219; see <code><a href="../reference/pmed-formula.html">?`pmed-formula`</a></code>).</p>
 </section><section class="level2"><h2 id="standardized-estimates">Standardized Estimates<a class="anchor" aria-label="anchor" href="#standardized-estimates"></a>
 </h2>
-<p>You can set <code>standardized = TRUE</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. The default contrast, from 0 to 1, is then one standard deviation of the treatment. Use such an extract with <code>method = "plugin"</code> only: the nonparametric bootstrap refits the raw data and returns the unstandardized <span class="math inline">\(P_{med}\)</span>, and the other methods fail or return no interval. For an interval, standardize the columns of the data before you fit the model.</p>
+<p>You can set <code>standardized = TRUE</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. The default contrast, from 0 to 1, is then one standard deviation of the treatment. Such an extract works with <code>method = "plugin"</code> only. Its data and covariance matrix are not standardized, so <code><a href="../reference/pmed.html">pmed()</a></code> stops for every other method (GitHub #241).</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">extract_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
@@ -242,15 +243,25 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 <span>  standardized <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">extract_std</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">extract_std</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract_std</span>, method <span class="op">=</span> <span class="st">"plugin"</span><span class="op">)</span></span></code></pre></div>
 </div>
+<p>For an interval, standardize the columns before you fit the model, and extract without <code>standardized = TRUE</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">data_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem</a></span><span class="op">(</span><span class="va">model</span>, data <span class="op">=</span> <span class="va">data_std</span><span class="op">)</span></span>
+<span><span class="va">extract_z</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_std</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">extract_z</span>, method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">456</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>This interval treats the standard deviations used for scaling as known.</p>
 </section><section class="level2"><h2 id="troubleshooting">Troubleshooting<a class="anchor" aria-label="anchor" href="#troubleshooting"></a>
 </h2>
 <section class="level3"><h3 id="outcome-variable-not-found">“Outcome variable not found”<a class="anchor" aria-label="anchor" href="#outcome-variable-not-found"></a>
 </h3>
 <p>If <code>probmed</code> cannot auto-detect the outcome variable (e.g., if there are multiple endogenous variables besides the mediator), you must specify it explicitly:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="path-not-found">“Path not found”<a class="anchor" aria-label="anchor" href="#path-not-found"></a>

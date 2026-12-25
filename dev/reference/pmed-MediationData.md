@@ -79,3 +79,18 @@ described in
 instead (on its saved design when it has one, where a model without an
 intercept is accepted); a mismatch, a non-Gaussian model or a check that
 cannot be run stops (GitHub \#216).
+
+For an extract from lavaan or
+[`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html):
+
+- `"nonparametric_bootstrap"` and `"model_bootstrap"` refit both
+  equations with an intercept, which these extracts do not carry (GitHub
+  \#243).
+
+- `"model_bootstrap"` stops when the model has covariates (GitHub
+  \#242).
+
+- A lavaan extract made with `standardized = TRUE` works with `"plugin"`
+  only, because its data and covariance matrix are not standardized;
+  every other method stops (GitHub \#241). For an interval, standardize
+  the columns before fitting the model.

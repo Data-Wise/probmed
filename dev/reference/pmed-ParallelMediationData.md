@@ -88,6 +88,9 @@ models that can be refitted with an intercept from the columns of
 lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome
 model has no treatment term.
 
+A lavaan extract made with `standardized = TRUE` works with `"plugin"`
+only (GitHub \#241).
+
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
 counts are in `@diagnostics`. MBCO returns missing bounds when a

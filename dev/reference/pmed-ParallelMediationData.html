@@ -158,6 +158,7 @@ The nonparametric bootstrap and <code>"mbco"</code> also need models that can be
 intercept from the columns of <code>extract@data</code>, and stop otherwise (a factor covariate, no
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
 has no treatment term.</p>
+<p>A lavaan extract made with <code>standardized = TRUE</code> works with <code>"plugin"</code> only (GitHub #241).</p>
 <p>The bootstraps report an interval only when at least 99% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
 <code>@diagnostics</code>. MBCO returns missing bounds when a constrained fit fails.</p>

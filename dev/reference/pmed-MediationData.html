@@ -164,7 +164,13 @@ it misses that term when <code>armB</code> disagrees with <code>arm</code> in so
 described in <a href="pmed-InteractionMediationData.html">pmed-InteractionMediationData</a> instead (on its saved design
 when it has one, where a model without an intercept is accepted); a mismatch,
 a non-Gaussian model or a check that cannot be run stops (GitHub #216).</p>
-    </div>
+<p>For an extract from lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>:</p><ul><li><p><code>"nonparametric_bootstrap"</code> and <code>"model_bootstrap"</code> refit both equations with an
+intercept, which these extracts do not carry (GitHub #243).</p></li>
+<li><p><code>"model_bootstrap"</code> stops when the model has covariates (GitHub #242).</p></li>
+<li><p>A lavaan extract made with <code>standardized = TRUE</code> works with <code>"plugin"</code> only, because its
+data and covariance matrix are not standardized; every other method stops
+(GitHub #241). For an interval, standardize the columns before fitting the model.</p></li>
+</ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
