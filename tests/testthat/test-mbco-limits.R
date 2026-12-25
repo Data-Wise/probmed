@@ -127,3 +127,71 @@ test_that("standardized data with a weak first path keep their P_med interval", 
   Y <- 0.4 * M + 0.1 * X + stats::rnorm(n)
   expect_pmed_limits(as.data.frame(scale(data.frame(X, M, Y))), "standardized")
 })
+
+# --- Indirect effect (#248) ---
+
+test_that("indirect-effect limits at the exact double null match the closed form", {
+  res <- limit_fit(orthogonal_data(0, 0))
+  want <- sqrt(100 * 100 / (99 * 100)) * expm1(cutoff / 200)
+  expect_equal(c(res@ie_ci_lower, res@ie_ci_upper), c(-want, want), tolerance = 1e-8)
+  expect_identical(res@diagnostics$ie$status, "ok")
+})
+
+test_that("indirect-effect limits are right for small paths", {
+  expect_ie_limits(orthogonal_data(0.001, 0.001), "paths of 0.001")
+  expect_ie_limits(orthogonal_data(-0.01, 0.01), "opposite signs")
+  # Two solutions compete at this lower limit; the wrong one gives 0.000419.
+  d <- orthogonal_data(0.2, 0.2)
+  expect_ie_limits(d, "paths of 0.2")
+  expect_equal(limit_fit(d)@ie_ci_lower, 0.000221257602, tolerance = 1e-6)
+})
+
+test_that("indirect-effect limits are right in the review cases that failed", {
+  expect_ie_limits(review_data(280, c(1, 0.01)), "case 280")
+  expect_ie_limits(review_data(406, c(0.01, 1)), "case 406")
+})
+
+test_that("indirect-effect limits follow the units and signs of the data", {
+  d <- review_data(136)
+  res <- limit_fit(d)
+  got <- limit_fit(transform(d, X = -2 * X, M = 50 * M, Y = 0.1 * Y))
+  expect_equal(c(got@ie_ci_lower, got@ie_ci_upper), rev(c(res@ie_ci_lower, res@ie_ci_upper)) * 0.1 / -2,
+               tolerance = 1e-8)
+})
+
+test_that("a disagreement of the two calculations withholds the limits", {
+  ex <- medfit::extract_mediation(stats::lm(M ~ X, orthogonal_data(0.3, 0.3)),
+                                  model_y = stats::lm(Y ~ X + M, orthogonal_data(0.3, 0.3)),
+                                  treatment = "X", mediator = "M", data = orthogonal_data(0.3, 0.3))
+  prep <- probmed:::.mbco_prep(ex, 0, 1)
+  expect_true(probmed:::.mbco_ie_limits(prep, cutoff)$verified)
+  right <- probmed:::.ie_lr_min
+  testthat::local_mocked_bindings(.ie_lr_min = function(...) 1.01 * right(...), .package = "probmed")
+  out <- probmed:::.mbco_ie_limits(prep, cutoff)
+  expect_identical(out$status, "failed")
+  expect_match(out$reason, "disagree")
+  expect_true(all(is.na(out$bounds)))
+})
+
+test_that("a perfect fit keeps the estimate and gives no interval, with one reason", {
+  X <- rep(c(-1, 1), 50)
+  M <- 0.25 * X + rep(c(-1, -1, 1, 1), 25)
+  noise <- rep(c(-1, 1, 1, -1), 25)
+  for (Y in list(0.5 * M, 0.5 * M + 1e-15 * noise)) {
+    d <- data.frame(X, M, Y)
+    res <- suppressWarnings(limit_fit(d))
+    expect_equal(res@estimate, stats::pnorm(0.25 * 0.5 / sqrt(2 * 0.25)), tolerance = 1e-6)
+    expect_true(all(is.na(c(res@ci_lower, res@ci_upper, res@ie_ci_lower, res@ie_ci_upper))))
+    expect_false(res@converged)
+    for (part in res@diagnostics[c("pmed", "ie")]) {
+      expect_identical(part$status, "failed")
+      expect_false(part$verified)
+      expect_identical(unname(part$endpoint_status), c("failed", "failed"))
+      expect_identical(nrow(part$components), 0L)
+      expect_match(part$reason, "rounding level")
+    }
+    expect_output(print(res))
+  }
+  # Small but real noise is not a perfect fit.
+  expect_identical(limit_fit(data.frame(X, M, Y = 0.5 * M + 1e-6 * noise))@diagnostics$ie$status, "ok")
+})

@@ -93,7 +93,8 @@
 #' Maximized log-likelihood under the constraint `a*b` = ie0
 #'
 #' The exact null is the union of a = 0 and b = 0. For nonzero targets,
-#' pins b = ie0 / a and profiles linear nuisance terms by OLS.
+#' pins b = ie0 / a and profiles linear nuisance terms by OLS. The interval comes from
+#' `.mbco_ie_limits()`; this search is kept as a numerical comparison for the tests.
 #' @keywords internal
 .mbco_ll_constrained_ie <- function(prep, ie0) {
   if (ie0 == 0) return(.mbco_ll_null(prep))
@@ -159,34 +160,24 @@
     } # failed profiling is not statistical rejection
     -2 * (ll0 - prep$ll_free) - crit
   }
-  pmed_scan <- .mbco_invert_verified(est, excess_pmed,
-    domain = c(1e-4, 1 - 1e-4), step = 0.01, anchors = 0.5)
+  # Residuals at rounding level: neither likelihood interval means anything.
+  unresolved <- .mbco_unresolved(prep, extract)
+  pmed_scan <- if (unresolved) {
+    .ie_result(reason = "residuals at rounding level (a perfect fit?)")
+  } else {
+    .mbco_invert_verified(est, excess_pmed, domain = c(1e-4, 1 - 1e-4), step = 0.01, anchors = 0.5)
+  }
   ci <- pmed_scan$bounds
   # Composite-null diagnostic (Phase 8): the interval is conservative when
   # neither path is individually significant.
-  pmed_scan$branch_lr <- .mbco_branch_lr(prep)
-  pmed_scan$near_double_null <- all(is.finite(pmed_scan$branch_lr)) &&
-    all(pmed_scan$branch_lr < crit)
-
-  if (is.finite(prep$sd_ie) && prep$sd_ie > 0) {
-    excess_ie <- function(ie0) {
-      ll0 <- .mbco_ll_constrained_ie(prep, ie0)
-      if (is.na(ll0)) {
-        return(NA_real_)
-      }
-      -2 * (ll0 - prep$ll_free) - crit
-    }
-    ie_step <- prep$sd_ie / 20
-    ie_scan <- .mbco_invert_verified(
-      ie_est, excess_ie,
-      domain = c(ie_est - 12 * prep$sd_ie, ie_est + 12 * prep$sd_ie),
-      step = ie_step, anchors = 0
-    )
-    ie_ci <- ie_scan$bounds
-  } else {
-    ie_ci <- c(lower = NA_real_, upper = NA_real_)
-    ie_scan <- list(status = "failed", verified = FALSE)
+  if (!unresolved) {
+    pmed_scan$branch_lr <- .mbco_branch_lr(prep)
+    pmed_scan$near_double_null <- all(is.finite(pmed_scan$branch_lr)) &&
+      all(pmed_scan$branch_lr < crit)
   }
+
+  ie_scan <- if (unresolved) pmed_scan else .mbco_ie_limits(prep, crit)
+  ie_ci <- ie_scan$bounds
 
   PmedResult(
     estimate = est,
@@ -306,7 +297,7 @@
     Vm_hat = fm$rss / n,
     Vy_hat = fy$rss / n,
     ll_free = .mbco_gll(fm$rss, fm$rss / n, n) + .mbco_gll(fy$rss, fy$rss / n, n),
-    # delta-method SD of a*b, for the IE inversion search scale
+    # delta-method SD of a*b (not used by the interval)
     sd_ie = sqrt(b_hat^2 * se_a^2 + a_hat^2 * se_b^2)
   )
 }
@@ -498,4 +489,12 @@
 .mbco_ll_constrained_pmed <- function(prep, qstar, a_sign) {
   # a_sign is retained for internal compatibility; both signs are now explored.
   .mbco_fit_pmed(prep, qstar)$ll
+}
+
+#' Are the residuals of either equation at the rounding level of its response?
+#' @keywords internal
+.mbco_unresolved <- function(prep, extract) {
+  size <- vapply(c(extract@mediator, extract@outcome),
+                 function(v) max(abs(as.numeric(extract@data[[v]])), na.rm = TRUE), numeric(1))
+  !isTRUE(all(sqrt(c(prep$Vm_hat, prep$Vy_hat)) > 1e-12 * size))
 }
