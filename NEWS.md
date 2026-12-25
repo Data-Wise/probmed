@@ -1,7 +1,7 @@
-# probmed (development version)
+# probmed 0.7.5
 
-No public function or argument is added or removed. This version corrects `method = "mbco"` limits for models with one mediator and
-adds two warnings. **Rerun one-mediator `method = "mbco"` results** when the residual variance of the mediator is
+A patch release; no public function or argument is added or removed. It corrects `method = "mbco"` limits for models with
+one mediator and adds two warnings. **Rerun one-mediator `method = "mbco"` results** when the residual variance of the mediator is
 close to 1, as in standardized data with a weak treatment-to-mediator path, when an interval is missing, or when you
 report the interval for the indirect effect and both paths are small. Estimates, and seeded draws and intervals of the
 other methods, are unchanged for models that still run.

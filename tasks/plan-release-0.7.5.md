@@ -1,0 +1,28 @@
+# Release plan: probmed v0.7.5 (GitHub release only)
+
+Requested by the author on 2026-12-25 as a release pull request into `main`. Not authorized yet: the merge, the tag, the
+GitHub release. Not authorized: CRAN, win-builder, the pmed manuscript. Template: `tasks/plan-release-0.7.4.md`.
+
+## Scope (`dev` `20aa9ae` against `origin/main` `abb6632`)
+
+A patch release with the four fixes of PR #252 (#251, #248 for one mediator, part of #247, the refit warning for #219 and
+#243) and a stop in `mbco` for an SEM that fixes the a or b path. `NAMESPACE` and `data/` do not change. Proposal and
+as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one-mediator `mbco` results (NEWS).
+
+**Known, not in this release:** see "Known problems" in the 0.7.5 section of NEWS.
+
+## Steps
+
+- [x] R0. `release/0.7.5` from `dev`.
+- [x] R1. NEWS header and summary.
+- [x] R2. `DESCRIPTION` 0.7.5 (the `CLAUDE.md` Version line waits for R10).
+- [x] R3. `.STATUS` entry.
+- [ ] R4. Local checks on this tree, with `rcmdcheck --as-cran`.
+- [ ] R5. Pull request into `main`; hosted checks green.
+- [ ] R6. Adversarial review of the final code triaged.
+- [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
+- [ ] R8. Tag and GitHub release `v0.7.5` (author); close #251.
+- [ ] R9. Live site and clean install.
+- [ ] R10. Merge `main` back into `dev`, bump to `0.7.5.9000`, update `CLAUDE.md` and `.STATUS`.
+
+## Release record
