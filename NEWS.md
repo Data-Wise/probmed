@@ -1,8 +1,9 @@
-# probmed (development version)
+# probmed 0.7.4
 
-This version corrects results for lavaan and `medfit::fit_sem()` extracts. **Rerun single-mediator results from
-0.7.3 and earlier** that used `method = "nonparametric_bootstrap"` or `"model_bootstrap"` on such an extract, unless the
-variables were centered. Results from `lm()`/`glm()` extracts and from the formula interface are unchanged.
+A patch release; no function or argument is added or removed. It corrects results for lavaan and
+`medfit::fit_sem()` extracts. **Rerun single-mediator results from 0.7.3 and earlier** that used
+`method = "nonparametric_bootstrap"` or `"model_bootstrap"` on such an extract, unless the variables were centered.
+Results from `lm()`/`glm()` extracts and from the formula interface are unchanged.
 
 ## Bug fixes
 
