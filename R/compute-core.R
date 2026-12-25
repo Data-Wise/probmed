@@ -17,6 +17,8 @@
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
   .sem_standardized_stop(extract, method)
+  # The nonparametric bootstrap takes the residual SDs from its refits; MBCO has its own stop.
+  if (!method %in% c("nonparametric_bootstrap", "mbco")) .residual_sd_stop(extract)
   # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
   .product_column_stop(extract)
   .stop_renamed_hold_at(...names())
@@ -96,6 +98,8 @@
 #'
 #' @keywords internal
 .pmed_plugin <- function(extract, x_ref, x_value, n_sim = 10000, seed = NULL, ...) {
+  # The nonparametric bootstrap can fall back on this estimate.
+  .residual_sd_stop(extract)
   # Match bootstrap semantics: explicit seeds reset and then advance caller RNG.
   if (!is.null(seed)) set.seed(seed)
   # Extract parameters
@@ -188,7 +192,8 @@
                               i_y = 0, i_m = 0,
                               lp_m0 = NULL, lp_y0 = NULL, u = NULL) {
   # Residual SDs are NULL/NA for non-Gaussian models; treat as 0 (unused there,
-  # since the family branch draws responses directly).
+  # since the family branch draws responses directly). Callers stop first when a
+  # Gaussian model has none: see `.residual_sd_stop()`.
   if (is.null(sigma_m) || is.na(sigma_m)) sigma_m <- 0
   if (is.null(sigma_y) || is.na(sigma_y)) sigma_y <- 0
 

@@ -295,6 +295,24 @@ NULL
   invisible(NULL)
 }
 
+#' Stop when a Gaussian model has no residual SD
+#'
+#' With both SDs taken as 0, each simulated P_med would be 0 or 1. A pooled object from missingmed
+#' has neither SD. An SD of 0 is a value and passes; a binary model needs none.
+#' @param extract A `MediationData` extract.
+#' @keywords internal
+.residual_sd_stop <- function(extract) {
+  ok <- function(s) length(s) == 1L && is.numeric(s) && is.finite(s) && s >= 0
+  bad <- c(mediator = .is_gaussian(extract@family_m) && !ok(extract@sigma_m),
+           outcome = .is_gaussian(extract@family_y) && !ok(extract@sigma_y))
+  if (!any(bad)) return(invisible(NULL))
+  stop("pmed() needs the residual SD of the ", paste(names(bad)[bad], collapse = " and "),
+       if (all(bad)) " models" else " model", ", but the extract has no valid ",
+       paste0("`", c("sigma_m", "sigma_y")[bad], "`", collapse = ", "), ". An object pooled over ",
+       "imputations keeps none, and pmed() cannot use it. Otherwise extract again from the ",
+       "fitted models, or use the formula interface.", call. = FALSE)
+}
+
 #' @keywords internal
 .unsupported_stop <- function(bad, why = NULL) {
   stop(
