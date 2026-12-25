@@ -259,3 +259,30 @@ test_that("a complete set of dummy names gives the right correlation under other
   expect_equal(c(res$correlated, res$unchecked), c(1L, 0L))
   expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10)
 })
+
+test_that("a factor that shares a column's name does not switch a valid check off", {
+  # A1 is a score; the unused factor A has a level 1.
+  d <- residual_check_data()
+  names(d)[names(d) == "C"] <- "A1"
+  d$M1 <- d$M1 + 0.5 * d$A1
+  d$A <- rep(factor(1:3), length.out = nrow(d))
+  d$site <- factor(1 + (d$G == "b"))
+  d$site2 <- as.numeric(d$G == "b") - mean(d$G == "b") # another coding of the same column
+  for (cv in c("A1", "site2")) {
+    case <- residual_check_extract(d, cv)
+    res <- count_warnings(pmed(case$ex, method = "plugin"))
+    expect_equal(c(res$correlated, res$unchecked), c(1L, 0L), info = cv)
+    expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10, info = cv)
+  }
+})
+
+test_that("a dummy for every treatment level gives no comparison of correlated residuals", {
+  # Without an intercept the a path is the mean of an arm, not a difference.
+  d <- residual_check_data()
+  fits <- list(stats::lm(M1 ~ 0 + arm, d), stats::lm(M2 ~ 0 + arm, d))
+  ex <- medfit::extract_mediation(fits[[1]], model_y = stats::lm(Y ~ arm + M1 + M2, d), treatment = "arm1",
+                                  mediator = c("M1", "M2"), mediator_models = fits[2], structure = "parallel", data = d)
+  res <- count_warnings(pmed(ex, method = "plugin"))
+  expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+  expect_match(res$value@diagnostics$parallel$reason, "every level of the treatment")
+})

@@ -127,7 +127,17 @@
   components <- matrix(NA_real_, length(starts), 2, dimnames = list(NULL, c("lower", "upper")))
   statuses <- matrix("root", length(starts), 2)
   tol <- min(1e-9, step / 1000000)
+  used <- tol
+  # A narrow interval can need a closer root than `tol` to meet the likelihood-ratio cutoff.
   root <- function(i, j) {
+    out <- root_at(i, j, tol)
+    if (is.na(out)) {
+      out <- root_at(i, j, 1e-13)
+      if (!is.na(out)) used <<- 1e-13
+    }
+    out
+  }
+  root_at <- function(i, j, tol) {
     ans <- tryCatch(stats::uniroot(excess, c(grid[i], grid[j]), tol = tol), error = function(e) NULL)
     if (is.null(ans) || !is.finite(ans$f.root) || abs(ans$f.root) > 1e-5) return(NA_real_)
     # Verify signs in the original bracket and on either side of the root.
@@ -155,5 +165,5 @@
     endpoint_status = if (nrow(components) == 1) stats::setNames(statuses[1, ], c("lower", "upper")) else
       c(lower = "failed", upper = "failed"),
     status = status, verified = status == "ok", components = components,
-    scan_spacing = max(diff(grid)), root_tolerance = tol)
+    scan_spacing = max(diff(grid)), root_tolerance = used)
 }

@@ -1,7 +1,7 @@
 # Release plan: probmed v0.7.5 (GitHub release only)
 
-Requested by the author on 2026-12-25 as a release pull request into `main`. Not authorized yet: the merge, the tag, the
-GitHub release. Not authorized: CRAN, win-builder, the pmed manuscript. Template: `tasks/plan-release-0.7.4.md`.
+Requested by the author on 2026-12-25 as a release pull request into `main`. Not authorized yet: the tag and the
+GitHub release. The author authorized the merge once checks are green later that day. Not authorized: CRAN, win-builder, the pmed manuscript. Template: `tasks/plan-release-0.7.4.md`.
 
 ## Scope (`dev` `20aa9ae` against `origin/main` `abb6632`)
 
@@ -26,3 +26,9 @@ as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one
 - [ ] R10. Merge `main` back into `dev`, bump to `0.7.5.9000`, update `CLAUDE.md` and `.STATUS`.
 
 ## Release record
+
+- **R6, Codex review of the release diff on `5c1be1d`:** release with named changes. All were reproduced, fixed and tested: an unused
+  factor with a matching name switched off a valid residual check; a dummy for every treatment level (`0 + arm`) gave a
+  comparison based on group means; a P_med root located to 1e-9 could miss the cutoff for a small contrast, so the interval was
+  withheld (now retried at 1e-13); NEWS corrected. Not taken up: levels unused in the fitted rows leave the check off, with a
+  warning. The wrong primary estimate for `0 + arm` in parallel models is older than 0.7.5 and is in NEWS.

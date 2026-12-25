@@ -519,7 +519,8 @@
 #' the data (`poly()`), the check cannot run: the diagnostics then say
 #' `residual_correlation_checked = FALSE` with the reason, and a warning says so (GitHub #247). The
 #' same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
-#' or, for `lm()` fits, its residual SDs, and when factor dummies could mean another coding. An offset that changes none of them is
+#' or, for `lm()` fits, its residual SDs, when factor dummies could mean another coding, and
+#' when an a path is a group mean (`M ~ 0 + arm`). An offset that changes none of them is
 #' not found. An SEM extract is refitted with free intercepts and slopes,
 #' so its constraints can escape detection.
 #'
@@ -552,9 +553,17 @@
     if (!has_int(j)) D <- D[, colnames(D) != "(Intercept)", drop = FALSE]
     stats::lm.fit(D, stats::model.response(frame))
   }
-  # Factor dummies are rebuilt as the refit check rebuilds them.
-  by_columns <- function(j) {
-    D <- do.call(cbind, c(if (has_int(j)) list(rep(1, nrow(data))), lapply(labels(j), .design_column, data = data)))
+  # `dummies` are the labels read as factor dummies; the others are columns or terms.
+  by_columns <- function(j, dummies) {
+    column <- function(label) {
+      if (label %in% dummies) {
+        v <- .factor_dummy_sources(label, data)
+        if (length(v) != 1L) stop("ambiguous")
+        return(ifelse(is.na(data[[v]]), NA_real_, as.numeric(paste0(v, data[[v]]) == label)))
+      }
+      if (label %in% names(data)) as.numeric(data[[label]]) else .design_column(label, data)
+    }
+    D <- do.call(cbind, c(if (has_int(j)) list(rep(1, nrow(data))), lapply(labels(j), column)))
     colnames(D) <- c(if (has_int(j)) "(Intercept)", labels(j))
     y <- as.numeric(data[[extract@mediators[j]]])
     rownames(D) <- names(y) <- seq_along(y)
@@ -562,6 +571,16 @@
     fit <- stats::lm.fit(D[ok, , drop = FALSE], y[ok], tol = 1e-11)
     if (fit$rank < ncol(D)) stop("rank")
     fit
+  }
+  # Without an intercept and with a dummy for every level of the treatment, an a path is the mean of
+  # one group, so a P_med with the correlation counted would compare nothing.
+  arm <- if (is_lm) .factor_dummy_sources(tx, data) else character(0)
+  if (length(arm) == 1L && !tx %in% names(data)) {
+    all_levels <- paste0(arm, levels(as.factor(data[[arm]])))
+    if (any(vapply(seq_len(k), function(j) !has_int(j) && all(all_levels %in% labels(j)), logical(1)))) {
+      return(unchecked(paste("a mediator model has no intercept and a dummy for every level of the treatment,",
+                             "so its a path is the mean of a group and not a difference")))
+    }
   }
   # The rebuilt mediator models must be the fitted ones (GitHub #210: a function such as log()
   # redefined when the model was fitted gives a different design). The a path is compared with the
@@ -575,17 +594,28 @@
     if (!is_lm) return(TRUE)
     isTRUE(abs(sqrt(sum(fit$residuals^2) / fit$df.residual) / extract@sigma_mediators[j] - 1) <= 1e-6)
   }
-  rebuilt <- lapply(seq_len(k), function(j) {
-    if (is_lm && tryCatch(.dummies_unclear(labels(j), data, has_int(j)), error = function(e) TRUE)) return(FALSE)
+  # The residuals of the fitted model, TRUE when nothing could be rebuilt, or FALSE when no rebuild
+  # reproduces the model or two that do have other residuals.
+  rebuild <- function(j) {
+    readings <- if (is_lm) .label_readings(labels(j), data, has_int(j)) else list(character(0))
+    if (!length(readings)) return(FALSE)
     failed <- TRUE
-    for (build in c(by_formula, if (is_lm) by_columns)) {
-      fit <- tryCatch(build(j), error = function(e) NULL)
-      if (is.null(fit)) next
-      failed <- FALSE
-      if (is_fitted(fit, j)) return(fit$residuals)
+    found <- NULL
+    for (dummies in readings) {
+      for (build in c(if (!length(dummies)) by_formula, if (is_lm) function(j) by_columns(j, dummies))) {
+        fit <- tryCatch(build(j), error = function(e) NULL)
+        if (is.null(fit)) next
+        failed <- FALSE
+        if (!is_fitted(fit, j)) next
+        if (is.null(found)) found <- fit$residuals
+        if (!identical(names(found), names(fit$residuals)) ||
+            max(abs(found - fit$residuals)) > 1e-6 * stats::sd(found)) return(FALSE)
+        break
+      }
     }
-    failed
-  })
+    if (is.null(found)) failed else found
+  }
+  rebuilt <- lapply(seq_len(k), function(j) tryCatch(rebuild(j), error = function(e) TRUE))
   if (any(vapply(rebuilt, isTRUE, logical(1)))) {
     return(unchecked("the mediator models could not be rebuilt from the data"))
   }
