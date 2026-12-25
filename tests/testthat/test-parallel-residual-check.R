@@ -191,3 +191,18 @@ test_that("models without an intercept are rebuilt without one on both routes", 
   expect_equal(res$correlated, 1L)
   expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, 0.2132007, tolerance = 1e-6)
 })
+
+test_that("an offset that changes only the residual SD leaves the correlation unchecked", {
+  d <- residual_check_data()
+  d$o <- stats::resid(stats::lm(stats::rnorm(nrow(d)) ~ X + C, d))
+  fit <- function(y, more = NULL, ...) {
+    stats::lm(stats::reformulate(c("X", "I(C/sd(C))", more), y), data = d, ...)
+  }
+  ms <- c("M1", "M2")
+  fits <- list(fit("M1", offset = d$o), fit("M2"))
+  expect_equal(stats::coef(fits[[1]]), stats::coef(fit("M1")))
+  ex <- medfit::extract_mediation(fits[[1]], model_y = fit("Y", ms), treatment = "X", mediator = ms,
+                                  mediator_models = fits[2], structure = "parallel", data = d)
+  res <- count_warnings(pmed(ex, method = "plugin"))
+  expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+})
