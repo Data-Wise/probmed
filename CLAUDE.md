@@ -38,6 +38,7 @@ R/
 ├── aaa-imports.R, probmed-package.R, zzz.R, utils.R   # imports, docs, .onLoad, helpers
 ├── classes.R, generics.R, data.R                      # PmedResult, pmed() generic, multilevel_designs
 ├── methods-pmed.R, methods-print.R                    # pmed() methods; print/summary/plot
+├── methods-result.R                                   # confint() and as.data.frame() (#195), with their warnings
 ├── compute-core.R                                     # core P_med
 ├── compute-bootstrap.R                                # parametric + nonparametric bootstrap
 ├── compute-parallel.R, compute-parallel-mbco.R        # parallel mediation (joint P_med); `.parallel_terms_stop()` stops on transformed treatment or mediator terms
