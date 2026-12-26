@@ -55,17 +55,18 @@ test_that("models are compared by content, without environments", {
 })
 
 test_that("a result is copied without its call, and a used random number is seen", {
+  saved <- readRDS(testthat::test_path("fixtures", "results-probmed-0.7.6.rds"))$results$binary
+  expect_false(is.null(saved@call))
   run <- function(k) {
     cb_run(function() {
       stats::runif(k)
-      PmedResult(estimate = 0.5, ci_lower = NA_real_, ci_upper = NA_real_, ci_level = NA_real_, method = "plugin",
-                 x_ref = 0, x_value = 1, converged = TRUE, call = quote(f(x)))
+      saved
     })
   }
   a <- run(1)
   b <- run(2)
   expect_false("call" %in% names(a$result))
-  expect_identical(a$result$estimate, 0.5)
+  expect_identical(a$result$estimate, saved@estimate)
   expect_identical(a$result, b$result)
   expect_false(identical(a$other$next_draws, b$other$next_draws))
   e <- cb_run(function() stop("no"))
