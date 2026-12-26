@@ -1,4 +1,10 @@
-# probmed (development version)
+# probmed 0.7.6
+
+A patch release; no public function or argument is added or removed. `pmed()` and `pmed_probability_sensitivity()` now stop
+for more models that they would compute wrongly, and for models fitted with weights or an offset when medfit recorded them.
+**Rerun results from the kinds of model named below.** Estimates, and seeded draws and intervals, are unchanged for models that still run.
+
+## Bug fixes
 
 * `pmed()` now stops for five kinds of `lm()` or `glm()` extract that it does not support and for which P_med was usually
   wrong (#247). The message names the variable and says what to use instead:
