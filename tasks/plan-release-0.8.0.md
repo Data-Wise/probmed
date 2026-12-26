@@ -211,10 +211,14 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Files: `scripts/parity-manuscript.R`, `tests/testthat/test-parity-manuscript.R`, `CLAUDE.md`. Size S. Depends on: P1.
 
 ### Checkpoint release 0.8.0
-- [ ] The author has seen the S1 results.
-- [ ] All release checks, both sites, parity with DRIFT rows, and one review of the whole diff against `main`.
-- [ ] The first NEWS section names the four NIE properties and the two methods, checked by hand (the gate does not see properties or methods).
-- [ ] S1's build equals the release build for the interval code; otherwise the report is marked as older.
+- [x] The author has seen the S1 results (2026-12-26).
+- [x] All release checks, both sites, parity with DRIFT rows, and one review of the whole diff against `main`.
+  - Review of 2026-12-26 on `8580e73b`: four areas, each finding reproduced by a second reviewer, then a search for gaps. No blocker and no wrong number; six minor findings, all fixed in `7d329ce7`.
+  - Checks of 2026-12-26 on `7d329ce7`, in a copy with version 0.8.0: suite 834 tests, 0 failed, on medfit 0.21.3.9000 (17 skipped) and the 0.28.0 candidate (1 skipped, for a development version);
+    `rcmdcheck --as-cran` 0 errors, 0 warnings, 1 note (new submission, and a 404 for the coverage report until it is on `main`); release gate and no-skip run pass; both sites build and pass
+    `check-built-site.R`; parity 0 accuracy FAIL, 0 DRIFT.
+- [x] The first NEWS section names the four NIE properties and the two methods, checked by hand (the gate does not see properties or methods).
+- [x] S1's build equals the release build for the interval code; otherwise the report is marked as older.
 - [ ] The author decides on the release pull request, the merge and the tag.
 
 ## 0.9.0: #190, closed form (after 0.8.0)

@@ -29,7 +29,7 @@ Another level needs all \code{n_boot} draws of every requested effect, so it sto
 \code{pmed()} with \code{ci_level}), after a failed draw, and for the natural indirect effect (NIE) of a
 result saved by a version before 0.8.0. The plug-in has no interval and always stops.
 
-A warning names a requested NIE interval that is withheld, with the reason, MBCO limits that were
+A warning names a requested interval that is withheld, with the reason, MBCO limits that were
 not verified, and P_med limits from MBCO with several mediators, which can be too narrow
 (GitHub #248).
 }

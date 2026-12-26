@@ -84,6 +84,15 @@ test_that("another level uses the draws of the requested effects", {
   }
 })
 
+test_that("a level close to the stored one is another level", {
+  r <- rm_fit()
+  ci <- ci_of(r, level = 0.949)
+  expect_equal(unname(ci["p_med", ]), stats::quantile(r@boot_estimates, c(0.0255, 0.9745), names = FALSE), tolerance = 1e-14)
+  expect_false(any(ci == ci_of(r)))
+  skip_if_not_installed("nloptr")
+  expect_error(ci_of(rm_fit("mbco"), level = 0.95 + 1e-7), "MBCO limits exist only for the level")
+})
+
 test_that("another level stops when a requested effect lacks a draw", {
   r <- rm_fit()
   one <- rm_with(r, nie_boot_estimates = replace(r@nie_boot_estimates, 3, NA))
@@ -184,4 +193,23 @@ test_that("confint() warns with the reason for a bootstrap NIE interval that is 
   expect_match(warned(ci_of(x)), "the NIE of a draw is not finite")
   expect_length(warned(ci_of(x, "p_med")), 0L)
   expect_no_warning(df_of(x))
+})
+
+test_that("confint() says why the P_med interval of an incomplete bootstrap is missing", {
+  i <- 0
+  real <- probmed:::.pmed_core_simple
+  r <- with_mocked_bindings(rm_fit("nonparametric_bootstrap"), .pmed_core_simple = function(...) {
+    i <<- i + 1
+    if (i == 2) NA_real_ else real(...)
+  }, .package = "probmed")
+  expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
+  why <- "is not reported: fewer than 99% valid draws."
+  p_med <- paste("The P_med interval", why)
+  nie <- paste("The interval of the natural indirect effect", why)
+  expect_identical(warned(ci <- ci_of(r)), paste(p_med, nie))
+  expect_true(all(is.na(ci)))
+  expect_identical(warned(ci_of(r, "p_med")), p_med)
+  expect_identical(warned(ci_of(r, "nie")), nie)
+  # In a table the NA itself shows it.
+  expect_no_warning(df_of(r))
 })
