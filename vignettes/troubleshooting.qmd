@@ -261,7 +261,7 @@ assumption was not verified. To have the check run, extract with
 `data =` or use the formula interface. `print()` repeats the reason on a line beginning "Refit check: not
 run".
 
-If medfit recorded no weights and no offset, the warning begins "pmed() could not check this extract against its
+If medfit recorded no offset and no weights other than 1, the warning begins "pmed() could not check this extract against its
 stored data" and says so.
 
 ### The covariance of a binary equation differs
@@ -305,7 +305,7 @@ the last colon gives the reason. **Fix:** use the formula interface, `pmed(Y ~ X
 The result records the outcome of the check: `res@diagnostics$refit_verified` is `TRUE` when it passed
 and `NA` when it could not be run (a failed check stops instead), `res@diagnostics$refit_reason` gives the
 reason, and `res@diagnostics$refit_vcov_agrees` reports the covariance comparison for binary equations.
-`res@diagnostics$refit_recorded` is `TRUE` when medfit recorded no weights and no offset.
+`res@diagnostics$refit_recorded` is `TRUE` when medfit recorded no offset and no weights other than 1.
 `pmed_probability_sensitivity()` applies the same check and records `diagnostics$unweighted_verified`.
 
 Two related stops come from the formula interface and the saved design:

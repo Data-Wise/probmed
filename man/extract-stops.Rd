@@ -13,7 +13,6 @@
 \alias{.has_every_level}
 \alias{.transformed_mediator}
 \alias{.hidden_product}
-\alias{.matrix_columns}
 \alias{.columns_in_terms}
 \title{Stops for models that \code{pmed()} would compute wrongly (#247)}
 \usage{
@@ -38,8 +37,6 @@
 .transformed_mediator(extract, eqs)
 
 .hidden_product(extract, eq, additive = FALSE)
-
-.matrix_columns(term, name, x)
 
 .columns_in_terms(eq, labels, data)
 }
@@ -68,10 +65,6 @@ models with one mediator only? The coding of factors does not matter there.}
 \item{label}{The coefficient name of one level.}
 
 \item{labels}{The coefficient names of the equation.}
-
-\item{term}{The text of a term.}
-
-\item{name, x}{The name of the data column, and the column as a matrix.}
 }
 \value{
 \code{.extract_stops()}: \code{NULL}, invisibly, or an error.
@@ -93,8 +86,6 @@ name of a numeric variable.
 another?
 
 \code{.has_every_level()}: does every level of the variable behind \code{label} have a coefficient?
-
-\code{.matrix_columns()}: column numbers.
 
 \code{.columns_in_terms()}: a character vector with the term, named by the data column.
 }
@@ -122,8 +113,6 @@ unweighted refit of the stored column gives the extract.
 
 Each data column that an outcome term uses, other than as itself, gets the test of \code{.product_column()};
 a factor is tested by the indicator of each level, the column it has in a model.
-
-\code{Z[, 2]} uses the second, and \code{Z[, "b"]} the one with that name. For any other use, every column is tested.
 
 From the recorded terms, or else from the coefficient names: the text of a factor level is not a
 variable name, and \verb{poly(XM, 2)1} names a column of \code{poly(XM, 2)}.

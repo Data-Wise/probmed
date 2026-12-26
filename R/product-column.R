@@ -86,7 +86,16 @@ NULL
   lead <- .leading_call(label)
   vars <- if (is.null(lead)) {
     v <- names(data)[startsWith(label, names(data))]
-    v[!vapply(data[v], is.numeric, logical(1))]
+    v <- v[!vapply(data[v], is.numeric, logical(1))]
+    # `arm1` is a column of `arm`, not of a factor `a`: the rest must name a level or a contrast column.
+    if (length(v) > 1L) {
+      v <- Filter(function(name) {
+        k <- attr(data[[name]], "contrasts", exact = TRUE)
+        levels <- unique(as.character(data[[name]]))
+        .byte_text(label, nchar(name, "bytes") + 1L) %in% c(levels, seq_along(levels), if (is.matrix(k)) colnames(k))
+      }, v)
+    }
+    v
   } else {
     intersect(all.vars(.parse_label(lead)), names(data))
   }

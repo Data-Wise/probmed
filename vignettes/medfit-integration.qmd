@@ -154,7 +154,7 @@ res_extract@diagnostics[c("refit_verified", "refit_reason", "refit_vcov_agrees")
 `refit_verified` is `TRUE` when the check passed and `NA` when it could not be run; a failed check stops.
 `refit_reason` names why the check was not run, and `refit_vcov_agrees` reports the covariance
 comparison for binary equations (`NA` here, because both equations are Gaussian). `refit_recorded` is `TRUE`
-when medfit recorded no weights and no offset.
+when medfit recorded no offset and no weights other than 1.
 
 The check cannot detect every difference. A change smaller than the tolerance passes. Constant case
 weights in a binary equation leave its coefficients unchanged and alter only the covariance, so they
