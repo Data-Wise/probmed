@@ -14,7 +14,7 @@
 
 .parallel_refit_stop(check, extract)
 
-.parallel_refit_warn(check)
+.parallel_refit_warn(check, extract)
 }
 \arguments{
 \item{extract}{A \code{medfit::ParallelMediationData}.}

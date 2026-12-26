@@ -20,8 +20,8 @@
 )}
 }
 \description{
-A \code{medfit::MediationData} object records no case weights, offset, row index
-or formula, and \code{pmed()} assumes unweighted fits without offsets. Before any
+\code{pmed()} assumes unweighted fits without offsets, and an extract may have been
+edited or, from medfit before 0.27.0, carry no record of them. Before any
 computation, \code{pmed()} therefore refits each equation without weights on the
 data stored in the object (\verb{@data}), rebuilding factor, logical and
 transformed predictors from their coefficient names, and compares every
@@ -36,6 +36,10 @@ stop as well.
 }
 \details{
 \itemize{
+\item Extracts made by medfit 0.27.0 or later record the weights and the
+offset of each model. Recorded weights or a recorded offset stop first, also
+when a refit could not show them. Weights that are all 1 (within 1e-8) and an
+offset that is exactly 0 in every row are accepted.
 \item A mismatch stops and points to the formula interface of \code{\link[=pmed]{pmed()}}, which
 fits both models itself.
 \item When the check cannot be run (no stored data, a variable missing from it,
@@ -44,13 +48,15 @@ a factor with stored non-default contrasts, or an extract from a source
 other than \code{stats}, such as lavaan), \code{pmed()} computes the estimate, warns
 once and \code{print()} notes it; if the computation stops, no warning is given.
 \item A binary equation whose covariance matrix differs from its model-based
-covariance (a robust covariance matrix, or constant weights, which leave
-the coefficients unchanged) also warns; a Gaussian equation's covariance
+covariance (a robust covariance matrix, or constant weights that medfit
+did not record) also warns; a Gaussian equation's covariance
 matrix is not compared, so a robust covariance matrix is accepted.
 }
 
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
+\verb{@diagnostics$refit_recorded} is \code{TRUE} when medfit recorded no weights and no
+offset in either model.
 
 An extract also stops when a Gaussian model has no residual standard deviation
 (\code{sigma_m} or \code{sigma_y}), as in an object pooled over imputations with

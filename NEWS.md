@@ -1,6 +1,21 @@
 # probmed (development version)
 
-* No user-visible changes since 0.7.5 yet.
+* `pmed()` and `pmed_probability_sensitivity()` now stop for an extract whose models medfit recorded as fitted with
+  weights or an offset, and name the model (#219). medfit 0.27.0 or later makes this record for `lm()` and `glm()` models.
+  An extract made by an earlier version is checked as before, by a refit. The new stop finds three kinds of model that ran:
+    * a binary model with constant weights, which only gave a warning about the covariance matrix;
+    * a weighted or offset model that cannot be refitted from the stored data, such as one with a `poly()` term, which
+      only gave a warning;
+    * a model with an `X:M` term whose outcome model has weights or an offset too small for the refit to notice.
+
+  **Rerun results from such models**, also when an earlier medfit made the extract: fit the models again without weights
+  and without an offset.
+* Weights that are all 1 (within 1e-8) are accepted, also in a mediator model that goes with an `X:M` term, which stopped
+  before. Only an offset that is exactly 0 in every row is accepted.
+* When an extract cannot be refitted but medfit recorded no weights and no offset, the warning and `print()` say so.
+  `@diagnostics$refit_recorded` is `TRUE` when medfit recorded none.
+* lavaan extracts have no such record. Sampling weights in a lavaan model are still not detected, except that the
+  nonparametric bootstrap warns when its refit has other paths (#219).
 
 # probmed 0.7.5
 

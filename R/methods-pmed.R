@@ -312,8 +312,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 
 #' Compute P_med from MediationData
 #'
-#' A `medfit::MediationData` object records no case weights, offset, row index
-#' or formula, and `pmed()` assumes unweighted fits without offsets. Before any
+#' `pmed()` assumes unweighted fits without offsets, and an extract may have been
+#' edited or, from medfit before 0.27.0, carry no record of them. Before any
 #' computation, `pmed()` therefore refits each equation without weights on the
 #' data stored in the object (`@data`), rebuilding factor, logical and
 #' transformed predictors from their coefficient names, and compares every
@@ -326,6 +326,10 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' matrix passed to `lm(contrasts = )` is not recorded in the extract and can
 #' stop as well.
 #'
+#' * Extracts made by medfit 0.27.0 or later record the weights and the
+#'   offset of each model. Recorded weights or a recorded offset stop first, also
+#'   when a refit could not show them. Weights that are all 1 (within 1e-8) and an
+#'   offset that is exactly 0 in every row are accepted.
 #' * A mismatch stops and points to the formula interface of [pmed()], which
 #'   fits both models itself.
 #' * When the check cannot be run (no stored data, a variable missing from it,
@@ -334,12 +338,14 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   other than `stats`, such as lavaan), `pmed()` computes the estimate, warns
 #'   once and `print()` notes it; if the computation stops, no warning is given.
 #' * A binary equation whose covariance matrix differs from its model-based
-#'   covariance (a robust covariance matrix, or constant weights, which leave
-#'   the coefficients unchanged) also warns; a Gaussian equation's covariance
+#'   covariance (a robust covariance matrix, or constant weights that medfit
+#'   did not record) also warns; a Gaussian equation's covariance
 #'   matrix is not compared, so a robust covariance matrix is accepted.
 #'
 #' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
 #' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
+#' `@diagnostics$refit_recorded` is `TRUE` when medfit recorded no weights and no
+#' offset in either model.
 #'
 #' An extract also stops when a Gaussian model has no residual standard deviation
 #' (`sigma_m` or `sigma_y`), as in an object pooled over imputations with
@@ -436,8 +442,8 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' The object must also pass a consistency check: an unweighted refit of both
 #' equations from the data stored in it must reproduce every coefficient, the
 #' covariance matrix and both residual standard deviations. Otherwise `pmed()`
-#' stops, because it cannot verify that the fit has no non-unit weights and no
-#' offset. The check therefore also rejects a robust (sandwich) covariance
+#' stops, because it cannot verify that the stored data and unweighted fits
+#' without an offset give this extract. The check therefore also rejects a robust (sandwich) covariance
 #' matrix and an outcome model without an intercept. Factor and logical
 #' covariates with default contrasts are rebuilt from their coefficient names. The check cannot be run
 #' when `@data` is `NULL`, with `poly()` or spline terms, or when a coefficient
@@ -508,6 +514,8 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' transformed response such as `log(Y)`, which must be its own column of the data). An extract
 #' that cannot be checked (lavaan, no stored data, a `poly()` term) runs with a warning. The
 #' outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and `refit_reason`.
+#' Weights or an offset that medfit recorded stop first; `refit_recorded` is `TRUE` when it
+#' recorded none.
 #' The nonparametric bootstrap and `"mbco"` also need models that can be refitted with an
 #' intercept from the columns of `extract@data`, and stop otherwise (a factor covariate, no
 #' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model

@@ -57,6 +57,8 @@ SDs (weights, an offset, models fitted to different rows, an edited extract, or 
 transformed response such as \code{log(Y)}, which must be its own column of the data). An extract
 that cannot be checked (lavaan, no stored data, a \code{poly()} term) runs with a warning. The
 outcome is in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}) and \code{refit_reason}.
+Weights or an offset that medfit recorded stop first; \code{refit_recorded} is \code{TRUE} when it
+recorded none.
 The nonparametric bootstrap and \code{"mbco"} also need models that can be refitted with an
 intercept from the columns of \code{extract@data}, and stop otherwise (a factor covariate, no
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model

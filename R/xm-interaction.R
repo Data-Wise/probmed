@@ -205,8 +205,9 @@ NULL
     .stop_aliased(extract)
     # A result of the formula interface holds a saved design; that advice is spent.
     saved <- !is.null(attr(extract, "probmed_design", exact = TRUE))
-    stop("pmed() cannot check this treatment-by-mediator extract for weights ",
-         "or an offset: an unweighted refit from the stored data could not be ",
+    stop("pmed() cannot check this treatment-by-mediator extract ",
+         if (.recorded_fit(extract)$plain) "against its stored data" else "for weights or an offset",
+         ": an unweighted refit from the stored data could not be ",
          "run: ", chk$reason, ".",
          if (!saved) " Use the formula interface of pmed().", call. = FALSE)
   }
@@ -232,6 +233,8 @@ NULL
          " + ..., formula_m = ...)` (GitHub #219).", call. = FALSE)
   }
   .xm_check_continuous(ix)
+  # On the original: the converted object may have no place for medfit's record.
+  .recorded_fit_stop(ix)
   trt <- ix@treatment
   med <- ix@mediator
   y_terms <- setdiff(ix@outcome_predictors, "(Intercept)")
@@ -281,10 +284,21 @@ NULL
     converged = ix@converged,
     source_package = ix@source_package
   )
-  # medfit sets the weights attribute from the mediator model only. An
-  # outcome-only weighted fit or an outcome offset is caught by the strict
-  # refit check, which .pmed_compute() runs on every marked extract (#216).
-  if (!is.null(attr(ix@data, "medfit_weights"))) {
+  # A saved extract may come from another medfit version, whose record the new object cannot hold (no
+  # property, or refused by the validator). The record then travels as an attribute, for `.equation_record()`.
+  record <- if (S7::prop_exists(ix, "equations")) ix@equations
+  if (!is.null(record)) {
+    stored <- S7::prop_exists(ex, "equations") && tryCatch({
+      ex@equations <- record
+      TRUE
+    }, error = function(e) FALSE)
+    if (!stored) attr(ex, "probmed_equations") <- record
+  }
+  # medfit sets the weights attribute from the mediator model only, in every version. An
+  # outcome-only weighted fit or an outcome offset is caught by medfit's record,
+  # or by the strict refit check; .pmed_compute() uses both on a marked extract (#216).
+  weights_m <- attr(ix@data, "medfit_weights", exact = TRUE)
+  if (!is.null(weights_m) && !.all_near(weights_m, 1, 1e-8)) {
     stop("pmed() does not support weighted fits with a treatment-by-mediator ",
          "interaction in v1.", call. = FALSE)
   }

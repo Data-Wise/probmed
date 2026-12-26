@@ -149,7 +149,7 @@ test_that("only lm/glm extracts (source_package 'stats') are eligible", {
 test_that("weighted fits are rejected via the medfit_weights attribute", {
   ex <- pps_extract()
   dat <- ex@data
-  attr(dat, "medfit_weights") <- rep(1, nrow(dat))
+  attr(dat, "medfit_weights") <- rep(2, nrow(dat))
   ex@data <- dat
   expect_error(.pps_prepare(ex), "weight")
 })

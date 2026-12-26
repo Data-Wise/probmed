@@ -719,7 +719,7 @@ test_that("parallel inference still stops on weights that leave the slopes uncha
     m1 <- if (is.null(w_m)) stats::lm(M1 ~ X, d) else stats::lm(M1 ~ X, d, weights = w)
     m2 <- stats::lm(M2 ~ X, d)
     y <- if (is.null(w_y)) stats::lm(Y ~ X + M1 + M2, d) else stats::lm(Y ~ X + M1 + M2, d, weights = w4)
-    medfit::extract_mediation(
+    extract_unrecorded(
       object = m1, model_y = y, treatment = "X", mediator = c("M1", "M2"),
       mediator_models = list(m2), structure = "parallel", data = d
     )
