@@ -1,6 +1,6 @@
 # SPEC: natural indirect effect on the response scale; `as.data.frame()` and `confint()` (#191, part of #195)
 
-Status: rev 5, 2026-12-26, DRAFT: reviewed, findings applied; waits for the author. Rev 3 was approved on 2026-12-22; this revision follows `plan-release-0.8.0.md` (rev 9, approved 2026-12-26), task P2. Release 0.8.0.
+Status: rev 5, **approved by the author 2026-12-26**. Rev 3 was approved on 2026-12-22; this revision follows `plan-release-0.8.0.md` (rev 9, approved 2026-12-26), task P2. Release 0.8.0.
 What changed is listed at the end.
 
 ## Problem
