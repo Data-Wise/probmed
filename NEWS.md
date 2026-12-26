@@ -13,6 +13,8 @@
       is simulated and the NIE is not.
     * **Parallel mediators with `method = "mbco"` get no NIE interval**, because the limits of that method can be too narrow
       (#248). The NIE estimate is given. Use a bootstrap for an interval.
+    * A simulation study of the intervals is in the article "Choosing a confidence interval": coverage is .939 to .963 at N = 250 and
+      1000 when the outcome is not rare. With a 5% outcome or N = 50, some methods often give no interval.
 
 * New methods for `PmedResult` (#195):
     * `confint()` returns the intervals of P_med and the NIE. At another `level` it uses the bootstrap draws; `"mbco"` results

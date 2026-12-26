@@ -77,7 +77,8 @@ Results saved by versions before 0.8.0 do not have the \verb{nie_*} properties.}
 
 \item{nie_ci_lower, nie_ci_upper}{Numeric: bounds of its confidence interval; \code{NA} when no
 interval is reported. \code{diagnostics$nie} holds the \code{status} and, for a missing interval, the
-\code{reason}. Parallel MBCO never reports one (GitHub #248).}
+\code{reason}. Parallel MBCO never reports one (GitHub #248). The article "Choosing a confidence
+interval" shows how often these intervals contain the true value in simulated data.}
 
 \item{nie_boot_estimates}{Numeric vector: its bootstrap distribution, \code{NA} for a draw that is
 not valid (empty if not bootstrap)}
