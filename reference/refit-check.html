@@ -5,7 +5,8 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Refit agreement check for bare additive extracts (#209) — refit-check"><meta name="description" content="medfit::MediationData records no weights, offset, row index or formula, so
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Refit agreement check for bare additive extracts (#209) — refit-check"><meta name="description" content="An extract may be edited, and one from medfit before 0.27.0 has no
+record of weights or an offset (see .recorded_fit() for the record), so
 pmed() refits each equation without weights on extract@data, using the
 design that the computing methods use (the saved design of a
 formula-interface extract, otherwise one rebuilt by .design_column()), and compares
@@ -17,7 +18,13 @@ A logical column L gives the coefficient LTRUE (or LFALSE without an
 intercept). When the data also hold a numeric or logical column of that
 name, the refit uses that column, which may be why it disagrees (#223). An
 extract with a saved design does not rebuild its columns, so it gets no hint.
-Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or factor(L)."><meta property="og:description" content="medfit::MediationData records no weights, offset, row index or formula, so
+Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or factor(L).
+.equation_record() reads medfit's property equations (medfit 0.27.0 or later). The property is
+looked up in the object, not in the installed medfit: an extract may have been saved under another
+version. The attribute probmed_equations replaces it when .xm_as_mediation() could not store it.
+What is not recorded is unknown, never &quot;plain&quot;. The record is not evaluated or checked against the
+data, and it does not see later edits, so the refit check stays."><meta property="og:description" content="An extract may be edited, and one from medfit before 0.27.0 has no
+record of weights or an offset (see .recorded_fit() for the record), so
 pmed() refits each equation without weights on extract@data, using the
 design that the computing methods use (the saved design of a
 formula-interface extract, otherwise one rebuilt by .design_column()), and compares
@@ -29,7 +36,12 @@ A logical column L gives the coefficient LTRUE (or LFALSE without an
 intercept). When the data also hold a numeric or logical column of that
 name, the refit uses that column, which may be why it disagrees (#223). An
 extract with a saved design does not rebuild its columns, so it gets no hint.
-Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or factor(L)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
+Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or factor(L).
+.equation_record() reads medfit's property equations (medfit 0.27.0 or later). The property is
+looked up in the object, not in the installed medfit: an extract may have been saved under another
+version. The attribute probmed_equations replaces it when .xm_as_mediation() could not store it.
+What is not recorded is unknown, never &quot;plain&quot;. The record is not evaluated or checked against the
+data, and it does not see later edits, so the refit check stays."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -37,7 +49,7 @@ Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or fa
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.5</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.6</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -102,7 +114,8 @@ Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or fa
     </div>
 
     <div class="ref-description section level2">
-    <p><code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> records no weights, offset, row index or formula, so
+    <p>An extract may be edited, and one from medfit before 0.27.0 has no
+record of weights or an offset (see <code>.recorded_fit()</code> for the record), so
 <code><a href="pmed.html">pmed()</a></code> refits each equation without weights on <code>extract@data</code>, using the
 design that the computing methods use (the saved design of a
 formula-interface extract, otherwise one rebuilt by <code><a href="dot-design_column.html">.design_column()</a></code>), and compares
@@ -115,6 +128,11 @@ intercept). When the data also hold a numeric or logical column of that
 name, the refit uses that column, which may be why it disagrees (#223). An
 extract with a saved design does not rebuild its columns, so it gets no hint.
 Only a plain logical column is recognized, not a term such as <code>C &gt; 0</code> or <code>factor(L)</code>.</p>
+<p><code>.equation_record()</code> reads medfit's property <code>equations</code> (medfit 0.27.0 or later). The property is
+looked up in the object, not in the installed medfit: an extract may have been saved under another
+version. The attribute <code>probmed_equations</code> replaces it when <code><a href="dot-xm_as_mediation.html">.xm_as_mediation()</a></code> could not store it.
+What is not recorded is unknown, never "plain". The record is not evaluated or checked against the
+data, and it does not see later edits, so the refit check stays.</p>
     </div>
 
     <div class="section level2">
@@ -127,9 +145,17 @@ Only a plain logical column is recognized, not a term such as <code>C &gt; 0</co
 <span></span>
 <span><span class="fu">.refit_name_hint</span><span class="op">(</span><span class="va">extract</span>, reason <span class="op">=</span> <span class="st">"refitted"</span>, formula <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">.equation_record</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.all_near</span><span class="op">(</span><span class="va">values</span>, <span class="va">target</span>, <span class="va">tol</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.recorded_fit</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.recorded_fit_stop</span><span class="op">(</span><span class="va">extract</span>, caller <span class="op">=</span> <span class="st">"pmed()"</span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">.refit_stop</span><span class="op">(</span><span class="va">check</span>, <span class="va">extract</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">.refit_warn</span><span class="op">(</span><span class="va">check</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">.refit_warn</span><span class="op">(</span><span class="va">check</span>, <span class="va">extract</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -167,6 +193,18 @@ coefficients or residual SDs can come from a wrong column.</p></dd>
 <dd><p>Also offer the formula interface as a remedy.</p></dd>
 
 
+<dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
+<dd><p>Numeric vector, or <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-target-tol">target, tol<a class="anchor" aria-label="anchor" href="#arg-target-tol"></a></dt>
+<dd><p>Numbers.</p></dd>
+
+
+<dt id="arg-caller">caller<a class="anchor" aria-label="anchor" href="#arg-caller"></a></dt>
+<dd><p>The function named in the message.</p></dd>
+
+
 <dt id="arg-check">check<a class="anchor" aria-label="anchor" href="#arg-check"></a></dt>
 <dd><p>The list from <code>.refit_agreement()</code>.</p></dd>
 
@@ -178,6 +216,15 @@ checked), <code>reason</code> (why not, for <code>FALSE</code> or <code>NA</code
 (binary equations' model-based covariance; <code>NA</code> when not compared).</p>
 <p><code>.refit_compare()</code>: the list that <code>.refit_equation()</code> returns.</p>
 <p><code>.refit_name_hint()</code>: a sentence to append to a stop, or <code>""</code>.</p>
+<p><code>.equation_record()</code>: a list with one entry per equation, named <code>m</code> (or <code>m1</code>, <code>m2</code>, ... for
+parallel mediators) and <code>y</code>. Each entry holds <code>label</code> (a phrase that names the equation), <code>weighted</code>
+and <code>offset</code> (<code>TRUE</code>, <code>FALSE</code>, or <code>NA</code> when unknown), <code>design</code> (<code>TRUE</code> when the design is recorded),
+and <code>terms</code>, <code>contrasts</code> and <code>xlevels</code>. With <code>design = TRUE</code>, <code>contrasts = NULL</code> means that the
+equation has no factor; with <code>design = FALSE</code> all three are <code>NULL</code> and unknown. Weights within 1e-8 of 1
+count as none, because <code>n * w / sum(w)</code> rounds. An offset counts as none only when it is exactly 0
+in every row, because it has the units of the response.</p>
+<p><code>.recorded_fit()</code>: a list with <code>found</code>, a phrase that names an equation with weights or an
+offset, or <code>NULL</code>; and <code>plain</code>, <code>TRUE</code> only when every equation is recorded without them.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

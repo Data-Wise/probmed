@@ -98,7 +98,8 @@ PmedResult(
   of the refit check of
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md):
   `refit_verified` (`TRUE`, or `NA` when the check could not run),
-  `refit_reason` and `refit_vcov_agrees`
+  `refit_reason`, `refit_vcov_agrees` and `refit_recorded` (`TRUE` when
+  medfit recorded no offset and no weights other than 1)
 
 - call:
 

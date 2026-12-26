@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.5</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.6</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -263,7 +263,7 @@
 <p>The formula interface is the default route for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> models. A bare extract is needed for a lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> model and for parallel mediators, and it is convenient when the models were already fitted for another analysis.</p>
 </section><section class="level2"><h2 id="the-refit-check">The refit check<a class="anchor" aria-label="anchor" href="#the-refit-check"></a>
 </h2>
-<p>medfit’s extract records no case weights, offset or <code>subset</code>. The resampling methods refit models on the stored data, so an extract that the stored data do not reproduce would yield <span class="math inline">\(P_{med}\)</span> for a different model. Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> therefore refits each equation of a bare additive <code>MediationData</code> without weights on the stored data, with the equation’s own family. <code><a href="../reference/pmed.html">pmed()</a></code> compares every refitted coefficient and each Gaussian residual standard deviation with the extract, within a tolerance relative to the scale of the data. The <code>a_path</code>, <code>b_path</code> and <code>c_prime</code> slots must equal the stored coefficients exactly. For a binary equation, <code><a href="../reference/pmed.html">pmed()</a></code> also compares the stored covariance matrix with the model-based one and warns when they differ.</p>
+<p>An extract from medfit before 0.27.0 records no case weights, offset or <code>subset</code>; later versions record weights and offsets, and <code><a href="../reference/pmed.html">pmed()</a></code> stops when there are any. The resampling methods refit models on the stored data, so an extract that the stored data do not reproduce would yield <span class="math inline">\(P_{med}\)</span> for a different model. Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> therefore refits each equation of a bare additive <code>MediationData</code> without weights on the stored data, with the equation’s own family. <code><a href="../reference/pmed.html">pmed()</a></code> compares every refitted coefficient and each Gaussian residual standard deviation with the extract, within a tolerance relative to the scale of the data. The <code>a_path</code>, <code>b_path</code> and <code>c_prime</code> slots must equal the stored coefficients exactly. For a binary equation, <code><a href="../reference/pmed.html">pmed()</a></code> also compares the stored covariance matrix with the model-based one and warns when they differ.</p>
 <p>The result records the outcome in three diagnostics:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
@@ -277,8 +277,8 @@
 <span><span class="co">#&gt; $refit_vcov_agrees</span></span>
 <span><span class="co">#&gt; [1] NA</span></span></code></pre></div>
 </div>
-<p><code>refit_verified</code> is <code>TRUE</code> when the check passed and <code>NA</code> when it could not be run; a failed check stops. <code>refit_reason</code> names why the check was not run, and <code>refit_vcov_agrees</code> reports the covariance comparison for binary equations (<code>NA</code> here, because both equations are Gaussian).</p>
-<p>The check cannot detect every difference. A change smaller than the tolerance passes. Constant case weights in a binary equation leave its coefficients unchanged and alter only the covariance, so they produce the warning, not a stop. A passed check shows that the stored data reproduce the extract; it does not show that the model is correctly specified. <code><a href="../reference/pmed.html">pmed()</a></code> does not run the check, and warns, when the extract has no outcome column in its stored data, when a term cannot be rebuilt from the stored data (for example <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), or when the extract comes from lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>. An extract made without <code>data =</code> stores only the mediator model’s variables, so it is not checked:</p>
+<p><code>refit_verified</code> is <code>TRUE</code> when the check passed and <code>NA</code> when it could not be run; a failed check stops. <code>refit_reason</code> names why the check was not run, and <code>refit_vcov_agrees</code> reports the covariance comparison for binary equations (<code>NA</code> here, because both equations are Gaussian). <code>refit_recorded</code> is <code>TRUE</code> when medfit recorded no offset and no weights other than 1.</p>
+<p>The check cannot detect every difference. A change smaller than the tolerance passes. Constant case weights in a binary equation leave its coefficients unchanged and alter only the covariance, so they produce the warning, not a stop, unless medfit recorded them. A passed check shows that the stored data reproduce the extract; it does not show that the model is correctly specified. <code><a href="../reference/pmed.html">pmed()</a></code> does not run the check, and warns, when the extract has no outcome column in its stored data, when a term cannot be rebuilt from the stored data (for example <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), or when the extract comes from lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>. An extract made without <code>data =</code> stores only the mediator model’s variables, so it is not checked:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ex_nodata</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_m</span>, model_y <span class="op">=</span> <span class="va">fit_y</span>,</span>
@@ -403,6 +403,8 @@
 <li>A treatment-by-mediator interaction in a lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> model is not supported.</li>
 <li>Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract stops. So does one with a transformed treatment or a treatment interaction in a mediator model, a transformed mediator in the outcome model, or one mediator in another mediator’s model. A transformed column that you add to the data yourself, such as <code>X2 &lt;- X^2</code>, is not found and gives a wrong P_med.</li>
 <li>MBCO requires a Gaussian mediator and outcome.</li>
+<li>
+<code><a href="../reference/pmed.html">pmed()</a></code> stops for a factor covariate with contrasts other than treatment contrasts when the mediator or the outcome is binary, a stored product <code>XM &lt;- X * M</code> inside a term such as <code>poly(XM, 2)</code>, a mediator model for <code>log(M)</code> when the extract names <code>M</code>, and a parallel mediator model whose treatment coefficient is not active minus reference. See <a href="troubleshooting.html">Troubleshooting</a>.</li>
 </ul></section><section class="level2"><h2 id="support-summary">Support summary<a class="anchor" aria-label="anchor" href="#support-summary"></a>
 </h2>
 <table class="table caption-top">
@@ -471,7 +473,7 @@
 </tr>
 <tr class="odd">
 <td>Weighted fit</td>
-<td>stops (additive, <code>X:M</code> and parallel); one that cannot be checked (a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term, no stored data, lavaan sampling weights) is not detected</td>
+<td>stops (additive, <code>X:M</code> and parallel); one that cannot be refitted (a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term, no stored data) stops only if medfit recorded its weights (medfit 0.27.0 or later); lavaan sampling weights are not detected</td>
 <td>none where detected; otherwise as in the row for that extract</td>
 <td><a href="https://data-wise.github.io/medfit/articles/model-weights.html" class="external-link">weights</a></td>
 </tr>

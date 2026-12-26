@@ -17,7 +17,7 @@ copy.
 
 .parallel_refit_stop(check, extract)
 
-.parallel_refit_warn(check)
+.parallel_refit_warn(check, extract)
 ```
 
 ## Arguments

@@ -280,7 +280,17 @@ but `converged` is `FALSE`.
   too: store the transformed variable as its own column of `data`. An
   extract that cannot be checked (lavaan, no stored data, or a
   [`poly()`](https://rdrr.io/r/stats/poly.html) term) runs with a
-  warning, so weights in it are not detected.
+  warning; weights in it are found only if medfit recorded them
+  ([`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) extracts from medfit
+  0.27.0 or later).
+- **A factor treatment needs a reference arm.**
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  stops when the treatment coefficient is not the difference between two
+  arms: a mediator model with a coefficient for every arm
+  (`M1 ~ 0 + arm`), or an arm with sum contrasts. Fit every model with
+  an intercept and treatment contrasts; see
+  [Troubleshooting](https://data-wise.github.io/probmed/articles/troubleshooting.md).
 - **Linear paths only.** A transformed treatment in a mediator model
   (`I(X^2)`), a treatment-by-covariate interaction there (`arm * age`),
   a transformed mediator in the outcome model, or one mediator in

@@ -178,10 +178,12 @@ were already fitted for another analysis.
 
 ## The refit check
 
-medfit’s extract records no case weights, offset or `subset`. The
-resampling methods refit models on the stored data, so an extract that
-the stored data do not reproduce would yield \\P\_{med}\\ for a
-different model. Since version 0.7.1,
+An extract from medfit before 0.27.0 records no case weights, offset or
+`subset`; later versions record weights and offsets, and
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
+when there are any. The resampling methods refit models on the stored
+data, so an extract that the stored data do not reproduce would yield
+\\P\_{med}\\ for a different model. Since version 0.7.1,
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
 therefore refits each equation of a bare additive `MediationData`
 without weights on the stored data, with the equation’s own family.
@@ -213,13 +215,15 @@ res_extract@diagnostics[c("refit_verified", "refit_reason", "refit_vcov_agrees")
 not be run; a failed check stops. `refit_reason` names why the check was
 not run, and `refit_vcov_agrees` reports the covariance comparison for
 binary equations (`NA` here, because both equations are Gaussian).
+`refit_recorded` is `TRUE` when medfit recorded no offset and no weights
+other than 1.
 
 The check cannot detect every difference. A change smaller than the
 tolerance passes. Constant case weights in a binary equation leave its
 coefficients unchanged and alter only the covariance, so they produce
-the warning, not a stop. A passed check shows that the stored data
-reproduce the extract; it does not show that the model is correctly
-specified.
+the warning, not a stop, unless medfit recorded them. A passed check
+shows that the stored data reproduce the extract; it does not show that
+the model is correctly specified.
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) does
 not run the check, and warns, when the extract has no outcome column in
 its stored data, when a term cannot be rebuilt from the stored data (for
@@ -437,6 +441,13 @@ covers the extraction.
   mediator’s model. A transformed column that you add to the data
   yourself, such as `X2 <- X^2`, is not found and gives a wrong P_med.
 - MBCO requires a Gaussian mediator and outcome.
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  stops for a factor covariate with contrasts other than treatment
+  contrasts when the mediator or the outcome is binary, a stored product
+  `XM <- X * M` inside a term such as `poly(XM, 2)`, a mediator model
+  for `log(M)` when the extract names `M`, and a parallel mediator model
+  whose treatment coefficient is not active minus reference. See
+  [Troubleshooting](https://data-wise.github.io/probmed/articles/troubleshooting.md).
 
 ## Support summary
 
@@ -450,7 +461,7 @@ covers the extraction.
 | Bare `InteractionMediationData` | strict; unverifiable extracts stop | all five (Gaussian) | [interaction](https://data-wise.github.io/medfit/articles/model-interaction.html) |
 | `ParallelMediationData` | checked; weights, offsets and subsets stop | four (no model bootstrap) | [parallel](https://data-wise.github.io/medfit/articles/model-parallel.html) |
 | lavaan or `fit_sem()` extract | not run; warning | see [lavaan](https://data-wise.github.io/probmed/articles/lavaan-integration.md) | [lavaan](https://data-wise.github.io/medfit/articles/model-lavaan.html) |
-| Weighted fit | stops (additive, `X:M` and parallel); one that cannot be checked (a [`poly()`](https://rdrr.io/r/stats/poly.html) term, no stored data, lavaan sampling weights) is not detected | none where detected; otherwise as in the row for that extract | [weights](https://data-wise.github.io/medfit/articles/model-weights.html) |
+| Weighted fit | stops (additive, `X:M` and parallel); one that cannot be refitted (a [`poly()`](https://rdrr.io/r/stats/poly.html) term, no stored data) stops only if medfit recorded its weights (medfit 0.27.0 or later); lavaan sampling weights are not detected | none where detected; otherwise as in the row for that extract | [weights](https://data-wise.github.io/medfit/articles/model-weights.html) |
 
 **Next:** read [Working with lavaan
 Models](https://data-wise.github.io/probmed/articles/lavaan-integration.md).

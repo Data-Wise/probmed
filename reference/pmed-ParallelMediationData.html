@@ -17,7 +17,7 @@ See vignette(&quot;parallel-mediation&quot;, package = &quot;probmed&quot;) for 
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.5</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.6</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -148,12 +148,21 @@ interaction there (<code>arm * age</code>), a transformed mediator in the outcom
 mediator in another mediator's model. The check reads the
 term labels, so a column built by hand, such as <code>X2 &lt;- X^2</code>, is not found. A transformed
 treatment in the outcome model is accepted, because it cancels.</p>
+<p>The treatment coefficient in each mediator model must be the difference between two arms. With a
+factor treatment, every method stops for a mediator model with contrasts that give another
+quantity (such as sum contrasts; -0.5 and 0.5 are accepted), or without an intercept and with a
+coefficient for every arm, as in <code>M1 ~ 0 + arm</code>. Two numeric arm indicators, <code>0 + control + active</code>,
+are not found. A stored product of the treatment and a mediator stops, also inside another term of
+the outcome model, and so does a mediator model that medfit recorded as fitted for a transformed
+mediator (GitHub #247).</p>
 <p>Before computing, every method refits an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> extract without weights on
 <code>extract@data</code> and stops when the refit does not reproduce its coefficients and residual
 SDs (weights, an offset, models fitted to different rows, an edited extract, or a
 transformed response such as <code>log(Y)</code>, which must be its own column of the data). An extract
 that cannot be checked (lavaan, no stored data, a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term) runs with a warning. The
 outcome is in <code>@diagnostics$refit_verified</code> (<code>TRUE</code> or <code>NA</code>) and <code>refit_reason</code>.
+Weights or an offset that medfit recorded stop first; <code>refit_recorded</code> is <code>TRUE</code> when it
+recorded none.
 The nonparametric bootstrap and <code>"mbco"</code> also need models that can be refitted with an
 intercept from the columns of <code>extract@data</code>, and stop otherwise (a factor covariate, no
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
