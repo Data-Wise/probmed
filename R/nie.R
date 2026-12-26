@@ -117,3 +117,60 @@
   ex <- x@source_extract
   is.null(ex) || !S7::prop_exists(ex, which) || .is_gaussian(S7::prop(ex, which))
 }
+
+#' Attach the natural indirect effect to a finished result (#191)
+#'
+#' Called once, where `.pmed_compute()` and `.pmed_compute_parallel()` return, so after every stop.
+#' Draws no random numbers and changes no other property. Gaussian models: the stored indirect
+#' effect (estimate, draws and bounds) times the contrast. `diagnostics$nie` records why an interval
+#' is missing.
+#' @param res A [PmedResult] of this call.
+#' @param extract The extract it was computed from.
+#' @param x_ref,x_value The contrast.
+#' @keywords internal
+.attach_nie <- function(res, extract, x_ref, x_value) {
+  delta <- x_value - x_ref
+  dg <- res@diagnostics
+  raw <- unname(c(res@ie_estimate, res@ie_ci_lower, res@ie_ci_upper))
+  value <- .nie_finite(raw * delta)
+  estimate <- value[1]
+  ci <- if (delta < 0) value[3:2] else value[2:3]
+  draws <- .nie_finite(unname(res@ie_boot_estimates) * delta)
+
+  bad_draw <- anyNA(draws[is.finite(res@boot_estimates)])
+  bad_value <- anyNA(value[!is.na(raw)])
+  # The first case that applies counts.
+  info <- if (res@method == "mbco" && .is_parallel_result(res)) {
+    ci <- c(NA_real_, NA_real_)
+    c("withheld", "limits for several mediators can be too narrow, GitHub #248")
+  } else if (identical(dg$interval_status, "bootstrap_incomplete")) {
+    c("bootstrap_incomplete", "fewer than 99% valid draws")
+  } else if (bad_draw || bad_value) {
+    # Failed draws can be a biased subset, so their mean is not used either.
+    if (bad_draw) estimate <- .nie_fit(extract, x_ref, x_value)
+    ci <- c(NA_real_, NA_real_)
+    c("nonfinite", if (bad_draw) "the NIE of a draw is not finite" else "the NIE is not finite")
+  } else if (res@method == "mbco") {
+    reason <- dg$ie$reason %||% NA_character_
+    if (is.na(reason) && !isTRUE(dg$ie$verified)) reason <- "the limits were not verified"
+    c(dg$ie$status, reason)
+  } else {
+    c(if (res@method == "plugin") "none" else "ok", NA_character_)
+  }
+  dg$nie <- list(status = info[1], reason = info[2])
+  S7::props(res) <- list(
+    diagnostics = dg, nie_estimate = estimate, nie_ci_lower = ci[1], nie_ci_upper = ci[2], nie_boot_estimates = draws
+  )
+  res
+}
+
+#' @rdname dot-attach_nie
+#' @keywords internal
+.nie_fit <- function(extract, x_ref, x_value) {
+  ie <- if (S7::S7_inherits(extract, medfit::ParallelMediationData)) {
+    sum(extract@a_paths * extract@b_paths)
+  } else {
+    extract@a_path * .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
+  }
+  .nie_finite(unname(ie) * (x_value - x_ref))
+}

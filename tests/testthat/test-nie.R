@@ -272,3 +272,177 @@ test_that("print() gives the reason for a missing NIE or interval", {
   expect_identical(plug(0.43, list(status = "none", reason = NA_character_)), c("Estimate: 0.43", ""))
   expect_identical(plug(NA_real_, list(status = "nonfinite", reason = "why")), c("Estimate: NA", "Not reported: why"))
 })
+
+# --- Gaussian models: the stored indirect effect times the contrast ---------------------------------
+
+boot_methods <- c("parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")
+run_nie <- function(extract, method, x = c(0, 1), ..., n_boot = 30L) {
+  pmed(extract, method = method, x_ref = x[1], x_value = x[2], seed = 1, n_boot = n_boot, ...)
+}
+# The rule written out: estimate, draws and bounds times D, bounds exchanged for D < 0.
+expect_scaled <- function(r, D) {
+  ci <- c(r@ie_ci_lower, r@ie_ci_upper) * D
+  if (D < 0) ci <- rev(ci)
+  same <- function(got, want) {
+    expect_equal(got, unname(want), tolerance = 1e-14)
+    expect_null(names(got))
+    expect_true(all(1 / got[got %in% 0] > 0))
+  }
+  same(r@nie_estimate, r@ie_estimate * D)
+  same(r@nie_boot_estimates, r@ie_boot_estimates * D)
+  same(c(r@nie_ci_lower, r@nie_ci_upper), ci)
+}
+
+test_that("one Gaussian mediator: the NIE is the indirect effect times the contrast", {
+  ex <- nie_extract()
+  for (x in list(c(0, 1), c(0, 2), c(2, 1), c(1, 1))) {
+    D <- x[2] - x[1]
+    for (method in c("plugin", boot_methods)) {
+      r <- run_nie(ex, method, x, n_sim = 200)
+      expect_scaled(r, D)
+      expect_identical(r@diagnostics$nie, list(status = if (method == "plugin") "none" else "ok", reason = NA_character_))
+      expect_length(r@nie_boot_estimates, if (method == "plugin") 0L else 30L)
+      if (method != "plugin") expect_lte(r@nie_ci_lower, r@nie_ci_upper)
+    }
+    expect_equal(run_nie(ex, "plugin", x, n_sim = 200)@nie_estimate, ex@a_path * ex@b_path * D, tolerance = 1e-14)
+  }
+})
+
+test_that("with X:M the NIE uses the slope at the held level, and print() names it", {
+  d <- xm_dgp(n = 300)
+  p <- xm_fit_parts(d)
+  for (x in xm_contrasts) {
+    for (held in c("x_value", "x_ref")) {
+      h <- xm_held(x, held)
+      r <- xm_pmed(d, x, held)
+      want <- p$a * (p$b + p$d * h) * (x[["x_value"]] - x[["x_ref"]])
+      expect_equal(r@nie_estimate, want, tolerance = 1e-10)
+      expect_true(paste0("Natural Indirect Effect (outcome scale) at h = ", h, ":") %in% shown(r))
+      for (method in c(boot_methods, "mbco")) {
+        expect_scaled(xm_pmed(d, x, held, method = method, n_boot = 20L, n_sim = 100, seed = 1), x[["x_value"]] - x[["x_ref"]])
+      }
+    }
+  }
+})
+
+test_that("one-mediator MBCO: the NIE interval follows the limits of the indirect effect", {
+  ex <- nie_extract()
+  for (x in list(c(0, 1), c(0, 2), c(2, 1))) {
+    r <- run_nie(ex, "mbco", x)
+    expect_scaled(r, x[2] - x[1])
+    expect_true(is.finite(r@nie_ci_lower) && r@nie_ci_lower < r@nie_ci_upper)
+    expect_identical(r@nie_boot_estimates, numeric(0))
+    expect_identical(r@diagnostics$nie, list(status = "ok", reason = NA_character_))
+  }
+  expect_error(run_nie(ex, "mbco", c(1, 1)))
+  # The limits of the indirect effect fail, those of P_med do not.
+  r <- with_mocked_bindings(run_nie(ex, "mbco"), .mbco_ie_limits = function(...) .ie_result(reason = "why"), .package = "probmed")
+  expect_true(is.finite(r@ci_lower) && r@converged)
+  expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
+  expect_identical(r@nie_estimate, r@ie_estimate)
+  expect_identical(r@diagnostics$nie, list(status = "failed", reason = "why"))
+  expect_true("95% CI: not reported (why)" %in% shown(r))
+  # The other way round.
+  real <- probmed:::.mbco_invert_verified
+  r <- with_mocked_bindings(run_nie(ex, "mbco"), .mbco_invert_verified = function(est, excess, ...) real(NA_real_, excess, ...),
+                            .package = "probmed")
+  expect_true(is.na(r@ci_lower) && !r@converged)
+  expect_true(is.finite(r@nie_ci_lower))
+  expect_identical(r@diagnostics$nie$status, "ok")
+  # Limits without a recorded reason, missing or finite.
+  for (limits in list(list(status = "failed", verified = FALSE, bounds = c(lower = NA_real_, upper = NA_real_)),
+                      list(status = "truncated", verified = FALSE, bounds = c(lower = -1, upper = 2)))) {
+    r <- with_mocked_bindings(run_nie(ex, "mbco"), .mbco_ie_limits = function(...) limits, .package = "probmed")
+    expect_identical(r@diagnostics$nie, list(status = limits$status, reason = "the limits were not verified"))
+    expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), unname(limits$bounds))
+  }
+})
+
+test_that("parallel mediators: the NIE is the total indirect effect, without an interval for MBCO", {
+  ex <- extract_parallel(generate_parallel_data(n = 120, seed = 8))
+  total <- sum(ex@a_paths * ex@b_paths)
+  for (x in list(c(0, 1), c(2, 0), c(1, 1))) {
+    D <- x[2] - x[1]
+    for (method in c("plugin", boot_methods[1:2])) {
+      r <- run_nie(ex, method, x)
+      expect_scaled(r, D)
+      expect_identical(r@diagnostics$nie$status, if (method == "plugin") "none" else "ok")
+    }
+    expect_equal(run_nie(ex, "plugin", x)@nie_estimate, total * D, tolerance = 1e-14)
+  }
+  expect_error(run_nie(ex, "mbco", c(1, 1)))
+  r <- run_nie(ex, "mbco", c(0, 1))
+  expect_identical(r@diagnostics$ie$status, "ok")
+  expect_true(is.finite(r@ie_ci_lower))
+  expect_equal(r@nie_estimate, total, tolerance = 1e-8)
+  expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
+  reason <- "limits for several mediators can be too narrow, GitHub #248"
+  expect_identical(r@diagnostics$nie, list(status = "withheld", reason = reason))
+  out <- shown(r)
+  expect_true(paste0("95% CI: not reported (", reason, ")") %in% out)
+  # Its old limits stay visible, with a warning.
+  expect_true("Product of Coefficients (fitted scales):" %in% out)
+  expect_match(out[grep("^Interval status", out) + 1], "^Note: with several mediators these limits can be too narrow")
+  expect_false(has(shown(run_nie(ex, "parametric_bootstrap")), "too narrow"))
+  expect_false(has(shown(run_nie(nie_extract(), "mbco")), "too narrow"))
+})
+
+test_that("an incomplete bootstrap gives the plug-in NIE, no interval and a reason", {
+  ex <- nie_extract()
+  real <- probmed:::.mb_draw
+  fail <- function(k) {
+    i <- 0
+    function(...) {
+      i <<- i + 1
+      out <- real(...)
+      if (i <= k) out$reason <- "separated"
+      out
+    }
+  }
+  r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(0, 2), n_sim = 50, n_boot = 100L), .mb_draw = fail(2), .package = "probmed")
+  expect_identical(is.na(r@nie_boot_estimates), rep(c(TRUE, FALSE), c(2, 98)))
+  expect_equal(r@nie_estimate, 2 * ex@a_path * ex@b_path, tolerance = 1e-12)
+  expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
+  expect_identical(r@diagnostics$nie, list(status = "bootstrap_incomplete", reason = "fewer than 99% valid draws"))
+  r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(0, 2), n_sim = 50, n_boot = 100L), .mb_draw = fail(1), .package = "probmed")
+  expect_scaled(r, 2)
+  expect_identical(r@diagnostics$nie$status, "ok")
+})
+
+test_that("an NIE that overflows after scaling is NA, with a reason, and the rest stays", {
+  attach_nie <- probmed:::.attach_nie
+  ex <- nie_extract()
+  r <- run_nie(ex, "parametric_bootstrap", n_sim = 50)
+  bad <- r
+  bad@ie_boot_estimates[3] <- 1e300
+  out <- attach_nie(bad, ex, 0, 1e10)
+  expect_identical(which(is.na(out@nie_boot_estimates)), 3L)
+  expect_equal(out@nie_estimate, ex@a_path * ex@b_path * 1e10, tolerance = 1e-14)
+  expect_identical(c(out@nie_ci_lower, out@nie_ci_upper), c(NA_real_, NA_real_))
+  expect_identical(out@diagnostics$nie, list(status = "nonfinite", reason = "the NIE of a draw is not finite"))
+  expect_identical(out@boot_estimates, r@boot_estimates)
+  # A parallel model has its own formula at the fit.
+  two <- extract_parallel(generate_parallel_data(n = 60, seed = 8))
+  bad <- run_nie(two, "parametric_bootstrap")
+  bad@ie_boot_estimates[3] <- 1e300
+  expect_equal(attach_nie(bad, two, 0, 1e10)@nie_estimate, sum(two@a_paths * two@b_paths) * 1e10, tolerance = 1e-14)
+  # A negative effect without a contrast is 0, not -0.
+  bad@ie_estimate <- bad@ie_ci_lower <- -1
+  bad@ie_boot_estimates <- c(-1, NA)
+  bad@boot_estimates <- c(0.5, NA)
+  out <- attach_nie(bad, two, 1, 1)
+  expect_identical(1 / c(out@nie_estimate, out@nie_ci_lower, out@nie_ci_upper, out@nie_boot_estimates), c(Inf, Inf, Inf, Inf, NA))
+  # One limit of MBCO.
+  m <- run_nie(ex, "mbco")
+  m@ie_ci_upper <- 1e300
+  out <- attach_nie(m, ex, 0, 1e10)
+  expect_equal(out@nie_estimate, m@ie_estimate * 1e10)
+  expect_identical(c(out@nie_ci_lower, out@nie_ci_upper), c(NA_real_, NA_real_))
+  expect_identical(out@diagnostics$nie, list(status = "nonfinite", reason = "the NIE is not finite"))
+  # The estimate of the plug-in.
+  p <- run_nie(ex, "plugin", n_sim = 50)
+  p@ie_estimate <- 1e300
+  out <- attach_nie(p, ex, 0, 1e10)
+  expect_identical(out@nie_estimate, NA_real_)
+  expect_identical(out@diagnostics$nie$status, "nonfinite")
+})

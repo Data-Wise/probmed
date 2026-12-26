@@ -88,7 +88,7 @@
     refit_verified = refit$status, refit_reason = refit$reason,
     refit_recorded = .recorded_fit(extract)$plain
   ))
-  res
+  .attach_nie(res, extract, x_ref, x_value)
 }
 
 #' Stop for model terms that the joint closed form cannot represent
