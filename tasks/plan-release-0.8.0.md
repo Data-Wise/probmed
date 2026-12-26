@@ -188,7 +188,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ## Phase 2: #195, result methods
 
-- [ ] **F1. `as.data.frame()` and `confint()`.**
+- [x] **F1. `as.data.frame()` and `confint()`.** Built 2026-12-26.
   - Accept: one row each for P_med and the NIE; the default level returns the stored bounds; another level is recomputed only when the requested effect has draws and
     all are finite, and stops otherwise (MBCO, plug-in, any missing draw, no draws at all, old objects; `all(is.finite(numeric(0)))` is `TRUE` in R, so the number of draws is checked;
     the plug-in is refused before its missing level is compared); `level` and `parm` are checked first; a limit that was

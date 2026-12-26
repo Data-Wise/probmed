@@ -154,12 +154,14 @@ reference:
   - title: "Methods and Utilities"
     desc: >
       Generic methods for working with probmed objects, including
-      print, summary, and visualization functions.
+      print, summary, confidence intervals, tables and visualization.
     contents:
       - has_keyword("methods")
       - starts_with("print")
       - starts_with("summary")
       - starts_with("plot")
+      - as.data.frame-PmedResult
+      - confint-PmedResult
 
   - title: "Datasets"
     desc: >
