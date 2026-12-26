@@ -132,8 +132,8 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Files: `R/nie.R`, `test-nie.R`, `NEWS.md`, `vignettes/introduction.qmd`; help and README text. Size M. Depends on: E5.
 
 ### Checkpoint E
-- [ ] Every property that exists in 0.7.6 is unchanged (script of P1b). Full suite, `rcmdcheck --as-cran`, one math review, pull request.
-  - Done on `10597468`, 2026-12-26, except the pull request: 332 calls against 0.7.6 on medfit 0.21.3 and 0.27.0, only the listed additions differ; suite 819 tests, 0 failed (17 skipped on 0.21.3, 1 on 0.27.0);
+- [x] Every property that exists in 0.7.6 is unchanged (script of P1b). Full suite, `rcmdcheck --as-cran`, one math review, pull request (#261, merged as `fdeb1c0e`).
+  - Done on `10597468`, 2026-12-26: 332 calls against 0.7.6 on medfit 0.21.3 and 0.27.0, only the listed additions differ; suite 819 tests, 0 failed (17 skipped on 0.21.3, 1 on 0.27.0);
     `rcmdcheck --as-cran` 0 errors, 0 warnings, 1 note (new submission, development version); both sites build (the release one from a copy with version 0.8.0) and pass `check-built-site.R`.
   - Review of 2026-12-26 (`probmed-reviewer`, on `ada1b0f3`): PASS, no blocker; the formulas agreed with a separate oracle to 2e-15 over 138 fits. Applied: tests for `ci_level`, probit models, a reversed
     unit contrast, the order of the reasons and `X:M` at the fit; hand-built results without a contrast print; the logit rule is about five times faster.
@@ -159,6 +159,8 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - **New here:** the true NIE (October has only P_med). For the population: 0.2, 0.0104586, 0.0470488, 0.0487867 and 0.0117443 for designs 1 to 5 (computed twice, independently).
   - **The a = 0 cells are new designs,** with b = 0.4: true NIE 0 and P_med 0.5. Design 3 keeps a prevalence of 0.50, so its intercept becomes -0.43. Design 4 has a Gaussian outcome; it
     keeps the mediator intercept -0.25, so P(M = 1) falls from 0.549 to 0.488.
+  - **Set up 2026-12-26** in `scripts/coverage-nie/` (`manifest.dcf` fixes the settings), nothing submitted. 60 model-bootstrap datasets reproduce October's saved P_med limits to 2e-16; Hopper (R 4.4.0, medfit 0.21.3) agrees with macOS to
+    rounding, except the parametric bootstrap, whose normal draws depend on the platform. Measured cost: about 127 core-hours on the Mac, about 1.3 times that on Hopper.
   - Three pull-request steps: manifest, pilot, full run with report. Missing or repeated replication numbers and cluster failures are fixed before any summary.
   - **A manifest is fixed before the run:** truth from an oracle that does not use `R/nie.R`; for designs 2 to 5, coverage of both the value for the observed rows and the population
     value; `n_boot` 1000, `n_sim` 10000, level .95, contrast and links; package versions checked on Hopper; the exact a = 0 cells. The report says "single null", not "zero effect".
