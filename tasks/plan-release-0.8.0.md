@@ -58,12 +58,14 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 - [x] **P1. Start from 0.7.6.** Released and merged back; `dev` is 0.7.6.9000 (PR #259, 2026-12-26).
   - Shipped: part A (`test-extract-stops.R`, with the `0 + arm` stop) and part C (`test-recorded-fit.R`). Deferred: part B, so E4 leaves out the parallel `mbco` NIE interval.
   - The minimum medfit version does not rise. Hosted checks install medfit 0.21.3, which has no fit record; the tests that need the record run locally on 0.27.0.
-- [ ] **P1b. One comparison script** for two installed builds (0.7.6 against 0.8.0, later 0.8.0 against 0.9.0), each in its own library and a fresh session
+- [x] **P1b. One comparison script** for two installed builds (0.7.6 against 0.8.0, later 0.8.0 against 0.9.0), each in its own library and a fresh session
       with the same R and dependencies: old fields, names, missing positions, diagnostic keys, statuses, warnings, errors, the final random-number state and the next draws, over the
       four entry points. Only listed additions may differ; the stored call is compared separately, and stored models by content, not by `identical()`.
   - It also runs the 0.7.6 stops: every input that stopped still stops, and every input that ran still runs.
   - Accept: 0.7.6 against itself passes, and one planted difference is found.
   - Saves result files made by installed 0.7.1 and 0.7.6 builds for E2, with the script that made them.
+  - Done 2026-12-26: `scripts/compare-builds.R` (332 calls, about 50 s), `test-compare-builds.R`, `fixtures/make-results.R`. 0.7.6 against itself: no difference, on medfit 0.21.3 and
+    0.27.0. Two planted defects found: one extra random draw, and a bound changed by a factor of 1 + 1e-12. Against 0.7.5 it reports 14 calls, all of them stops that 0.7.6 added.
 - [ ] **P2. Revise SPEC-191-195, then review it.** One independent `probmed-math-review`. Its references to 0.7.1 and to plots go.
   - The revision settles: the printed layout (P_med first, then the NIE at the top of the indirect-effect block); the unit label ("risk difference" or "outcome scale");
     the rule for hiding the product of coefficients (Gaussian mediator and outcome, contrast 1, NIE present; a rule on the model, not a
