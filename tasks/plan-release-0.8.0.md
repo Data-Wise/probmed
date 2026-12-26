@@ -219,7 +219,8 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
     `check-built-site.R`; parity 0 accuracy FAIL, 0 DRIFT.
 - [x] The first NEWS section names the four NIE properties and the two methods, checked by hand (the gate does not see properties or methods).
 - [x] S1's build equals the release build for the interval code; otherwise the report is marked as older.
-- [ ] The author decides on the release pull request, the merge and the tag.
+- [x] Release pull request into `main` from `release/0.8.0`, asked for by the author on 2026-12-26.
+- [ ] The author decides on the merge, the tag, the GitHub release and the merge back into `dev`.
 
 ## 0.9.0: #190, closed form (after 0.8.0)
 

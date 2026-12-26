@@ -1,4 +1,7 @@
-# probmed (development version)
+# probmed 0.8.0
+
+A minor release: `pmed()` also reports the natural indirect effect, and its results have `confint()` and `as.data.frame()` methods.
+No function or argument is removed. P_med estimates, intervals and seeded draws are unchanged from 0.7.6.
 
 ## New features
 
