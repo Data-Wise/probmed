@@ -82,3 +82,21 @@ test_that("the raw-data profile gives LR = cutoff at the solver limits and fails
     parity_row("lr", lr(ref[["lower"]]), crit + 1e-3, 1e-6)$status, "FAIL"
   )
 })
+
+test_that("the eight classroom rows are all there, named, and show a changed value as DRIFT", {
+  ref <- parity_baselines()$classrooms
+  # Table of the supplement, from expected.csv of its replication archive (rounded there to three digits).
+  expect_identical(ref, c("1" = 0.6328, "2" = 0.6188, "3" = 0.6973, "4" = 0.6995, "5" = 0.7074, "6" = 0.6511, "7" = 0.7344, "8" = 0.6640))
+  rows <- parity_classroom_rows(ref)
+  expect_identical(rows$label, paste("classroom", 1:8, "plugin P_med (supplement)"))
+  expect_identical(rows$status, rep("SAME", 8L))
+  expect_identical(parity_classroom_rows(rev(ref)), rows)
+  moved <- parity_classroom_rows(replace(ref, "3", 0.6974))
+  expect_identical(moved$status, replace(rep("SAME", 8L), 3L, "DRIFT"))
+  expect_identical(parity_classroom_rows(replace(ref, "3", NA))$status[3], "DRIFT")
+  # Drift never fails the script.
+  expect_identical(parity_exit_status(moved), 0L)
+  expect_error(parity_classroom_rows(ref[-1]), "eight classrooms", fixed = TRUE)
+  expect_error(parity_classroom_rows(unname(ref)), "eight classrooms", fixed = TRUE)
+  expect_error(parity_classroom_rows(c(ref, "9" = 0.5)), "eight classrooms", fixed = TRUE)
+})
