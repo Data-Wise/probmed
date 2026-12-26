@@ -46,7 +46,7 @@ independent across \\j\\. When the data are available, probmed measures
 the residual correlation, and warns with the probability it would report
 under the observed correlation if that differs from the independent
 value by more than 0.01 (`@diagnostics$parallel`). When the check cannot
-run, for example without the data or with a
+run, for example without the data or with a factor or
 [`poly()`](https://rdrr.io/r/stats/poly.html) covariate,
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 warns that it could not check the assumption.

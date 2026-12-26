@@ -10,22 +10,20 @@ make it describe a different joint distribution. When extract@data can be refit,
 residual correlation is measured, the full-covariance plugin probability is computed, and
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 @diagnostics$parallel. Without data, or when the mediator models cannot be rebuilt from
-the data (poly()), the check cannot run: the diagnostics then say
+the data (a factor covariate, poly()), the check cannot run: the diagnostics then say
 residual_correlation_checked = FALSE with the reason, and a warning says so (GitHub #247). The
-same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
-or, for lm() fits, its residual SDs, and when factor dummies could mean another coding. An offset that changes none of them is
-not found. An SEM extract is refitted with free intercepts and slopes,
-so its constraints can escape detection."><meta property="og:description" content="The closed form uses only the marginal mediator SDs, so correlated mediator residuals
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+The extract does not say enough to rebuild factors safely: G1 can be a dummy, another contrast
+or a column, and an a path can be the mean of a group. Do not guess here."><meta property="og:description" content="The closed form uses only the marginal mediator SDs, so correlated mediator residuals
 make it describe a different joint distribution. When extract@data can be refit, the
 residual correlation is measured, the full-covariance plugin probability is computed, and
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 @diagnostics$parallel. Without data, or when the mediator models cannot be rebuilt from
-the data (poly()), the check cannot run: the diagnostics then say
+the data (a factor covariate, poly()), the check cannot run: the diagnostics then say
 residual_correlation_checked = FALSE with the reason, and a warning says so (GitHub #247). The
-same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
-or, for lm() fits, its residual SDs, and when factor dummies could mean another coding. An offset that changes none of them is
-not found. An SEM extract is refitted with free intercepts and slopes,
-so its constraints can escape detection."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+The extract does not say enough to rebuild factors safely: G1 can be a dummy, another contrast
+or a column, and an a path can be the mean of a group. Do not guess here."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -33,7 +31,7 @@ so its constraints can escape detection."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.4.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.5.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -103,12 +101,11 @@ make it describe a different joint distribution. When <code>extract@data</code> 
 residual correlation is measured, the full-covariance plugin probability is computed, and
 a warning is raised if the two differ by more than 0.01. The result is recorded in
 <code>@diagnostics$parallel</code>. Without data, or when the mediator models cannot be rebuilt from
-the data (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), the check cannot run: the diagnostics then say
+the data (a factor covariate, <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), the check cannot run: the diagnostics then say
 <code>residual_correlation_checked = FALSE</code> with the reason, and a warning says so (GitHub #247). The
-same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210)
-or, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits, its residual SDs, and when factor dummies could mean another coding. An offset that changes none of them is
-not found. An SEM extract is refitted with free intercepts and slopes,
-so its constraints can escape detection.</p>
+same holds when the rebuilt mediator models do not reproduce the extract's a paths (GitHub #210).
+The extract does not say enough to rebuild factors safely: <code>G1</code> can be a dummy, another contrast
+or a column, and an a path can be the mean of a group. Do not guess here.</p>
     </div>
 
     <div class="section level2">

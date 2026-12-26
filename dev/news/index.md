@@ -2,14 +2,18 @@
 
 ## probmed (development version)
 
-No public function or argument is added or removed. This version
+- No user-visible changes since 0.7.5 yet.
+
+## probmed 0.7.5
+
+A patch release; no public function or argument is added or removed. It
 corrects `method = "mbco"` limits for models with one mediator and adds
 two warnings. **Rerun one-mediator `method = "mbco"` results** when the
 residual variance of the mediator is close to 1, as in standardized data
 with a weak treatment-to-mediator path, when an interval is missing, or
 when you report the interval for the indirect effect and both paths are
-small. Estimates, and seeded draws and intervals of the other methods,
-are unchanged for models that still run.
+small. Point estimates, and seeded draws and intervals of the other
+methods, are unchanged for models that still run.
 
 ### Bug fixes
 
@@ -20,7 +24,9 @@ are unchanged for models that still run.
   limits hardly moved from its starting point. In a data set with 8 rows
   the lower limit was 0.467 instead of 0.454, marked as verified; in
   standardized data with a weak first path and 5,000 or 20,000 rows the
-  interval was sometimes missing.
+  interval was sometimes missing. It could also be missing when the
+  contrast from `x_ref` to `x_value` was very small compared with the
+  spread of the treatment.
 - `method = "mbco"` with one mediator now computes the limits of the
   indirect effect directly from the likelihood ratio
   ([\#248](https://github.com/data-wise/probmed/issues/248)). They could
@@ -38,19 +44,16 @@ are unchanged for models that still run.
   model with one mediator that fixes one of the two paths, such as
   `M ~ 0*X`, because it estimates both paths. Before, such a model could
   run when the free estimate was almost equal to the fixed value.
-- The check for correlated mediator residuals in parallel models now
-  also runs for [`lm()`](https://rdrr.io/r/stats/lm.html) models with a
-  factor or logical covariate or a factor treatment, and for models
-  without an intercept
-  ([\#247](https://github.com/data-wise/probmed/issues/247)). It was
-  skipped without a warning about the correlation for the first group.
-  In one example P_med was 0.767 with no warning about it, and 0.977
-  with the correlation counted. The estimate still assumes independent
-  residuals; the warning gives the other value. When the check cannot
-  run, for example with a [`poly()`](https://rdrr.io/r/stats/poly.html)
-  covariate, a factor with other contrasts or no stored data,
+- In parallel models,
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  now warns.
+  now warns when it cannot check for correlated mediator residuals
+  ([\#247](https://github.com/data-wise/probmed/issues/247)), for
+  example with a factor or [`poly()`](https://rdrr.io/r/stats/poly.html)
+  covariate, a factor treatment or no stored data. Before, it skipped
+  the check without a warning. The estimate assumes independent
+  residuals: in one example with a factor covariate P_med was 0.767, and
+  0.977 with the correlation counted. The check itself and the estimates
+  are unchanged.
 - `method = "nonparametric_bootstrap"` now warns when it refits a
   different model than the lavaan or
   [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
@@ -66,30 +69,35 @@ are unchanged for models that still run.
 
 ### Known problems
 
-- With parallel mediators, `method = "mbco"` is unchanged: P_med limits
-  can be slightly off with the status `"ok"` (in one data set with 50
-  rows a lower limit was off by about 0.0015), and the interval for the
-  indirect effect can be cut short or missing when the paths are small
+- With parallel mediators, the interval calculations of
+  `method = "mbco"` are unchanged: P_med limits can be slightly off with
+  the status `"ok"` (in one data set with 50 rows a lower limit was off
+  by about 0.0015), and the interval for the indirect effect can be cut
+  short or missing when the paths are small
   ([\#248](https://github.com/data-wise/probmed/issues/248)).
-- With one mediator, the `method = "mbco"` interval for P_med can still
-  be missing when the contrast from `x_ref` to `x_value` is about 0.01
-  standard deviations of the treatment or less. A larger contrast avoids
-  this, but it is another probability: use it only if it answers your
-  question.
-- The new warning of the nonparametric bootstrap does not find clusters,
-  fixed residual variances, or anything that moves P_med by 0.01 or
-  less. `method = "model_bootstrap"` also refits without weights or
-  fixed terms and does not give this warning.
+- In a parallel model without an intercept and with a separate indicator
+  for every arm, such as `M1 ~ 0 + arm`, P_med is wrong: the treatment
+  coefficient belongs to one group and is not a difference between arms.
+  Fit the mediator models with an intercept and a reference arm. This is
+  not new in 0.7.5.
+- The check for correlated residuals adds an intercept to an
+  [`lm()`](https://rdrr.io/r/stats/lm.html) model fitted without one, so
+  its correlation can be wrong there. This is not new in 0.7.5.
+- The new warning of the nonparametric bootstrap does not find clusters
+  or fixed residual variances, or changed paths that would move P_med by
+  0.01 or less. `method = "model_bootstrap"` also refits without weights
+  or fixed terms and does not give this warning.
 - For parallel lavaan and
   [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
   models, the check for correlated residuals refits with free intercepts
   and slopes. It can miss a correlation, or report a wrong one, in a
   model that fixes them or sets them equal. It also ignores sampling
-  weights. For [`lm()`](https://rdrr.io/r/stats/lm.html) models it
-  cannot find an offset that changes no coefficient and no residual
-  standard deviation.
+  weights. For [`lm()`](https://rdrr.io/r/stats/lm.html) models it does
+  not see an offset that leaves the a paths and the residual standard
+  deviations unchanged.
 - `method = "nonparametric_bootstrap"` stops with “no valid draws” for a
-  lavaan model whose outcome equation leaves out the treatment.
+  lavaan model with one mediator whose outcome equation leaves out the
+  treatment.
 - The three kinds of
   [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
   extract listed under 0.7.4
