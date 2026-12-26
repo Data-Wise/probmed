@@ -19,7 +19,9 @@ pmed_probability_sensitivity(
 \item{fit}{A \link{PmedResult} (its \code{x_ref}, \code{x_value} and source model are used) or
 a \code{medfit::MediationData} from an \code{lm}/\code{glm} fit with Gaussian mediator and
 outcome, no case weights, and no treatment-by-mediator interaction. Weights or
-an offset that medfit recorded stop (medfit 0.27.0 or later). An extract without that
+an offset that medfit recorded stop (medfit 0.27.0 or later). A stored product of the treatment
+and the mediator inside another term, and a mediator model that medfit recorded as fitted for a
+transformed mediator, stop too (GitHub #247). An extract without that
 record is checked by refitting both
 equations unweighted on the stored data, with the design \code{pmed()} uses,
 and comparing every coefficient and the residual SDs (the check of

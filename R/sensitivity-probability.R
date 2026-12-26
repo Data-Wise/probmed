@@ -766,7 +766,9 @@ PmedProbabilitySensitivity <- S7::new_class(
 #' @param fit A [PmedResult] (its `x_ref`, `x_value` and source model are used) or
 #'   a `medfit::MediationData` from an `lm`/`glm` fit with Gaussian mediator and
 #'   outcome, no case weights, and no treatment-by-mediator interaction. Weights or
-#'   an offset that medfit recorded stop (medfit 0.27.0 or later). An extract without that
+#'   an offset that medfit recorded stop (medfit 0.27.0 or later). A stored product of the treatment
+#'   and the mediator inside another term, and a mediator model that medfit recorded as fitted for a
+#'   transformed mediator, stop too (GitHub #247). An extract without that
 #'   record is checked by refitting both
 #'   equations unweighted on the stored data, with the design `pmed()` uses,
 #'   and comparing every coefficient and the residual SDs (the check of

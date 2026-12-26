@@ -74,7 +74,7 @@ expect_all_stop <- function(ex, pattern, info = NULL) {
 a1 <- "is not coded by level indicators"
 a2 <- "of the outcome model uses `XM`"
 a3 <- "a transformed mediator is not supported"
-a4 <- "is not the difference between that level and the reference level"
+a4 <- "is not the difference between an active and a reference level"
 a5 <- "has no intercept and a coefficient for every level of the treatment"
 
 # ---- A1 ----------------------------------------------------------------------
@@ -329,6 +329,57 @@ test_that("A2: what the extract cannot show keeps the behavior of 0.7.5", {
   expect_identical(es_message(es_plug(no_data)), "no error")
 })
 
+test_that("A2: a matrix covariate is tested by the column that the term uses", {
+  d <- es_data()
+  d$Z <- cbind(q = d$C, r = d$XM)
+  fm <- stats::lm(M ~ X + C, d)
+  one <- function(term, record) es_single(fm, stats::lm(stats::as.formula(paste("Y ~ X + M +", term)), d), d, record)
+  for (record in c(TRUE, FALSE)) {
+    for (term in c("I(Z[, 1]^2)", "poly(Z[, 1], 2)", "poly(Z[, \"q\"], 2)")) {
+      expect_equal(es_plug(one(term, record)), es_plug(one(sub("Z\\[[^]]*\\]", "C", term), record)),
+                   info = paste(term, record))
+    }
+    for (term in c("I(Z[, 2]^2)", "poly(Z[, \"r\"], 2)", "I(Z[, 1]^2) + I(Z[, 2]^2)", "Z")) {
+      expect_match(es_message(es_plug(one(term, record))), "of the outcome model uses `Z`", fixed = TRUE,
+                   info = paste(term, record))
+      expect_match(es_message(pmed_probability_sensitivity(one(term, record))), "equals the product", fixed = TRUE)
+    }
+  }
+  z <- cbind(a = 1, b = 2, c = 3)
+  expect_identical(.matrix_columns("I(Z[, 2] * Z[, 1L])", "Z", z), c(2L, 1L))
+  expect_identical(.matrix_columns("I(Z[, \"c\"] * Z[, 1L])", "Z", z), c(3L, 1L))
+  # Any other use tests every column.
+  for (term in c("I(Z[, k])", "I(Z[1:3, 2])", "I(Z[, \"d\"])", "I(Z[, 1] * Z[, k])", "log(Z)")) {
+    expect_identical(.matrix_columns(term, "Z", z), 1:3, info = term)
+  }
+})
+
+test_that("A2: a logical product and a treatment made in the formula are tested", {
+  d <- es_data()
+  d$XL <- d$X == 1 & d$Mb == 1
+  fm <- stats::glm(Mb ~ X, stats::binomial(), d)
+  for (record in c(TRUE, FALSE)) {
+    ex <- es_single(fm, stats::glm(Y ~ X + Mb + C + C:XL, data = d), d, record, mediator = "Mb")
+    expect_match(es_message(.extract_stops(ex)), "uses `XL`", fixed = TRUE)
+  }
+  h <- d
+  stats::contrasts(h$num) <- matrix(c(-0.5, 0.5), 2)
+  for (record in c(TRUE, FALSE)) {
+    for (arm in list(c("factor(X)", "factor(X)1"), c("as.factor(X)", "as.factor(X)1"),
+                     c("ifelse(X == 1, \"b\", \"a\")", "ifelse(X == 1, \"b\", \"a\")b"), c("num", "num1"))) {
+      for (term in c("poly(XM, 2)", "C:XM")) {
+        ex <- es_parallel(arm[1], arm[2], h, record, covariates = term)
+        expect_match(es_message(es_plug(ex)), a2, fixed = TRUE, info = paste(arm[1], term, record))
+      }
+      ex <- es_parallel(arm[1], arm[2], h, record, covariates = "XM")
+      expect_match(es_message(es_plug(ex)), "the covariate `XM` equals the product", fixed = TRUE)
+      expect_identical(es_message(es_plug(es_parallel(arm[1], arm[2], h, record, covariates = "poly(C, 2)"))), "no error")
+    }
+  }
+  expect_null(.two_arms("factor(G)2", d))
+  expect_null(.two_arms("X", d))
+})
+
 # ---- A3 ----------------------------------------------------------------------
 
 test_that("A3: a mediator model for a transformed mediator stops when the record shows it", {
@@ -346,20 +397,33 @@ test_that("A3: a mediator model for a transformed mediator stops when the record
   expect_identical(es_message(es_plug(ex)), "no error")
   # Each parallel mediator; the first, then the second.
   expect_all_stop(es_parallel("X + poly(C, 2)", "X", d, resp = "log(M)"), a3)
-  second <- es_parallel("X", "X", d)
-  attr(second, "probmed_equations")$m2$terms <- stats::terms(log(M2) ~ X)
-  expect_match(es_message(es_plug(second)), "the model of mediator `M2` was fitted for `log(M2)`", fixed = TRUE)
+  fits <- list(stats::lm(M ~ X, d), stats::lm(I(M2^2) ~ X + poly(C, 2), d), stats::lm(Y ~ X + M + M2, d))
+  second <- es_record(medfit::extract_mediation(
+    fits[[1]], model_y = fits[[3]], treatment = "X", mediator = c("M", "M2"), mediator_models = fits[2],
+    structure = "parallel", data = d
+  ), fits)
+  expect_match(es_message(es_plug(second)), "the model of mediator `M2` was fitted for `M2^2`", fixed = TRUE)
 })
 
-test_that("A3: only the plain name counts as the mediator, also for a binary response", {
+test_that("A3: another spelling of the mediator runs when the refit gives the extract", {
   d <- es_data()
   fy <- stats::glm(Y ~ X + Mb, data = d)
-  for (resp in c("factor(Mb)", "Mb == 1")) {
+  expected <- es_plug(es_single(stats::glm(Mb ~ X, stats::binomial(), d), fy, d, mediator = "Mb"))
+  for (resp in c("factor(Mb)", "Mb == 1", "as.integer(Mb)", "d$Mb")) {
     fm <- stats::glm(stats::as.formula(paste(resp, "~ X")), stats::binomial(), d)
-    # The number would be right, but the record cannot show that: the message says what to write.
-    expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))),
-                 "Write the name of the mediator alone as the response", fixed = TRUE)
+    expect_equal(es_plug(es_single(fm, fy, d, mediator = "Mb")), expected, info = resp)
   }
+  # The other outcome is another mediator.
+  fm <- stats::glm(1 - Mb ~ X, stats::binomial(), d)
+  expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))), a3, fixed = TRUE)
+  # A refit that cannot run shows nothing, so the model stops.
+  fm <- stats::glm(factor(Mb) ~ X + poly(C, 2), stats::binomial(), d)
+  expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))),
+               "Write the name of the mediator alone as the response", fixed = TRUE)
+  par <- es_parallel("X", "X", d)
+  same <- par
+  attr(same, "probmed_equations")$m2$terms <- stats::terms(d$M2 ~ X)
+  expect_equal(es_plug(same), es_plug(par))
 })
 
 test_that("A3: brackets, I() and as.numeric() are not transformations", {
@@ -408,8 +472,8 @@ test_that("A4: a factor treatment with other contrasts stops in every method", {
       stats::contrasts(h$num) <- matrix(k, 2, dimnames = list(NULL, "1"))
       expect_match(es_message(es_plug(es_parallel("num", "num1", h, record))), a4, fixed = TRUE)
     }
-    # Three arms: an indicator column, but the active level also has another column.
-    k <- matrix(c(0, 1, 0, 0, 1, 1), 3, dimnames = list(NULL, c("p", "q")))
+    # Three arms: an indicator column, but every other level differs from the active one in the other column too.
+    k <- matrix(c(0, 1, 0, 0, 1, 2), 3, dimnames = list(NULL, c("p", "q")))
     stats::contrasts(h$G) <- k
     expect_match(es_message(es_plug(es_parallel("G", "Gp", h, record))), a4, fixed = TRUE)
     # No reference row: the levels add up to the intercept.
@@ -490,6 +554,43 @@ test_that("A4: a treatment factor made in the formula runs, and an ordered treat
   expect_identical(es_message(es_plug(es_parallel("o", "o.L", d, record = FALSE))), "no error")
 })
 
+test_that("A4: every coding that gives a difference between two arms runs with the same number", {
+  d <- es_data()
+  expected <- es_plug(es_parallel("G", "G2", d))
+  codings <- list(
+    centered = stats::contr.treatment(3) - 1 / 3,
+    successive = matrix(c(-2, 1, 1, -1, -1, 2) / 3, 3, dimnames = list(NULL, c("2", "s"))), # MASS::contr.sdif(3)
+    shifted = matrix(c(0, 1, 0, 1, 1, 2), 3, dimnames = list(NULL, c("2", "3")))
+  )
+  for (name in names(codings)) {
+    h <- d
+    stats::contrasts(h$G) <- codings[[name]]
+    for (record in c(TRUE, FALSE)) {
+      expect_equal(es_plug(es_parallel("G", "G2", h, record)), expected, info = paste(name, record))
+    }
+  }
+  expect_true(.is_level_difference(stats::contr.treatment(3, base = 3), 1L))
+  for (k in list(stats::contr.sum(3), stats::contr.helmert(3), stats::contr.poly(3))) {
+    expect_false(.is_level_difference(k, 1L))
+  }
+})
+
+test_that("A4: a named contrast function with its own column names is unknown", {
+  skip_if_not_installed("MASS")
+  d <- es_data()
+  h <- d
+  stats::contrasts(h$G) <- MASS::contr.sdif(3)
+  ex <- es_parallel("G", "G2-1", h)
+  for (j in c("m1", "m2")) attr(ex, "probmed_equations")[[j]]$contrasts <- list(G = "contr.sdif")
+  expect_equal(es_plug(ex), es_plug(es_parallel("G", "G2", d)))
+})
+
+test_that("A4: the message for an ordered treatment does not advise the defaults, which gave the problem", {
+  d <- es_data()
+  d$o <- factor(d$arm, ordered = TRUE)
+  expect_match(es_message(es_plug(es_parallel("o", "o.L", d))), "Use factor(o, ordered = FALSE)", fixed = TRUE)
+})
+
 # ---- A5 ----------------------------------------------------------------------
 
 test_that("A5: a coefficient for every arm stops: factor, character and logical arms, and factor(X)1", {
@@ -517,6 +618,15 @@ test_that("A5: a coefficient for every arm stops: factor, character and logical 
   ex <- es_parallel("0 + arm", "armtrt", d)
   ex@data <- NULL
   expect_match(es_message(es_plug(ex)), a5, fixed = TRUE)
+})
+
+test_that("A5: a numeric column that repeats the indicator does not hide the arms", {
+  d <- es_data()
+  d$armtrt <- as.numeric(d$arm == "trt")
+  expect_match(es_message(es_plug(es_parallel("0 + arm", "armtrt", d, record = FALSE))), a5, fixed = TRUE)
+  # Another numeric variable of that name is the treatment itself.
+  d$armtrt <- d$C
+  expect_identical(es_message(es_plug(es_parallel("0 + armtrt", "armtrt", d, record = FALSE))), "no error")
 })
 
 test_that("A5: no intercept but a difference between arms runs with the same number", {
@@ -571,7 +681,7 @@ test_that("no label or level text is evaluated", {
     trt@treatment <- bad
     es_message(.extract_stops(trt))
     # A recorded response is compared, not evaluated.
-    trt <- es_parallel("X", "X", d)
+    trt <- es_parallel("X + poly(C, 2)", "X", d)
     attr(trt, "probmed_equations")$m1$terms <- stats::terms(stats::as.formula(paste(bad, "~ X")))
     expect_match(es_message(.extract_stops(trt)), a3, fixed = TRUE)
   }

@@ -8,10 +8,12 @@
 \alias{.coded_column}
 \alias{.covariate_coding}
 \alias{.treatment_coding}
+\alias{.is_level_difference}
 \alias{.every_arm}
 \alias{.has_every_level}
 \alias{.transformed_mediator}
 \alias{.hidden_product}
+\alias{.matrix_columns}
 \alias{.columns_in_terms}
 \title{Stops for models that \code{pmed()} would compute wrongly (#247)}
 \usage{
@@ -27,6 +29,8 @@
 
 .treatment_coding(extract, eqs)
 
+.is_level_difference(k, column)
+
 .every_arm(extract, eqs)
 
 .has_every_level(label, labels, eq, data)
@@ -34,6 +38,8 @@
 .transformed_mediator(extract, eqs)
 
 .hidden_product(extract, eq, additive = FALSE)
+
+.matrix_columns(term, name, x)
 
 .columns_in_terms(eq, labels, data)
 }
@@ -55,9 +61,17 @@ models with one mediator only? The coding of factors does not matter there.}
 
 \item{eqs}{The list from \code{.equation_record()}.}
 
+\item{k}{A contrast matrix with a row per level.}
+
+\item{column}{The number of the treatment's column.}
+
 \item{label}{The coefficient name of one level.}
 
 \item{labels}{The coefficient names of the equation.}
+
+\item{term}{The text of a term.}
+
+\item{name, x}{The name of the data column, and the column as a matrix.}
 }
 \value{
 \code{.extract_stops()}: \code{NULL}, invisibly, or an error.
@@ -75,7 +89,12 @@ name of a numeric variable.
 \code{.covariate_coding()}, \code{.treatment_coding()}, \code{.every_arm()}, \code{.transformed_mediator()} and
 \code{.hidden_product()}: what is wrong and what to do, for the message, or \code{NULL}.
 
+\code{.is_level_difference()}: is the coefficient of \code{column} the mean of one level minus that of
+another?
+
 \code{.has_every_level()}: does every level of the variable behind \code{label} have a coefficient?
+
+\code{.matrix_columns()}: column numbers.
 
 \code{.columns_in_terms()}: a character vector with the term, named by the data column.
 }
@@ -90,15 +109,21 @@ Standardization rebuilds a column \code{G1} as the indicator of level \code{1}. 
 the outcome model only for a binary outcome: a covariate cancels in a Gaussian one. A saved design of
 the formula interface is used as fitted, whatever its coding.
 
-The coefficient of an indicator column is that difference when the reference level has a row of zeros
-and the active level is in no other column. With two levels, any column that rises by exactly 1 from the
-first level to the second gives the difference too, such as (-0.5, 0.5).
+The mean of a level is its row of the contrast matrix times the coefficients. So a coefficient is the
+difference between two levels exactly when their rows differ by 1 in its column and nowhere else. That
+holds for treatment contrasts, (-0.5, 0.5), centered treatment contrasts and \code{MASS::contr.sdif()}. The
+level with the larger row must be the later one, or the one that the column marks as an indicator.
 
 Without an intercept, such a coefficient is the mean of an arm, not a difference. \code{0 + site + arm} has
 none for the reference arm and is accepted.
 
+Another spelling of the mediator, such as \code{factor(M)} for a binary one or \code{d$M}, is accepted when an
+unweighted refit of the stored column gives the extract.
+
 Each data column that an outcome term uses, other than as itself, gets the test of \code{.product_column()};
 a factor is tested by the indicator of each level, the column it has in a model.
+
+\code{Z[, 2]} uses the second, and \code{Z[, "b"]} the one with that name. For any other use, every column is tested.
 
 From the recorded terms, or else from the coefficient names: the text of a factor level is not a
 variable name, and \verb{poly(XM, 2)1} names a column of \code{poly(XM, 2)}.
@@ -116,6 +141,6 @@ The stops read medfit's record of each equation (\code{.equation_record()}) and,
 coefficient names and the stored data. What neither shows is unknown and does not stop. Names and
 recorded terms are read as text and not evaluated, and no contrast function is called. The exception
 is the treatment and mediator column of the product test, which \code{.design_column()} rebuilds as in 0.7.5:
-it evaluates only a plain call of \code{.label_functions}, such as \code{factor(X)}.
+it evaluates only a plain call of \code{.label_functions}, such as \code{log(X)}.
 }
 \keyword{internal}

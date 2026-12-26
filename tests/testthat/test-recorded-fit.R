@@ -332,7 +332,7 @@ test_that("recorded weights are reported before a product column or an unsupport
   xm <- rf_extract(m, stats::lm(Y ~ X * M + C, d, weights = w), d)
   for (e in list(ex, xm)) {
     expect_error(pmed(e, method = "plugin", hold_at = "x_ref"), "was renamed")
-    expect_error(pmed(e, method = "plugin", weights = d$w), "weights")
+    expect_error(pmed(e, method = "plugin", weights = d$w), "is not an argument")
   }
 })
 

@@ -34,17 +34,20 @@ compared quantity, not in every case. A factor coded with a custom contrast
 matrix passed to \code{lm(contrasts = )} can stop as well.
 }
 \details{
-Two kinds of model stop before the refit, because P_med would be wrong (GitHub #247):
+Three kinds of model stop before the refit, because P_med would usually be wrong (GitHub #247):
 \itemize{
 \item With a binary mediator or outcome, a factor covariate that is not coded by level
 indicators, such as one with sum contrasts. Use the default contrasts or the formula
 interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
 \item A mediator model fitted for a transformed mediator, such as \code{log(M) ~ X}. Only medfit
-0.27.0 or later records the response; \code{I(M)} and \code{as.numeric(M)} count as \code{M}.
+0.27.0 or later records the response. Another spelling of \code{M}, such as \code{I(M)}, or \code{factor(M)} for a
+binary mediator, is accepted when the refit confirms the model.
+\item An outcome model that uses a stored product of the treatment and the mediator inside another
+term, such as \code{poly(XM, 2)}; see \code{\link[=pmed]{pmed()}} for a formula.
 }
 
 Without medfit's record, contrasts are found only when they are stored with the factor in the
-data, not when they came from \code{lm(contrasts = )} or \code{options(contrasts = )}.
+data, not when they came from \code{lm(contrasts = )}, \code{options(contrasts = )} or \code{C(G, contr.sum)}.
 \itemize{
 \item Extracts made by medfit 0.27.0 or later record the weights and the
 offset of each model. Recorded weights or a recorded offset stop first, also

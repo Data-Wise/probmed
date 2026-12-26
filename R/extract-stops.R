@@ -13,7 +13,7 @@
 #' coefficient names and the stored data. What neither shows is unknown and does not stop. Names and
 #' recorded terms are read as text and not evaluated, and no contrast function is called. The exception
 #' is the treatment and mediator column of the product test, which `.design_column()` rebuilds as in 0.7.5:
-#' it evaluates only a plain call of `.label_functions`, such as `factor(X)`.
+#' it evaluates only a plain call of `.label_functions`, such as `log(X)`.
 #'
 #' @param extract A `medfit::MediationData` or `medfit::ParallelMediationData`.
 #' @param caller The function named in the message.
@@ -168,9 +168,10 @@ NULL
 
 #' A factor treatment whose coefficient is not active minus reference
 #'
-#' The coefficient of an indicator column is that difference when the reference level has a row of zeros
-#' and the active level is in no other column. With two levels, any column that rises by exactly 1 from the
-#' first level to the second gives the difference too, such as (-0.5, 0.5).
+#' The mean of a level is its row of the contrast matrix times the coefficients. So a coefficient is the
+#' difference between two levels exactly when their rows differ by 1 in its column and nowhere else. That
+#' holds for treatment contrasts, (-0.5, 0.5), centered treatment contrasts and `MASS::contr.sdif()`. The
+#' level with the larger row must be the later one, or the one that the column marks as an indicator.
 #' @rdname extract-stops
 #' @keywords internal
 .treatment_coding <- function(extract, eqs) {
@@ -183,20 +184,38 @@ NULL
     if (is.matrix(k)) {
       # The names of the levels, when the model has a column for each: see `.every_arm()`.
       if (!hit$column %in% colnames(k)) next
-      active <- which(k[, hit$column] != 0)
-      difference <- length(active) == 1L && k[active, hit$column] == 1 && sum(k[active, ] != 0) == 1L &&
-        any(rowSums(k != 0) == 0) || nrow(k) == 2L && .all_near(diff(k[, hit$column]), 1, 1e-8)
+      difference <- .is_level_difference(k, match(hit$column, colnames(k)))
     } else {
       difference <- !identical(k, "other")
     }
     if (!difference) {
+      ordered <- grepl("^([.][LQC]|\\^[0-9]+)$", hit$column)
       return(paste0("in ", eq$label, ", the coefficient of the treatment `", treatment, "` is not the ",
-                    "difference between that level and the reference level, because `", hit$names[1L],
-                    "` has other contrasts. Fit every model again with the default contrasts ",
-                    "(contr.treatment), or with a numeric treatment coded 0 and 1"))
+                    "difference between an active and a reference level, because `", hit$names[1L],
+                    if (ordered) "` is an ordered factor. Use factor(", if (ordered) hit$names[1L],
+                    if (ordered) ", ordered = FALSE)" else "` has other contrasts. Use treatment contrasts (contr.treatment)",
+                    " or a numeric treatment coded 0 and 1 in every model"))
     }
   }
   NULL
+}
+
+#' @rdname extract-stops
+#' @param k A contrast matrix with a row per level.
+#' @param column The number of the treatment's column.
+#' @return `.is_level_difference()`: is the coefficient of `column` the mean of one level minus that of
+#'   another?
+#' @keywords internal
+.is_level_difference <- function(k, column) {
+  unit <- as.numeric(seq_len(ncol(k)) == column)
+  marked <- which(k[, column] != 0)
+  indicator <- if (length(marked) == 1L) marked else 0L
+  for (i in seq_len(nrow(k))) {
+    for (j in seq_len(nrow(k))[-i]) {
+      if ((i > j || i == indicator) && .all_near(k[i, ] - k[j, ] - unit, 0, 1e-8)) return(TRUE)
+    }
+  }
+  FALSE
 }
 
 #' A mediator model with a coefficient for every arm
@@ -233,6 +252,17 @@ NULL
     if (!eq$design) levels <- intersect(levels, unique(as.character(data[[hit$names[1L]]])))
     return(all(paste0(hit$prefix, levels) %in% labels))
   }
+  if (!eq$design) {
+    # A numeric column with the same name and values as the indicator: both readings are the mean of an arm.
+    for (f in .coded_factors(eq, data)) {
+      x <- as.character(data[[f$names[1L]]])
+      for (prefix in f$names) {
+        level <- f$levels[match(label, paste0(prefix, f$levels))]
+        if (!is.na(level) && isTRUE(all.equal(as.numeric(data[[label]]), as.numeric(x == level))) &&
+            all(paste0(prefix, unique(x[!is.na(x)])) %in% labels)) return(TRUE)
+      }
+    }
+  }
   if (eq$design || is.numeric(data[[label]])) return(FALSE)
   # `I(arm == "b")TRUE`
   stem <- sub("(TRUE|FALSE)$", "", label)
@@ -247,6 +277,9 @@ NULL
 # ---- responses and products --------------------------------------------------
 
 #' A mediator model fitted for a transformed mediator
+#'
+#' Another spelling of the mediator, such as `factor(M)` for a binary one or `d$M`, is accepted when an
+#' unweighted refit of the stored column gives the extract.
 #' @rdname extract-stops
 #' @keywords internal
 .transformed_mediator <- function(extract, eqs) {
@@ -265,6 +298,12 @@ NULL
     same <- is.name(response) && as.character(response) == mediators[j] ||
       identical(response, bare(.parse_label(mediators[j]))) || deparse1(response) == mediators[j]
     if (!same) {
+      refit <- .with_preserved_rng(if (length(mediators) > 1L) {
+        .parallel_refit_agreement(extract)
+      } else {
+        .refit_agreement(extract, strict = !is.null(attr(extract, "probmed_xm", exact = TRUE)))
+      })
+      if (isTRUE(refit$status)) return(NULL)
       return(paste0(eq$label, " was fitted for `", deparse1(response), "`, not for `", mediators[j],
                     "`; a transformed mediator is not supported. Write the name of the mediator alone as the response. If ",
                     "both models are meant to use the transformed mediator, store it as its own column of `data` and ",
@@ -286,11 +325,12 @@ NULL
   design <- if (length(used)) .product_design(extract)
   if (is.null(design)) return(NULL)
   used <- used[!names(used) %in% c(extract@treatment, design$mediators)]
-  for (name in names(used)) {
+  for (i in seq_along(used)) {
+    name <- names(used)[i]
     x <- data[[name]]
     columns <- if (is.numeric(x) || is.logical(x)) {
       x <- as.matrix(x)
-      lapply(seq_len(ncol(x)), function(i) as.numeric(x[, i]))
+      lapply(.matrix_columns(used[[i]], name, x), function(j) as.numeric(x[, j]))
     } else if (is.factor(x) || is.character(x)) {
       lapply(unique(as.character(x[!is.na(x)])), function(level) as.numeric(as.character(x) == level))
     }
@@ -304,11 +344,31 @@ NULL
       } else {
         "A treatment-by-mediator interaction is not supported here"
       }
-      return(paste0("the term `", used[[name]], "` of the outcome model uses `", name, "`, and ",
+      return(paste0("the term `", used[[i]], "` of the outcome model uses `", name, "`, and ",
                     .product_column_text(extract, mediator, name, issue = FALSE), ". ", advice))
     }
   }
   NULL
+}
+
+#' The columns of a matrix covariate that a term uses
+#'
+#' `Z[, 2]` uses the second, and `Z[, "b"]` the one with that name. For any other use, every column is tested.
+#' @rdname extract-stops
+#' @param term The text of a term.
+#' @param name,x The name of the data column, and the column as a matrix.
+#' @return `.matrix_columns()`: column numbers.
+#' @keywords internal
+.matrix_columns <- function(term, name, x) {
+  every <- seq_len(ncol(x))
+  if (length(every) == 1L) return(1L)
+  pieces <- strsplit(term, name, fixed = TRUE)[[1L]][-1L]
+  chosen <- pieces[startsWith(pieces, "[") | startsWith(pieces, "`[")]
+  literal <- "^`?\\[, *(([0-9]+)L?|\"([^\"]*)\")\\].*$"
+  if (!length(chosen) || !all(grepl(literal, chosen))) return(every)
+  number <- sub(literal, "\\2", chosen)
+  found <- ifelse(nzchar(number), suppressWarnings(as.integer(number)), match(sub(literal, "\\3", chosen), colnames(x)))
+  if (all(found %in% every)) found else every
 }
 
 #' Data columns that a model term uses other than as itself
@@ -321,7 +381,9 @@ NULL
 .columns_in_terms <- function(eq, labels, data) {
   out <- character(0)
   add <- function(vars, term) {
-    vars <- setdiff(intersect(vars, names(data)), names(out))
+    # Another term may use another column of the same matrix.
+    seen <- Filter(function(v) NCOL(data[[v]]) == 1L, names(out))
+    vars <- setdiff(intersect(vars, names(data)), seen)
     out <<- c(out, stats::setNames(rep(term, length(vars)), vars))
   }
   if (eq$design) {
@@ -329,7 +391,8 @@ NULL
     factors <- attr(eq$terms, "factors")
     for (term in colnames(factors)) {
       parts <- variables[factors[, term] > 0]
-      if (length(parts) > 1L || !is.name(parts[[1L]])) add(unlist(lapply(parts, all.vars)), term)
+      itself <- length(parts) == 1L && is.name(parts[[1L]]) && NCOL(data[[as.character(parts[[1L]])]]) <= 1L
+      if (!itself) add(unlist(lapply(parts, all.vars)), term)
     }
     return(out)
   }

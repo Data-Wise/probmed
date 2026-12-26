@@ -1,7 +1,7 @@
 # probmed (development version)
 
-* `pmed()` now stops for five kinds of `lm()` or `glm()` extract for which P_med was wrong (#247). The message names the
-  variable and says what to use instead:
+* `pmed()` now stops for five kinds of `lm()` or `glm()` extract that it does not support and for which P_med was usually
+  wrong (#247). The message names the variable and says what to use instead:
     * **A factor covariate that is not coded by level indicators**, such as one with sum contrasts, when the mediator or the
       outcome is binary. Use the default contrasts or the formula interface. A sum-coded covariate in a Gaussian model
       still runs, because it cancels.
@@ -9,22 +9,32 @@
       `I(XM^2)` or `C:XM` with `XM <- X * M`. For a linear interaction in a Gaussian model with one mediator, use `X * M`
       in the formula interface. The formula interface stops for such a term too.
     * **A mediator model for a transformed mediator**, such as `log(M) ~ X`, when the extract names `M`. This needs the
-      record that medfit 0.27.0 or later makes. Write the name of the mediator alone as the response: only `(M)`, `I(M)` and
-      `as.numeric(M)` count as `M`, so `factor(M)` or `M == 1` in a binary model stops too.
-    * **In a parallel model, a factor treatment with contrasts other than treatment contrasts.** An example gave 0.454
-      instead of 0.592. Arms coded -0.5 and 0.5 still run.
+      record that medfit 0.27.0 or later makes. Another spelling of `M`, such as `I(M)`, or `factor(M)` for a binary mediator,
+      runs when a refit confirms the model.
+    * **In a parallel model, a factor treatment whose coefficient is not the difference between two arms**, such as one with
+      sum contrasts. An example gave 0.454 instead of 0.592. Treatment contrasts, arms coded -0.5 and 0.5, and other codings
+      that give such a difference still run. A model with sum contrasts also stops when `x_ref` and `x_value` were set to its codes.
     * **A parallel mediator model without an intercept and with a coefficient for every arm**, such as `M1 ~ 0 + arm`. An
       example gave 0.811 instead of 0.592.
 
   `pmed_probability_sensitivity()` stops for the second and the third kind. **Rerun results from such models**, also when an
   earlier medfit made the extract.
-* Not detected: two numeric arm indicators (`0 + control + active`); a product plus another covariate
-  (`H <- X * M + C`) inside a term; a product term when the extract does not hold the product column (pass `data` to
-  `extract_mediation()`); and a mediator that was transformed in the data under the same name. Without medfit's record, these
-  are not detected either: a transformed mediator response; an ordered treatment (`arm.L`); contrasts that came from
-  `lm(contrasts = )` or `options(contrasts = )`, for example in a model with a `poly()` term; and a coefficient for every arm
-  when the extract holds no data, or when the arms are made in the formula from a variable with more values, as in
-  `0 + cut(dose, 2)`.
+* The stop for a product entered as its own covariate (#219) now also works in a parallel model whose treatment is made in the formula, such as
+  `factor(X)`, or has contrasts such as (-0.5, 0.5).
+* Not detected:
+    * two numeric arm indicators (`0 + control + active`);
+    * a product plus another covariate (`H <- X * M + C`) inside a term;
+    * a product when the extract does not hold its column (pass `data` to `extract_mediation()`);
+    * a mediator that was transformed in the data under the same name;
+    * a factor treatment coded by your own contrast function, when the function names its columns.
+* Not detected without medfit's record, that is, with a medfit before 0.27.0:
+    * a transformed mediator response in a model that cannot be refitted, such as one with a `poly()` term;
+    * an ordered treatment (`arm.L`);
+    * contrasts set in the fit: `lm(contrasts = )`, `options(contrasts = )` or `C(arm, contr.sum)`;
+    * a coefficient for every arm when the extract holds no data, or when the arms are made in the formula, as in
+      `0 + ifelse(X == 1, "b", "a")` or `0 + cut(dose, 2)` (`0 + factor(X)` is detected);
+    * other contrasts of a factor `arm` when the data also hold a numeric column with the name of its coefficient, such as `arm1`.
+
 * `pmed()` and `pmed_probability_sensitivity()` now stop for an extract whose models medfit recorded as fitted with
   weights or an offset, and name the model (#219). medfit 0.27.0 or later makes this record for `lm()` and `glm()` models.
   An extract made by an earlier version is checked as before, by a refit. The new stop finds three kinds of model that ran:
@@ -41,6 +51,14 @@
   `@diagnostics$refit_recorded` is `TRUE` when medfit recorded none.
 * lavaan extracts have no such record. Sampling weights in a lavaan model are still not detected, except that the
   nonparametric bootstrap warns when its refit has other paths (#219).
+
+## Known problems
+
+* With parallel mediators, a P_med interval of `method = "mbco"` can be **too narrow although its status is `"ok"`** (#248). The search
+  can stop at a local best fit. A review found this mostly in small samples (about 10 to 50 rows) with strongly correlated mediators:
+  in one case the upper limit was 0.36, while 0.87 also fits the data. It found none in 2,066 simulated data sets with at least 20 rows and mediator
+  correlations up to 0.8. In such data, compare the interval with `method = "nonparametric_bootstrap"`. The interval for the
+  indirect effect can be cut short or missing when the paths are small. Neither is new in this version.
 
 # probmed 0.7.5
 

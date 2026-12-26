@@ -4,6 +4,7 @@
 \alias{product-column}
 \alias{.product_column}
 \alias{.product_design}
+\alias{.two_arms}
 \alias{.product_match}
 \alias{.product_column_text}
 \alias{.product_column_advice}
@@ -15,6 +16,8 @@
 .product_column(extract)
 
 .product_design(extract)
+
+.two_arms(label, data)
 
 .product_match(z, main)
 
@@ -49,6 +52,10 @@
 
 \code{.product_design()}: \code{NULL} when the treatment or a mediator cannot be rebuilt, or a list with
 \code{main} (their columns), \code{mediators} and \code{column()}, which returns the column behind a label.
+
+\code{.two_arms()}: for a treatment such as \verb{factor(X)1}, or a factor with contrasts such as
+(-0.5, 0.5), the 0/1 column of the two-valued variable behind it, or \code{NULL}. Every coding of two arms
+gives the same product up to a linear function, so the label is not evaluated.
 
 \code{.product_match()}: the index of the mediator whose product with the treatment \code{z} is, up to a
 linear function of \code{main}, or \code{NULL}.

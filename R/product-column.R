@@ -72,8 +72,28 @@ NULL
     })
   }
   main <- lapply(c(treatment, mediators), column)
+  if (is.null(main[[1L]]) && is.null(saved)) main[1L] <- list(.two_arms(treatment, data))
   if (any(vapply(main, is.null, logical(1)))) return(NULL)
   list(main = do.call(cbind, main), mediators = mediators, column = column)
+}
+
+#' @rdname product-column
+#' @return `.two_arms()`: for a treatment such as `factor(X)1`, or a factor with contrasts such as
+#'   (-0.5, 0.5), the 0/1 column of the two-valued variable behind it, or `NULL`. Every coding of two arms
+#'   gives the same product up to a linear function, so the label is not evaluated.
+#' @keywords internal
+.two_arms <- function(label, data) {
+  lead <- .leading_call(label)
+  vars <- if (is.null(lead)) {
+    v <- names(data)[startsWith(label, names(data))]
+    v[!vapply(data[v], is.numeric, logical(1))]
+  } else {
+    intersect(all.vars(.parse_label(lead)), names(data))
+  }
+  if (length(vars) != 1L || NCOL(data[[vars]]) != 1L) return(NULL)
+  x <- as.character(data[[vars]])
+  values <- unique(x[!is.na(x)])
+  if (length(values) == 2L) as.numeric(x == values[1L])
 }
 
 #' @rdname product-column

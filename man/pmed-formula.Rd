@@ -130,7 +130,7 @@ data and does not find a rounded or noisy product; a nonlinear function of the
 mediator, such as \code{M^2}; a product with a covariate, with another mediator or
 with a sum of mediators; \code{X * (M - C)} for a covariate \code{C}; a product
 centered at group means, adjusted for a covariate, or split over the levels of a
-factor or by sign (an interaction of the product with a factor is such a split);
+factor or by sign into columns of its own;
 in a parallel model, a product with mediators that are almost never observed in
 the same rows;
 or a product entered as one of the parallel mediators. P_med

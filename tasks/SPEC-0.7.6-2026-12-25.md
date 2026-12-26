@@ -1,6 +1,11 @@
-# Spec: probmed 0.7.6 (stops for wrong estimates, parallel MBCO limits, recorded weights)
+# Spec: probmed 0.7.6 (stops for wrong estimates, recorded weights)
 
-Status: DRAFT rev 2, 2026-12-25. **Not approved, no code.** Scope from the author's answers (questions 1, 2, 6, 7 and 9 of
+Status: rev 2, approved by the author on 2026-12-25. **Part B (section 3) was taken out of 0.7.6 on the same day** under the review rule of section 7: its
+code was rejected by two independent reviews, after rev 1 of its spec had been rejected. Both searches can stop at the same local best fit, so the
+check approves a P_med limit that is too narrow; 0.7.5 gives the same wrong limits on the cases compared. The work and both reviews are kept on the local branch
+`wip/parallel-mbco-limits`. The rest of this file is the text as approved.
+
+Scope from the author's answers (questions 1, 2, 6, 7 and 9 of
 `GRILL-0.7.6-0.8.0-2026-12-25.md`). Rev 1 was rejected by two independent reviews; section 8 lists each finding and what changed.
 
 ## 1. Goal and scope
