@@ -32,7 +32,8 @@ for more models that they would compute wrongly, and for models fitted with weig
     * a product plus another covariate (`H <- X * M + C`) inside a term;
     * a product when the extract does not hold its column (pass `data` to `extract_mediation()`);
     * a mediator that was transformed in the data under the same name;
-    * a factor treatment coded by your own contrast function, when the function names its columns.
+    * a product stored in a column of a matrix covariate;
+    * factors coded by a contrast function that is not one of those in the stats package, when only its name is stored.
 * Not detected without medfit's record, that is, with a medfit before 0.27.0:
     * a transformed mediator response in a model that cannot be refitted, such as one with a `poly()` term;
     * an ordered treatment (`arm.L`);
@@ -53,8 +54,8 @@ for more models that they would compute wrongly, and for models fitted with weig
   and without an offset.
 * Weights that are all 1 (within 1e-8) are accepted, also in a mediator model that goes with an `X:M` term, which stopped
   before. Only an offset that is exactly 0 in every row is accepted.
-* When an extract cannot be refitted but medfit recorded no weights and no offset, the warning and `print()` say so.
-  `@diagnostics$refit_recorded` is `TRUE` when medfit recorded none.
+* When an extract cannot be refitted but medfit recorded no offset and no weights other than 1, the warning and `print()` say so.
+  `@diagnostics$refit_recorded` is `TRUE` in that case.
 * lavaan extracts have no such record. Sampling weights in a lavaan model are still not detected, except that the
   nonparametric bootstrap warns when its refit has other paths (#219).
 

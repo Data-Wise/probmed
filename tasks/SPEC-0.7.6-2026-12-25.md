@@ -170,6 +170,15 @@ One branch from `dev`: C, then A, then B, one commit each, tests first; one revi
 **Review rule:** after two rejected rounds on the same part, that part is simplified to the 0.7.5 behavior or moved out, and the author is told. Rev 1 counts as the first
 round for A and B. Part B can be released separately.
 
+## 7a. Changes to parts A and C during the code review (2026-12-25 and 26)
+
+- **A3** accepts another spelling of the mediator (`factor(M)`, `d$M`) when the unweighted refit reproduces the extract.
+- **A4** accepts every coding in which two rows of the contrast matrix differ by exactly 1 in the treatment's column and nowhere else.
+- **A1, A4:** only `contr.sum`, `contr.helmert` and `contr.poly` count as "not indicators" by name; another function is unknown (section 2 said any other name).
+- **A2** also finds a product when the treatment is made in the formula or has contrasts such as (-0.5, 0.5). Columns of a **matrix covariate** went back to
+  the 0.7.5 behavior after two rejected fixes (review rule); NEWS lists them as not detected.
+- The messages say "no weights other than 1", because unit weights are accepted.
+
 ## 8. Review log (rev 1: Codex, and a second reviewer without shared context)
 
 | Finding | Raised by | Result |

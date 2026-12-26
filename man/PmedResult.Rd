@@ -61,7 +61,7 @@ differs from the natural indirect effect on the response scale.}
 \item{diagnostics}{List: method-specific numerical interval diagnostics and
 the outcome of the refit check of \code{\link[=pmed]{pmed()}}: \code{refit_verified} (\code{TRUE}, or
 \code{NA} when the check could not run), \code{refit_reason}, \code{refit_vcov_agrees} and
-\code{refit_recorded} (\code{TRUE} when medfit recorded no weights and no offset)}
+\code{refit_recorded} (\code{TRUE} when medfit recorded no offset and no weights other than 1)}
 
 \item{call}{Call object: original function call}
 }

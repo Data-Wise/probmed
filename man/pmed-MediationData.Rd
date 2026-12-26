@@ -68,8 +68,8 @@ matrix is not compared, so a robust covariance matrix is accepted.
 
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
-\verb{@diagnostics$refit_recorded} is \code{TRUE} when medfit recorded no weights and no
-offset in either model.
+\verb{@diagnostics$refit_recorded} is \code{TRUE} when medfit recorded no offset and no
+weights other than 1 (within 1e-8) in either model.
 
 An extract also stops when a Gaussian model has no residual standard deviation
 (\code{sigma_m} or \code{sigma_y}), as in an object pooled over imputations with

@@ -370,7 +370,7 @@ NULL
   if (is.na(check$status)) {
     if (plain) {
       warning("pmed() could not check this extract against its stored data: ", check$reason,
-              ". medfit recorded no weights and no offset. The formula interface of pmed() ",
+              ". medfit recorded no offset and no weights other than 1. The formula interface of pmed() ",
               "checks this (GitHub #209).", call. = FALSE)
     } else {
       warning("pmed() could not check this extract for weights or an offset: ",

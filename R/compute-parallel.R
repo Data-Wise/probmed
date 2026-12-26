@@ -419,7 +419,7 @@
 .parallel_refit_warn <- function(check, extract) {
   if (is.na(check$status) && .recorded_fit(extract)$plain) {
     warning("pmed() could not check this parallel extract against its stored data: ",
-            check$reason, ". medfit recorded no weights and no offset (GitHub #218).",
+            check$reason, ". medfit recorded no offset and no weights other than 1 (GitHub #218).",
             call. = FALSE)
   } else if (is.na(check$status)) {
     warning("pmed() could not check this parallel extract for weights or an offset: ",

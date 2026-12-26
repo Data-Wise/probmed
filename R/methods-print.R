@@ -69,7 +69,7 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
   dg <- x@diagnostics
   if ("refit_verified" %in% names(dg) && is.na(dg$refit_verified)) {
     cat("Refit check: not run (", dg$refit_reason, "); ",
-        if (isTRUE(dg$refit_recorded)) "medfit recorded no weights and no offset" else "weights and offsets were not checked",
+        if (isTRUE(dg$refit_recorded)) "medfit recorded no offset and no weights other than 1" else "weights and offsets were not checked",
         ".\n", sep = "")
   }
   if (identical(dg$point_method, "plugin")) {

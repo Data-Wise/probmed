@@ -72,7 +72,12 @@ NULL
       if (is.null(colnames(contrast))) colnames(contrast) <- seq_len(ncol(contrast))
       contrast
     } else if (is.character(contrast) && length(contrast) == 1L) {
-      if (contrast %in% c("contr.treatment", "contr.SAS")) "indicators" else "other"
+      # A function known by name only: its columns are known for those of `stats`.
+      if (contrast %in% c("contr.treatment", "contr.SAS")) {
+        "indicators"
+      } else if (contrast %in% c("contr.sum", "contr.helmert", "contr.poly")) {
+        "other"
+      }
     }
     list(names = c(name, paste0("`", name, "`")), levels = levels, coding = coding)
   }
@@ -328,9 +333,11 @@ NULL
   for (i in seq_along(used)) {
     name <- names(used)[i]
     x <- data[[name]]
-    columns <- if (is.numeric(x) || is.logical(x)) {
-      x <- as.matrix(x)
-      lapply(.matrix_columns(used[[i]], name, x), function(j) as.numeric(x[, j]))
+    columns <- if (NCOL(x) != 1L) {
+      # A term can use one column of a matrix, all of them or a mixture: unknown.
+      next
+    } else if (is.numeric(x) || is.logical(x)) {
+      list(as.numeric(x))
     } else if (is.factor(x) || is.character(x)) {
       lapply(unique(as.character(x[!is.na(x)])), function(level) as.numeric(as.character(x) == level))
     }
@@ -351,26 +358,6 @@ NULL
   NULL
 }
 
-#' The columns of a matrix covariate that a term uses
-#'
-#' `Z[, 2]` uses the second, and `Z[, "b"]` the one with that name. For any other use, every column is tested.
-#' @rdname extract-stops
-#' @param term The text of a term.
-#' @param name,x The name of the data column, and the column as a matrix.
-#' @return `.matrix_columns()`: column numbers.
-#' @keywords internal
-.matrix_columns <- function(term, name, x) {
-  every <- seq_len(ncol(x))
-  if (length(every) == 1L) return(1L)
-  pieces <- strsplit(term, name, fixed = TRUE)[[1L]][-1L]
-  chosen <- pieces[startsWith(pieces, "[") | startsWith(pieces, "`[")]
-  literal <- "^`?\\[, *(([0-9]+)L?|\"([^\"]*)\")\\].*$"
-  if (!length(chosen) || !all(grepl(literal, chosen))) return(every)
-  number <- sub(literal, "\\2", chosen)
-  found <- ifelse(nzchar(number), suppressWarnings(as.integer(number)), match(sub(literal, "\\3", chosen), colnames(x)))
-  if (all(found %in% every)) found else every
-}
-
 #' Data columns that a model term uses other than as itself
 #'
 #' From the recorded terms, or else from the coefficient names: the text of a factor level is not a
@@ -381,9 +368,7 @@ NULL
 .columns_in_terms <- function(eq, labels, data) {
   out <- character(0)
   add <- function(vars, term) {
-    # Another term may use another column of the same matrix.
-    seen <- Filter(function(v) NCOL(data[[v]]) == 1L, names(out))
-    vars <- setdiff(intersect(vars, names(data)), seen)
+    vars <- setdiff(intersect(vars, names(data)), names(out))
     out <<- c(out, stats::setNames(rep(term, length(vars)), vars))
   }
   if (eq$design) {
@@ -391,8 +376,7 @@ NULL
     factors <- attr(eq$terms, "factors")
     for (term in colnames(factors)) {
       parts <- variables[factors[, term] > 0]
-      itself <- length(parts) == 1L && is.name(parts[[1L]]) && NCOL(data[[as.character(parts[[1L]])]]) <= 1L
-      if (!itself) add(unlist(lapply(parts, all.vars)), term)
+      if (length(parts) > 1L || !is.name(parts[[1L]])) add(unlist(lapply(parts, all.vars)), term)
     }
     return(out)
   }
