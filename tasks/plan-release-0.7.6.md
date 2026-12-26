@@ -17,7 +17,7 @@ known problem: a P_med interval can be too narrow although its status is "ok".
 - [x] R1. NEWS header and summary.
 - [x] R2. `DESCRIPTION` 0.7.6 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
-- [ ] R4. Local checks on this tree: full suite on medfit 0.21.3 and 0.27.0, `rcmdcheck --as-cran`, release gate, no-skip run, both sites, parity script (report every DRIFT row).
+- [x] R4. Local checks on this tree: full suite on medfit 0.21.3 and 0.27.0, `rcmdcheck --as-cran`, release gate, no-skip run, both sites, parity script (report every DRIFT row).
 - [ ] R5. Pull request into `main`; hosted checks green.
 - [x] R6. Adversarial review of the release diff triaged.
 - [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
@@ -30,3 +30,6 @@ known problem: a P_med interval can be too narrow although its status is "ok".
 - **R6, Codex review of the release diff on `3f55270`:** do not release: two hidden products still missed, two false stops, one wording. All
   reproduced and settled: matrix covariates went back to the 0.7.5 behavior (second rejection of that piece), unfamiliar contrast functions are unknown, an unrelated factor
   no longer hides the treatment, and the wording on unit weights is right. The reviewer's scripts were run again on the result; no further review round.
+- **R4** on `8f774dc` (a later commit changes only this record): suite 45 files, 773 tests: medfit 0.21.3.9000 9,161 expectations, 0 failed, 17 skipped (16 need medfit's
+  record); medfit 0.27.0 9,274 expectations, 0 failed, 1 skipped. `rcmdcheck --as-cran --no-manual` 0 errors, 0 warnings, 0 notes; release
+  gate passed; no-skip run 90 tests in 6 files; parity 0 accuracy FAIL, 0 DRIFT; both sites built and checked. 35 seeded calls identical to 0.7.5 on both versions.
