@@ -87,6 +87,8 @@ mbco@estimate; mbco@ci_lower; mbco@ci_upper   # P_med and its interval
 mbco@nie_estimate; mbco@nie_ci_lower; mbco@nie_ci_upper   # natural indirect effect, response scale
 mbco@ie_estimate                               # coefficient product a*b on fitted scales
 mbco@diagnostics$pmed                          # interval status, near_double_null flag
+confint(pb, level = 0.9)                       # both intervals; another level needs bootstrap draws
+as.data.frame(mbco)                            # one row for P_med, one for the natural indirect effect
 ```
 
 For `method = "mbco"`, check that the printed interval status reads

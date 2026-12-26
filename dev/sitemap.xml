@@ -21,6 +21,8 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedResult.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedSensitivity.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/as.data.frame-PmedResult.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/confint-PmedResult.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-attach_nie.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-b_eff.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_controls.html</loc></url>
@@ -183,6 +185,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/product-column.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/refit-check.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/result-limits.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/sensitivity_info.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/standardize.html</loc></url>

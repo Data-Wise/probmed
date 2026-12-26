@@ -50,7 +50,7 @@ define the object-oriented architecture of the package.
 ## Methods and Utilities
 
 Generic methods for working with probmed objects, including print,
-summary, and visualization functions.
+summary, confidence intervals, tables and visualization.
 
 - [`print()`](https://data-wise.github.io/probmed/dev/reference/print-PmedResult.md)
   : Print PmedResult
@@ -60,6 +60,10 @@ summary, and visualization functions.
   : Plot a probability-sensitivity result
 - [`plot()`](https://data-wise.github.io/probmed/dev/reference/plot-PmedResult.md)
   : Plot Bootstrap Distribution
+- [`as.data.frame()`](https://data-wise.github.io/probmed/dev/reference/as.data.frame-PmedResult.md)
+  : Estimates and intervals of a result as a data frame
+- [`confint()`](https://data-wise.github.io/probmed/dev/reference/confint-PmedResult.md)
+  : Confidence intervals of a result
 
 ## Datasets
 

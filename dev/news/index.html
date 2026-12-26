@@ -87,6 +87,13 @@
 <li>
 <strong>Parallel mediators with <code>method = "mbco"</code> get no NIE interval</strong>, because the limits of that method can be too narrow (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). The NIE estimate is given. Use a bootstrap for an interval.</li>
 </ul></li>
+<li>New methods for <code>PmedResult</code> (<a href="https://github.com/data-wise/probmed/issues/195" class="external-link">#195</a>):
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns the intervals of P_med and the NIE. At another <code>level</code> it uses the bootstrap draws; <code>"mbco"</code> results must be rerun with <code>ci_level</code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> returns one row for P_med and one for the NIE, with the interval, level and method.</li>
+</ul>
+Both warn about MBCO limits that were not verified, and about P_med limits from <code>"mbco"</code> with several mediators (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="changed-output-development-version">Changed output<a class="anchor" aria-label="anchor" href="#changed-output-development-version"></a></h3>
