@@ -87,6 +87,11 @@ mediator-outcome relations, and no mediator-outcome confounder that the
 treatment affects. `method = "mbco"` with several mediators gives no NIE
 interval, because its limits can be too narrow (GitHub \#248).
 
+With a Gaussian mediator and a logistic outcome model, the NIE of every
+bootstrap draw is integrated numerically for every row, so large data
+take longer: with 1,000 draws, about 40 seconds for 50,000 rows on a
+laptop. Fewer draws (`n_boot`) shorten it.
+
 ## Methods
 
 Available inference methods via `method` argument:

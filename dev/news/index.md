@@ -15,9 +15,12 @@
   accepts, averages over the observed covariates, and uses no random
   numbers. `PmedResult` has four new properties: `nie_estimate`,
   `nie_ci_lower`, `nie_ci_upper` and `nie_boot_estimates`.
-  `diagnostics$nie` gives the interval’s status and, when there is no
-  interval, the reason.
+  `diagnostics$nie` gives the interval’s status and the reason when a
+  method that gives intervals reports none.
   - All existing estimates, intervals and seeded draws are unchanged.
+  - **Large data take longer** with a Gaussian mediator and a logistic
+    outcome model: with 1,000 draws, about 3 seconds instead of 1 for
+    5,000 rows, and about 40 seconds instead of 1 for 50,000.
   - For a binary outcome the true values satisfy `NIE = 2 * P_med - 1`.
     The printed ones differ slightly, because P_med is simulated and the
     NIE is not.
@@ -41,6 +44,8 @@
   Both warn about MBCO limits that were not verified, and about P_med
   limits from `"mbco"` with several mediators
   ([\#248](https://github.com/data-wise/probmed/issues/248)).
+  [`confint()`](https://rdrr.io/r/stats/confint.html) also warns, with
+  the reason, when a requested interval is not reported.
 
 ### Changed output
 

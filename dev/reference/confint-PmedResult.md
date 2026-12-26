@@ -47,9 +47,9 @@ with `ci_level`), after a failed draw, and for the natural indirect
 effect (NIE) of a result saved by a version before 0.8.0. The plug-in
 has no interval and always stops.
 
-A warning names a requested NIE interval that is withheld, with the
-reason, MBCO limits that were not verified, and P_med limits from MBCO
-with several mediators, which can be too narrow (GitHub \#248).
+A warning names a requested interval that is withheld, with the reason,
+MBCO limits that were not verified, and P_med limits from MBCO with
+several mediators, which can be too narrow (GitHub \#248).
 
 ## Examples
 

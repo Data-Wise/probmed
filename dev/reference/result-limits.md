@@ -25,4 +25,4 @@ Limits, draws and warnings behind the result methods
 
 - withheld:
 
-  Also warn about an NIE interval that a bootstrap withheld?
+  Also warn about an interval that a bootstrap withheld?
