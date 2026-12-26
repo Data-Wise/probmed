@@ -62,6 +62,9 @@
 
   # Compute P_med for each bootstrap sample
   boot_estimates <- numeric(n_boot)
+  # Binary models only; a Gaussian NIE is scaled from the indirect effect at the end (#191).
+  binary <- !(.is_gaussian(family_m) && .is_gaussian(family_y))
+  nie_boot <- if (binary) rep(NA_real_, n_boot) else numeric(0)
 
   for (i in seq_len(n_boot)) {
     std <- .std_for(extract, theta_star[i, ], design)
@@ -81,6 +84,12 @@
       lp_m0 = std$m,
       lp_y0 = std$y
     )
+    if (binary) {
+      nie_boot[i] <- .nie_binary(
+        a_s[i], b_s[i], c_s[i], x_ref, x_value, sigma_m, family_y, family_m,
+        i_y = iy_s[i], i_m = im_s[i], lp_m0 = std$m, lp_y0 = std$y
+      )
+    }
   }
 
   if (any(!is.finite(boot_estimates)) || any(!is.finite(a_s * b_s))) {
@@ -109,7 +118,8 @@
     x_ref = x_ref,
     x_value = x_value,
     source_extract = extract,
-    converged = TRUE
+    converged = TRUE,
+    nie_boot_estimates = nie_boot
   )
 }
 
@@ -156,6 +166,7 @@
 
   boot_estimates <- rep(NA_real_, n_boot)
   ie_boot_estimates <- rep(NA_real_, n_boot)
+  nie_boot <- if (binary) rep(NA_real_, n_boot) else numeric(0)
   reasons <- character(n_boot)
   fit_glm <- function(x, y, family) {
     tryCatch(suppressWarnings(stats::glm.fit(x, y, family = family)),
@@ -251,6 +262,12 @@
     }
     boot_estimates[i] <- est
     ie_boot_estimates[i] <- ie
+    if (binary) {
+      nie_boot[i] <- .nie_binary(
+        a_boot, b_boot, c_boot, x_ref, x_value, sigma_m_boot, family_y, family_m,
+        i_y = iy_boot, i_m = im_boot, lp_m0 = std$m, lp_y0 = std$y
+      )
+    }
     reasons[i] <- "ok"
   }
 
@@ -311,6 +328,7 @@
     x_value = x_value,
     source_extract = extract,
     converged = complete,
-    diagnostics = diagnostics
+    diagnostics = diagnostics,
+    nie_boot_estimates = nie_boot
   )
 }

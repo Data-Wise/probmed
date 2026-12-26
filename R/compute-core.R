@@ -99,10 +99,7 @@
     diagnostics$outcome_treatment_level <- .xm_level(extract, x_ref, x_value)
     result@diagnostics <- diagnostics
   }
-  if (.is_gaussian(extract@family_m) && .is_gaussian(extract@family_y)) {
-    result <- .attach_nie(result, extract, x_ref, x_value)
-  }
-  result
+  .attach_nie(result, extract, x_ref, x_value)
 }
 
 #' Plugin Estimator (Point Estimate Only)

@@ -122,33 +122,48 @@
 #'
 #' Called once, where `.pmed_compute()` and `.pmed_compute_parallel()` return, so after every stop.
 #' Draws no random numbers and changes no other property. Gaussian models: the stored indirect
-#' effect (estimate, draws and bounds) times the contrast. `diagnostics$nie` records why an interval
-#' is missing.
+#' effect (estimate, draws and bounds) times the contrast. Binary models: from the draws in
+#' `nie_boot_estimates` and the formula at the fit. `diagnostics$nie` records why an interval is missing.
 #' @param res A [PmedResult] of this call.
 #' @param extract The extract it was computed from.
 #' @param x_ref,x_value The contrast.
 #' @keywords internal
 .attach_nie <- function(res, extract, x_ref, x_value) {
-  delta <- x_value - x_ref
   dg <- res@diagnostics
-  raw <- unname(c(res@ie_estimate, res@ie_ci_lower, res@ie_ci_upper))
-  value <- .nie_finite(raw * delta)
-  estimate <- value[1]
-  ci <- if (delta < 0) value[3:2] else value[2:3]
-  draws <- .nie_finite(unname(res@ie_boot_estimates) * delta)
+  delta <- x_value - x_ref
+  incomplete <- identical(dg$interval_status, "bootstrap_incomplete")
+  none <- c(NA_real_, NA_real_)
+  if (.result_gaussian(res, "family_m") && .result_gaussian(res, "family_y")) {
+    raw <- unname(c(res@ie_estimate, res@ie_ci_lower, res@ie_ci_upper))
+    value <- .nie_finite(raw * delta)
+    draws <- .nie_finite(unname(res@ie_boot_estimates) * delta)
+    estimate <- value[1]
+    ci <- if (delta < 0) value[3:2] else value[2:3]
+    bad_value <- anyNA(value[!is.na(raw)])
+    bad_draw <- anyNA(draws[is.finite(res@boot_estimates)])
+    # The mean of the other draws could be biased.
+    if (bad_draw) estimate <- .nie_fit(extract, x_ref, x_value)
+  } else {
+    draws <- .nie_finite(res@nie_boot_estimates)
+    valid <- draws[is.finite(res@boot_estimates)]
+    bad_draw <- anyNA(valid)
+    usable <- length(valid) > 0L && !bad_draw && !incomplete
+    estimate <- if (usable && res@method != "model_bootstrap") mean(valid) else .nie_fit(extract, x_ref, x_value)
+    ci <- if (usable) {
+      alpha <- 1 - res@ci_level
+      stats::quantile(valid, c(alpha / 2, 1 - alpha / 2), names = FALSE)
+    } else none
+    bad_value <- is.na(estimate)
+  }
 
-  bad_draw <- anyNA(draws[is.finite(res@boot_estimates)])
-  bad_value <- anyNA(value[!is.na(raw)])
   # The first case that applies counts.
   info <- if (res@method == "mbco" && .is_parallel_result(res)) {
-    ci <- c(NA_real_, NA_real_)
+    ci <- none
     c("withheld", "limits for several mediators can be too narrow, GitHub #248")
-  } else if (identical(dg$interval_status, "bootstrap_incomplete")) {
+  } else if (incomplete) {
     c("bootstrap_incomplete", "fewer than 99% valid draws")
   } else if (bad_draw || bad_value) {
-    # Failed draws can be a biased subset, so their mean is not used either.
-    if (bad_draw) estimate <- .nie_fit(extract, x_ref, x_value)
-    ci <- c(NA_real_, NA_real_)
+    ci <- none
     c("nonfinite", if (bad_draw) "the NIE of a draw is not finite" else "the NIE is not finite")
   } else if (res@method == "mbco") {
     reason <- dg$ie$reason %||% NA_character_
@@ -167,10 +182,18 @@
 #' @rdname dot-attach_nie
 #' @keywords internal
 .nie_fit <- function(extract, x_ref, x_value) {
-  ie <- if (S7::S7_inherits(extract, medfit::ParallelMediationData)) {
-    sum(extract@a_paths * extract@b_paths)
-  } else {
-    extract@a_path * .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
+  if (S7::S7_inherits(extract, medfit::ParallelMediationData)) {
+    return(.nie_finite(sum(extract@a_paths * extract@b_paths) * (x_value - x_ref)))
   }
-  .nie_finite(unname(ie) * (x_value - x_ref))
+  b <- .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
+  if (.is_gaussian(extract@family_m) && .is_gaussian(extract@family_y)) {
+    return(.nie_finite(unname(extract@a_path * b) * (x_value - x_ref)))
+  }
+  # Rebuilding the design may evaluate a term that draws random numbers.
+  std <- .with_preserved_rng(.std_for(extract, extract@estimates))
+  .nie_binary(
+    extract@a_path, b, extract@c_prime, x_ref, x_value, extract@sigma_m, extract@family_y, extract@family_m,
+    i_y = .named_or(extract@estimates, "y_(Intercept)"), i_m = .named_or(extract@estimates, "m_(Intercept)"),
+    lp_m0 = std$m, lp_y0 = std$y
+  )
 }

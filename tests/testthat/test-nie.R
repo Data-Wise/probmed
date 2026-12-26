@@ -446,3 +446,250 @@ test_that("an NIE that overflows after scaling is NA, with a reason, and the res
   expect_identical(out@nie_estimate, NA_real_)
   expect_identical(out@diagnostics$nie$status, "nonfinite")
 })
+
+# --- Binary models: the same quantity for every draw, over the original rows ---------------------
+
+binary_cases <- list(list(m = "Mb", y = "Y"), list(m = "Mb", y = "Ybb"), list(m = "M", y = "Yb"))
+# The oracle's value for one pair of fitted equations, given as coefficient vectors named by column.
+oracle_model <- function(cm, cy, sigma_m, case, x, d) {
+  link <- function(v) if (all(d[[v]] %in% 0:1)) "logit" else "identity"
+  oracle_nie(cm[["X"]], cy[[case$m]], cy[["X"]], x[1], x[2], sigma_m, link(case$m), link(case$y),
+             cm[["(Intercept)"]] + cm[["C"]] * d$C, cy[["(Intercept)"]] + cy[["C"]] * d$C)
+}
+glm_fits <- function(case, d) {
+  fam_of <- function(v) if (all(d[[v]] %in% 0:1)) stats::binomial() else stats::gaussian()
+  list(m = stats::glm(stats::reformulate(c("X", "C"), case$m), fam_of(case$m), d),
+       y = stats::glm(stats::reformulate(c("X", case$m, "C"), case$y), fam_of(case$y), d))
+}
+oracle_fits <- function(f, case, x, d) {
+  oracle_model(stats::coef(f$m), stats::coef(f$y), stats::sigma(f$m), case, x, d)
+}
+no_rng <- function(...) 0.5
+percentiles <- function(v) stats::quantile(v, c(0.025, 0.975), names = FALSE)
+
+test_that("binary plug-in: the NIE equals the oracle at the fit", {
+  d <- nie_data(60)
+  for (case in binary_cases) {
+    for (x in list(c(0, 1), c(2, 1), c(1, 1))) {
+      r <- run_nie(nie_extract(case$m, case$y, d), "plugin", x, n_sim = 100)
+      expect_lt(abs(r@nie_estimate - oracle_fits(glm_fits(case, d), case, x, d)), 1e-8)
+      expect_identical(r@nie_boot_estimates, numeric(0))
+      expect_identical(r@diagnostics$nie, list(status = "none", reason = NA_character_))
+    }
+    expect_identical(1 / r@nie_estimate, Inf)
+  }
+})
+
+test_that("parametric bootstrap: every draw equals the oracle at its own coefficients", {
+  d <- nie_data(40)
+  for (case in binary_cases) {
+    ex <- nie_extract(case$m, case$y, d)
+    r <- run_nie(ex, "parametric_bootstrap", c(0, 2), n_sim = 100, n_boot = 8L)
+    set.seed(1)
+    theta <- MASS::mvrnorm(8, ex@estimates, ex@vcov)
+    part <- function(i, p) {
+      v <- theta[i, startsWith(colnames(theta), p)]
+      stats::setNames(v, substring(names(v), nchar(p) + 1L))
+    }
+    want <- vapply(1:8, function(i) oracle_model(part(i, "m_"), part(i, "y_"), ex@sigma_m, case, c(0, 2), d), 0)
+    expect_lt(max(abs(r@nie_boot_estimates - want)), 1e-8)
+    expect_gt(min(abs(diff(want))), 1e-6)
+    expect_equal(r@nie_estimate, mean(r@nie_boot_estimates), tolerance = 1e-14)
+    expect_equal(c(r@nie_ci_lower, r@nie_ci_upper), percentiles(r@nie_boot_estimates), tolerance = 1e-14)
+    expect_identical(r@diagnostics$nie$status, "ok")
+  }
+})
+
+test_that("nonparametric bootstrap: refitted coefficients, original rows", {
+  d <- nie_data(80)
+  for (case in binary_cases) {
+    ex <- nie_extract(case$m, case$y, d)
+    # Without the simulation of P_med the resampled rows are the only random numbers.
+    r <- with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_boot = 5L), .pmed_core_simple = no_rng, .package = "probmed")
+    set.seed(1)
+    rows <- lapply(1:5, function(i) sample(1:80, 80, replace = TRUE))
+    fits <- lapply(rows, function(i) glm_fits(case, d[i, ]))
+    want <- vapply(fits, oracle_fits, 0, case = case, x = c(0, 1), d = d)
+    expect_lt(max(abs(r@nie_boot_estimates - want)), 2e-8)
+    resampled <- vapply(1:5, function(i) oracle_fits(fits[[i]], case, c(0, 1), d[rows[[i]], ]), 0)
+    if (case$y != "Y") expect_gt(max(abs(resampled - want)), 1e-5)
+    expect_equal(r@nie_estimate, mean(want), tolerance = 1e-6)
+    expect_equal(c(r@nie_ci_lower, r@nie_ci_upper), percentiles(want), tolerance = 1e-6)
+  }
+})
+
+test_that("model bootstrap: each draw's own fit, and the estimate at the original fit", {
+  d <- nie_data(80)
+  gap <- numeric(0)
+  for (case in binary_cases) {
+    ex <- nie_extract(case$m, case$y, d)
+    drawn <- list()
+    real <- probmed:::.mb_draw
+    r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(1, 0), n_sim = 100, n_boot = 6L), .mb_draw = function(...) {
+      drawn[[length(drawn) + 1L]] <<- real(...)
+      drawn[[length(drawn)]]
+    }, .package = "probmed")
+    want <- vapply(drawn, function(f) oracle_model(f$coef_m, f$coef_y, f$sigma_m_hat, case, c(1, 0), d), 0)
+    expect_lt(max(abs(r@nie_boot_estimates - want)), 1e-8)
+    expect_equal(c(r@nie_ci_lower, r@nie_ci_upper), percentiles(want), tolerance = 1e-6)
+    expect_lt(abs(r@nie_estimate - oracle_fits(glm_fits(case, d), case, c(1, 0), d)), 1e-8)
+    gap <- c(gap, abs(r@nie_estimate - mean(want)))
+  }
+  # The two rules for the estimate can be told apart here.
+  expect_gt(max(gap), 1e-4)
+})
+
+test_that("valid draws: 990 of 1000 give an interval, 989 do not, and none gives the plug-in", {
+  d <- nie_data(60)
+  case <- list(m = "Mb", y = "Ybb")
+  ex <- nie_extract(case$m, case$y, d)
+  fit <- run_nie(ex, "plugin", n_sim = 10)@nie_estimate
+  good <- probmed:::.mb_draw
+  one <- NULL
+  run <- function(k, n_boot = 1000L) {
+    i <- 0
+    with_mocked_bindings(run_nie(ex, "model_bootstrap", n_boot = n_boot, n_sim = 10), .mb_draw = function(...) {
+      i <<- i + 1
+      if (is.null(one)) one <<- good(...)
+      out <- one
+      out$coef_m[["X"]] <- out$coef_m[["X"]] + i / 1000
+      if (i <= k) out$reason <- "separated"
+      out
+    }, .package = "probmed")
+  }
+  r <- run(10)
+  expect_identical(sum(is.na(r@nie_boot_estimates)), 10L)
+  expect_equal(c(r@nie_ci_lower, r@nie_ci_upper), percentiles(r@nie_boot_estimates[11:1000]), tolerance = 1e-14)
+  for (k in c(11, 1000)) {
+    r <- run(k)
+    expect_identical(sum(is.na(r@nie_boot_estimates)), as.integer(k))
+    expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
+    expect_identical(r@nie_estimate, fit)
+    expect_identical(r@diagnostics$nie, list(status = "bootstrap_incomplete", reason = "fewer than 99% valid draws"))
+  }
+})
+
+test_that("an incomplete nonparametric bootstrap reports the NIE at the fit", {
+  ex <- nie_extract("Mb", "Ybb", nie_data(60))
+  i <- 0
+  real <- probmed:::.pmed_core_simple
+  r <- with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_sim = 50), .pmed_core_simple = function(...) {
+    i <<- i + 1
+    if (i == 2) NA_real_ else real(...)
+  }, .package = "probmed")
+  expect_identical(which(is.na(r@nie_boot_estimates)), 2L)
+  expect_identical(r@nie_estimate, run_nie(ex, "plugin", n_sim = 50)@nie_estimate)
+  expect_identical(r@diagnostics$nie$status, "bootstrap_incomplete")
+})
+
+test_that("one draw whose NIE alone is not finite withholds the NIE interval only", {
+  ex <- nie_extract("M", "Yb", nie_data(80))
+  for (method in boot_methods) {
+    ok <- run_nie(ex, method, n_sim = 50, n_boot = 20L)
+    i <- 0
+    real <- probmed:::.nie_binary
+    r <- with_mocked_bindings(run_nie(ex, method, n_sim = 50, n_boot = 20L), .nie_binary = function(...) {
+      i <<- i + 1
+      if (i == 4) NA_real_ else real(...)
+    }, .package = "probmed")
+    expect_identical(which(is.na(r@nie_boot_estimates)), 4L)
+    expect_identical(r@nie_boot_estimates[-4], ok@nie_boot_estimates[-4])
+    expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
+    expect_identical(r@nie_estimate, run_nie(ex, "plugin", n_sim = 50)@nie_estimate)
+    expect_identical(r@diagnostics$nie, list(status = "nonfinite", reason = "the NIE of a draw is not finite"))
+    for (p in c("estimate", "ci_lower", "ci_upper", "boot_estimates", "ie_estimate", "ie_ci_lower", "ie_ci_upper")) {
+      expect_identical(S7::prop(r, p), S7::prop(ok, p))
+    }
+  }
+})
+
+test_that("the NIE uses no random numbers", {
+  for (case in binary_cases) {
+    ex <- nie_extract(case$m, case$y, nie_data(80))
+    for (method in c("plugin", boot_methods)) {
+      state <- function(value) {
+        run <- function() {
+          run_nie(ex, method, n_sim = 20, n_boot = 3L)
+          stats::runif(1)
+        }
+        if (value) run() else with_mocked_bindings(run(), .nie_binary = function(...) 0, .package = "probmed")
+      }
+      expect_identical(state(TRUE), state(FALSE))
+    }
+  }
+})
+
+test_that("for a binary outcome the exact NIE agrees with 2 * P_med - 1", {
+  n_sim <- 1e6
+  for (case in binary_cases[2:3]) {
+    d <- nie_data(80)
+    r <- run_nie(nie_extract(case$m, case$y, d), "plugin", n_sim = n_sim)
+    f <- glm_fits(case, d)
+    risk <- function(t, r) {
+      cy <- stats::coef(f$y)
+      cm <- stats::coef(f$m)
+      u <- cy[["(Intercept)"]] + cy[["C"]] * d$C[r] + cy[["X"]]
+      m <- cm[["(Intercept)"]] + cm[["C"]] * d$C[r] + cm[["X"]] * t
+      if (case$m == "M") oracle_risk(u + cy[["M"]] * m, abs(cy[["M"]]) * stats::sigma(f$m), "logit") else {
+        stats::plogis(m) * stats::plogis(u + cy[["Mb"]]) + (1 - stats::plogis(m)) * stats::plogis(u)
+      }
+    }
+    p1 <- vapply(1:80, risk, 0, t = 1)
+    p0 <- vapply(1:80, risk, 0, t = 0)
+    differ <- mean(p1 * (1 - p0) + p0 * (1 - p1))
+    # Standard error of 2 * P_med - 1, the mean of n_sim scores of -1, 0 or 1.
+    se <- sqrt((differ - r@nie_estimate^2) / n_sim)
+    expect_lt(abs(2 * r@estimate - 1 - r@nie_estimate), 4 * se)
+    expect_gt(abs(r@nie_estimate), 20 * se)
+  }
+})
+
+test_that("binary models without covariates use each fit's own intercepts", {
+  d <- nie_data(80)
+  for (case in binary_cases) {
+    fam_of <- function(v) if (all(d[[v]] %in% 0:1)) stats::binomial() else stats::gaussian()
+    fits <- function(d) {
+      list(m = stats::glm(stats::reformulate("X", case$m), fam_of(case$m), d),
+           y = stats::glm(stats::reformulate(c("X", case$m), case$y), fam_of(case$y), d))
+    }
+    oracle <- function(cm, cy, sigma_m) {
+      link <- function(v) if (fam_of(v)$family == "binomial") "logit" else "identity"
+      oracle_nie(cm[["X"]], cy[[case$m]], cy[["X"]], 0, 1, sigma_m, link(case$m), link(case$y), cm[["(Intercept)"]], cy[["(Intercept)"]])
+    }
+    of_fits <- function(f) oracle(stats::coef(f$m), stats::coef(f$y), stats::sigma(f$m))
+    f <- fits(d)
+    ex <- medfit::extract_mediation(f$m, model_y = f$y, treatment = "X", mediator = case$m, data = d)
+    expect_lt(abs(run_nie(ex, "plugin", n_sim = 10)@nie_estimate - of_fits(f)), 1e-8)
+    # Parametric.
+    r <- run_nie(ex, "parametric_bootstrap", n_sim = 10, n_boot = 4L)
+    set.seed(1)
+    theta <- MASS::mvrnorm(4, ex@estimates, ex@vcov)
+    strip <- function(v, p) {
+      v <- v[startsWith(names(v), p)]
+      stats::setNames(v, substring(names(v), nchar(p) + 1L))
+    }
+    want <- apply(theta, 1, function(t) oracle(strip(t, "m_"), strip(t, "y_"), ex@sigma_m))
+    expect_lt(max(abs(r@nie_boot_estimates - want)), 1e-8)
+    # Nonparametric.
+    r <- with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_boot = 4L), .pmed_core_simple = no_rng, .package = "probmed")
+    set.seed(1)
+    want <- vapply(1:4, function(i) of_fits(fits(d[sample(1:80, 80, replace = TRUE), ])), 0)
+    expect_lt(max(abs(r@nie_boot_estimates - want)), 2e-8)
+    # Model bootstrap.
+    drawn <- list()
+    real <- probmed:::.mb_draw
+    r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", n_sim = 10, n_boot = 4L), .mb_draw = function(...) {
+      drawn[[length(drawn) + 1L]] <<- real(...)
+      drawn[[length(drawn)]]
+    }, .package = "probmed")
+    expect_lt(max(abs(r@nie_boot_estimates - vapply(drawn, function(f) oracle(f$coef_m, f$coef_y, f$sigma_m_hat), 0))), 1e-8)
+  }
+})
+
+test_that("a binary plug-in whose NIE is not finite gives NA and the reason", {
+  ex <- nie_extract("M", "Yb")
+  r <- with_mocked_bindings(run_nie(ex, "plugin", n_sim = 10), .nie_binary = function(...) NA_real_, .package = "probmed")
+  expect_identical(r@nie_estimate, NA_real_)
+  expect_identical(r@diagnostics$nie, list(status = "nonfinite", reason = "the NIE is not finite"))
+  expect_true("Not reported: the NIE is not finite" %in% shown(r))
+})

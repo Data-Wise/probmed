@@ -19,7 +19,7 @@
 \description{
 Called once, where \code{.pmed_compute()} and \code{.pmed_compute_parallel()} return, so after every stop.
 Draws no random numbers and changes no other property. Gaussian models: the stored indirect
-effect (estimate, draws and bounds) times the contrast. \code{diagnostics$nie} records why an interval
-is missing.
+effect (estimate, draws and bounds) times the contrast. Binary models: from the draws in
+\code{nie_boot_estimates} and the formula at the fit. \code{diagnostics$nie} records why an interval is missing.
 }
 \keyword{internal}
