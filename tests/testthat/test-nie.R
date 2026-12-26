@@ -170,3 +170,105 @@ test_that("each row gets its own risk, in order", {
     expect_equal(nie_risk(v, 2, link), vapply(v, nie_risk, 0, s = 2, link = link), tolerance = 1e-14)
   }
 })
+
+# --- Properties and printing ---------------------------------------------------------------------
+
+nie_data <- function(n = 80, seed = 191) {
+  set.seed(seed)
+  d <- data.frame(X = rep(0:1, n / 2), C = stats::rnorm(n))
+  d$M <- 0.6 * d$X + 0.3 * d$C + stats::rnorm(n)
+  d$M2 <- 0.4 * d$X + stats::rnorm(n)
+  d$Y <- 0.5 * d$M + 0.3 * d$M2 + 0.2 * d$X + stats::rnorm(n)
+  d$Mb <- stats::rbinom(n, 1, stats::plogis(0.9 * d$X + 0.4 * d$C - 0.3))
+  d$Yb <- stats::rbinom(n, 1, stats::plogis(0.7 * d$M + 0.3 * d$X + 0.5 * d$C))
+  d$Ybb <- stats::rbinom(n, 1, stats::plogis(0.9 * d$Mb + 0.3 * d$X + 0.5 * d$C - 0.5))
+  d
+}
+nie_extract <- function(m = "M", y = "Y", d = nie_data()) {
+  binary <- vapply(d[c(m, y)], function(v) all(v %in% 0:1), NA)
+  fit <- function(f, v) {
+    if (any(binary)) stats::glm(f, if (binary[[v]]) stats::binomial() else stats::gaussian(), d) else stats::lm(f, d)
+  }
+  medfit::extract_mediation(fit(stats::reformulate(c("X", "C"), m), m),
+                            model_y = fit(stats::reformulate(c("X", m, "C"), y), y),
+                            treatment = "X", mediator = m, data = d)
+}
+nie_result <- function(extract = nie_extract(), ..., x_value = 1, diagnostics = list(), method = "parametric_bootstrap") {
+  PmedResult(estimate = 0.6, ci_lower = 0.5, ci_upper = 0.7, ci_level = 0.95, method = method,
+             ie_estimate = 0.43, ie_ci_lower = 0.1, ie_ci_upper = 0.79, x_ref = 0, x_value = x_value,
+             source_extract = extract, converged = TRUE, diagnostics = diagnostics, ...)
+}
+nie_ok <- list(status = "ok", reason = NA_character_)
+shown <- function(x) trimws(utils::capture.output(print(x)), "right")
+has <- function(out, text) any(grepl(text, out, fixed = TRUE))
+
+test_that("the NIE properties come last, with defaults, and are validated", {
+  expect_identical(utils::tail(names(PmedResult@properties), 5),
+                   c("call", "nie_estimate", "nie_ci_lower", "nie_ci_upper", "nie_boot_estimates"))
+  r <- nie_result()
+  expect_identical(list(r@nie_estimate, r@nie_ci_lower, r@nie_ci_upper, r@nie_boot_estimates),
+                   list(NA_real_, NA_real_, NA_real_, numeric(0)))
+  expect_error(nie_result(nie_ci_lower = 0.3, nie_ci_upper = 0.2), "nie_ci_lower must be <= nie_ci_upper", fixed = TRUE)
+  expect_no_error(nie_result(nie_ci_lower = 0.3, nie_ci_upper = NA_real_))
+})
+
+test_that("results saved by older versions still print, summarize and validate", {
+  note <- "Note: with several mediators these limits can be too narrow in small samples with strongly correlated mediators (GitHub #248)."
+  for (version in c("0.7.1", "0.7.6")) {
+    old <- readRDS(test_path("fixtures", paste0("results-probmed-", version, ".rds")))
+    for (case in names(old$results)) {
+      r <- old$results[[case]]
+      expect_false(S7::prop_exists(r, "nie_estimate"))
+      expect_identical(probmed:::.nie(r, "nie_estimate"), NA_real_)
+      expect_identical(probmed:::.nie(r, "nie_boot_estimates"), numeric(0))
+      expect_no_error(S7::validate(r))
+      for (f in c("print", "summary")) {
+        out <- utils::capture.output(get(f)(r))
+        want <- old[[f]][[case]]
+        if (case == "parallel_mbco") want <- append(want, note, grep("^Interval status", want))
+        expect_identical(out, want, label = paste(version, case, f))
+      }
+    }
+  }
+})
+
+test_that("print() shows the NIE and its unit after P_med, then the product", {
+  r <- nie_result(nie_extract(y = "Yb"), nie_estimate = 0.0835, nie_ci_lower = 0.021, nie_ci_upper = 0.151,
+                  diagnostics = list(nie = nie_ok))
+  out <- shown(r)
+  from <- grep("^Natural Indirect Effect", out)
+  expect_identical(out[from + 0:7], c(
+    "Natural Indirect Effect (risk difference):", "Estimate: 0.0835", "95% CI: [ 0.021 ,  0.151 ]", "",
+    "Product of Coefficients (fitted scales):", "Estimate: 0.43", "95% CI: [ 0.1 ,  0.79 ]", ""
+  ))
+  expect_gt(from, grep("^P_med:", out))
+  expect_true(has(shown(nie_result(nie_extract("Mb"), nie_estimate = 0.1, diagnostics = list(nie = nie_ok))),
+                  "Natural Indirect Effect (outcome scale):"))
+})
+
+test_that("the product is hidden only where it repeats the NIE by construction", {
+  product <- function(...) has(shown(nie_result(..., nie_ci_lower = 0.1, nie_ci_upper = 0.79)), "Product of Coefficients")
+  ok <- list(nie = nie_ok)
+  expect_false(product(nie_estimate = 0.43, diagnostics = ok))
+  expect_true(product(nie_estimate = 0.86, x_value = 2, diagnostics = ok))
+  expect_true(product(nie_extract("Mb"), nie_estimate = 0.43, diagnostics = ok))
+  expect_true(product(nie_extract(y = "Yb"), nie_estimate = 0.43, diagnostics = ok))
+  expect_true(product(nie_estimate = NA_real_, diagnostics = list(nie = list(status = "nonfinite", reason = "x"))))
+})
+
+test_that("print() gives the reason for a missing NIE or interval", {
+  r <- nie_result(nie_estimate = 0.43, diagnostics = list(nie = list(status = "bootstrap_incomplete", reason = "why")))
+  expect_true("95% CI: not reported (why)" %in% shown(r))
+  r <- nie_result(nie_estimate = NA_real_, diagnostics = list(nie = list(status = "nonfinite", reason = "why")))
+  out <- shown(r)
+  expect_identical(out[grep("^Natural", out) + 1:2], c("Estimate: NA", "95% CI: not reported (why)"))
+  # The plug-in has no level and, normally, no interval line.
+  plug <- function(estimate, nie) {
+    out <- shown(PmedResult(estimate = 0.6, ci_lower = NA_real_, ci_upper = NA_real_, ci_level = NA_real_, method = "plugin",
+                            x_ref = 0, x_value = 1, source_extract = nie_extract(), converged = TRUE, nie_estimate = estimate,
+                            diagnostics = list(nie = nie)))
+    out[grep("^Natural", out) + 1:2]
+  }
+  expect_identical(plug(0.43, list(status = "none", reason = NA_character_)), c("Estimate: 0.43", ""))
+  expect_identical(plug(NA_real_, list(status = "nonfinite", reason = "why")), c("Estimate: NA", "Not reported: why"))
+})

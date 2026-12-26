@@ -94,3 +94,26 @@
 #' @rdname dot-nie_risk
 #' @keywords internal
 .nie_panels <- function(s) max(170, ceiling(17 * s))
+
+#' Read an NIE property of a result
+#'
+#' Results saved by versions before 0.8.0 lack the `nie_*` properties: give the default (#191).
+#' @param x A [PmedResult].
+#' @param name Name of the property.
+#' @keywords internal
+.nie <- function(x, name) {
+  if (S7::prop_exists(x, name)) return(S7::prop(x, name))
+  if (name == "nie_boot_estimates") numeric(0) else NA_real_
+}
+
+#' @rdname dot-nie
+#' @keywords internal
+.is_parallel_result <- function(x) S7::S7_inherits(x@source_extract, medfit::ParallelMediationData)
+
+#' @rdname dot-nie
+#' @param which `"family_m"` or `"family_y"`; a parallel extract has neither and is Gaussian.
+#' @keywords internal
+.result_gaussian <- function(x, which) {
+  ex <- x@source_extract
+  is.null(ex) || !S7::prop_exists(ex, which) || .is_gaussian(S7::prop(ex, which))
+}
