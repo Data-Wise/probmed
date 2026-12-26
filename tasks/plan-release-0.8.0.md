@@ -133,9 +133,11 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ### Checkpoint E
 - [ ] Every property that exists in 0.7.6 is unchanged (script of P1b). Full suite, `rcmdcheck --as-cran`, one math review, pull request.
+  - Done on `10597468`, 2026-12-26, except the pull request: 332 calls against 0.7.6 on medfit 0.21.3 and 0.27.0, only the listed additions differ; suite 819 tests, 0 failed (17 skipped on 0.21.3, 1 on 0.27.0);
+    `rcmdcheck --as-cran` 0 errors, 0 warnings, 1 note (new submission, development version); both sites build (the release one from a copy with version 0.8.0) and pass `check-built-site.R`.
   - Review of 2026-12-26 (`probmed-reviewer`, on `ada1b0f3`): PASS, no blocker; the formulas agreed with a separate oracle to 2e-15 over 138 fits. Applied: tests for `ci_level`, probit models, a reversed
     unit contrast, the order of the reasons and `X:M` at the fit; hand-built results without a contrast print; the logit rule is about five times faster.
-- [ ] **The review of the interval code is closed.** S1 starts only after that, because 0.7.5 changed code that looked finished several times.
+- [x] **The review of the interval code is closed.** S1 starts only after that, because 0.7.5 changed code that looked finished several times.
 
 ## S1. Coverage run on Hopper, once
 
