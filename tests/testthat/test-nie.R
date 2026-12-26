@@ -223,7 +223,8 @@ test_that("results saved by older versions still print, summarize and validate",
       expect_identical(probmed:::.nie(r, "nie_boot_estimates"), numeric(0))
       expect_no_error(S7::validate(r))
       for (f in c("print", "summary")) {
-        out <- utils::capture.output(get(f)(r))
+        # S7 1.0 keeps a placeholder that is not a function under these names in the namespace.
+        out <- utils::capture.output(get(f, mode = "function")(r))
         want <- old[[f]][[case]]
         if (case == "parallel_mbco") want <- append(want, note, grep("^Interval status", want))
         expect_identical(out, want, label = paste(version, case, f))
