@@ -56,7 +56,8 @@ mediate_class <- S7::new_S3_class("mediate")
 #'   Results saved by versions before 0.8.0 do not have the `nie_*` properties.
 #' @param nie_ci_lower,nie_ci_upper Numeric: bounds of its confidence interval; `NA` when no
 #'   interval is reported. `diagnostics$nie` holds the `status` and, for a missing interval, the
-#'   `reason`. Parallel MBCO never reports one (GitHub #248).
+#'   `reason`. Parallel MBCO never reports one (GitHub #248). The article "Choosing a confidence
+#'   interval" shows how often these intervals contain the true value in simulated data.
 #' @param nie_boot_estimates Numeric vector: its bootstrap distribution, `NA` for a draw that is
 #'   not valid (empty if not bootstrap)
 #'

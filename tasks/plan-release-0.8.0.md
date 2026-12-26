@@ -141,7 +141,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ## S1. Coverage run on Hopper, once
 
-- [ ] Simulate coverage of the NIE intervals on the October (T22) binary designs 2 to 5 (`docs/reports/CALIBRATION-2026-10-14.md`),
+- [x] Simulate coverage of the NIE intervals on the October (T22) binary designs 2 to 5 (`docs/reports/CALIBRATION-2026-10-14.md`),
       N = 50, 250 and 1000, all three bootstraps: 36 cells. Add 12 single-null cells: designs 3 and 4 with a = 0,
       N = 250 and 1000. 2,000 datasets per cell.
   - Add the October Gaussian design (design 1) at N = 50, 250 and 1000 for the three bootstraps and MBCO: 12 cells. In all 60 cells. The NIE is the indirect
@@ -163,6 +163,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
     rounding, except the parametric bootstrap, whose normal draws depend on the platform. Measured cost: about 127 core-hours on the Mac, about 1.3 times that on Hopper.
   - **Submitted 2026-12-26** after the author's go-ahead. Pilot: job 4383783 (tasks 51, 221, 351, 461, 471, 571), clean, 4 to 46 minutes, at most 512 MB; its 400 model-bootstrap datasets equal October's P_med limits to 2e-16. The pilot
     is part of the run. The rest goes in two batches, because Hopper allows 512 queued jobs per user: 4383961 (400 tasks), then the last 194.
+  - **Done 2026-12-26:** all 600 tasks completed (last batch: job 4384421), 196 core-hours, no unexpected error. Report: `docs/reports/COVERAGE-NIE-2026-12-26.md`. The interval code is unchanged from `fdeb1c0e` to `45f4a73f`.
   - Three pull-request steps: manifest, pilot, full run with report. Missing or repeated replication numbers and cluster failures are fixed before any summary.
   - **A manifest is fixed before the run:** truth from an oracle that does not use `R/nie.R`; for designs 2 to 5, coverage of both the value for the observed rows and the population
     value; `n_boot` 1000, `n_sim` 10000, level .95, contrast and links; package versions checked on Hopper; the exact a = 0 cells. The report says "single null", not "zero effect".
