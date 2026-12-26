@@ -133,10 +133,10 @@ test_that("an extract that cannot be refitted warns without claiming that weight
   skip_without_record()
   d <- rf_data()
   ex <- rf_extract(stats::lm(M ~ X + poly(C, 2), d), stats::lm(Y ~ X + M + C, d), d)
-  expect_warning(res <- rf_plugin(ex), "medfit recorded no weights and no offset")
+  expect_warning(res <- rf_plugin(ex), "medfit recorded no offset and no weights other than 1")
   expect_true(is.na(res@diagnostics$refit_verified))
   expect_true(res@diagnostics$refit_recorded)
-  expect_output(print(res), "medfit recorded no weights and no offset")
+  expect_output(print(res), "medfit recorded no offset and no weights other than 1")
   # Unknown in one equation is unknown
   ex@equations$y$weighted <- NA
   expect_warning(res <- rf_plugin(ex), "could not check this extract for weights or an offset")
@@ -144,7 +144,7 @@ test_that("an extract that cannot be refitted warns without claiming that weight
   expect_output(print(res), "weights and offsets were not checked")
 
   par <- rf_parallel(stats::lm(M ~ X + poly(C, 2), d), stats::lm(M2 ~ X, d), stats::lm(Y ~ X + M + M2 + C, d), d)
-  suppressWarnings(expect_warning(pmed(par, method = "plugin"), "medfit recorded no weights and no offset"))
+  suppressWarnings(expect_warning(pmed(par, method = "plugin"), "medfit recorded no offset and no weights other than 1"))
   par@equations <- NULL
   suppressWarnings(expect_warning(pmed(par, method = "plugin"), "for weights or an offset"))
 })
@@ -212,7 +212,7 @@ test_that("weights within 1e-8 of 1 run on every route, and others stop, also co
   expect_true(res@diagnostics$refit_recorded)
   # A model that cannot be refitted: weights of 1 are known, not unknown.
   poly <- rf_extract(m, stats::lm(Y ~ X + M + poly(C, 2), d, weights = one), d)
-  expect_warning(res <- rf_plugin(poly), "medfit recorded no weights and no offset")
+  expect_warning(res <- rf_plugin(poly), "medfit recorded no offset and no weights other than 1")
   expect_true(res@diagnostics$refit_recorded)
   expect_error(rf_plugin(rf_extract(m, stats::lm(Y ~ X + M + C, d, weights = near), d)),
                "the outcome model was fitted with weights")

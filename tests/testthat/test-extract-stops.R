@@ -329,28 +329,16 @@ test_that("A2: what the extract cannot show keeps the behavior of 0.7.5", {
   expect_identical(es_message(es_plug(no_data)), "no error")
 })
 
-test_that("A2: a matrix covariate is tested by the column that the term uses", {
+test_that("A2: a matrix covariate is unknown and keeps the behavior of 0.7.5", {
   d <- es_data()
-  d$Z <- cbind(q = d$C, r = d$XM)
+  d$Z <- cbind(Z1 = d$C, r = d$XM)
   fm <- stats::lm(M ~ X + C, d)
   one <- function(term, record) es_single(fm, stats::lm(stats::as.formula(paste("Y ~ X + M +", term)), d), d, record)
   for (record in c(TRUE, FALSE)) {
-    for (term in c("I(Z[, 1]^2)", "poly(Z[, 1], 2)", "poly(Z[, \"q\"], 2)")) {
-      expect_equal(es_plug(one(term, record)), es_plug(one(sub("Z\\[[^]]*\\]", "C", term), record)),
-                   info = paste(term, record))
+    for (term in c("I(Z[, 1]^2)", "poly(Z[, 1], 2)", "poly(Z[, \"Z1\"], 2)")) {
+      expect_equal(es_plug(one(term, record)), es_plug(one(sub("Z\\[[^]]*\\]", "C", term), record)), info = paste(term, record))
     }
-    for (term in c("I(Z[, 2]^2)", "poly(Z[, \"r\"], 2)", "I(Z[, 1]^2) + I(Z[, 2]^2)", "Z")) {
-      expect_match(es_message(es_plug(one(term, record))), "of the outcome model uses `Z`", fixed = TRUE,
-                   info = paste(term, record))
-      expect_match(es_message(pmed_probability_sensitivity(one(term, record))), "equals the product", fixed = TRUE)
-    }
-  }
-  z <- cbind(a = 1, b = 2, c = 3)
-  expect_identical(.matrix_columns("I(Z[, 2] * Z[, 1L])", "Z", z), c(2L, 1L))
-  expect_identical(.matrix_columns("I(Z[, \"c\"] * Z[, 1L])", "Z", z), c(3L, 1L))
-  # Any other use tests every column.
-  for (term in c("I(Z[, k])", "I(Z[1:3, 2])", "I(Z[, \"d\"])", "I(Z[, 1] * Z[, k])", "log(Z)")) {
-    expect_identical(.matrix_columns(term, "Z", z), 1:3, info = term)
+    expect_identical(es_message(es_plug(one("I(Z[, 2]^2)", record))), "no error")
   }
 })
 
@@ -376,6 +364,11 @@ test_that("A2: a logical product and a treatment made in the formula are tested"
       expect_identical(es_message(es_plug(es_parallel(arm[1], arm[2], h, record, covariates = "poly(C, 2)"))), "no error")
     }
   }
+  # An unrelated factor whose name starts the label does not hide the treatment.
+  h$a <- factor(rep_len(c(1, 1, 2, 2), nrow(h)))
+  expect_match(es_message(es_plug(es_parallel("num", "num1", transform(h, n = a), covariates = "poly(XM, 2)"))), a2, fixed = TRUE)
+  expect_match(es_message(es_plug(es_parallel("num", "num1", transform(h, n = a), covariates = "XM"))),
+               "the covariate `XM` equals the product", fixed = TRUE)
   expect_null(.two_arms("factor(G)2", d))
   expect_null(.two_arms("X", d))
 })
@@ -575,6 +568,18 @@ test_that("A4: every coding that gives a difference between two arms runs with t
   }
 })
 
+test_that("A1 and A4: a contrast function that is not from stats is unknown, whatever its columns are called", {
+  d <- es_data()
+  arms <- es_parallel("arm", "armtrt", d)
+  for (j in c("m1", "m2")) attr(arms, "probmed_equations")[[j]]$contrasts <- list(arm = "contr.ref")
+  expect_equal(es_plug(arms), es_plug(es_parallel("arm", "armtrt", d)))
+  binary <- es_single(stats::lm(M ~ X, d), stats::glm(Yb ~ X + M + G, stats::binomial(), d), d)
+  attr(binary, "probmed_equations")$y$contrasts <- list(G = "contr.ref")
+  expect_identical(es_message(.extract_stops(binary)), "no error")
+  attr(binary, "probmed_equations")$y$contrasts <- list(G = "contr.sum")
+  expect_match(es_message(.extract_stops(binary)), a1, fixed = TRUE)
+})
+
 test_that("A4: a named contrast function with its own column names is unknown", {
   skip_if_not_installed("MASS")
   d <- es_data()
@@ -663,7 +668,8 @@ test_that("A5: no intercept but a difference between arms runs with the same num
 
 test_that("no label or level text is evaluated", {
   d <- es_data()
-  hit <- tempfile()
+  # Forward slashes: the path goes into R code, where the backslashes of Windows are escapes.
+  hit <- gsub("\\", "/", tempfile(), fixed = TRUE)
   bad <- sprintf("I(file.create(\"%s\"))", hit)
   d$E <- factor(rep_len(c(bad, "b", "c"), nrow(d)))
   d$num <- factor(d$X, labels = c("ctl", bad))
