@@ -212,3 +212,19 @@ test_that("an SEM path fixed at a value stops instead of giving limits for a fre
   expect_error(run("M ~ X\nY ~ 0*M + X"), "fixes the path of the mediator to the outcome", fixed = TRUE)
   expect_true(run("M ~ X\nY ~ M + X")@diagnostics$ie$verified)
 })
+
+test_that("a small treatment contrast keeps its P_med interval", {
+  # The interval is so narrow that a root located to 1e-9 misses the likelihood-ratio cutoff.
+  set.seed(915)
+  n <- 5000
+  X <- stats::rnorm(n)
+  M <- 0.02 * X + stats::rnorm(n)
+  d <- as.data.frame(scale(data.frame(X, M, Y = 0.02 * M + 0.1 * X + stats::rnorm(n))))
+  for (step in c(0.01, 0.25)) {
+    res <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", method = "mbco", x_value = step)
+    expect_true(res@converged, info = paste(step))
+    # P_med is close to linear in a small contrast.
+    full <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", method = "mbco")
+    expect_equal((c(res@ci_lower, res@ci_upper) - 0.5) / step, c(full@ci_lower, full@ci_upper) - 0.5, tolerance = 1e-4)
+  }
+})

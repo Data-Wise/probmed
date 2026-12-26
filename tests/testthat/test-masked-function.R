@@ -107,7 +107,7 @@ test_that("a parallel extract fitted with a masked function stops on every metho
   expect_warning(res <- probmed:::.pmed_parallel_residual_check(
     probmed:::.pmed_parallel_plugin(ex, 0, 1), ex, 0, 1), "could not check whether the mediator residuals")
   expect_false(res@diagnostics$parallel$residual_correlation_checked)
-  expect_match(res@diagnostics$parallel$reason, "do not reproduce, the fitted ones")
+  expect_match(res@diagnostics$parallel$reason, "do not reproduce the extract's a paths")
   # Control: the same parallel fit with base log() passes both checks.
   ok <- medfit::extract_mediation(
     object = stats::lm(M ~ X + log(C), d),
