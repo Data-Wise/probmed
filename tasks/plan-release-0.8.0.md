@@ -83,7 +83,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ## Phase 1: #191, NIE
 
-- [ ] **E1. The formulas alone,** four family pairs and the trapezoid rule.
+- [x] **E1. The formulas alone,** four family pairs and the trapezoid rule.
   - Accept: each agrees with `stats::integrate()` or the exact value, within 1e-8 for the trapezoid rule, 2e-10 per risk for the expansion and close to machine
     precision (relative) for the exact cases, with |b * sigma_M| of 0, 0.01, 10, 30, 300, 1e4 and
     1e8, logit and probit, a nonzero direct effect with contrasts (0, 1), (1, 0) and one of size 2, and covariates in **both** models
@@ -94,20 +94,20 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
     `a*b` and `2 * P_med - 1` fail for a binary mediator with a Gaussian outcome.
   - Verify: `devtools::test(filter = "nie")`.
   - Files: new `R/nie.R`, new `test-nie.R`. Size M. Depends on: P1b, P2.
-- [ ] **E2. Properties, validator, accessor and printing.**
+- [x] **E2. Properties, validator, accessor and printing.**
   - Accept: the four properties come last; the files of P1b, read in a fresh session, still print, summarize and validate (new checks use `S7::prop_exists()`); lower NIE bound <= upper; `print()` shows P_med first and
     the NIE with its unit at the top of the block below, and shows the product of coefficients only where it differs (SPEC-191-195 is revised). Until E3 this uses constructed results.
   - Verify: `devtools::test(filter = "nie|print")`.
   - Files: `R/classes.R`, `R/methods-print.R`, `test-nie.R`, `test-pmed-print.R`, the P1b files. Size M.
     Depends on: E1.
-- [ ] **E3. Gaussian models, one mediator: plug-in and three bootstraps.**
+- [x] **E3. Gaussian models, one mediator: plug-in and three bootstraps.**
   - Accept: `ie_*` is unchanged; `nie_*` equals `ie_*` times the contrast for the estimate, the draws and the bounds, also for `X:M` at both held
     levels; bounds are ordered and unnamed for a negative contrast; a contrast of 0 gives 0, not -0, and missing draws stay missing; a withheld interval stays missing. The bootstrap files need no
     change: the stored indirect effect is scaled at the common exit.
   - Verify: `devtools::test(filter = "nie|bootstrap|xm")`.
   - Files: `R/nie.R`, `R/compute-core.R`, `test-nie.R`. Size S.
     Depends on: E2.
-- [ ] **E4. MBCO and parallel mediators.**
+- [x] **E4. MBCO and parallel mediators.**
   - Accept, one mediator: the MBCO NIE interval is the stored exact interval of the indirect effect, scaled; it follows the status of those limits, not of P_med, in both
     directions (one fails, the other does not).
   - Accept, parallel: the NIE is the total `ie * D`. The bootstraps get an interval. For `mbco` the bounds are **always missing**, also when the old status is "ok", and
@@ -117,18 +117,18 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Verify: `devtools::test(filter = "nie|mbco|parallel")`.
   - Files: `R/nie.R`, `R/compute-core.R`, `R/compute-parallel.R`, `R/methods-print.R`, `test-nie.R`. Size M. The MBCO solvers are not edited.
     Depends on: E3.
-- [ ] **E5. Binary models:** the same quantity for every draw, over the original rows.
+- [x] **E5. Binary models:** the same quantity for every draw, over the original rows.
   - Accept: matches the oracle for each indexed draw, fixed and refitted inputs in separate commits; using the resampled rows fails a test, and so do shuffled draws; `2 * P_med - 1` agrees for a binary
     outcome within 4 Monte Carlo standard errors at `n_sim = 1e6`, for the plug-in only; 989 and 990 valid draws of 1000, no valid draw, and a draw where only the NIE fails follow the P2 rule; the point estimate follows each method's own rule (mean of the draws, or plug-in for the model
     bootstrap and incomplete runs).
   - Verify: `devtools::test(filter = "nie|glm|standardize")`.
   - Files: `R/compute-core.R`, `R/compute-bootstrap.R`, `R/compute-model-bootstrap.R`, `test-nie.R`. Size M.
     Depends on: E4.
-- [ ] **E6. Speed and documentation.**
+- [x] **E6. Speed and documentation.**
   - Accept: 1000 draws at n = 5000 are timed, rows evaluated in blocks (one full table would need about 200 MB). **No interpolation** unless that takes more than 60 s; then a separate
     task with its own error test. NEWS names the four properties, the changed printout and old results, and says that for binary outcomes the printed NIE and
     `2 * P_med - 1` differ by simulation noise. The literal output in the introduction, the help pages, the README and the cookbook are swept; both site flavors are looked at.
-  - Verify: the timing is recorded in this plan.
+  - Verify: the timing is recorded in this plan. **2026-12-26:** 26 s for 1000 draws at n = 5000 with a slope of 0.7, 32 s with a slope of 14 (one process, idle machine): no interpolation.
   - Files: `R/nie.R`, `test-nie.R`, `NEWS.md`, `vignettes/introduction.qmd`; help and README text. Size M. Depends on: E5.
 
 ### Checkpoint E

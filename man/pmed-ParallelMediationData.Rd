@@ -78,7 +78,9 @@ labeled or fixed; the other methods then give a wrong interval or stop with anot
 
 The bootstraps report an interval only when at least 99\% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
-\verb{@diagnostics}. MBCO returns missing bounds when a constrained fit fails.
+\verb{@diagnostics}. MBCO returns missing bounds when a constrained fit fails. Its limits can be too narrow in
+small samples with strongly correlated mediators, also with status \code{"ok"}, so the natural indirect
+effect gets no MBCO interval (GitHub #248).
 }
 \examples{
 set.seed(1)

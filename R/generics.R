@@ -61,8 +61,9 @@ NULL
 #'
 #' @description
 #' Compute \eqn{P_{med}}, a scale-free probabilistic effect size for mediation
-#' analysis, along with the traditional Indirect Effect (\eqn{a \times b}).
-#' Provides point estimates and bootstrap confidence intervals.
+#' analysis, along with the natural indirect effect on the response scale and the
+#' product of coefficients (\eqn{a \times b}).
+#' Provides point estimates and confidence intervals.
 #'
 #' \eqn{P_{med}} represents
 #' \eqn{P(Y(x, M(x)) > Y(x, M(x^*))) + \tfrac12 P(Y(x, M(x)) = Y(x, M(x^*)))}:
@@ -89,6 +90,8 @@ NULL
 #'   \itemize{
 #'     \item \code{estimate}: P_med point estimate
 #'     \item \code{ci_lower}, \code{ci_upper}: Confidence interval bounds
+#'     \item \code{nie_estimate}, \code{nie_ci_lower}, \code{nie_ci_upper}: natural indirect
+#'       effect on the response scale (see Details) and its interval
 #'     \item \code{ie_estimate}: coefficient product on the fitted scales
 #'     \item \code{ie_ci_lower}, \code{ie_ci_upper}: IE confidence interval
 #'     \item \code{boot_estimates}: Bootstrap distribution (if applicable)
@@ -109,6 +112,17 @@ NULL
 #' For additive Gaussian extracted models, the plug-in may use a latent
 #' mediator without an observed mediator column. The nonparametric bootstrap
 #' requires observed variables for refitting.
+#'
+#' The natural indirect effect (NIE) is
+#' \eqn{E[Y(x, M(x))] - E[Y(x, M(x^*))]}, with treatment held at the same level as in
+#' \eqn{P_{med}}: a risk difference for a binary outcome, in the outcome's units for a Gaussian one.
+#' (Some authors call it the total natural indirect effect.) It is computed from the coefficients
+#' without simulation and averaged over the observed covariate rows. For a binary outcome
+#' \eqn{NIE = 2 P_{med} - 1} holds for the true values; the reported ones differ by the simulation
+#' error of \eqn{P_{med}}. Reading either as causal needs no unmeasured confounding of the
+#' treatment-mediator, treatment-outcome and mediator-outcome relations, and no mediator-outcome
+#' confounder that the treatment affects. \code{method = "mbco"} with several mediators gives no
+#' NIE interval, because its limits can be too narrow (GitHub #248).
 #'
 #' @examples
 #' # Basic example with formula interface
