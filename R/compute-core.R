@@ -8,22 +8,29 @@
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
                           n_sim = 10000, outcome_treatment = NULL, ...) {
+  .stop_renamed_hold_at(...names())
+  .stop_fit_arguments(...names())
+  if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
   # The X:M marker is not trusted: every marked extract gets the strict refit
   # check, once, here and first, where the converter used to run it (#211, #216).
   # Checks that rebuild a design do not move the random-number stream (#223).
   refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) {
+    .recorded_fit_stop(extract)
+    .extract_stops(extract)
     .with_preserved_rng(.xm_refit_stop(extract))
   }
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
   .sem_standardized_stop(extract, method)
+  # Before the refit check, which cannot see every weight (constant weights in a binary equation), and
+  # after the family check: a grouped binomial response is not made usable by dropping its weights.
+  .recorded_fit_stop(extract)
   # The nonparametric bootstrap takes the residual SDs from its refits; MBCO has its own stop.
   if (!method %in% c("nonparametric_bootstrap", "mbco")) .residual_sd_stop(extract)
+  # Models that would be computed wrongly (#247).
+  .extract_stops(extract)
   # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
   .product_column_stop(extract)
-  .stop_renamed_hold_at(...names())
-  .stop_fit_arguments(...names())
-  if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (!is.null(marker)) {
     effective <- if (is.null(outcome_treatment)) marker$outcome_treatment else outcome_treatment
@@ -36,7 +43,7 @@
          "binary mediator or outcome has no treatment-by-mediator interaction ",
          "to hold (GitHub #192).", call. = FALSE)
   }
-  # An additive extract carries no record of weights or an offset (#209). A
+  # An additive extract may have been edited, or have no record of weights or an offset (#209). A
   # formula-interface extract is checked against its saved design, so a design
   # attribute alone is not trusted.
   if (is.null(marker)) {
@@ -77,11 +84,12 @@
   if (!is.null(refit)) {
     # pmed() fitted a formula-interface extract itself, so an unverifiable
     # refit there is recorded, not warned about.
-    if (is.null(attr(extract, "probmed_design", exact = TRUE))) .refit_warn(refit)
+    if (is.null(attr(extract, "probmed_design", exact = TRUE))) .refit_warn(refit, extract)
     diagnostics <- result@diagnostics
     diagnostics$refit_verified <- refit$status
     diagnostics$refit_reason <- refit$reason
     diagnostics$refit_vcov_agrees <- refit$vcov_agrees
+    diagnostics$refit_recorded <- .recorded_fit(extract)$plain
     result@diagnostics <- diagnostics
   }
   if (!is.null(marker)) {

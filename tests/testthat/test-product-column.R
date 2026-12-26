@@ -153,10 +153,10 @@ test_that("the formula interface reads every column from its saved design", {
     expect_match(pc_text(fit(Y ~ trt1 + M + XM + C, method = m, n_boot = 10, seed = 1)),
                  "`XM` equals the product of `trt1` and `M`", fixed = TRUE, info = m)
   }
-  # A function that only the formula's environment knows.
-  local_f <- function(v) 2 * v
-  expect_match(pc_text(fit(Y ~ trt1 + M + local_f(XM) + C, method = "plugin")),
-               "`local_f(XM)` equals", fixed = TRUE)
+  # A function that only the formula's environment knows. (`local_f(XM)` stops earlier; see #247.)
+  local_f <- function(v) 2 * d$XM + 0 * v
+  expect_match(pc_text(fit(Y ~ trt1 + M + local_f(C), method = "plugin")),
+               "`local_f(C)` equals", fixed = TRUE)
 })
 
 test_that("a formula without an intercept stops, or gives the right estimate when medfit keeps the treatment", {

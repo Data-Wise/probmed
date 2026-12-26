@@ -54,13 +54,16 @@ test_that("a check that cannot run says so once", {
   }
 })
 
-test_that("a dummy for every treatment level gives no comparison of correlated residuals", {
-  # Without an intercept the a path is the mean of an arm, not a difference.
+test_that("a dummy for every treatment level stops, and no intercept with a reference arm is not compared", {
+  # Without an intercept the a path can be the mean of an arm, not a difference (#247).
   d <- residual_check_data()
-  fits <- list(stats::lm(M1 ~ 0 + arm, d), stats::lm(M2 ~ 0 + arm, d))
-  ex <- medfit::extract_mediation(fits[[1]], model_y = stats::lm(Y ~ arm + M1 + M2, d), treatment = "arm1",
-                                  mediator = c("M1", "M2"), mediator_models = fits[2], structure = "parallel", data = d)
-  res <- count_warnings(pmed(ex, method = "plugin"))
+  extract <- function(rhs) {
+    fits <- lapply(c("M1", "M2"), function(y) stats::lm(stats::as.formula(paste(y, "~", rhs)), d))
+    medfit::extract_mediation(fits[[1]], model_y = stats::lm(Y ~ arm + M1 + M2, d), treatment = "arm1",
+                              mediator = c("M1", "M2"), mediator_models = fits[2], structure = "parallel", data = d)
+  }
+  expect_error(pmed(extract("0 + arm"), method = "plugin"), "a coefficient for every level of the treatment")
+  res <- count_warnings(pmed(extract("0 + G + arm"), method = "plugin"))
   expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
 })
 

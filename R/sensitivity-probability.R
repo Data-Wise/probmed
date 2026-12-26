@@ -258,11 +258,14 @@ PmedProbabilitySensitivity <- S7::new_class(
          call. = FALSE)
   }
   .check_supported_extract(extract, method = "plugin")
+  .recorded_fit_stop(extract, "pmed_probability_sensitivity()")
+  .extract_stops(extract, "pmed_probability_sensitivity()", additive = TRUE)
   found <- .with_preserved_rng(.product_column(extract))
   if (!is.null(found)) {
     .pps_interaction_stop(.product_column_text(extract, found$mediator, found$column))
   }
-  if (!is.null(attr(extract@data, "medfit_weights"))) {
+  weights_m <- attr(extract@data, "medfit_weights", exact = TRUE)
+  if (!is.null(weights_m) && !.all_near(weights_m, 1, 1e-8)) {
     stop("pmed_probability_sensitivity() supports unweighted fits only; the ",
          "extract carries case weights.", call. = FALSE)
   }
@@ -762,12 +765,15 @@ PmedProbabilitySensitivity <- S7::new_class(
 #'
 #' @param fit A [PmedResult] (its `x_ref`, `x_value` and source model are used) or
 #'   a `medfit::MediationData` from an `lm`/`glm` fit with Gaussian mediator and
-#'   outcome, no case weights, and no treatment-by-mediator interaction. medfit
-#'   does not record `lm` case weights, so they are detected by refitting both
+#'   outcome, no case weights, and no treatment-by-mediator interaction. Weights or
+#'   an offset that medfit recorded stop (medfit 0.27.0 or later). A stored product of the treatment
+#'   and the mediator inside another term, and a mediator model that medfit recorded as fitted for a
+#'   transformed mediator, stop too (GitHub #247). An extract without that
+#'   record is checked by refitting both
 #'   equations unweighted on the stored data, with the design `pmed()` uses,
 #'   and comparing every coefficient and the residual SDs (the check of
 #'   [pmed()], GitHub #209; an offset that moves only an intercept is
-#'   rejected too). Weights are detected only when they change a compared
+#'   rejected too), which finds weights only when they change a compared
 #'   quantity. When the check cannot run (no stored data, or a bare extract
 #'   whose terms cannot be rebuilt, such as an unqualified non-base function
 #'   or an ambiguous dummy name) the analysis runs unverified (see

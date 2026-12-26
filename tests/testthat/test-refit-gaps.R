@@ -79,7 +79,7 @@ test_that("B: a formula fit with a locally defined function is eligible and veri
 test_that("B: a weighted bare extract with a factor covariate is rejected", {
   d <- rg_data()
   w <- stats::runif(nrow(d), 0.5, 2)
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(M ~ X + F, d, weights = w), treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + F, d), data = d)
   msg <- tryCatch(pmed_probability_sensitivity(ex), error = conditionMessage)
@@ -89,7 +89,7 @@ test_that("B: a weighted bare extract with a factor covariate is rejected", {
 
 test_that("B control: the unweighted bare extract with a factor covariate is verified", {
   d <- rg_data()
-  ex <- medfit::extract_mediation(
+  ex <- extract_unrecorded(
     stats::lm(M ~ X + F, d), treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + F, d), data = d)
   expect_true(pmed_probability_sensitivity(ex)@diagnostics$unweighted_verified)
@@ -100,7 +100,7 @@ test_that("B: a design attribute copied onto a weighted extract does not verify 
   w <- stats::runif(nrow(d), 0.5, 2)
   good <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
                mediator = "M", method = "plugin")@source_extract
-  bad <- medfit::extract_mediation(
+  bad <- extract_unrecorded(
     stats::lm(M ~ X + C, d, weights = w), treatment = "X", mediator = "M",
     model_y = stats::lm(Y ~ X + M + C, d), data = d)
   attr(bad, "probmed_design") <- attr(good, "probmed_design", exact = TRUE)
@@ -189,11 +189,11 @@ rg_pair_fit <- function(kind = c("numeric", "logical"), int = TRUE, xm = FALSE,
 }
 
 rg_pair_single <- function(p) {
-  medfit::extract_mediation(p$m, model_y = p$y, treatment = "X", mediator = "M", data = p$d)
+  extract_unrecorded(p$m, model_y = p$y, treatment = "X", mediator = "M", data = p$d)
 }
 
 rg_pair_parallel <- function(p) {
-  medfit::extract_mediation(p$m, model_y = p$y2, treatment = "X", mediator = c("M", "M2"),
+  extract_unrecorded(p$m, model_y = p$y2, treatment = "X", mediator = c("M", "M2"),
                             mediator_models = list(p$m2), structure = "parallel", data = p$d)
 }
 
@@ -258,7 +258,7 @@ test_that("C: a model of the numeric `LTRUE` column still runs beside a logical 
 
 test_that("C: an extract with a missing source package is unverified, not an R error", {
   d <- rg_data()
-  ex <- medfit::extract_mediation(stats::lm(M ~ X, d), model_y = stats::lm(Y ~ X + M, d),
+  ex <- extract_unrecorded(stats::lm(M ~ X, d), model_y = stats::lm(Y ~ X + M, d),
                                   treatment = "X", mediator = "M", data = d)
   ex@source_package <- NA_character_
   expect_true(is.na(.refit_agreement(ex)$status))

@@ -53,6 +53,9 @@
   # One Gaussian-only check for every method, ahead of the reproducibility check (which reads
   # the residual SDs): a non-Gaussian fit must get the Gaussian-only message, not a refit error.
   .pmed_parallel_require_gaussian(extract)
+  .recorded_fit_stop(extract)
+  # Models that would be computed wrongly (#247).
+  .extract_stops(extract)
   # A hand-built X*M covariate, before the checks that can stop or warn for another reason (#219).
   .product_column_stop(extract)
   .with_preserved_rng(.parallel_terms_stop(extract))
@@ -80,9 +83,10 @@
     ))
   )
   res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value))
-  .parallel_refit_warn(refit)
+  .parallel_refit_warn(refit, extract)
   res@diagnostics <- c(res@diagnostics, list(
-    refit_verified = refit$status, refit_reason = refit$reason
+    refit_verified = refit$status, refit_reason = refit$reason,
+    refit_recorded = .recorded_fit(extract)$plain
   ))
   res
 }
@@ -412,8 +416,12 @@
 
 #' @rdname parallel-refit-check
 #' @keywords internal
-.parallel_refit_warn <- function(check) {
-  if (is.na(check$status)) {
+.parallel_refit_warn <- function(check, extract) {
+  if (is.na(check$status) && .recorded_fit(extract)$plain) {
+    warning("pmed() could not check this parallel extract against its stored data: ",
+            check$reason, ". medfit recorded no weights and no offset (GitHub #218).",
+            call. = FALSE)
+  } else if (is.na(check$status)) {
     warning("pmed() could not check this parallel extract for weights or an offset: ",
             check$reason, ". The estimate assumes unweighted fits without offsets (GitHub #218).",
             call. = FALSE)
