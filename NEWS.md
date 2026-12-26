@@ -36,6 +36,11 @@ No function or argument is removed. P_med estimates, intervals and seeded draws 
 * For parallel `"mbco"` they now say that the limits can be too narrow in small samples with strongly correlated mediators (#248).
 * Results saved by older versions still print, with no NIE.
 
+## Bug fixes
+
+* Treatment levels stored as integers more than 2,147,483,647 apart no longer stop `method = "mbco"`, parallel mediators
+  or `pmed_probability_sensitivity()`.
+
 # probmed 0.7.6
 
 A patch release; no public function or argument is added or removed. `pmed()` and `pmed_probability_sensitivity()` now stop

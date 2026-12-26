@@ -763,3 +763,25 @@ test_that("extreme linear predictors do not break the logit rule", {
     for (s in c(1, 40, 90)) expect_lt(abs(nie_risk(v, s, "logit") - oracle_risk(v, s, "logit")), 1e-8)
   }
 })
+
+test_that("integer treatment levels far apart give the results of the same double levels", {
+  # Their difference does not fit in an R integer.
+  int <- c(-1500000000L, 1500000000L)
+  same <- function(run) {
+    for (x in list(int, rev(int))) {
+      got <- expect_no_warning(run(x))
+      want <- run(as.double(x))
+      expect_identical(c(got@x_ref, got@x_value), x)
+      props <- setdiff(S7::prop_names(want), c("x_ref", "x_value", "call", "source_extract"))
+      expect_identical(S7::props(got)[props], S7::props(want)[props])
+    }
+  }
+  methods <- c("plugin", boot_methods, if (requireNamespace("nloptr", quietly = TRUE)) "mbco")
+  for (method in methods) same(function(x) run_nie(nie_extract(), method, x, n_boot = 5L, n_sim = 50))
+  for (method in c("plugin", boot_methods)) {
+    same(function(x) run_nie(nie_extract("M", "Yb"), method, x, n_boot = 5L, n_sim = 50))
+  }
+  parallel <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  for (method in setdiff(methods, "model_bootstrap")) same(function(x) run_nie(parallel, method, x, n_boot = 5L))
+  expect_identical(probmed:::.pps_prepare(nie_extract(), int[1], int[2])$Delta, 3e9)
+})
