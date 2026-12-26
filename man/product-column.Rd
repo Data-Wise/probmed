@@ -3,23 +3,41 @@
 \name{product-column}
 \alias{product-column}
 \alias{.product_column}
+\alias{.product_design}
+\alias{.product_match}
 \alias{.product_column_text}
 \alias{.product_column_advice}
+\alias{.product_term}
+\alias{.takes_interaction}
 \alias{.product_column_stop}
 \title{Find a hand-built \code{X * M} column entered as a covariate (#219)}
 \usage{
 .product_column(extract)
 
-.product_column_text(extract, mediator, column)
+.product_design(extract)
+
+.product_match(z, main)
+
+.product_column_text(extract, mediator, column, issue = TRUE)
 
 .product_column_advice(treatment, mediator, column)
+
+.product_term(treatment, mediator)
+
+.takes_interaction(extract)
 
 .product_column_stop(extract)
 }
 \arguments{
 \item{extract}{A \code{medfit::MediationData} or \code{medfit::ParallelMediationData}.}
 
+\item{z}{One column.}
+
+\item{main}{The columns of the treatment (first) and the mediators.}
+
 \item{mediator, column}{The mediator and the column found.}
+
+\item{issue}{Name the GitHub issue?}
 
 \item{treatment}{The treatment name.}
 }
@@ -28,6 +46,14 @@
 \code{.product_column_text()}: the first part of the message.
 \code{.product_column_advice()}: what to write instead, for a supported model.
 \code{.product_column_stop()}: \code{NULL}, invisibly, or an error.
+
+\code{.product_design()}: \code{NULL} when the treatment or a mediator cannot be rebuilt, or a list with
+\code{main} (their columns), \code{mediators} and \code{column()}, which returns the column behind a label.
+
+\code{.product_match()}: the index of the mediator whose product with the treatment \code{z} is, up to a
+linear function of \code{main}, or \code{NULL}.
+
+\code{.takes_interaction()}: does the formula interface accept \code{X:M} for this model?
 }
 \description{
 A column that equals the product of the treatment and a mediator, entered

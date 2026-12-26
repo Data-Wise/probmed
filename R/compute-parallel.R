@@ -54,6 +54,8 @@
   # the residual SDs): a non-Gaussian fit must get the Gaussian-only message, not a refit error.
   .pmed_parallel_require_gaussian(extract)
   .recorded_fit_stop(extract)
+  # Models that would be computed wrongly (#247).
+  .extract_stops(extract)
   # A hand-built X*M covariate, before the checks that can stop or warn for another reason (#219).
   .product_column_stop(extract)
   .with_preserved_rng(.parallel_terms_stop(extract))

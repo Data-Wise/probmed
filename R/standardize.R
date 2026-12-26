@@ -79,17 +79,19 @@ NULL
 #' @param label A model-matrix column label.
 #' @param data The stored data, or `NULL`: nothing is evaluated then.
 #' @param env Where the functions of a call are looked up.
+#' @param evaluate `FALSE` reads the label without evaluating any call: only columns of `data` are
+#'   recognized, and every other component is judged by its text.
 #' @return A list of components, each a list with `text`; `vars`, the variables behind it; `value`,
 #'   its numeric column, or `NULL` when it is not rebuilt; `factor`, the column or call whose level it
 #'   names; `term`, whether the text is a term with no level; `hits`, every level or suffix that
 #'   could end the component; and `clash`, whether the data allow more than one reading.
 #' @name label-parts
 #' @keywords internal
-.label_parts <- function(label, data = NULL, env = baseenv()) {
+.label_parts <- function(label, data = NULL, env = baseenv(), evaluate = TRUE) {
   parts <- list()
   if (is.na(label)) return(parts)
   label <- enc2utf8(label)
-  clean <- is.data.frame(data)
+  clean <- is.data.frame(data) && evaluate
   while (nzchar(label)) {
     part <- if (is.data.frame(data)) .label_column_part(label, data)
     if (is.null(part) && clean) part <- .label_call_part(label, data, env)

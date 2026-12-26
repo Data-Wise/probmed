@@ -23,7 +23,7 @@
 
 .first_component(label)
 
-.label_parts(label, data = NULL, env = baseenv())
+.label_parts(label, data = NULL, env = baseenv(), evaluate = TRUE)
 
 .label_column_part(label, data)
 
@@ -45,6 +45,9 @@
 \item{data}{The stored data, or \code{NULL}: nothing is evaluated then.}
 
 \item{env}{Where the functions of a call are looked up.}
+
+\item{evaluate}{\code{FALSE} reads the label without evaluating any call: only columns of \code{data} are
+recognized, and every other component is judged by its text.}
 
 \item{hits}{The levels that start the label, with their variable; \code{text} is the longest of them.}
 

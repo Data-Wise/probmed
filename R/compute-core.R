@@ -16,6 +16,7 @@
   # Checks that rebuild a design do not move the random-number stream (#223).
   refit <- if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) {
     .recorded_fit_stop(extract)
+    .extract_stops(extract)
     .with_preserved_rng(.xm_refit_stop(extract))
   }
   # Reject unsupported families/structures before any random draw.
@@ -26,6 +27,8 @@
   .recorded_fit_stop(extract)
   # The nonparametric bootstrap takes the residual SDs from its refits; MBCO has its own stop.
   if (!method %in% c("nonparametric_bootstrap", "mbco")) .residual_sd_stop(extract)
+  # Models that would be computed wrongly (#247).
+  .extract_stops(extract)
   # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
   .product_column_stop(extract)
   marker <- attr(extract, "probmed_xm", exact = TRUE)

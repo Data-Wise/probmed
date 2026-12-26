@@ -31,10 +31,20 @@ agreement check, not a record of how the model was fitted: it detects
 weights, offsets, a \code{subset}, models fitted to different rows and edited
 extracts (including the \code{a_path}, \code{b_path} and \code{c_prime} slots) when they change a
 compared quantity, not in every case. A factor coded with a custom contrast
-matrix passed to \code{lm(contrasts = )} is not recorded in the extract and can
-stop as well.
+matrix passed to \code{lm(contrasts = )} can stop as well.
 }
 \details{
+Two kinds of model stop before the refit, because P_med would be wrong (GitHub #247):
+\itemize{
+\item With a binary mediator or outcome, a factor covariate that is not coded by level
+indicators, such as one with sum contrasts. Use the default contrasts or the formula
+interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
+\item A mediator model fitted for a transformed mediator, such as \code{log(M) ~ X}. Only medfit
+0.27.0 or later records the response; \code{I(M)} and \code{as.numeric(M)} count as \code{M}.
+}
+
+Without medfit's record, contrasts are found only when they are stored with the factor in the
+data, not when they came from \code{lm(contrasts = )} or \code{options(contrasts = )}.
 \itemize{
 \item Extracts made by medfit 0.27.0 or later record the weights and the
 offset of each model. Recorded weights or a recorded offset stop first, also

@@ -214,6 +214,25 @@ so an extract that the stored data do not reproduce would otherwise yield $P_{me
 this model has some. **Fix:** fit the models again without them. $P_{med}$ for a weighted fit is not supported.
 Weights that are all 1 and an offset that is 0 in every row are accepted.
 
+### The model would give a wrong P_med
+
+> pmed() cannot use this model: the factor covariate `G` in the outcome model is not coded by level indicators, ...
+> (GitHub #247).
+
+**Cause:** `pmed()` reads the coefficients of an extract by their names, and in five kinds of model that gives a wrong
+$P_{med}$. The message says which one it is. **Fix:**
+
+| The message says | What to do |
+|---|---|
+| a factor covariate is not coded by level indicators (binary mediator or outcome) | fit again with the default contrasts, or use the formula interface |
+| a term of the outcome model, such as `poly(XM, 2)`, uses the product of the treatment and a mediator | for a linear interaction in a Gaussian model, use `Y ~ X * M` in the formula interface; other functions of the product, and parallel models, are not supported |
+| the mediator model was fitted for `log(M)`, not for `M` | write the name of the mediator alone as the response (`factor(M)` and `M == 1` stop too); a transformed mediator is not supported; if both models are meant to use `log(M)`, store it as a column |
+| the treatment coefficient of a parallel mediator model is not the difference between the two levels | fit again with the default contrasts, or with a numeric treatment coded 0 and 1 |
+| a parallel mediator model has no intercept and a coefficient for every arm | fit again with an intercept |
+
+The transformed mediator, and contrasts that came from `lm(contrasts = )` or `options(contrasts = )`, are found only
+when medfit 0.27.0 or later made the extract.
+
 ### The refit differs
 
 > pmed() cannot use this extract: the outcome model's refitted coefficients differ from the extract. An

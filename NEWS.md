@@ -1,5 +1,30 @@
 # probmed (development version)
 
+* `pmed()` now stops for five kinds of `lm()` or `glm()` extract for which P_med was wrong (#247). The message names the
+  variable and says what to use instead:
+    * **A factor covariate that is not coded by level indicators**, such as one with sum contrasts, when the mediator or the
+      outcome is binary. Use the default contrasts or the formula interface. A sum-coded covariate in a Gaussian model
+      still runs, because it cancels.
+    * **A stored product of the treatment and a mediator inside another term of the outcome model**, such as `poly(XM, 2)`,
+      `I(XM^2)` or `C:XM` with `XM <- X * M`. For a linear interaction in a Gaussian model with one mediator, use `X * M`
+      in the formula interface. The formula interface stops for such a term too.
+    * **A mediator model for a transformed mediator**, such as `log(M) ~ X`, when the extract names `M`. This needs the
+      record that medfit 0.27.0 or later makes. Write the name of the mediator alone as the response: only `(M)`, `I(M)` and
+      `as.numeric(M)` count as `M`, so `factor(M)` or `M == 1` in a binary model stops too.
+    * **In a parallel model, a factor treatment with contrasts other than treatment contrasts.** An example gave 0.454
+      instead of 0.592. Arms coded -0.5 and 0.5 still run.
+    * **A parallel mediator model without an intercept and with a coefficient for every arm**, such as `M1 ~ 0 + arm`. An
+      example gave 0.811 instead of 0.592.
+
+  `pmed_probability_sensitivity()` stops for the second and the third kind. **Rerun results from such models**, also when an
+  earlier medfit made the extract.
+* Not detected: two numeric arm indicators (`0 + control + active`); a product plus another covariate
+  (`H <- X * M + C`) inside a term; a product term when the extract does not hold the product column (pass `data` to
+  `extract_mediation()`); and a mediator that was transformed in the data under the same name. Without medfit's record, these
+  are not detected either: a transformed mediator response; an ordered treatment (`arm.L`); contrasts that came from
+  `lm(contrasts = )` or `options(contrasts = )`, for example in a model with a `poly()` term; and a coefficient for every arm
+  when the extract holds no data, or when the arms are made in the formula from a variable with more values, as in
+  `0 + cut(dose, 2)`.
 * `pmed()` and `pmed_probability_sensitivity()` now stop for an extract whose models medfit recorded as fitted with
   weights or an offset, and name the model (#219). medfit 0.27.0 or later makes this record for `lm()` and `glm()` models.
   An extract made by an earlier version is checked as before, by a refit. The new stop finds three kinds of model that ran:

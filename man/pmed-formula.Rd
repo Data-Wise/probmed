@@ -123,7 +123,9 @@ covariate. \code{pmed()} would hold that column fixed while the mediator varies,
 it stops when a covariate of the outcome model equals the product of the
 treatment and a mediator in the data, up to a linear function of them (GitHub
 #219). When the sample or a treatment group is very small, a covariate can match
-the product by chance, and the call stops then too. The check needs the stored
+the product by chance, and the call stops then too. It also stops when such a
+column is used inside another term, as in \code{poly(XM, 2)}, \code{I(XM^2)} or \code{C:XM}
+(GitHub #247). The check needs the stored
 data and does not find a rounded or noisy product; a nonlinear function of the
 mediator, such as \code{M^2}; a product with a covariate, with another mediator or
 with a sum of mediators; \code{X * (M - C)} for a covariate \code{C}; a product
@@ -131,8 +133,7 @@ centered at group means, adjusted for a covariate, or split over the levels of a
 factor or by sign (an interaction of the product with a factor is such a split);
 in a parallel model, a product with mediators that are almost never observed in
 the same rows;
-in an extract, a transformed product that cannot be rebuilt from the data, such
-as \code{poly(XM, 1)}; or a product entered as one of the parallel mediators. P_med
+or a product entered as one of the parallel mediators. P_med
 is wrong for each of these for the same reason.
 
 For single mediators the parametric bootstrap reports the draw mean and

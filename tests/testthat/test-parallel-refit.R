@@ -560,7 +560,7 @@ test_that("the other levels of a treatment factor made in the formula do not sto
     args <- list(f("M", c(main, extra)), model_y = f("Y", c(main, "M", "M2")), treatment = treatment,
                  mediator = c("M", "M2"), mediator_models = list(f("M2", main)), structure = "parallel")
     if (data != "omitted") args$data <- d
-    out <- do.call(medfit::extract_mediation, args)
+    out <- do.call(extract_unrecorded, args) # medfit's record has its own tests in `test-extract-stops.R`
     if (data == "null") out@data <- NULL
     out
   }
@@ -685,7 +685,8 @@ test_that("a treatment interaction is found from the label of the treatment itse
     expect_error(p218_run(ex, "plugin"), "does not support these terms", info = rhs)
   }
   # Contrasts set by name: `ct1` is a column of `ct`.
-  expect_error(p218_run(extract("ct + C + I(ct == \"A\"):C", "ct + C", "ct1"), "plugin"),
+  expect_error(.parallel_terms_stop(extract("ct + C + I(ct == \"A\"):C", "ct + C", "ct1")),
                "does not support these terms")
-  expect_true(is.finite(suppressWarnings(p218_run(extract("ct + C", "ct + C", "ct1"), "plugin"))@estimate))
+  # Its coefficient is not a difference from a reference level (#247).
+  expect_error(p218_run(extract("ct + C", "ct + C", "ct1"), "plugin"), "not the difference between that level")
 })

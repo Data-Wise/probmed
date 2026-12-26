@@ -51,6 +51,14 @@ mediator in another mediator's model. The check reads the
 term labels, so a column built by hand, such as \code{X2 <- X^2}, is not found. A transformed
 treatment in the outcome model is accepted, because it cancels.
 
+The treatment coefficient in each mediator model must be the difference between the active and the
+reference level. With a factor treatment, every method stops for a mediator model with other
+contrasts (such as sum contrasts; -0.5 and 0.5 are accepted), or without an intercept and with a
+coefficient for every arm, as in \code{M1 ~ 0 + arm}. Two numeric arm indicators, \code{0 + control + active},
+are not found. A stored product of the treatment and a mediator stops, also inside another term of
+the outcome model, and so does a mediator model that medfit recorded as fitted for a transformed
+mediator (GitHub #247).
+
 Before computing, every method refits an \code{lm()} or \code{glm()} extract without weights on
 \code{extract@data} and stops when the refit does not reproduce its coefficients and residual
 SDs (weights, an offset, models fitted to different rows, an edited extract, or a

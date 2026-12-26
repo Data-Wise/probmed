@@ -259,6 +259,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   }
   .check_supported_extract(extract, method = "plugin")
   .recorded_fit_stop(extract, "pmed_probability_sensitivity()")
+  .extract_stops(extract, "pmed_probability_sensitivity()", additive = TRUE)
   found <- .with_preserved_rng(.product_column(extract))
   if (!is.null(found)) {
     .pps_interaction_stop(.product_column_text(extract, found$mediator, found$column))
