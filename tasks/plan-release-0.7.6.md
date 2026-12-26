@@ -33,3 +33,5 @@ known problem: a P_med interval can be too narrow although its status is "ok".
 - **R4** on `8f774dc` (a later commit changes only this record): suite 45 files, 773 tests: medfit 0.21.3.9000 9,161 expectations, 0 failed, 17 skipped (16 need medfit's
   record); medfit 0.27.0 9,274 expectations, 0 failed, 1 skipped. `rcmdcheck --as-cran --no-manual` 0 errors, 0 warnings, 0 notes; release
   gate passed; no-skip run 90 tests in 6 files; parity 0 accuracy FAIL, 0 DRIFT; both sites built and checked. 35 seeded calls identical to 0.7.5 on both versions.
+- **R5, first run on `efff537`:** 7 of 8 hosted checks green; Windows failed in one test of `test-extract-stops.R`, which put a Windows path with
+  backslashes into R code. Only the test was changed.

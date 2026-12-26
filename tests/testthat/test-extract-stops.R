@@ -668,7 +668,8 @@ test_that("A5: no intercept but a difference between arms runs with the same num
 
 test_that("no label or level text is evaluated", {
   d <- es_data()
-  hit <- tempfile()
+  # Forward slashes: the path goes into R code, where the backslashes of Windows are escapes.
+  hit <- gsub("\\", "/", tempfile(), fixed = TRUE)
   bad <- sprintf("I(file.create(\"%s\"))", hit)
   d$E <- factor(rep_len(c(bad, "b", "c"), nrow(d)))
   d$num <- factor(d$X, labels = c("ctl", bad))
