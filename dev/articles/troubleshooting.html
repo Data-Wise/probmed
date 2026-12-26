@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.5.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.6.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -306,7 +306,7 @@
 <p>pmed() could not check this extract for weights or an offset: extracts from “lavaan” are not checked. The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this (GitHub #209).</p>
 </blockquote>
 <p><strong>Cause:</strong> the check could not be run, so <code><a href="../reference/pmed.html">pmed()</a></code> computed the estimate and then warned once. The reason after the colon names why: an extract from lavaan or another non-<code>stats</code> source, an extract without stored data (extract with <code>data =</code>), or terms the check cannot rebuild (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, an unqualified non-base function such as <code><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis()</a></code>, or a coefficient name that matches two design columns). <strong>Fix:</strong> none is needed if the models were fitted without weights, an offset or a <code>subset</code>. The estimate assumes such fits, and the warning records that this assumption was not verified. To have the check run, extract with <code>data =</code> or use the formula interface. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> repeats the reason on a line beginning “Refit check: not run”.</p>
-<p>If medfit recorded no weights and no offset, the warning begins “pmed() could not check this extract against its stored data” and says so.</p>
+<p>If medfit recorded no offset and no weights other than 1, the warning begins “pmed() could not check this extract against its stored data” and says so.</p>
 </section><section class="level3"><h3 id="the-covariance-of-a-binary-equation-differs">The covariance of a binary equation differs<a class="anchor" aria-label="anchor" href="#the-covariance-of-a-binary-equation-differs"></a>
 </h3>
 <blockquote>
@@ -333,7 +333,7 @@
 <p><strong>Cause:</strong> a model with an <code>X:M</code> term gets a stricter check, which also compares the covariance matrix, and an extract that cannot be checked stops instead of running with a warning. The text in parentheses or after the last colon gives the reason. <strong>Fix:</strong> use the formula interface, <code>pmed(Y ~ X * M + C, ...)</code>.</p>
 </section><section class="level3"><h3 id="where-the-result-is-recorded">Where the result is recorded<a class="anchor" aria-label="anchor" href="#where-the-result-is-recorded"></a>
 </h3>
-<p>The result records the outcome of the check: <code>res@diagnostics$refit_verified</code> is <code>TRUE</code> when it passed and <code>NA</code> when it could not be run (a failed check stops instead), <code>res@diagnostics$refit_reason</code> gives the reason, and <code>res@diagnostics$refit_vcov_agrees</code> reports the covariance comparison for binary equations. <code>res@diagnostics$refit_recorded</code> is <code>TRUE</code> when medfit recorded no weights and no offset. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> applies the same check and records <code>diagnostics$unweighted_verified</code>.</p>
+<p>The result records the outcome of the check: <code>res@diagnostics$refit_verified</code> is <code>TRUE</code> when it passed and <code>NA</code> when it could not be run (a failed check stops instead), <code>res@diagnostics$refit_reason</code> gives the reason, and <code>res@diagnostics$refit_vcov_agrees</code> reports the covariance comparison for binary equations. <code>res@diagnostics$refit_recorded</code> is <code>TRUE</code> when medfit recorded no offset and no weights other than 1. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> applies the same check and records <code>diagnostics$unweighted_verified</code>.</p>
 <p>Two related stops come from the formula interface and the saved design:</p>
 <blockquote>
 <p>The mediator and outcome models were not both fitted to every row of the data (a term that returns NA for some rows?). Remove those rows from the data first.</p>

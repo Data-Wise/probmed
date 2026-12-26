@@ -2,6 +2,21 @@
 
 ## probmed (development version)
 
+- No user-visible changes since 0.7.6 yet.
+
+## probmed 0.7.6
+
+A patch release; no public function or argument is added or removed.
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+and
+[`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+now stop for more models that they would compute wrongly, and for models
+fitted with weights or an offset when medfit recorded them. **Rerun
+results from the kinds of model named below.** Estimates, and seeded
+draws and intervals, are unchanged for models that still run.
+
+### Bug fixes
+
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   now stops for five kinds of [`lm()`](https://rdrr.io/r/stats/lm.html)
   or [`glm()`](https://rdrr.io/r/stats/glm.html) extract that it does
@@ -46,8 +61,9 @@
   - a product when the extract does not hold its column (pass `data` to
     [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md));
   - a mediator that was transformed in the data under the same name;
-  - a factor treatment coded by your own contrast function, when the
-    function names its columns.
+  - a product stored in a column of a matrix covariate;
+  - factors coded by a contrast function that is not one of those in the
+    stats package, when only its name is stored.
 - Not detected without medfit’s record, that is, with a medfit before
   0.27.0:
   - a transformed mediator response in a model that cannot be refitted,
@@ -88,10 +104,10 @@
 - Weights that are all 1 (within 1e-8) are accepted, also in a mediator
   model that goes with an `X:M` term, which stopped before. Only an
   offset that is exactly 0 in every row is accepted.
-- When an extract cannot be refitted but medfit recorded no weights and
-  no offset, the warning and
+- When an extract cannot be refitted but medfit recorded no offset and
+  no weights other than 1, the warning and
   [`print()`](https://rdrr.io/r/base/print.html) say so.
-  `@diagnostics$refit_recorded` is `TRUE` when medfit recorded none.
+  `@diagnostics$refit_recorded` is `TRUE` in that case.
 - lavaan extracts have no such record. Sampling weights in a lavaan
   model are still not detected, except that the nonparametric bootstrap
   warns when its refit has other paths

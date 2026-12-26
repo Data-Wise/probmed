@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.5.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.6.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -78,6 +78,13 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
+<ul><li>No user-visible changes since 0.7.6 yet.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.7.6" id="probmed-076">probmed 0.7.6<a class="anchor" aria-label="anchor" href="#probmed-076"></a></h2>
+<p>A patch release; no public function or argument is added or removed. <code><a href="../reference/pmed.html">pmed()</a></code> and <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> now stop for more models that they would compute wrongly, and for models fitted with weights or an offset when medfit recorded them. <strong>Rerun results from the kinds of model named below.</strong> Estimates, and seeded draws and intervals, are unchanged for models that still run.</p>
+<div class="section level3">
+<h3 id="bug-fixes-0-7-6">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-7-6"></a></h3>
 <ul><li>
 <code><a href="../reference/pmed.html">pmed()</a></code> now stops for five kinds of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> extract that it does not support and for which P_med was usually wrong (<a href="https://github.com/data-wise/probmed/issues/247" class="external-link">#247</a>). The message names the variable and says what to use instead:
 <ul><li>
@@ -97,7 +104,8 @@
 <li>a product plus another covariate (<code>H &lt;- X * M + C</code>) inside a term;</li>
 <li>a product when the extract does not hold its column (pass <code>data</code> to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>);</li>
 <li>a mediator that was transformed in the data under the same name;</li>
-<li>a factor treatment coded by your own contrast function, when the function names its columns.</li>
+<li>a product stored in a column of a matrix covariate;</li>
+<li>factors coded by a contrast function that is not one of those in the stats package, when only its name is stored.</li>
 </ul></li>
 <li>Not detected without medfit’s record, that is, with a medfit before 0.27.0:
 <ul><li>a transformed mediator response in a model that cannot be refitted, such as one with a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term;</li>
@@ -113,10 +121,11 @@
 <li>a model with an <code>X:M</code> term whose outcome model has weights or an offset too small for the refit to notice.</li>
 </ul><strong>Rerun results from such models</strong>, also when an earlier medfit made the extract: fit the models again without weights and without an offset.</li>
 <li>Weights that are all 1 (within 1e-8) are accepted, also in a mediator model that goes with an <code>X:M</code> term, which stopped before. Only an offset that is exactly 0 in every row is accepted.</li>
-<li>When an extract cannot be refitted but medfit recorded no weights and no offset, the warning and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> say so. <code>@diagnostics$refit_recorded</code> is <code>TRUE</code> when medfit recorded none.</li>
+<li>When an extract cannot be refitted but medfit recorded no offset and no weights other than 1, the warning and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> say so. <code>@diagnostics$refit_recorded</code> is <code>TRUE</code> in that case.</li>
 <li>lavaan extracts have no such record. Sampling weights in a lavaan model are still not detected, except that the nonparametric bootstrap warns when its refit has other paths (<a href="https://github.com/data-wise/probmed/issues/219" class="external-link">#219</a>).</li>
-</ul><div class="section level3">
-<h3 id="known-problems-development-version">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-development-version"></a></h3>
+</ul></div>
+<div class="section level3">
+<h3 id="known-problems-0-7-6">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-0-7-6"></a></h3>
 <ul><li>With parallel mediators, a P_med interval of <code>method = "mbco"</code> can be <strong>too narrow although its status is <code>"ok"</code></strong> (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). The search can stop at a local best fit. A review found this mostly in small samples (about 10 to 50 rows) with strongly correlated mediators: in one case the upper limit was 0.36, while 0.87 also fits the data. It found none in 2,066 simulated data sets with at least 20 rows and mediator correlations up to 0.8. In such data, compare the interval with <code>method = "nonparametric_bootstrap"</code>. The interval for the indirect effect can be cut short or missing when the paths are small. Neither is new in this version.</li>
 </ul></div>
 </div>

@@ -86,8 +86,8 @@ with the factor in the data, not when they came from `lm(contrasts = )`,
 
 The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or
 `NA`), `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
-`@diagnostics$refit_recorded` is `TRUE` when medfit recorded no weights
-and no offset in either model.
+`@diagnostics$refit_recorded` is `TRUE` when medfit recorded no offset
+and no weights other than 1 (within 1e-8) in either model.
 
 An extract also stops when a Gaussian model has no residual standard
 deviation (`sigma_m` or `sigma_y`), as in an object pooled over

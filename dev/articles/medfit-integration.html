@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.5.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.7.6.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -278,7 +278,7 @@
 <span><span class="co">#&gt; $refit_vcov_agrees</span></span>
 <span><span class="co">#&gt; [1] NA</span></span></code></pre></div>
 </div>
-<p><code>refit_verified</code> is <code>TRUE</code> when the check passed and <code>NA</code> when it could not be run; a failed check stops. <code>refit_reason</code> names why the check was not run, and <code>refit_vcov_agrees</code> reports the covariance comparison for binary equations (<code>NA</code> here, because both equations are Gaussian). <code>refit_recorded</code> is <code>TRUE</code> when medfit recorded no weights and no offset.</p>
+<p><code>refit_verified</code> is <code>TRUE</code> when the check passed and <code>NA</code> when it could not be run; a failed check stops. <code>refit_reason</code> names why the check was not run, and <code>refit_vcov_agrees</code> reports the covariance comparison for binary equations (<code>NA</code> here, because both equations are Gaussian). <code>refit_recorded</code> is <code>TRUE</code> when medfit recorded no offset and no weights other than 1.</p>
 <p>The check cannot detect every difference. A change smaller than the tolerance passes. Constant case weights in a binary equation leave its coefficients unchanged and alter only the covariance, so they produce the warning, not a stop, unless medfit recorded them. A passed check shows that the stored data reproduce the extract; it does not show that the model is correctly specified. <code><a href="../reference/pmed.html">pmed()</a></code> does not run the check, and warns, when the extract has no outcome column in its stored data, when a term cannot be rebuilt from the stored data (for example <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), or when the extract comes from lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>. An extract made without <code>data =</code> stores only the mediator model’s variables, so it is not checked:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">

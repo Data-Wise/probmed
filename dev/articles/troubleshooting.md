@@ -346,8 +346,9 @@ was not verified. To have the check run, extract with `data =` or use
 the formula interface. [`print()`](https://rdrr.io/r/base/print.html)
 repeats the reason on a line beginning “Refit check: not run”.
 
-If medfit recorded no weights and no offset, the warning begins “pmed()
-could not check this extract against its stored data” and says so.
+If medfit recorded no offset and no weights other than 1, the warning
+begins “pmed() could not check this extract against its stored data” and
+says so.
 
 ### The covariance of a binary equation differs
 
@@ -404,7 +405,7 @@ it could not be run (a failed check stops instead),
 `res@diagnostics$refit_reason` gives the reason, and
 `res@diagnostics$refit_vcov_agrees` reports the covariance comparison
 for binary equations. `res@diagnostics$refit_recorded` is `TRUE` when
-medfit recorded no weights and no offset.
+medfit recorded no offset and no weights other than 1.
 [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
 applies the same check and records `diagnostics$unweighted_verified`.
 

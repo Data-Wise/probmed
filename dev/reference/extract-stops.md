@@ -39,9 +39,6 @@ the test of
 a factor is tested by the indicator of each level, the column it has in
 a model.
 
-`Z[, 2]` uses the second, and `Z[, "b"]` the one with that name. For any
-other use, every column is tested.
-
 From the recorded terms, or else from the coefficient names: the text of
 a factor level is not a variable name, and `poly(XM, 2)1` names a column
 of `poly(XM, 2)`.
@@ -70,8 +67,6 @@ of `poly(XM, 2)`.
 .transformed_mediator(extract, eqs)
 
 .hidden_product(extract, eq, additive = FALSE)
-
-.matrix_columns(term, name, x)
 
 .columns_in_terms(eq, labels, data)
 ```
@@ -134,14 +129,6 @@ of `poly(XM, 2)`.
 
   The coefficient names of the equation.
 
-- term:
-
-  The text of a term.
-
-- name, x:
-
-  The name of the data column, and the column as a matrix.
-
 ## Value
 
 `.extract_stops()`: `NULL`, invisibly, or an error.
@@ -168,8 +155,6 @@ level minus that of another?
 
 `.has_every_level()`: does every level of the variable behind `label`
 have a coefficient?
-
-`.matrix_columns()`: column numbers.
 
 `.columns_in_terms()`: a character vector with the term, named by the
 data column.
