@@ -46,7 +46,8 @@ mediate_class <- S7::new_S3_class("mediate")
 #' @param converged Logical: did computation converge
 #' @param diagnostics List: method-specific numerical interval diagnostics and
 #'   the outcome of the refit check of [pmed()]: `refit_verified` (`TRUE`, or
-#'   `NA` when the check could not run), `refit_reason` and `refit_vcov_agrees`
+#'   `NA` when the check could not run), `refit_reason`, `refit_vcov_agrees` and
+#'   `refit_recorded` (`TRUE` when medfit recorded no offset and no weights other than 1)
 #' @param call Call object: original function call
 #'
 #' @export

@@ -1,6 +1,7 @@
 #' Refit agreement check for bare additive extracts (#209)
 #'
-#' `medfit::MediationData` records no weights, offset, row index or formula, so
+#' An extract may be edited, and one from medfit before 0.27.0 has no
+#' record of weights or an offset (see `.recorded_fit()` for the record), so
 #' `pmed()` refits each equation without weights on `extract@data`, using the
 #' design that the computing methods use (the saved design of a
 #' formula-interface extract, otherwise one rebuilt by `.design_column()`), and compares
@@ -259,6 +260,89 @@ NULL
          if (formula) ", or use the formula interface of pmed()", " (GitHub #223).")
 }
 
+#' What medfit recorded about each fitted equation
+#'
+#' `.equation_record()` reads medfit's property `equations` (medfit 0.27.0 or later). The property is
+#' looked up in the object, not in the installed medfit: an extract may have been saved under another
+#' version. The attribute `probmed_equations` replaces it when `.xm_as_mediation()` could not store it.
+#' What is not recorded is unknown, never "plain". The record is not evaluated or checked against the
+#' data, and it does not see later edits, so the refit check stays.
+#' @rdname refit-check
+#' @return `.equation_record()`: a list with one entry per equation, named `m` (or `m1`, `m2`, ... for
+#'   parallel mediators) and `y`. Each entry holds `label` (a phrase that names the equation), `weighted`
+#'   and `offset` (`TRUE`, `FALSE`, or `NA` when unknown), `design` (`TRUE` when the design is recorded),
+#'   and `terms`, `contrasts` and `xlevels`. With `design = TRUE`, `contrasts = NULL` means that the
+#'   equation has no factor; with `design = FALSE` all three are `NULL` and unknown. Weights within 1e-8 of 1
+#'   count as none, because `n * w / sum(w)` rounds. An offset counts as none only when it is exactly 0
+#'   in every row, because it has the units of the response.
+#' @keywords internal
+.equation_record <- function(extract) {
+  eqs <- if (S7::prop_exists(extract, "equations")) extract@equations
+  if (is.null(eqs)) eqs <- attr(extract, "probmed_equations", exact = TRUE)
+  meds <- if (S7::S7_inherits(extract, medfit::ParallelMediationData)) extract@mediators
+  # medfit numbers the mediator equations only when there are two or more.
+  keys <- c(if (length(meds) > 1L) paste0("m", seq_along(meds)) else "m", "y")
+  labels <- c(if (length(meds)) paste0("the model of mediator `", meds, "`") else "the mediator model",
+              "the outcome model")
+  present <- function(flag, values, none, tol) {
+    if (isTRUE(flag)) return(!.all_near(values, none, tol))
+    if (isFALSE(flag)) FALSE else NA
+  }
+  read <- function(key, label) {
+    eq <- if (is.list(eqs)) eqs[[key, exact = TRUE]]
+    if (!is.list(eq)) eq <- list()
+    design <- inherits(eq[["terms"]], "terms")
+    list(
+      label = label,
+      weighted = present(eq[["weighted"]], eq[["weights"]], 1, 1e-8),
+      offset = present(eq[["has_offset"]], eq[["offset"]], 0, 0),
+      design = design,
+      terms = if (design) eq[["terms"]],
+      contrasts = if (design) eq[["contrasts"]],
+      xlevels = if (design) eq[["xlevels"]]
+    )
+  }
+  stats::setNames(Map(read, keys, labels), keys)
+}
+
+#' Are all values within `tol` of `target`? (`FALSE` for missing values or no numbers)
+#' @rdname refit-check
+#' @param values Numeric vector, or `NULL`.
+#' @param target,tol Numbers.
+#' @keywords internal
+.all_near <- function(values, target, tol) {
+  is.numeric(values) && length(values) > 0L && isTRUE(all(abs(values - target) <= tol))
+}
+
+#' Weights and offsets in medfit's record
+#' @rdname refit-check
+#' @return `.recorded_fit()`: a list with `found`, a phrase that names an equation with weights or an
+#'   offset, or `NULL`; and `plain`, `TRUE` only when every equation is recorded without them.
+#' @keywords internal
+.recorded_fit <- function(extract) {
+  eqs <- .equation_record(extract)
+  for (eq in eqs) {
+    if (isTRUE(eq$weighted)) return(list(found = paste(eq$label, "was fitted with weights"), plain = FALSE))
+    if (isTRUE(eq$offset)) return(list(found = paste(eq$label, "was fitted with an offset"), plain = FALSE))
+  }
+  plain <- vapply(eqs, function(eq) isFALSE(eq$weighted) && isFALSE(eq$offset), logical(1))
+  list(found = NULL, plain = all(plain))
+}
+
+#' Stop when medfit recorded weights or an offset
+#' @rdname refit-check
+#' @param caller The function named in the message.
+#' @keywords internal
+.recorded_fit_stop <- function(extract, caller = "pmed()") {
+  found <- .recorded_fit(extract)$found
+  if (!is.null(found)) {
+    stop(caller, " cannot use this extract: ", found, ", as medfit recorded. Only unweighted fits ",
+         "without an offset are supported (the trial counts of a two-column binomial response are ",
+         "weights too). Fit the models again without them (GitHub #209).", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' Stop on a refit mismatch (before any computation)
 #' @rdname refit-check
 #' @param check The list from `.refit_agreement()`.
@@ -281,15 +365,22 @@ NULL
 #' later guard's error is not preceded by a warning)
 #' @rdname refit-check
 #' @keywords internal
-.refit_warn <- function(check) {
+.refit_warn <- function(check, extract) {
+  plain <- .recorded_fit(extract)$plain
   if (is.na(check$status)) {
-    warning("pmed() could not check this extract for weights or an offset: ",
-            check$reason, ". The estimate assumes unweighted fits without offsets; ",
-            "the formula interface of pmed() checks this (GitHub #209).",
-            call. = FALSE)
+    if (plain) {
+      warning("pmed() could not check this extract against its stored data: ", check$reason,
+              ". medfit recorded no offset and no weights other than 1. The formula interface of pmed() ",
+              "checks this (GitHub #209).", call. = FALSE)
+    } else {
+      warning("pmed() could not check this extract for weights or an offset: ",
+              check$reason, ". The estimate assumes unweighted fits without offsets; ",
+              "the formula interface of pmed() checks this (GitHub #209).",
+              call. = FALSE)
+    }
   } else if (isFALSE(check$vcov_agrees)) {
     warning("The covariance matrix of a binary equation differs from its model-based ",
-            "covariance (a robust covariance, or weights?). Coefficients agree, so ",
+            "covariance (a robust covariance", if (!plain) ", or weights", "?). Coefficients agree, so ",
             "pmed() continues; check the fit if no robust covariance was intended ",
             "(GitHub #209).", call. = FALSE)
   }

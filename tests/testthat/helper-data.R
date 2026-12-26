@@ -176,3 +176,13 @@ generate_binary_mediation_data <- function(n = 200,
 
     return(data)
 }
+
+#' `medfit::extract_mediation()` without medfit's record of weights and offsets
+#'
+#' Tests of the refit check use it, so that they test the refit under every medfit version. The
+#' record has its own tests, in `test-recorded-fit.R`.
+extract_unrecorded <- function(...) {
+  ex <- medfit::extract_mediation(...)
+  if (S7::prop_exists(ex, "equations")) ex@equations <- NULL
+  ex
+}

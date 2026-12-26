@@ -20,8 +20,8 @@
 )}
 }
 \description{
-A \code{medfit::MediationData} object records no case weights, offset, row index
-or formula, and \code{pmed()} assumes unweighted fits without offsets. Before any
+\code{pmed()} assumes unweighted fits without offsets, and an extract may have been
+edited or, from medfit before 0.27.0, carry no record of them. Before any
 computation, \code{pmed()} therefore refits each equation without weights on the
 data stored in the object (\verb{@data}), rebuilding factor, logical and
 transformed predictors from their coefficient names, and compares every
@@ -31,11 +31,28 @@ agreement check, not a record of how the model was fitted: it detects
 weights, offsets, a \code{subset}, models fitted to different rows and edited
 extracts (including the \code{a_path}, \code{b_path} and \code{c_prime} slots) when they change a
 compared quantity, not in every case. A factor coded with a custom contrast
-matrix passed to \code{lm(contrasts = )} is not recorded in the extract and can
-stop as well.
+matrix passed to \code{lm(contrasts = )} can stop as well.
 }
 \details{
+Three kinds of model stop before the refit, because P_med would usually be wrong (GitHub #247):
 \itemize{
+\item With a binary mediator or outcome, a factor covariate that is not coded by level
+indicators, such as one with sum contrasts. Use the default contrasts or the formula
+interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
+\item A mediator model fitted for a transformed mediator, such as \code{log(M) ~ X}. Only medfit
+0.27.0 or later records the response. Another spelling of \code{M}, such as \code{I(M)}, or \code{factor(M)} for a
+binary mediator, is accepted when the refit confirms the model.
+\item An outcome model that uses a stored product of the treatment and the mediator inside another
+term, such as \code{poly(XM, 2)}; see \code{\link[=pmed]{pmed()}} for a formula.
+}
+
+Without medfit's record, contrasts are found only when they are stored with the factor in the
+data, not when they came from \code{lm(contrasts = )}, \code{options(contrasts = )} or \code{C(G, contr.sum)}.
+\itemize{
+\item Extracts made by medfit 0.27.0 or later record the weights and the
+offset of each model. Recorded weights or a recorded offset stop first, also
+when a refit could not show them. Weights that are all 1 (within 1e-8) and an
+offset that is exactly 0 in every row are accepted.
 \item A mismatch stops and points to the formula interface of \code{\link[=pmed]{pmed()}}, which
 fits both models itself.
 \item When the check cannot be run (no stored data, a variable missing from it,
@@ -44,13 +61,15 @@ a factor with stored non-default contrasts, or an extract from a source
 other than \code{stats}, such as lavaan), \code{pmed()} computes the estimate, warns
 once and \code{print()} notes it; if the computation stops, no warning is given.
 \item A binary equation whose covariance matrix differs from its model-based
-covariance (a robust covariance matrix, or constant weights, which leave
-the coefficients unchanged) also warns; a Gaussian equation's covariance
+covariance (a robust covariance matrix, or constant weights that medfit
+did not record) also warns; a Gaussian equation's covariance
 matrix is not compared, so a robust covariance matrix is accepted.
 }
 
 The outcome is recorded in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}),
 \verb{@diagnostics$refit_reason} and \verb{@diagnostics$refit_vcov_agrees}.
+\verb{@diagnostics$refit_recorded} is \code{TRUE} when medfit recorded no offset and no
+weights other than 1 (within 1e-8) in either model.
 
 An extract also stops when a Gaussian model has no residual standard deviation
 (\code{sigma_m} or \code{sigma_y}), as in an object pooled over imputations with

@@ -6,6 +6,10 @@
 \alias{.refit_equation}
 \alias{.refit_compare}
 \alias{.refit_name_hint}
+\alias{.equation_record}
+\alias{.all_near}
+\alias{.recorded_fit}
+\alias{.recorded_fit_stop}
 \alias{.refit_stop}
 \alias{.refit_warn}
 \title{Refit agreement check for bare additive extracts (#209)}
@@ -18,9 +22,17 @@
 
 .refit_name_hint(extract, reason = "refitted", formula = FALSE)
 
+.equation_record(extract)
+
+.all_near(values, target, tol)
+
+.recorded_fit(extract)
+
+.recorded_fit_stop(extract, caller = "pmed()")
+
 .refit_stop(check, extract)
 
-.refit_warn(check)
+.refit_warn(check, extract)
 }
 \arguments{
 \item{extract}{A \code{medfit::MediationData} (an \code{X:M} extract with the
@@ -40,6 +52,12 @@ coefficients or residual SDs can come from a wrong column.}
 
 \item{formula}{Also offer the formula interface as a remedy.}
 
+\item{values}{Numeric vector, or \code{NULL}.}
+
+\item{target, tol}{Numbers.}
+
+\item{caller}{The function named in the message.}
+
 \item{check}{The list from \code{.refit_agreement()}.}
 }
 \value{
@@ -50,9 +68,21 @@ checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_
 \code{.refit_compare()}: the list that \code{.refit_equation()} returns.
 
 \code{.refit_name_hint()}: a sentence to append to a stop, or \code{""}.
+
+\code{.equation_record()}: a list with one entry per equation, named \code{m} (or \code{m1}, \code{m2}, ... for
+parallel mediators) and \code{y}. Each entry holds \code{label} (a phrase that names the equation), \code{weighted}
+and \code{offset} (\code{TRUE}, \code{FALSE}, or \code{NA} when unknown), \code{design} (\code{TRUE} when the design is recorded),
+and \code{terms}, \code{contrasts} and \code{xlevels}. With \code{design = TRUE}, \code{contrasts = NULL} means that the
+equation has no factor; with \code{design = FALSE} all three are \code{NULL} and unknown. Weights within 1e-8 of 1
+count as none, because \code{n * w / sum(w)} rounds. An offset counts as none only when it is exactly 0
+in every row, because it has the units of the response.
+
+\code{.recorded_fit()}: a list with \code{found}, a phrase that names an equation with weights or an
+offset, or \code{NULL}; and \code{plain}, \code{TRUE} only when every equation is recorded without them.
 }
 \description{
-\code{medfit::MediationData} records no weights, offset, row index or formula, so
+An extract may be edited, and one from medfit before 0.27.0 has no
+record of weights or an offset (see \code{.recorded_fit()} for the record), so
 \code{pmed()} refits each equation without weights on \code{extract@data}, using the
 design that the computing methods use (the saved design of a
 formula-interface extract, otherwise one rebuilt by \code{.design_column()}), and compares
@@ -66,5 +96,11 @@ intercept). When the data also hold a numeric or logical column of that
 name, the refit uses that column, which may be why it disagrees (#223). An
 extract with a saved design does not rebuild its columns, so it gets no hint.
 Only a plain logical column is recognized, not a term such as \code{C > 0} or \code{factor(L)}.
+
+\code{.equation_record()} reads medfit's property \code{equations} (medfit 0.27.0 or later). The property is
+looked up in the object, not in the installed medfit: an extract may have been saved under another
+version. The attribute \code{probmed_equations} replaces it when \code{.xm_as_mediation()} could not store it.
+What is not recorded is unknown, never "plain". The record is not evaluated or checked against the
+data, and it does not see later edits, so the refit check stays.
 }
 \keyword{internal}

@@ -17,12 +17,12 @@ as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one
 - [x] R2. `DESCRIPTION` 0.7.5 (the `CLAUDE.md` Version line waits for R10).
 - [x] R3. `.STATUS` entry.
 - [x] R4. Local checks on this tree, with `rcmdcheck --as-cran`.
-- [ ] R5. Pull request into `main`; hosted checks green.
+- [x] R5. Pull request into `main`; hosted checks green.
 - [x] R6. Adversarial review of the final code triaged.
-- [ ] R7. Merge with a merge commit and `--match-head-commit` (author).
-- [ ] R8. Tag and GitHub release `v0.7.5` (author); close #251.
-- [ ] R9. Live site and clean install.
-- [ ] R10. Merge `main` back into `dev`, bump to `0.7.5.9000`, update `CLAUDE.md` and `.STATUS`.
+- [x] R7. Merge with a merge commit and `--match-head-commit` (author).
+- [x] R8. Tag and GitHub release `v0.7.5` (author); close #251.
+- [x] R9. Live site and clean install.
+- [x] R10. Merge `main` back into `dev`, bump to `0.7.5.9000`, update `CLAUDE.md` and `.STATUS`.
 
 ## Release record
 
@@ -46,3 +46,9 @@ as-built record: `tasks/PROPOSAL-0.7.5-2026-12-25.md`. Users must rerun some one
   0.7.4 calculation and only add the warning. **Done:** `R/standardize.R` is that of 0.7.4 again, and `R/compute-parallel.R` differs from it
   only in the warning and its comment. The earlier entries above on that check describe code that is no longer in the release.
 - **medfit 0.27.0:** 38 test files (without the site, gate and manuscript files), 651 tests, 0 failed, on `f683e52`.
+- **R4, final code** (`376aca8`): suite 43 files, 722 tests, 8,384 expectations, 0 failed, 1 expected skip; `rcmdcheck --as-cran --no-manual` 0 errors, 0
+  warnings, 1 note (new submission); release gate passed; no-skip run 90 tests in 6 files; parity 0 accuracy FAIL, 0 DRIFT; both sites built and checked.
+- **R5:** PR #253, all eight hosted checks green on `376aca8`. **R7:** merged as `b65b06e`; its tree equals that of `376aca8`.
+- **R8:** tag and release `v0.7.5` on `b65b06e`, after the site build on `main` succeeded; #251 closed.
+- **R9:** the live site shows 0.7.5 and all 186 sitemap addresses return 200; the tag installs into an empty library and an `mbco` example runs with status ok.
+- **R10:** branch `release/post-0.7.5-dev-bump`.

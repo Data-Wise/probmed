@@ -51,12 +51,22 @@ mediator in another mediator's model. The check reads the
 term labels, so a column built by hand, such as \code{X2 <- X^2}, is not found. A transformed
 treatment in the outcome model is accepted, because it cancels.
 
+The treatment coefficient in each mediator model must be the difference between two arms. With a
+factor treatment, every method stops for a mediator model with contrasts that give another
+quantity (such as sum contrasts; -0.5 and 0.5 are accepted), or without an intercept and with a
+coefficient for every arm, as in \code{M1 ~ 0 + arm}. Two numeric arm indicators, \code{0 + control + active},
+are not found. A stored product of the treatment and a mediator stops, also inside another term of
+the outcome model, and so does a mediator model that medfit recorded as fitted for a transformed
+mediator (GitHub #247).
+
 Before computing, every method refits an \code{lm()} or \code{glm()} extract without weights on
 \code{extract@data} and stops when the refit does not reproduce its coefficients and residual
 SDs (weights, an offset, models fitted to different rows, an edited extract, or a
 transformed response such as \code{log(Y)}, which must be its own column of the data). An extract
 that cannot be checked (lavaan, no stored data, a \code{poly()} term) runs with a warning. The
 outcome is in \verb{@diagnostics$refit_verified} (\code{TRUE} or \code{NA}) and \code{refit_reason}.
+Weights or an offset that medfit recorded stop first; \code{refit_recorded} is \code{TRUE} when it
+recorded none.
 The nonparametric bootstrap and \code{"mbco"} also need models that can be refitted with an
 intercept from the columns of \code{extract@data}, and stop otherwise (a factor covariate, no
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model

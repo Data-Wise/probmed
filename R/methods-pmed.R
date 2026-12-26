@@ -79,16 +79,17 @@
 #' it stops when a covariate of the outcome model equals the product of the
 #' treatment and a mediator in the data, up to a linear function of them (GitHub
 #' #219). When the sample or a treatment group is very small, a covariate can match
-#' the product by chance, and the call stops then too. The check needs the stored
+#' the product by chance, and the call stops then too. It also stops when such a
+#' column is used inside another term, as in `poly(XM, 2)`, `I(XM^2)` or `C:XM`
+#' (GitHub #247). The check needs the stored
 #' data and does not find a rounded or noisy product; a nonlinear function of the
 #' mediator, such as `M^2`; a product with a covariate, with another mediator or
 #' with a sum of mediators; `X * (M - C)` for a covariate `C`; a product
 #' centered at group means, adjusted for a covariate, or split over the levels of a
-#' factor or by sign (an interaction of the product with a factor is such a split);
+#' factor or by sign into columns of its own;
 #' in a parallel model, a product with mediators that are almost never observed in
 #' the same rows;
-#' in an extract, a transformed product that cannot be rebuilt from the data, such
-#' as `poly(XM, 1)`; or a product entered as one of the parallel mediators. P_med
+#' or a product entered as one of the parallel mediators. P_med
 #' is wrong for each of these for the same reason.
 #'
 #' For single mediators the parametric bootstrap reports the draw mean and
@@ -312,8 +313,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 
 #' Compute P_med from MediationData
 #'
-#' A `medfit::MediationData` object records no case weights, offset, row index
-#' or formula, and `pmed()` assumes unweighted fits without offsets. Before any
+#' `pmed()` assumes unweighted fits without offsets, and an extract may have been
+#' edited or, from medfit before 0.27.0, carry no record of them. Before any
 #' computation, `pmed()` therefore refits each equation without weights on the
 #' data stored in the object (`@data`), rebuilding factor, logical and
 #' transformed predictors from their coefficient names, and compares every
@@ -323,9 +324,26 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' weights, offsets, a `subset`, models fitted to different rows and edited
 #' extracts (including the `a_path`, `b_path` and `c_prime` slots) when they change a
 #' compared quantity, not in every case. A factor coded with a custom contrast
-#' matrix passed to `lm(contrasts = )` is not recorded in the extract and can
-#' stop as well.
+#' matrix passed to `lm(contrasts = )` can stop as well.
 #'
+#' Three kinds of model stop before the refit, because P_med would usually be wrong (GitHub #247):
+#'
+#' * With a binary mediator or outcome, a factor covariate that is not coded by level
+#'   indicators, such as one with sum contrasts. Use the default contrasts or the formula
+#'   interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
+#' * A mediator model fitted for a transformed mediator, such as `log(M) ~ X`. Only medfit
+#'   0.27.0 or later records the response. Another spelling of `M`, such as `I(M)`, or `factor(M)` for a
+#'   binary mediator, is accepted when the refit confirms the model.
+#' * An outcome model that uses a stored product of the treatment and the mediator inside another
+#'   term, such as `poly(XM, 2)`; see [pmed()] for a formula.
+#'
+#' Without medfit's record, contrasts are found only when they are stored with the factor in the
+#' data, not when they came from `lm(contrasts = )`, `options(contrasts = )` or `C(G, contr.sum)`.
+#'
+#' * Extracts made by medfit 0.27.0 or later record the weights and the
+#'   offset of each model. Recorded weights or a recorded offset stop first, also
+#'   when a refit could not show them. Weights that are all 1 (within 1e-8) and an
+#'   offset that is exactly 0 in every row are accepted.
 #' * A mismatch stops and points to the formula interface of [pmed()], which
 #'   fits both models itself.
 #' * When the check cannot be run (no stored data, a variable missing from it,
@@ -334,12 +352,14 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   other than `stats`, such as lavaan), `pmed()` computes the estimate, warns
 #'   once and `print()` notes it; if the computation stops, no warning is given.
 #' * A binary equation whose covariance matrix differs from its model-based
-#'   covariance (a robust covariance matrix, or constant weights, which leave
-#'   the coefficients unchanged) also warns; a Gaussian equation's covariance
+#'   covariance (a robust covariance matrix, or constant weights that medfit
+#'   did not record) also warns; a Gaussian equation's covariance
 #'   matrix is not compared, so a robust covariance matrix is accepted.
 #'
 #' The outcome is recorded in `@diagnostics$refit_verified` (`TRUE` or `NA`),
 #' `@diagnostics$refit_reason` and `@diagnostics$refit_vcov_agrees`.
+#' `@diagnostics$refit_recorded` is `TRUE` when medfit recorded no offset and no
+#' weights other than 1 (within 1e-8) in either model.
 #'
 #' An extract also stops when a Gaussian model has no residual standard deviation
 #' (`sigma_m` or `sigma_y`), as in an object pooled over imputations with
@@ -436,8 +456,8 @@ S7::method(pmed, medfit::MediationData) <- function(object,
 #' The object must also pass a consistency check: an unweighted refit of both
 #' equations from the data stored in it must reproduce every coefficient, the
 #' covariance matrix and both residual standard deviations. Otherwise `pmed()`
-#' stops, because it cannot verify that the fit has no non-unit weights and no
-#' offset. The check therefore also rejects a robust (sandwich) covariance
+#' stops, because it cannot verify that the stored data and unweighted fits
+#' without an offset give this extract. The check therefore also rejects a robust (sandwich) covariance
 #' matrix and an outcome model without an intercept. Factor and logical
 #' covariates with default contrasts are rebuilt from their coefficient names. The check cannot be run
 #' when `@data` is `NULL`, with `poly()` or spline terms, or when a coefficient
@@ -502,12 +522,22 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' term labels, so a column built by hand, such as `X2 <- X^2`, is not found. A transformed
 #' treatment in the outcome model is accepted, because it cancels.
 #'
+#' The treatment coefficient in each mediator model must be the difference between two arms. With a
+#' factor treatment, every method stops for a mediator model with contrasts that give another
+#' quantity (such as sum contrasts; -0.5 and 0.5 are accepted), or without an intercept and with a
+#' coefficient for every arm, as in `M1 ~ 0 + arm`. Two numeric arm indicators, `0 + control + active`,
+#' are not found. A stored product of the treatment and a mediator stops, also inside another term of
+#' the outcome model, and so does a mediator model that medfit recorded as fitted for a transformed
+#' mediator (GitHub #247).
+#'
 #' Before computing, every method refits an `lm()` or `glm()` extract without weights on
 #' `extract@data` and stops when the refit does not reproduce its coefficients and residual
 #' SDs (weights, an offset, models fitted to different rows, an edited extract, or a
 #' transformed response such as `log(Y)`, which must be its own column of the data). An extract
 #' that cannot be checked (lavaan, no stored data, a `poly()` term) runs with a warning. The
 #' outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and `refit_reason`.
+#' Weights or an offset that medfit recorded stop first; `refit_recorded` is `TRUE` when it
+#' recorded none.
 #' The nonparametric bootstrap and `"mbco"` also need models that can be refitted with an
 #' intercept from the columns of `extract@data`, and stop otherwise (a factor covariate, no
 #' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
