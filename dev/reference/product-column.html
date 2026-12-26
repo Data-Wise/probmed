@@ -109,9 +109,19 @@ discrete covariates in small samples.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.product_column</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">.product_column_text</span><span class="op">(</span><span class="va">extract</span>, <span class="va">mediator</span>, <span class="va">column</span><span class="op">)</span></span>
+<span><span class="fu">.product_design</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.two_arms</span><span class="op">(</span><span class="va">label</span>, <span class="va">data</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.product_match</span><span class="op">(</span><span class="va">z</span>, <span class="va">main</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.product_column_text</span><span class="op">(</span><span class="va">extract</span>, <span class="va">mediator</span>, <span class="va">column</span>, issue <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.product_column_advice</span><span class="op">(</span><span class="va">treatment</span>, <span class="va">mediator</span>, <span class="va">column</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.product_term</span><span class="op">(</span><span class="va">treatment</span>, <span class="va">mediator</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.takes_interaction</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.product_column_stop</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -124,8 +134,20 @@ discrete covariates in small samples.</p>
 <dd><p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> or <code><a href="https://data-wise.github.io/medfit/reference/ParallelMediationData.html" class="external-link">medfit::ParallelMediationData</a></code>.</p></dd>
 
 
+<dt id="arg-z">z<a class="anchor" aria-label="anchor" href="#arg-z"></a></dt>
+<dd><p>One column.</p></dd>
+
+
+<dt id="arg-main">main<a class="anchor" aria-label="anchor" href="#arg-main"></a></dt>
+<dd><p>The columns of the treatment (first) and the mediators.</p></dd>
+
+
 <dt id="arg-mediator-column">mediator, column<a class="anchor" aria-label="anchor" href="#arg-mediator-column"></a></dt>
 <dd><p>The mediator and the column found.</p></dd>
+
+
+<dt id="arg-issue">issue<a class="anchor" aria-label="anchor" href="#arg-issue"></a></dt>
+<dd><p>Name the GitHub issue?</p></dd>
 
 
 <dt id="arg-treatment">treatment<a class="anchor" aria-label="anchor" href="#arg-treatment"></a></dt>
@@ -138,6 +160,14 @@ discrete covariates in small samples.</p>
 <code>.product_column_text()</code>: the first part of the message.
 <code>.product_column_advice()</code>: what to write instead, for a supported model.
 <code>.product_column_stop()</code>: <code>NULL</code>, invisibly, or an error.</p>
+<p><code>.product_design()</code>: <code>NULL</code> when the treatment or a mediator cannot be rebuilt, or a list with
+<code>main</code> (their columns), <code>mediators</code> and <code>column()</code>, which returns the column behind a label.</p>
+<p><code>.two_arms()</code>: for a treatment such as <code>factor(X)1</code>, or a factor with contrasts such as
+(-0.5, 0.5), the 0/1 column of the two-valued variable behind it, or <code>NULL</code>. Every coding of two arms
+gives the same product up to a linear function, so the label is not evaluated.</p>
+<p><code>.product_match()</code>: the index of the mediator whose product with the treatment <code>z</code> is, up to a
+linear function of <code>main</code>, or <code>NULL</code>.</p>
+<p><code>.takes_interaction()</code>: does the formula interface accept <code>X:M</code> for this model?</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -247,8 +247,54 @@
 <p>Fit from a formula with <code>data =</code>, or extract the model with its data attached. The same applies to <code>method = "model_bootstrap"</code> and to the nonparametric bootstrap.</p>
 </section><section class="level2"><h2 id="the-extract-does-not-match-its-data">The extract does not match its data<a class="anchor" aria-label="anchor" href="#the-extract-does-not-match-its-data"></a>
 </h2>
-<p>Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> checks an extracted model (a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> passed directly, or the models behind a formula result) against an unweighted refit of the data stored with it. Each equation is refitted with its own family, and every coefficient and each Gaussian residual standard deviation is compared with the extract. The check exists because medfit does not record case weights, an offset or a <code>subset</code>, and the resampling methods refit on the stored data: an extract that the stored data do not reproduce would otherwise yield <span class="math inline">\(P_{med}\)</span> for a different model.</p>
-<section class="level3"><h3 id="the-refit-differs">The refit differs<a class="anchor" aria-label="anchor" href="#the-refit-differs"></a>
+<p>Since version 0.7.1, <code><a href="../reference/pmed.html">pmed()</a></code> checks an extracted model (a <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> passed directly, or the models behind a formula result) against an unweighted refit of the data stored with it. Each equation is refitted with its own family, and every coefficient and each Gaussian residual standard deviation is compared with the extract. The check exists because an extract may have been edited, and because medfit before 0.27.0 does not record case weights, an offset or a <code>subset</code>. The resampling methods refit on the stored data, so an extract that the stored data do not reproduce would otherwise yield <span class="math inline">\(P_{med}\)</span> for a different model.</p>
+<section class="level3"><h3 id="the-extract-records-weights-or-an-offset">The extract records weights or an offset<a class="anchor" aria-label="anchor" href="#the-extract-records-weights-or-an-offset"></a>
+</h3>
+<blockquote>
+<p>pmed() cannot use this extract: the outcome model was fitted with weights, as medfit recorded. Only unweighted fits without an offset are supported (the trial counts of a two-column binomial response are weights too). Fit the models again without them (GitHub #209).</p>
+</blockquote>
+<p><strong>Cause:</strong> medfit 0.27.0 and later record the weights and the offset of each <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> model, and this model has some. <strong>Fix:</strong> fit the models again without them. <span class="math inline">\(P_{med}\)</span> for a weighted fit is not supported. Weights that are all 1 and an offset that is 0 in every row are accepted.</p>
+</section><section class="level3"><h3 id="the-model-would-give-a-wrong-p_med">The model would give a wrong P_med<a class="anchor" aria-label="anchor" href="#the-model-would-give-a-wrong-p_med"></a>
+</h3>
+<blockquote>
+<p>pmed() cannot use this model: the factor covariate <code>G</code> in the outcome model is not coded by level indicators, … (GitHub #247).</p>
+</blockquote>
+<p><strong>Cause:</strong> <code><a href="../reference/pmed.html">pmed()</a></code> reads the coefficients of an extract by their names, and in five kinds of model that usually gives a wrong <span class="math inline">\(P_{med}\)</span>. The message says which one it is. <strong>Fix:</strong></p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>The message says</th>
+<th>What to do</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>a factor covariate is not coded by level indicators (binary mediator or outcome)</td>
+<td>fit again with the default contrasts, or use the formula interface</td>
+</tr>
+<tr class="even">
+<td>a term of the outcome model, such as <code>poly(XM, 2)</code>, uses the product of the treatment and a mediator</td>
+<td>for a linear interaction in a Gaussian model, use <code>Y ~ X * M</code> in the formula interface; other functions of the product, and parallel models, are not supported</td>
+</tr>
+<tr class="odd">
+<td>the mediator model was fitted for <code>log(M)</code>, not for <code>M</code>
+</td>
+<td>write the name of the mediator alone as the response (another spelling, such as <code>factor(M)</code>, stops only when a refit cannot confirm the model); a transformed mediator is not supported; if both models are meant to use <code>log(M)</code>, store it as a column</td>
+</tr>
+<tr class="even">
+<td>the treatment coefficient of a parallel mediator model is not the difference between an active and a reference level</td>
+<td>fit again with treatment contrasts (for an ordered factor, <code>factor(arm, ordered = FALSE)</code>), or with a numeric treatment coded 0 and 1</td>
+</tr>
+<tr class="odd">
+<td>a parallel mediator model has no intercept and a coefficient for every arm</td>
+<td>fit again with an intercept</td>
+</tr>
+</tbody>
+</table>
+<p>The transformed mediator, and contrasts that came from <code>lm(contrasts = )</code>, <code>options(contrasts = )</code> or <code><a href="https://rdrr.io/r/stats/zC.html" class="external-link">C()</a></code>, are found only when medfit 0.27.0 or later made the extract.</p>
+</section><section class="level3"><h3 id="the-refit-differs">The refit differs<a class="anchor" aria-label="anchor" href="#the-refit-differs"></a>
 </h3>
 <blockquote>
 <p>pmed() cannot use this extract: the outcome model’s refitted coefficients differ from the extract. An unweighted refit of the stored data does not reproduce it (weights, an offset, a <code>subset</code>, models fitted to different rows, non-default contrasts, a function such as log() redefined when the model was fitted, or an edited extract?). Use the formula interface of pmed(), which fits both models itself (GitHub #209).</p>
@@ -260,12 +306,13 @@
 <p>pmed() could not check this extract for weights or an offset: extracts from “lavaan” are not checked. The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this (GitHub #209).</p>
 </blockquote>
 <p><strong>Cause:</strong> the check could not be run, so <code><a href="../reference/pmed.html">pmed()</a></code> computed the estimate and then warned once. The reason after the colon names why: an extract from lavaan or another non-<code>stats</code> source, an extract without stored data (extract with <code>data =</code>), or terms the check cannot rebuild (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, an unqualified non-base function such as <code><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis()</a></code>, or a coefficient name that matches two design columns). <strong>Fix:</strong> none is needed if the models were fitted without weights, an offset or a <code>subset</code>. The estimate assumes such fits, and the warning records that this assumption was not verified. To have the check run, extract with <code>data =</code> or use the formula interface. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> repeats the reason on a line beginning “Refit check: not run”.</p>
+<p>If medfit recorded no weights and no offset, the warning begins “pmed() could not check this extract against its stored data” and says so.</p>
 </section><section class="level3"><h3 id="the-covariance-of-a-binary-equation-differs">The covariance of a binary equation differs<a class="anchor" aria-label="anchor" href="#the-covariance-of-a-binary-equation-differs"></a>
 </h3>
 <blockquote>
 <p>The covariance matrix of a binary equation differs from its model-based covariance (a robust covariance, or weights?). Coefficients agree, so pmed() continues; check the fit if no robust covariance was intended (GitHub #209).</p>
 </blockquote>
-<p><strong>Cause:</strong> the coefficients of a binary equation agree with the refit but its stored covariance does not. Constant case weights in a logistic model change only the covariance. <strong>Fix:</strong> refit without weights if none were intended.</p>
+<p><strong>Cause:</strong> the coefficients of a binary equation agree with the refit but its stored covariance does not. Constant case weights in a logistic model change only the covariance; if medfit recorded them, <code><a href="../reference/pmed.html">pmed()</a></code> stops instead. <strong>Fix:</strong> refit without weights if none were intended.</p>
 </section><section class="level3"><h3 id="parallel-extracts">Parallel extracts<a class="anchor" aria-label="anchor" href="#parallel-extracts"></a>
 </h3>
 <blockquote>
@@ -286,7 +333,7 @@
 <p><strong>Cause:</strong> a model with an <code>X:M</code> term gets a stricter check, which also compares the covariance matrix, and an extract that cannot be checked stops instead of running with a warning. The text in parentheses or after the last colon gives the reason. <strong>Fix:</strong> use the formula interface, <code>pmed(Y ~ X * M + C, ...)</code>.</p>
 </section><section class="level3"><h3 id="where-the-result-is-recorded">Where the result is recorded<a class="anchor" aria-label="anchor" href="#where-the-result-is-recorded"></a>
 </h3>
-<p>The result records the outcome of the check: <code>res@diagnostics$refit_verified</code> is <code>TRUE</code> when it passed and <code>NA</code> when it could not be run (a failed check stops instead), <code>res@diagnostics$refit_reason</code> gives the reason, and <code>res@diagnostics$refit_vcov_agrees</code> reports the covariance comparison for binary equations. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> applies the same check and records <code>diagnostics$unweighted_verified</code>.</p>
+<p>The result records the outcome of the check: <code>res@diagnostics$refit_verified</code> is <code>TRUE</code> when it passed and <code>NA</code> when it could not be run (a failed check stops instead), <code>res@diagnostics$refit_reason</code> gives the reason, and <code>res@diagnostics$refit_vcov_agrees</code> reports the covariance comparison for binary equations. <code>res@diagnostics$refit_recorded</code> is <code>TRUE</code> when medfit recorded no weights and no offset. <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> applies the same check and records <code>diagnostics$unweighted_verified</code>.</p>
 <p>Two related stops come from the formula interface and the saved design:</p>
 <blockquote>
 <p>The mediator and outcome models were not both fitted to every row of the data (a term that returns NA for some rows?). Remove those rows from the data first.</p>

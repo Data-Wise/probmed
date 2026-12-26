@@ -260,10 +260,49 @@ passed directly, or the models behind a formula result) against an
 unweighted refit of the data stored with it. Each equation is refitted
 with its own family, and every coefficient and each Gaussian residual
 standard deviation is compared with the extract. The check exists
-because medfit does not record case weights, an offset or a `subset`,
-and the resampling methods refit on the stored data: an extract that the
+because an extract may have been edited, and because medfit before
+0.27.0 does not record case weights, an offset or a `subset`. The
+resampling methods refit on the stored data, so an extract that the
 stored data do not reproduce would otherwise yield \\P\_{med}\\ for a
 different model.
+
+### The extract records weights or an offset
+
+> pmed() cannot use this extract: the outcome model was fitted with
+> weights, as medfit recorded. Only unweighted fits without an offset
+> are supported (the trial counts of a two-column binomial response are
+> weights too). Fit the models again without them (GitHub \#209).
+
+**Cause:** medfit 0.27.0 and later record the weights and the offset of
+each [`lm()`](https://rdrr.io/r/stats/lm.html) or
+[`glm()`](https://rdrr.io/r/stats/glm.html) model, and this model has
+some. **Fix:** fit the models again without them. \\P\_{med}\\ for a
+weighted fit is not supported. Weights that are all 1 and an offset that
+is 0 in every row are accepted.
+
+### The model would give a wrong P_med
+
+> pmed() cannot use this model: the factor covariate `G` in the outcome
+> model is not coded by level indicators, … (GitHub \#247).
+
+**Cause:**
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+reads the coefficients of an extract by their names, and in five kinds
+of model that usually gives a wrong \\P\_{med}\\. The message says which
+one it is. **Fix:**
+
+| The message says | What to do |
+|----|----|
+| a factor covariate is not coded by level indicators (binary mediator or outcome) | fit again with the default contrasts, or use the formula interface |
+| a term of the outcome model, such as `poly(XM, 2)`, uses the product of the treatment and a mediator | for a linear interaction in a Gaussian model, use `Y ~ X * M` in the formula interface; other functions of the product, and parallel models, are not supported |
+| the mediator model was fitted for `log(M)`, not for `M` | write the name of the mediator alone as the response (another spelling, such as `factor(M)`, stops only when a refit cannot confirm the model); a transformed mediator is not supported; if both models are meant to use `log(M)`, store it as a column |
+| the treatment coefficient of a parallel mediator model is not the difference between an active and a reference level | fit again with treatment contrasts (for an ordered factor, `factor(arm, ordered = FALSE)`), or with a numeric treatment coded 0 and 1 |
+| a parallel mediator model has no intercept and a coefficient for every arm | fit again with an intercept |
+
+The transformed mediator, and contrasts that came from
+`lm(contrasts = )`, `options(contrasts = )` or
+[`C()`](https://rdrr.io/r/stats/zC.html), are found only when medfit
+0.27.0 or later made the extract.
 
 ### The refit differs
 
@@ -307,6 +346,9 @@ was not verified. To have the check run, extract with `data =` or use
 the formula interface. [`print()`](https://rdrr.io/r/base/print.html)
 repeats the reason on a line beginning “Refit check: not run”.
 
+If medfit recorded no weights and no offset, the warning begins “pmed()
+could not check this extract against its stored data” and says so.
+
 ### The covariance of a binary equation differs
 
 > The covariance matrix of a binary equation differs from its
@@ -316,8 +358,9 @@ repeats the reason on a line beginning “Refit check: not run”.
 
 **Cause:** the coefficients of a binary equation agree with the refit
 but its stored covariance does not. Constant case weights in a logistic
-model change only the covariance. **Fix:** refit without weights if none
-were intended.
+model change only the covariance; if medfit recorded them,
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+stops instead. **Fix:** refit without weights if none were intended.
 
 ### Parallel extracts
 
@@ -360,7 +403,8 @@ The result records the outcome of the check:
 it could not be run (a failed check stops instead),
 `res@diagnostics$refit_reason` gives the reason, and
 `res@diagnostics$refit_vcov_agrees` reports the covariance comparison
-for binary equations.
+for binary equations. `res@diagnostics$refit_recorded` is `TRUE` when
+medfit recorded no weights and no offset.
 [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
 applies the same check and records `diagnostics$unweighted_verified`.
 

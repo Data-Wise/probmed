@@ -103,7 +103,7 @@ evaluated after a component that could not be read.</p>
 <span></span>
 <span><span class="fu">.first_component</span><span class="op">(</span><span class="va">label</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">.label_parts</span><span class="op">(</span><span class="va">label</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">baseenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">.label_parts</span><span class="op">(</span><span class="va">label</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">baseenv</a></span><span class="op">(</span><span class="op">)</span>, evaluate <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.label_column_part</span><span class="op">(</span><span class="va">label</span>, <span class="va">data</span><span class="op">)</span></span>
 <span></span>
@@ -136,6 +136,11 @@ evaluated after a component that could not be read.</p>
 
 <dt id="arg-env">env<a class="anchor" aria-label="anchor" href="#arg-env"></a></dt>
 <dd><p>Where the functions of a call are looked up.</p></dd>
+
+
+<dt id="arg-evaluate">evaluate<a class="anchor" aria-label="anchor" href="#arg-evaluate"></a></dt>
+<dd><p><code>FALSE</code> reads the label without evaluating any call: only columns of <code>data</code> are
+recognized, and every other component is judged by its text.</p></dd>
 
 
 <dt id="arg-hits">hits<a class="anchor" aria-label="anchor" href="#arg-hits"></a></dt>

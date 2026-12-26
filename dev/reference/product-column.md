@@ -15,9 +15,19 @@ flags additive models with a few discrete covariates in small samples.
 ``` r
 .product_column(extract)
 
-.product_column_text(extract, mediator, column)
+.product_design(extract)
+
+.two_arms(label, data)
+
+.product_match(z, main)
+
+.product_column_text(extract, mediator, column, issue = TRUE)
 
 .product_column_advice(treatment, mediator, column)
+
+.product_term(treatment, mediator)
+
+.takes_interaction(extract)
 
 .product_column_stop(extract)
 ```
@@ -31,9 +41,21 @@ flags additive models with a few discrete covariates in small samples.
   or
   [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html).
 
+- z:
+
+  One column.
+
+- main:
+
+  The columns of the treatment (first) and the mediators.
+
 - mediator, column:
 
   The mediator and the column found.
+
+- issue:
+
+  Name the GitHub issue?
 
 - treatment:
 
@@ -45,6 +67,21 @@ flags additive models with a few discrete covariates in small samples.
 `.product_column_text()`: the first part of the message.
 `.product_column_advice()`: what to write instead, for a supported
 model. `.product_column_stop()`: `NULL`, invisibly, or an error.
+
+`.product_design()`: `NULL` when the treatment or a mediator cannot be
+rebuilt, or a list with `main` (their columns), `mediators` and
+`column()`, which returns the column behind a label.
+
+`.two_arms()`: for a treatment such as `factor(X)1`, or a factor with
+contrasts such as (-0.5, 0.5), the 0/1 column of the two-valued variable
+behind it, or `NULL`. Every coding of two arms gives the same product up
+to a linear function, so the label is not evaluated.
+
+`.product_match()`: the index of the mediator whose product with the
+treatment `z` is, up to a linear function of `main`, or `NULL`.
+
+`.takes_interaction()`: does the formula interface accept `X:M` for this
+model?
 
 ## Details
 

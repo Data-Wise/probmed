@@ -19,7 +19,7 @@ could not be read.
 
 .first_component(label)
 
-.label_parts(label, data = NULL, env = baseenv())
+.label_parts(label, data = NULL, env = baseenv(), evaluate = TRUE)
 
 .label_column_part(label, data)
 
@@ -52,6 +52,12 @@ could not be read.
 - env:
 
   Where the functions of a call are looked up.
+
+- evaluate:
+
+  `FALSE` reads the label without evaluating any call: only columns of
+  `data` are recognized, and every other component is judged by its
+  text.
 
 - hits:
 

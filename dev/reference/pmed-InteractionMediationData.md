@@ -44,13 +44,14 @@ both equations from the data stored in it must reproduce every
 coefficient, the covariance matrix and both residual standard
 deviations. Otherwise
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-stops, because it cannot verify that the fit has no non-unit weights and
-no offset. The check therefore also rejects a robust (sandwich)
-covariance matrix and an outcome model without an intercept. Factor and
-logical covariates with default contrasts are rebuilt from their
-coefficient names. The check cannot be run when `@data` is `NULL`, with
-[`poly()`](https://rdrr.io/r/stats/poly.html) or spline terms, or when a
-coefficient name could be either a data column or a factor level;
+stops, because it cannot verify that the stored data and unweighted fits
+without an offset give this extract. The check therefore also rejects a
+robust (sandwich) covariance matrix and an outcome model without an
+intercept. Factor and logical covariates with default contrasts are
+rebuilt from their coefficient names. The check cannot be run when
+`@data` is `NULL`, with [`poly()`](https://rdrr.io/r/stats/poly.html) or
+spline terms, or when a coefficient name could be either a data column
+or a factor level;
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 then stops. The formula interface of
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)

@@ -72,6 +72,16 @@ labels, so a column built by hand, such as `X2 <- X^2`, is not found. A
 transformed treatment in the outcome model is accepted, because it
 cancels.
 
+The treatment coefficient in each mediator model must be the difference
+between two arms. With a factor treatment, every method stops for a
+mediator model with contrasts that give another quantity (such as sum
+contrasts; -0.5 and 0.5 are accepted), or without an intercept and with
+a coefficient for every arm, as in `M1 ~ 0 + arm`. Two numeric arm
+indicators, `0 + control + active`, are not found. A stored product of
+the treatment and a mediator stops, also inside another term of the
+outcome model, and so does a mediator model that medfit recorded as
+fitted for a transformed mediator (GitHub \#247).
+
 Before computing, every method refits an
 [`lm()`](https://rdrr.io/r/stats/lm.html) or
 [`glm()`](https://rdrr.io/r/stats/glm.html) extract without weights on
@@ -82,11 +92,12 @@ different rows, an edited extract, or a transformed response such as
 cannot be checked (lavaan, no stored data, a
 [`poly()`](https://rdrr.io/r/stats/poly.html) term) runs with a warning.
 The outcome is in `@diagnostics$refit_verified` (`TRUE` or `NA`) and
-`refit_reason`. The nonparametric bootstrap and `"mbco"` also need
-models that can be refitted with an intercept from the columns of
-`extract@data`, and stop otherwise (a factor covariate, no intercept, a
-lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome
-model has no treatment term.
+`refit_reason`. Weights or an offset that medfit recorded stop first;
+`refit_recorded` is `TRUE` when it recorded none. The nonparametric
+bootstrap and `"mbco"` also need models that can be refitted with an
+intercept from the columns of `extract@data`, and stop otherwise (a
+factor covariate, no intercept, a lavaan GLS fit whose residual SDs
+differ); MBCO stops when the outcome model has no treatment term.
 
 A lavaan extract made with `standardized = TRUE` works with `"plugin"`
 only, and the other methods stop (GitHub \#241). The extract is not
