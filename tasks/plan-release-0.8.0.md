@@ -1,8 +1,8 @@
 # Implementation plan: probmed 0.8.0 and 0.9.0
 
-Status: DRAFT rev 9, 2026-12-26, not approved. Rev 9 works in the Codex review of rev 8 (0.8.0 "not ready", 0.9.0 "ready with named changes"), listed at the end. The author settled the three open questions of rev 6 on 2026-12-25. Changes from rev 5: the author's nine answers of the second grill
+Status: **approved by the author 2026-12-26** (rev 9), with the dropped parallel `mbco` NIE interval and the new warnings. Rev 9 works in the Codex review of rev 8 (0.8.0 "not ready", 0.9.0 "ready with named changes"), listed at the end. The author settled the three open questions of rev 6 on 2026-12-25. Changes from rev 5: the author's nine answers of the second grill
 (`GRILL-0.7.6-0.8.0-2026-12-25.md`) and the 13 findings of the earlier plan review (Neon, "not ready"), listed at the end.
-When approved it replaces the 0.8.0 section of `tasks/plan-spec-builds-2026-12-22.md`.
+It replaces the 0.8.0 section of `tasks/plan-spec-builds-2026-12-22.md`.
 
 Source specs: `tasks/SPEC-191-195-nie-and-methods-2026-12-22.md` (0.8.0) and
 `tasks/SPEC-190-closed-form-evaluator-2026-12-22.md` (0.9.0). Both need a revision before code (P2, D0).
@@ -28,7 +28,7 @@ No default estimate or interval changes in 0.8.0 or 0.9.0. The printout does cha
   0.8.0 adds no plotting dependency. probmed moves its sensitivity plots in the first release after medfit has the class. From then on probmed needs that medfit version, also on CRAN.
 - **Review rule:** after two rejected rounds on the same piece, it is simplified to the previous behavior or moved out of the release, and
   the author is told what was dropped.
-- **New in rev 9, by the review rule: no NIE interval for parallel `mbco`** in 0.8.0 or 0.9.0: its search can stop at a local best fit and still report "ok" (#248). The NIE estimate is given,
+- **By the review rule: no NIE interval for parallel `mbco`** in 0.8.0 or 0.9.0: its search can stop at a local best fit and still report "ok" (#248). The NIE estimate is given,
   the bounds are missing, and the result says why. The old P_med and indirect-effect limits stay as they are.
   Also new: `print()`, `confint()` and `as.data.frame()` say that these old limits can be too narrow (E4, F1).
 - `print()` shows P_med first; the NIE and its unit lead the indirect-effect block below it; the product of coefficients appears only where it differs.
