@@ -55,8 +55,9 @@ mediate_class <- S7::new_S3_class("mediate")
 #'   `X:M` term the outcome model holds the treatment at the level set by `outcome_treatment`.
 #'   Results saved by versions before 0.8.0 do not have the `nie_*` properties.
 #' @param nie_ci_lower,nie_ci_upper Numeric: bounds of its confidence interval; `NA` when no
-#'   interval is reported. `diagnostics$nie` holds the `status` and, for a missing interval, the
-#'   `reason`. Parallel MBCO never reports one (GitHub #248). The article "Choosing a confidence
+#'   interval is reported. `diagnostics$nie` holds the `status` and, when a method that gives
+#'   intervals reports none, the `reason`. The plug-in never has an interval: its status is `"none"`,
+#'   with no reason. Parallel MBCO never reports one (GitHub #248). The article "Choosing a confidence
 #'   interval" shows how often these intervals contain the true value in simulated data.
 #' @param nie_boot_estimates Numeric vector: its bootstrap distribution, `NA` for a draw that is
 #'   not valid (empty if not bootstrap)

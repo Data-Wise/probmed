@@ -43,7 +43,7 @@ S7::method(as.data.frame, PmedResult) <- function(x, row.names = NULL, optional 
 #' `pmed()` with `ci_level`), after a failed draw, and for the natural indirect effect (NIE) of a
 #' result saved by a version before 0.8.0. The plug-in has no interval and always stops.
 #'
-#' A warning names a requested NIE interval that is withheld, with the reason, MBCO limits that were
+#' A warning names a requested interval that is withheld, with the reason, MBCO limits that were
 #' not verified, and P_med limits from MBCO with several mediators, which can be too narrow
 #' (GitHub #248).
 #'
@@ -100,7 +100,7 @@ S7::method(confint, PmedResult) <- function(object, parm, level = object@ci_leve
 #'
 #' @param x A [PmedResult].
 #' @param effect,effects `"p_med"`, `"nie"` or both.
-#' @param withheld Also warn about an NIE interval that a bootstrap withheld?
+#' @param withheld Also warn about an interval that a bootstrap withheld?
 #' @name result-limits
 #' @keywords internal
 .stored_limits <- function(x) {
@@ -129,6 +129,9 @@ S7::method(confint, PmedResult) <- function(object, parm, level = object@ci_leve
   dg <- x@diagnostics
   mbco <- x@method == "mbco"
   text <- character(0)
+  if (withheld && "p_med" %in% effects && identical(dg$interval_status, "bootstrap_incomplete")) {
+    text <- "The P_med interval is not reported: fewer than 99% valid draws."
+  }
   if (mbco && "p_med" %in% effects) {
     if (!isTRUE(dg$pmed$verified)) {
       text <- paste0("The P_med limits were not verified (status \"", dg$pmed$status, "\").")
@@ -138,7 +141,7 @@ S7::method(confint, PmedResult) <- function(object, parm, level = object@ci_leve
                             "strongly correlated mediators (GitHub #248)."))
     }
   }
-  # In a table the NA itself shows that the NIE of parallel MBCO or of a bootstrap is withheld.
+  # In a table the NA itself shows that the NIE of parallel MBCO, or an interval of a bootstrap, is withheld.
   reason <- dg$nie$reason
   if ("nie" %in% effects && !is.null(reason) && !is.na(reason) &&
       (withheld || mbco && dg$nie$status != "withheld")) {

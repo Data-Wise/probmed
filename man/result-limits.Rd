@@ -18,7 +18,7 @@
 
 \item{effect, effects}{\code{"p_med"}, \code{"nie"} or both.}
 
-\item{withheld}{Also warn about an NIE interval that a bootstrap withheld?}
+\item{withheld}{Also warn about an interval that a bootstrap withheld?}
 }
 \description{
 Limits, draws and warnings behind the result methods

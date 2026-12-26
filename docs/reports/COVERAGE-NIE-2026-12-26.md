@@ -60,7 +60,7 @@ not a second finding.
 * **Complete:** the share of datasets with a usable interval: finite, ordered, and marked "ok" by methods that have a status (for `"mbco"`, a verified limit). Runs that stop because of
   separation have none.
 * **Coverage, complete intervals:** what a user sees who got an interval. **All datasets** counts a missing interval as a miss. Brackets are exact 95% ranges.
-* The truth is the value for the observed covariate rows. The next column gives both coverages for the population value instead; they differ by at most .001.
+* The truth is the value for the observed covariate rows. The next column gives both coverages for the population value instead; they differ by at most .002 among complete intervals and .001 over all datasets.
 * **Too low, too high:** how often a complete interval lies entirely below or above the truth.
 
 3,966 of the 120,000 runs stopped because of separation. In 5,631 others, fewer than 99% of the refits were usable, so no interval was given. There were no other errors.
