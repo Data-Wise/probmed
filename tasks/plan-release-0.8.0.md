@@ -192,7 +192,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ## Phase 2: #195, result methods
 
-- [ ] **F1. `as.data.frame()` and `confint()`.**
+- [x] **F1. `as.data.frame()` and `confint()`.** Built 2026-12-26.
   - Accept: one row each for P_med and the NIE; the default level returns the stored bounds; another level is recomputed only when the requested effect has draws and
     all are finite, and stops otherwise (MBCO, plug-in, any missing draw, no draws at all, old objects; `all(is.finite(numeric(0)))` is `TRUE` in R, so the number of draws is checked;
     the plug-in is refused before its missing level is compared); `level` and `parm` are checked first; a limit that was
@@ -202,7 +202,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ## Phase 3: manuscript parity, small addition
 
-- [ ] **G1. Add the supplement's 8 classroom estimates** to `scripts/parity-manuscript.R` as drift rows, and correct the note on
+- [x] **G1. Add the supplement's 8 classroom estimates** to `scripts/parity-manuscript.R` as drift rows, and correct the note on
       0.67776800 and 0.62684835 (means of the bootstrap draws, not unexplained).
   - The 8 rows have distinct names, and the script checks that all 8 are there and which build it tests. The 8 reference values come from the supplement, with source, coding and seed, never from the build under test. The two bootstrap means are no longer compared with plug-in values.
   - Accept: 8 new rows, all SAME on macOS; a changed value shows as DRIFT; drift still never fails the script.

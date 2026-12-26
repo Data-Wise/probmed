@@ -18,6 +18,7 @@ importFrom(methods,
 )
 importFrom(stats,
   coef,
+  confint,
   formula,
   glm,
   nobs,

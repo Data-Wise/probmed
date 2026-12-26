@@ -14,6 +14,13 @@
     * **Parallel mediators with `method = "mbco"` get no NIE interval**, because the limits of that method can be too narrow
       (#248). The NIE estimate is given. Use a bootstrap for an interval.
 
+* New methods for `PmedResult` (#195):
+    * `confint()` returns the intervals of P_med and the NIE. At another `level` it uses the bootstrap draws; `"mbco"` results
+      must be rerun with `ci_level`.
+    * `as.data.frame()` returns one row for P_med and one for the NIE, with the interval, level and method.
+
+  Both warn about MBCO limits that were not verified, and about P_med limits from `"mbco"` with several mediators (#248).
+
 ## Changed output
 
 * `print()` and `summary()` show the NIE and its unit below P_med. The product of coefficients follows only where it can
