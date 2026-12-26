@@ -688,5 +688,5 @@ test_that("a treatment interaction is found from the label of the treatment itse
   expect_error(.parallel_terms_stop(extract("ct + C + I(ct == \"A\"):C", "ct + C", "ct1")),
                "does not support these terms")
   # Its coefficient is not a difference from a reference level (#247).
-  expect_error(p218_run(extract("ct + C", "ct + C", "ct1"), "plugin"), "not the difference between that level")
+  expect_error(p218_run(extract("ct + C", "ct + C", "ct1"), "plugin"), "not the difference between an active and a reference level")
 })
