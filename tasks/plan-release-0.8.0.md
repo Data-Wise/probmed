@@ -66,13 +66,13 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Saves result files made by installed 0.7.1 and 0.7.6 builds for E2, with the script that made them.
   - Done 2026-12-26: `scripts/compare-builds.R` (332 calls, about 50 s), `test-compare-builds.R`, `fixtures/make-results.R`. 0.7.6 against itself: no difference, on medfit 0.21.3 and
     0.27.0. Two planted defects found: one extra random draw, and a bound changed by a factor of 1 + 1e-12. Against 0.7.5 it reports 14 calls, all of them stops that 0.7.6 added.
-- [ ] **P2. Revise SPEC-191-195, then review it.** One independent `probmed-math-review`. Its references to 0.7.1 and to plots go.
+- [x] **P2. Revise SPEC-191-195, then review it.** One independent `probmed-math-review`. Its references to 0.7.1 and to plots go.
   - The revision settles: the printed layout (P_med first, then the NIE at the top of the indirect-effect block); the unit label ("risk difference" or "outcome scale");
     the rule for hiding the product of coefficients (Gaussian mediator and outcome, contrast 1, NIE present; a rule on the model, not a
     comparison of numbers); `h` stays visible for `X:M`; the MBCO status line; old saved objects; no `autoplot()`.
   - **Steep slopes:** the trapezoid rule uses `max(170, ceiling(17 * s))` panels and one more node. Above 300 use the
     expansion `pnorm(mu) - pi^2 / (6 s^2) * mu * dnorm(mu)`, `s = |b * sigma_M|`, `mu = eta / s`. Codex re-derived it:
-    the error is at most 1.3e-10 per risk, and the grid's is below 1.3e-7.
+    the error is at most 1.3e-10 per risk, and the grid's is below 2e-9 (corrected by the review of the spec).
   - **Where the NIE is attached:** once, where `.pmed_compute()` and the parallel dispatcher return their result, after every 0.7.6 stop. A model that stops today never gets an NIE.
   - **Draws:** the NIE of a draw uses that draw's own coefficients and residual SDs and the original rows. If the NIE of a draw fails but its P_med is valid, P_med stays, the NIE interval is
     withheld with a reason, and no draw is dropped silently. The spec says whether the NIE estimate stays.
@@ -84,7 +84,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 ## Phase 1: #191, NIE
 
 - [ ] **E1. The formulas alone,** four family pairs and the trapezoid rule.
-  - Accept: each agrees with `stats::integrate()` or the exact value, within 1e-6 for the trapezoid rule, 2e-10 per risk for the expansion and close to machine
+  - Accept: each agrees with `stats::integrate()` or the exact value, within 1e-8 for the trapezoid rule, 2e-10 per risk for the expansion and close to machine
     precision (relative) for the exact cases, with |b * sigma_M| of 0, 0.01, 10, 30, 300, 1e4 and
     1e8, logit and probit, a nonzero direct effect with contrasts (0, 1), (1, 0) and one of size 2, and covariates in **both** models
     (the mean of products differs from the product of means by .00165 in the review's example); an unsupported link stops;
@@ -111,7 +111,7 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Accept, one mediator: the MBCO NIE interval is the stored exact interval of the indirect effect, scaled; it follows the status of those limits, not of P_med, in both
     directions (one fails, the other does not).
   - Accept, parallel: the NIE is the total `ie * D`. The bootstraps get an interval. For `mbco` the bounds are **always missing**, also when the old status is "ok", and
-    `print()` says "NIE limits withheld (#248)". If the product of coefficients is hidden there, its old interval is still shown.
+    `print()` gives the reason in the words of the spec. If the product of coefficients is hidden there, its old interval is still shown.
   - Accept: `print()` for parallel `mbco` adds one line, that its limits can be too narrow in small samples with strongly correlated mediators.
   - Accept: a contrast of 0 gives 0 for the other methods, while MBCO keeps stopping there.
   - Verify: `devtools::test(filter = "nie|mbco|parallel")`.
