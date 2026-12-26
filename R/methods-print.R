@@ -13,6 +13,33 @@
   invisible(NULL)
 }
 
+# The block of the natural indirect effect; nothing for a result without one (saved before 0.8.0).
+.print_nie <- function(x, digits, held = NULL) {
+  estimate <- .nie(x, "nie_estimate")
+  info <- x@diagnostics$nie
+  if (is.na(estimate) && is.null(info)) return(invisible(NULL))
+  cat("\nNatural Indirect Effect (", if (.result_gaussian(x, "family_y")) "outcome scale" else "risk difference", ")",
+      if (!is.null(held)) paste(" at h =", format(held, digits = digits)), ":\n", sep = "")
+  cat("Estimate:", format(estimate, digits = digits), "\n")
+  ci <- c(.nie(x, "nie_ci_lower"), .nie(x, "nie_ci_upper"))
+  level <- if (!is.na(x@ci_level)) paste0(x@ci_level * 100, "% CI:")
+  if (!anyNA(ci)) {
+    cat(level, "[", format(ci[1], digits = digits), ", ", format(ci[2], digits = digits), "]\n")
+  } else if (!is.null(info) && !is.na(info$reason)) {
+    cat(if (is.null(level)) "Not reported: " else paste0(level, " not reported ("), info$reason,
+        if (!is.null(level)) ")", "\n", sep = "")
+  }
+  invisible(NULL)
+}
+
+# TRUE where the coefficient product is the NIE by construction. A rule on the model, not a
+# comparison of numbers. Parallel MBCO keeps the product, because only the product has limits there.
+.product_repeats_nie <- function(x) {
+  is.finite(.nie(x, "nie_estimate")) && isTRUE(x@x_value - x@x_ref == 1) &&
+    .result_gaussian(x, "family_m") && .result_gaussian(x, "family_y") &&
+    !(x@method == "mbco" && .is_parallel_result(x))
+}
+
 #' Print PmedResult
 #'
 #' @name print-PmedResult
@@ -33,7 +60,8 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
 
   interaction <- isTRUE(x@diagnostics$interaction)
   held <- x@diagnostics$outcome_treatment_level
-  if (!is.na(x@ie_estimate)) {
+  .print_nie(x, digits, if (interaction) held)
+  if (!is.na(x@ie_estimate) && !.product_repeats_nie(x)) {
     if (interaction) {
       cat("\nProduct of Coefficients, a * theta_M(h) at h =", format(held, digits = digits),
           "(fitted scales):\n")
@@ -55,6 +83,10 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
   if (length(x@diagnostics$pmed)) {
     cat("Interval status (P_med / IE):", x@diagnostics$pmed$status,
         "/", x@diagnostics$ie$status, "\n")
+    if (.is_parallel_result(x)) {
+      cat("Note: with several mediators these limits can be too narrow in small samples with",
+          "strongly correlated mediators (GitHub #248).\n")
+    }
     if (isTRUE(x@diagnostics$pmed$near_double_null)) {
       cat("Note: neither path is individually significant",
           if (interaction) "(near a = theta_M(h) = 0);" else "(near a = b = 0);",

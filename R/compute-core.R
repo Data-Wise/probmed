@@ -99,7 +99,7 @@
     diagnostics$outcome_treatment_level <- .xm_level(extract, x_ref, x_value)
     result@diagnostics <- diagnostics
   }
-  result
+  .attach_nie(result, extract, x_ref, x_value)
 }
 
 #' Plugin Estimator (Point Estimate Only)

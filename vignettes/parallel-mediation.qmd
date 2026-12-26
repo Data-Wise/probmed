@@ -133,8 +133,8 @@ library(probmed)
 pmed(ex, method = "plugin")
 ```
 
-The point estimate is the closed form above; the indirect effect is
-$\sum_j a_j b_j$.
+The point estimate is the closed form above; the natural indirect effect is
+$\Delta \sum_j a_j b_j$, with $\Delta$ the treatment contrast.
 
 ### Parametric bootstrap
 
@@ -162,6 +162,10 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 Inverts a constrained likelihood-ratio test for both the joint $P_{med}$ and the
 total indirect effect — no resampling, so it is seed-free and
 grid-resolution-independent.
+
+**These limits can be too narrow** in small samples with strongly correlated mediators, also when the status is `"ok"`
+([GitHub #248](https://github.com/Data-Wise/probmed/issues/248)). The printed result says so, and the natural indirect effect gets an
+estimate but no interval. Use a bootstrap when you need one.
 
 ```{r}
 #| label: mbco

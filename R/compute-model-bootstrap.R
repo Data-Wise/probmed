@@ -60,20 +60,23 @@
   # Point estimate: the fitted-model (standardized) plug-in.
   point <- .pmed_plugin(extract, x_ref, x_value, n_sim = 100L * n_sim)@estimate
   u <- .crn_uniforms(n_sim)
-  p_u <- function(cm, cy, sm, sy) {
+  # The arguments that P_med and the NIE share, from one pair of fitted equations.
+  inputs <- function(cm, cy, sm) {
     std <- if (needs_std) {
       .std_linear_predictors(design, cm, cy, tx, med)
     } else list(m = NULL, y = NULL)
-    .pmed_core_simple(
+    list(
       a = cm[[tx]], b = slope(cy),
       c_prime = if (tx %in% names(cy)) cy[[tx]] else 0,
-      x_ref = x_ref, x_value = x_value,
-      sigma_y = sy, sigma_m = sm, n_sim = n_sim,
+      x_ref = x_ref, x_value = x_value, sigma_m = sm,
       family_y = family_y, family_m = family_m,
       i_y = if ("(Intercept)" %in% names(cy)) cy[["(Intercept)"]] else 0,
       i_m = if ("(Intercept)" %in% names(cm)) cm[["(Intercept)"]] else 0,
-      lp_m0 = std$m, lp_y0 = std$y, u = u
+      lp_m0 = std$m, lp_y0 = std$y
     )
+  }
+  p_u <- function(cm, cy, sm, sy) {
+    do.call(.pmed_core_simple, c(inputs(cm, cy, sm), list(sigma_y = sy, n_sim = n_sim, u = u)))
   }
   # Control variate: the fitted model on the same u.
   anchor <- p_u(co$m, co$y,
@@ -85,6 +88,8 @@
   reasons <- character(n_boot)
   boot_estimates <- rep(NA_real_, n_boot)
   ie_boot <- rep(NA_real_, n_boot)
+  binary <- !(gaussian_m && gaussian_y)
+  nie_boot <- if (binary) rep(NA_real_, n_boot) else numeric(0)
 
   for (i in seq_len(n_boot)) {
     dr <- .mb_draw(design, co, eta_m, sigma_m, sigma_y, family_m, family_y,
@@ -107,6 +112,7 @@
     }
     boot_estimates[i] <- min(max(est, 0), 1)
     ie_boot[i] <- cm[[tx]] * slope(cy)
+    if (binary) nie_boot[i] <- do.call(.nie_binary, inputs(cm, cy, sm))
     reasons[i] <- "ok"
   }
 
@@ -154,7 +160,8 @@
       failures = stats::setNames(as.integer(failures), names(failures)),
       separated_draws = as.integer(sum(reasons == "separated")),
       n_sim = as.integer(n_sim)
-    )
+    ),
+    nie_boot_estimates = nie_boot
   )
 }
 

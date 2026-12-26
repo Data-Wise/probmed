@@ -21,7 +21,11 @@ PmedResult(
   source_extract = NULL,
   converged = logical(0),
   diagnostics = list(),
-  call = NULL
+  call = NULL,
+  nie_estimate = NA_real_,
+  nie_ci_lower = NA_real_,
+  nie_ci_upper = NA_real_,
+  nie_boot_estimates = numeric(0)
 )
 }
 \arguments{
@@ -64,6 +68,19 @@ the outcome of the refit check of \code{\link[=pmed]{pmed()}}: \code{refit_verif
 \code{refit_recorded} (\code{TRUE} when medfit recorded no offset and no weights other than 1)}
 
 \item{call}{Call object: original function call}
+
+\item{nie_estimate}{Numeric: natural indirect effect on the response scale,
+\verb{E[Y(x, M(x))] - E[Y(x, M(x*))]}, for the contrast \code{x_value} against \code{x_ref}: a risk
+difference for a binary outcome, in the outcome's units for a Gaussian one. With an
+\code{X:M} term the outcome model holds the treatment at the level set by \code{outcome_treatment}.
+Results saved by versions before 0.8.0 do not have the \verb{nie_*} properties.}
+
+\item{nie_ci_lower, nie_ci_upper}{Numeric: bounds of its confidence interval; \code{NA} when no
+interval is reported. \code{diagnostics$nie} holds the \code{status} and, for a missing interval, the
+\code{reason}. Parallel MBCO never reports one (GitHub #248).}
+
+\item{nie_boot_estimates}{Numeric vector: its bootstrap distribution, \code{NA} for a draw that is
+not valid (empty if not bootstrap)}
 }
 \description{
 S7 class for P_med computation results.

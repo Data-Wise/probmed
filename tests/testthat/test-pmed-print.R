@@ -21,7 +21,7 @@ test_that("print() covers the bootstrap result (CI + IE + n_boot branches)", {
   out <- capture.output(print(r))
   expect_true(any(grepl("P_med", out)))
   expect_true(any(grepl("CI: \\[", out)))          # ci_lower not NA -> CI branch
-  expect_true(any(grepl("Product of Coefficients", out)))  # ie_estimate not NA branch
+  expect_true(any(grepl("Natural Indirect Effect (outcome scale):", out, fixed = TRUE)))
   expect_true(any(grepl("Bootstrap samples", out)))# n_boot not NA branch
   expect_true(any(grepl("Interpretation", out)))
 })
@@ -174,6 +174,6 @@ test_that("print() shows the outcome-model treatment level and interpretation fo
   expect_true(any(grepl("outcome_treatment = \"x_ref\"", out_ref, fixed = TRUE)))
   # An additive result keeps the original wording.
   out_add <- capture.output(print(.pp_fit("plugin")))
-  expect_true(any(grepl("Product of Coefficients (fitted scales)", out_add, fixed = TRUE)))
+  expect_true(any(grepl("Natural Indirect Effect (outcome scale):", out_add, fixed = TRUE)))
   expect_false(any(grepl("outcome_treatment", out_add)))
 })

@@ -1,6 +1,25 @@
 # probmed (development version)
 
-* No user-visible changes since 0.7.6 yet.
+## New features
+
+* `pmed()` now reports the **natural indirect effect** (NIE) on the response scale,
+  `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the treatment contrast that P_med uses (#191). It is a risk difference for a
+  binary outcome, and in the outcome's units for a Gaussian one. It works for every model that `pmed()` accepts, averages
+  over the observed covariates, and uses no random numbers. `PmedResult` has four new properties: `nie_estimate`,
+  `nie_ci_lower`, `nie_ci_upper` and `nie_boot_estimates`. `diagnostics$nie` gives the interval's status and, when there is
+  no interval, the reason.
+    * All existing estimates, intervals and seeded draws are unchanged.
+    * For a binary outcome the true values satisfy `NIE = 2 * P_med - 1`. The printed ones differ slightly, because P_med
+      is simulated and the NIE is not.
+    * **Parallel mediators with `method = "mbco"` get no NIE interval**, because the limits of that method can be too narrow
+      (#248). The NIE estimate is given. Use a bootstrap for an interval.
+
+## Changed output
+
+* `print()` and `summary()` show the NIE and its unit below P_med. The product of coefficients follows only where it can
+  differ from the NIE: a binary mediator or outcome, or a contrast other than 1 (and for parallel `"mbco"`, whose old limits stay visible).
+* For parallel `"mbco"` they now say that the limits can be too narrow in small samples with strongly correlated mediators (#248).
+* Results saved by older versions still print, with no NIE.
 
 # probmed 0.7.6
 

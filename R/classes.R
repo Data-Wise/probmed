@@ -49,6 +49,16 @@ mediate_class <- S7::new_S3_class("mediate")
 #'   `NA` when the check could not run), `refit_reason`, `refit_vcov_agrees` and
 #'   `refit_recorded` (`TRUE` when medfit recorded no offset and no weights other than 1)
 #' @param call Call object: original function call
+#' @param nie_estimate Numeric: natural indirect effect on the response scale,
+#'   `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the contrast `x_value` against `x_ref`: a risk
+#'   difference for a binary outcome, in the outcome's units for a Gaussian one. With an
+#'   `X:M` term the outcome model holds the treatment at the level set by `outcome_treatment`.
+#'   Results saved by versions before 0.8.0 do not have the `nie_*` properties.
+#' @param nie_ci_lower,nie_ci_upper Numeric: bounds of its confidence interval; `NA` when no
+#'   interval is reported. `diagnostics$nie` holds the `status` and, for a missing interval, the
+#'   `reason`. Parallel MBCO never reports one (GitHub #248).
+#' @param nie_boot_estimates Numeric vector: its bootstrap distribution, `NA` for a draw that is
+#'   not valid (empty if not bootstrap)
 #'
 #' @export
 PmedResult <- S7::new_class(
@@ -95,7 +105,16 @@ PmedResult <- S7::new_class(
     # Computation details
     converged = S7::class_logical,
     diagnostics = S7::new_property(class = S7::class_list, default = list()),
-    call = S7::new_property(class = S7::class_any, default = NULL)
+    call = S7::new_property(class = S7::class_any, default = NULL),
+
+    # Natural indirect effect; last, so that positional construction does not shift
+    nie_estimate = S7::new_property(class = S7::class_numeric, default = NA_real_),
+    nie_ci_lower = S7::new_property(class = S7::class_numeric, default = NA_real_),
+    nie_ci_upper = S7::new_property(class = S7::class_numeric, default = NA_real_),
+    nie_boot_estimates = S7::new_property(
+      class = S7::class_numeric,
+      default = numeric(0)
+    )
   ),
   validator = function(self) {
     # An S7 validator returns the value of its LAST expression, so independent
@@ -114,6 +133,9 @@ PmedResult <- S7::new_class(
     }
     if (!is.na(self@ci_level) && (self@ci_level <= 0 || self@ci_level >= 1)) {
       errors <- c(errors, "ci_level must be in (0, 1)")
+    }
+    if (isTRUE(.nie(self, "nie_ci_lower") > .nie(self, "nie_ci_upper"))) {
+      errors <- c(errors, "nie_ci_lower must be <= nie_ci_upper")
     }
     if (length(errors)) errors else NULL
   }

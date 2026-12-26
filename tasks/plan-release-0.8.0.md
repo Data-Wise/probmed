@@ -58,19 +58,21 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 - [x] **P1. Start from 0.7.6.** Released and merged back; `dev` is 0.7.6.9000 (PR #259, 2026-12-26).
   - Shipped: part A (`test-extract-stops.R`, with the `0 + arm` stop) and part C (`test-recorded-fit.R`). Deferred: part B, so E4 leaves out the parallel `mbco` NIE interval.
   - The minimum medfit version does not rise. Hosted checks install medfit 0.21.3, which has no fit record; the tests that need the record run locally on 0.27.0.
-- [ ] **P1b. One comparison script** for two installed builds (0.7.6 against 0.8.0, later 0.8.0 against 0.9.0), each in its own library and a fresh session
+- [x] **P1b. One comparison script** for two installed builds (0.7.6 against 0.8.0, later 0.8.0 against 0.9.0), each in its own library and a fresh session
       with the same R and dependencies: old fields, names, missing positions, diagnostic keys, statuses, warnings, errors, the final random-number state and the next draws, over the
       four entry points. Only listed additions may differ; the stored call is compared separately, and stored models by content, not by `identical()`.
   - It also runs the 0.7.6 stops: every input that stopped still stops, and every input that ran still runs.
   - Accept: 0.7.6 against itself passes, and one planted difference is found.
   - Saves result files made by installed 0.7.1 and 0.7.6 builds for E2, with the script that made them.
-- [ ] **P2. Revise SPEC-191-195, then review it.** One independent `probmed-math-review`. Its references to 0.7.1 and to plots go.
+  - Done 2026-12-26: `scripts/compare-builds.R` (332 calls, about 50 s), `test-compare-builds.R`, `fixtures/make-results.R`. 0.7.6 against itself: no difference, on medfit 0.21.3 and
+    0.27.0. Two planted defects found: one extra random draw, and a bound changed by a factor of 1 + 1e-12. Against 0.7.5 it reports 14 calls, all of them stops that 0.7.6 added.
+- [x] **P2. Revise SPEC-191-195, then review it.** One independent `probmed-math-review`. Its references to 0.7.1 and to plots go.
   - The revision settles: the printed layout (P_med first, then the NIE at the top of the indirect-effect block); the unit label ("risk difference" or "outcome scale");
     the rule for hiding the product of coefficients (Gaussian mediator and outcome, contrast 1, NIE present; a rule on the model, not a
     comparison of numbers); `h` stays visible for `X:M`; the MBCO status line; old saved objects; no `autoplot()`.
   - **Steep slopes:** the trapezoid rule uses `max(170, ceiling(17 * s))` panels and one more node. Above 300 use the
     expansion `pnorm(mu) - pi^2 / (6 s^2) * mu * dnorm(mu)`, `s = |b * sigma_M|`, `mu = eta / s`. Codex re-derived it:
-    the error is at most 1.3e-10 per risk, and the grid's is below 1.3e-7.
+    the error is at most 1.3e-10 per risk, and the grid's is below 2e-9 (corrected by the review of the spec).
   - **Where the NIE is attached:** once, where `.pmed_compute()` and the parallel dispatcher return their result, after every 0.7.6 stop. A model that stops today never gets an NIE.
   - **Draws:** the NIE of a draw uses that draw's own coefficients and residual SDs and the original rows. If the NIE of a draw fails but its P_med is valid, P_med stays, the NIE interval is
     withheld with a reason, and no draw is dropped silently. The spec says whether the NIE estimate stays.
@@ -81,8 +83,8 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 
 ## Phase 1: #191, NIE
 
-- [ ] **E1. The formulas alone,** four family pairs and the trapezoid rule.
-  - Accept: each agrees with `stats::integrate()` or the exact value, within 1e-6 for the trapezoid rule, 2e-10 per risk for the expansion and close to machine
+- [x] **E1. The formulas alone,** four family pairs and the trapezoid rule.
+  - Accept: each agrees with `stats::integrate()` or the exact value, within 1e-8 for the trapezoid rule, 2e-10 per risk for the expansion and close to machine
     precision (relative) for the exact cases, with |b * sigma_M| of 0, 0.01, 10, 30, 300, 1e4 and
     1e8, logit and probit, a nonzero direct effect with contrasts (0, 1), (1, 0) and one of size 2, and covariates in **both** models
     (the mean of products differs from the product of means by .00165 in the review's example); an unsupported link stops;
@@ -92,46 +94,50 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
     `a*b` and `2 * P_med - 1` fail for a binary mediator with a Gaussian outcome.
   - Verify: `devtools::test(filter = "nie")`.
   - Files: new `R/nie.R`, new `test-nie.R`. Size M. Depends on: P1b, P2.
-- [ ] **E2. Properties, validator, accessor and printing.**
+- [x] **E2. Properties, validator, accessor and printing.**
   - Accept: the four properties come last; the files of P1b, read in a fresh session, still print, summarize and validate (new checks use `S7::prop_exists()`); lower NIE bound <= upper; `print()` shows P_med first and
     the NIE with its unit at the top of the block below, and shows the product of coefficients only where it differs (SPEC-191-195 is revised). Until E3 this uses constructed results.
   - Verify: `devtools::test(filter = "nie|print")`.
   - Files: `R/classes.R`, `R/methods-print.R`, `test-nie.R`, `test-pmed-print.R`, the P1b files. Size M.
     Depends on: E1.
-- [ ] **E3. Gaussian models, one mediator: plug-in and three bootstraps.**
+- [x] **E3. Gaussian models, one mediator: plug-in and three bootstraps.**
   - Accept: `ie_*` is unchanged; `nie_*` equals `ie_*` times the contrast for the estimate, the draws and the bounds, also for `X:M` at both held
     levels; bounds are ordered and unnamed for a negative contrast; a contrast of 0 gives 0, not -0, and missing draws stay missing; a withheld interval stays missing. The bootstrap files need no
     change: the stored indirect effect is scaled at the common exit.
   - Verify: `devtools::test(filter = "nie|bootstrap|xm")`.
   - Files: `R/nie.R`, `R/compute-core.R`, `test-nie.R`. Size S.
     Depends on: E2.
-- [ ] **E4. MBCO and parallel mediators.**
+- [x] **E4. MBCO and parallel mediators.**
   - Accept, one mediator: the MBCO NIE interval is the stored exact interval of the indirect effect, scaled; it follows the status of those limits, not of P_med, in both
     directions (one fails, the other does not).
   - Accept, parallel: the NIE is the total `ie * D`. The bootstraps get an interval. For `mbco` the bounds are **always missing**, also when the old status is "ok", and
-    `print()` says "NIE limits withheld (#248)". If the product of coefficients is hidden there, its old interval is still shown.
+    `print()` gives the reason in the words of the spec. If the product of coefficients is hidden there, its old interval is still shown.
   - Accept: `print()` for parallel `mbco` adds one line, that its limits can be too narrow in small samples with strongly correlated mediators.
   - Accept: a contrast of 0 gives 0 for the other methods, while MBCO keeps stopping there.
   - Verify: `devtools::test(filter = "nie|mbco|parallel")`.
   - Files: `R/nie.R`, `R/compute-core.R`, `R/compute-parallel.R`, `R/methods-print.R`, `test-nie.R`. Size M. The MBCO solvers are not edited.
     Depends on: E3.
-- [ ] **E5. Binary models:** the same quantity for every draw, over the original rows.
+- [x] **E5. Binary models:** the same quantity for every draw, over the original rows.
   - Accept: matches the oracle for each indexed draw, fixed and refitted inputs in separate commits; using the resampled rows fails a test, and so do shuffled draws; `2 * P_med - 1` agrees for a binary
     outcome within 4 Monte Carlo standard errors at `n_sim = 1e6`, for the plug-in only; 989 and 990 valid draws of 1000, no valid draw, and a draw where only the NIE fails follow the P2 rule; the point estimate follows each method's own rule (mean of the draws, or plug-in for the model
     bootstrap and incomplete runs).
   - Verify: `devtools::test(filter = "nie|glm|standardize")`.
   - Files: `R/compute-core.R`, `R/compute-bootstrap.R`, `R/compute-model-bootstrap.R`, `test-nie.R`. Size M.
     Depends on: E4.
-- [ ] **E6. Speed and documentation.**
+- [x] **E6. Speed and documentation.**
   - Accept: 1000 draws at n = 5000 are timed, rows evaluated in blocks (one full table would need about 200 MB). **No interpolation** unless that takes more than 60 s; then a separate
     task with its own error test. NEWS names the four properties, the changed printout and old results, and says that for binary outcomes the printed NIE and
     `2 * P_med - 1` differ by simulation noise. The literal output in the introduction, the help pages, the README and the cookbook are swept; both site flavors are looked at.
-  - Verify: the timing is recorded in this plan.
+  - Verify: the timing is recorded in this plan. **2026-12-26:** 4.5 s for 1000 draws at n = 5000 with a slope of 0.7, 7.5 s with a slope of 14 (one process, idle machine): no interpolation.
   - Files: `R/nie.R`, `test-nie.R`, `NEWS.md`, `vignettes/introduction.qmd`; help and README text. Size M. Depends on: E5.
 
 ### Checkpoint E
 - [ ] Every property that exists in 0.7.6 is unchanged (script of P1b). Full suite, `rcmdcheck --as-cran`, one math review, pull request.
-- [ ] **The review of the interval code is closed.** S1 starts only after that, because 0.7.5 changed code that looked finished several times.
+  - Done on `10597468`, 2026-12-26, except the pull request: 332 calls against 0.7.6 on medfit 0.21.3 and 0.27.0, only the listed additions differ; suite 819 tests, 0 failed (17 skipped on 0.21.3, 1 on 0.27.0);
+    `rcmdcheck --as-cran` 0 errors, 0 warnings, 1 note (new submission, development version); both sites build (the release one from a copy with version 0.8.0) and pass `check-built-site.R`.
+  - Review of 2026-12-26 (`probmed-reviewer`, on `ada1b0f3`): PASS, no blocker; the formulas agreed with a separate oracle to 2e-15 over 138 fits. Applied: tests for `ci_level`, probit models, a reversed
+    unit contrast, the order of the reasons and `X:M` at the fit; hand-built results without a contrast print; the logit rule is about five times faster.
+- [x] **The review of the interval code is closed.** S1 starts only after that, because 0.7.5 changed code that looked finished several times.
 
 ## S1. Coverage run on Hopper, once
 
