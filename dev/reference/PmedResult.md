@@ -123,7 +123,8 @@ PmedResult(
   Numeric: bounds of its confidence interval; `NA` when no interval is
   reported. `diagnostics$nie` holds the `status` and, for a missing
   interval, the `reason`. Parallel MBCO never reports one (GitHub
-  \#248).
+  \#248). The article "Choosing a confidence interval" shows how often
+  these intervals contain the true value in simulated data.
 
 - nie_boot_estimates:
 

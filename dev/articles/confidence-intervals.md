@@ -12,7 +12,9 @@ the frozen calibration run of 2026-10-14 (36 cells, 2000 replications
 each; [the calibration
 report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md)
 is in the repository); the model-bootstrap numbers come from the rerun
-described in the same report.
+described in the same report. The numbers for the natural indirect
+effect come from a separate study, [described
+below](#natural-indirect-effect).
 
 ## Decision guide
 
@@ -45,6 +47,11 @@ the conservative region, not all of it.
   nonzero path pass (coverage .944 to .958 across N = 50, 250, 1000).
   The exception, a = 0.5 and b = 0 at N = 50, is inconclusive at .973,
   on the conservative side.
+- **A lower result in the second study.** For Gaussian M and Y at N =
+  1000, P_med coverage was .939 (95% range .927 to .949) in the [study
+  of
+  2026-12-26](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md).
+  It was .947 at N = 50 and .951 at N = 250.
 - **Conservative at the double null.** At a = b = 0 coverage is about
   .997, and next to it (a = b = 0.05) about .994 at N = 50 and 250.
   Every failure in the study is over-coverage. The flag
@@ -91,6 +98,60 @@ simulating `n_sim` pairs of outcomes (10,000 by default), and that noise
 widens the interval, most visibly in large samples. To reduce it, raise
 `n_sim`, for example to 1e5; a larger `n_boot` does not remove it. Use
 at least 1000 draws, and report `n_boot`, `n_sim` and the seed.
+
+In the [coverage study of
+2026-12-26](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md),
+these P_med intervals covered .969 to .999 at N = 1000 instead of .95.
+With an effect they were 1.2 to 1.6 times as wide as those of the model
+bootstrap.
+
+## Natural indirect effect
+
+The table shows how often 95% intervals for the natural indirect effect
+(`nie_ci_lower`, `nie_ci_upper`) contained the true value: 2,000
+datasets per cell, standard error about .005. It counts only the
+datasets that gave an interval; a percentage in parentheses is their
+share when it was not all of them. MBCO needs a Gaussian mediator and
+outcome.
+
+| Design | N | Parametric | Nonparametric | Model | MBCO |
+|----|----|----|----|----|----|
+| Gaussian M, Gaussian Y | 50 | 0.944 | 0.936 | 0.947 | 0.946 |
+| Gaussian M, Gaussian Y | 250 | 0.945 | 0.946 | 0.946 | 0.950 |
+| Gaussian M, Gaussian Y | 1000 | 0.939 | 0.941 | 0.941 | 0.945 |
+| Gaussian M, binary Y (5%) | 50 | 0.999 (36%) | none (0%) | none (0%) |  |
+| Gaussian M, binary Y (5%) | 250 | 0.948 (98%) | 0.949 (25%) | 0.965 (25%) |  |
+| Gaussian M, binary Y (5%) | 1000 | 0.950 | 0.939 | 0.943 |  |
+| Gaussian M, binary Y (50%) | 50 | 0.935 | 0.947 (92%) | 0.951 (95%) |  |
+| Gaussian M, binary Y (50%) | 250 | 0.946 | 0.947 | 0.947 |  |
+| Gaussian M, binary Y (50%) | 1000 | 0.944 | 0.944 | 0.943 |  |
+| binary M, Gaussian Y | 50 | 0.988 | 0.988 (92%) | 0.989 (94%) |  |
+| binary M, Gaussian Y | 250 | 0.949 | 0.950 | 0.952 |  |
+| binary M, Gaussian Y | 1000 | 0.948 | 0.948 | 0.945 |  |
+| binary M, binary Y (50%) | 50 | 0.997 (\>99%) | 1.000 (78%) | 0.999 (85%) |  |
+| binary M, binary Y (50%) | 250 | 0.946 | 0.943 | 0.944 |  |
+| binary M, binary Y (50%) | 1000 | 0.954 | 0.954 | 0.953 |  |
+| Gaussian M, binary Y (50%), a = 0 | 250 | 0.963 | 0.960 | 0.962 |  |
+| Gaussian M, binary Y (50%), a = 0 | 1000 | 0.946 | 0.943 | 0.944 |  |
+| binary M, Gaussian Y, a = 0 | 250 | 0.956 | 0.956 | 0.954 |  |
+| binary M, Gaussian Y, a = 0 | 1000 | 0.954 | 0.954 | 0.951 |  |
+
+- **N = 250 or 1000, outcome not rare:** coverage is .939 to .963, and
+  every dataset gives an interval.
+- **N = 50:** the intervals are too wide when the mediator is binary.
+  With a Gaussian mediator, coverage was low in two cells: .935
+  (parametric, 50% binary outcome) and .936 (nonparametric, Gaussian
+  outcome). In the designs with a binary variable, the nonparametric and
+  model bootstraps often give none.
+- **Rare outcome (5%):** below N = 1000 most datasets give no interval
+  from the nonparametric and model bootstraps. The parametric bootstrap
+  does not refit the models, so it has no such check.
+- **Not studied:** both paths 0, several mediators, an `X:M`
+  interaction, transformed variables and misspecified models.
+
+The
+[report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md)
+has every cell with its 95% range.
 
 ## Reporting checklist
 
