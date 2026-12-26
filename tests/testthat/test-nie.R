@@ -693,3 +693,73 @@ test_that("a binary plug-in whose NIE is not finite gives NA and the reason", {
   expect_identical(r@diagnostics$nie, list(status = "nonfinite", reason = "the NIE is not finite"))
   expect_true("Not reported: the NIE is not finite" %in% shown(r))
 })
+
+# --- Added after the code review --------------------------------------------------------------------
+
+test_that("the interval and its printed label follow ci_level", {
+  for (ex in list(nie_extract("Mb", "Ybb"), nie_extract())) {
+    for (method in boot_methods) {
+      r <- run_nie(ex, method, n_sim = 50, n_boot = 40L, ci_level = 0.8)
+      expect_equal(c(r@nie_ci_lower, r@nie_ci_upper), stats::quantile(r@nie_boot_estimates, c(0.1, 0.9), names = FALSE), tolerance = 1e-14)
+      out <- shown(r)
+      expect_match(out[grep("^Natural", out) + 2], "^80% CI: \\[")
+    }
+  }
+})
+
+test_that("a reversed unit contrast still shows the product, whose sign differs", {
+  r <- run_nie(nie_extract(), "plugin", c(1, 0), n_sim = 10)
+  expect_equal(r@nie_estimate, -r@ie_estimate)
+  expect_true(has(shown(r), "Product of Coefficients"))
+})
+
+test_that("probit models run through pmed() with the probit rule", {
+  d <- nie_data(80)
+  for (covariate in c(TRUE, FALSE)) {
+    rhs <- if (covariate) "C"
+    for (case in binary_cases) {
+      link <- function(v) if (all(d[[v]] %in% 0:1)) "probit" else "identity"
+      f <- list(m = stats::glm(stats::reformulate(c("X", rhs), case$m), fam(link(case$m)), d),
+                y = stats::glm(stats::reformulate(c("X", case$m, rhs), case$y), fam(link(case$y)), d))
+      ex <- medfit::extract_mediation(f$m, model_y = f$y, treatment = "X", mediator = case$m, data = d)
+      cm <- c(stats::coef(f$m), if (!covariate) c(C = 0))
+      cy <- c(stats::coef(f$y), if (!covariate) c(C = 0))
+      want <- oracle_nie(cm[["X"]], cy[[case$m]], cy[["X"]], 0, 1, stats::sigma(f$m), link(case$m), link(case$y),
+                         cm[["(Intercept)"]] + cm[["C"]] * d$C, cy[["(Intercept)"]] + cy[["C"]] * d$C)
+      expect_lt(abs(run_nie(ex, "plugin", n_sim = 10)@nie_estimate - want), 1e-12)
+    }
+  }
+})
+
+test_that("too few valid draws is the reason that counts, also when a draw is not finite", {
+  ex <- nie_extract()
+  r <- run_nie(ex, "nonparametric_bootstrap", n_sim = 10)
+  r@ie_boot_estimates[1] <- 1e300
+  r@diagnostics$interval_status <- "bootstrap_incomplete"
+  expect_identical(probmed:::.attach_nie(r, ex, 0, 1e10)@diagnostics$nie$status, "bootstrap_incomplete")
+})
+
+test_that("with X:M the formula at the fit uses the held level when a draw is not finite", {
+  d <- xm_dgp(n = 300)
+  p <- xm_fit_parts(d)
+  r <- xm_pmed(d, xm_contrasts$B, "x_value", method = "parametric_bootstrap", n_boot = 10L, n_sim = 10, seed = 1)
+  r@ie_boot_estimates[1] <- Inf
+  out <- probmed:::.attach_nie(r, r@source_extract, 0, 2)
+  expect_equal(out@nie_estimate, p$a * (p$b + 2 * p$d) * 2, tolerance = 1e-10)
+})
+
+test_that("hand-built results print without a contrast or a medfit extract", {
+  for (source in list(NULL, "text", list(1))) {
+    r <- PmedResult(estimate = 0.6, ci_lower = NA_real_, ci_upper = NA_real_, ci_level = NA_real_, method = "plugin",
+                    converged = TRUE, ie_estimate = 0.2, nie_estimate = 0.2, source_extract = source)
+    out <- shown(r)
+    expect_true("Natural Indirect Effect (outcome scale):" %in% out)
+    expect_true(has(out, "Product of Coefficients"))
+  }
+})
+
+test_that("extreme linear predictors do not break the logit rule", {
+  for (v in c(-800, -300, 300, 800)) {
+    for (s in c(1, 40, 90)) expect_lt(abs(nie_risk(v, s, "logit") - oracle_risk(v, s, "logit")), 1e-8)
+  }
+})

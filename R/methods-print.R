@@ -35,7 +35,7 @@
 # TRUE where the coefficient product is the NIE by construction. A rule on the model, not a
 # comparison of numbers. Parallel MBCO keeps the product, because only the product has limits there.
 .product_repeats_nie <- function(x) {
-  is.finite(.nie(x, "nie_estimate")) && x@x_value - x@x_ref == 1 &&
+  is.finite(.nie(x, "nie_estimate")) && isTRUE(x@x_value - x@x_ref == 1) &&
     .result_gaussian(x, "family_m") && .result_gaussian(x, "family_y") &&
     !(x@method == "mbco" && .is_parallel_result(x))
 }

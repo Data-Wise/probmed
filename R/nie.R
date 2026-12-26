@@ -84,9 +84,12 @@
   # Blocks of rows: at most about 1e6 values at a time.
   block <- max(1, floor(1e6 / (n + 1)))
   out <- numeric(length(v))
+  # One exp() per row and per node instead of one per pair, about five times faster. Not where exp() could overflow.
+  small <- max(abs(v)) + 8.5 * s < 700
   for (from in seq(1, length(v), by = block)) {
     i <- from:min(from + block - 1, length(v))
-    out[i] <- stats::plogis(outer(v[i], s * z, "+")) %*% w
+    p <- if (small %in% TRUE) 1 / (1 + outer(exp(-v[i]), exp(-s * z))) else stats::plogis(outer(v[i], s * z, "+"))
+    out[i] <- p %*% w
   }
   out
 }
@@ -115,7 +118,7 @@
 #' @keywords internal
 .result_gaussian <- function(x, which) {
   ex <- x@source_extract
-  is.null(ex) || !S7::prop_exists(ex, which) || .is_gaussian(S7::prop(ex, which))
+  !S7::S7_inherits(ex) || !S7::prop_exists(ex, which) || .is_gaussian(S7::prop(ex, which))
 }
 
 #' Attach the natural indirect effect to a finished result (#191)

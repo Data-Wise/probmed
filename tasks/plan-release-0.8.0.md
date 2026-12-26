@@ -128,11 +128,13 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Accept: 1000 draws at n = 5000 are timed, rows evaluated in blocks (one full table would need about 200 MB). **No interpolation** unless that takes more than 60 s; then a separate
     task with its own error test. NEWS names the four properties, the changed printout and old results, and says that for binary outcomes the printed NIE and
     `2 * P_med - 1` differ by simulation noise. The literal output in the introduction, the help pages, the README and the cookbook are swept; both site flavors are looked at.
-  - Verify: the timing is recorded in this plan. **2026-12-26:** 26 s for 1000 draws at n = 5000 with a slope of 0.7, 32 s with a slope of 14 (one process, idle machine): no interpolation.
+  - Verify: the timing is recorded in this plan. **2026-12-26:** 4.5 s for 1000 draws at n = 5000 with a slope of 0.7, 7.5 s with a slope of 14 (one process, idle machine): no interpolation.
   - Files: `R/nie.R`, `test-nie.R`, `NEWS.md`, `vignettes/introduction.qmd`; help and README text. Size M. Depends on: E5.
 
 ### Checkpoint E
 - [ ] Every property that exists in 0.7.6 is unchanged (script of P1b). Full suite, `rcmdcheck --as-cran`, one math review, pull request.
+  - Review of 2026-12-26 (`probmed-reviewer`, on `ada1b0f3`): PASS, no blocker; the formulas agreed with a separate oracle to 2e-15 over 138 fits. Applied: tests for `ci_level`, probit models, a reversed
+    unit contrast, the order of the reasons and `X:M` at the fit; hand-built results without a contrast print; the logit rule is about five times faster.
 - [ ] **The review of the interval code is closed.** S1 starts only after that, because 0.7.5 changed code that looked finished several times.
 
 ## S1. Coverage run on Hopper, once
