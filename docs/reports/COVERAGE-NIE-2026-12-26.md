@@ -14,14 +14,29 @@ for release 0.8.0 (#191). There is no pass or fail: every cell is reported, and 
    .935 to .951 where the outcome is not rare. In the designs with a binary variable (other than the rare outcome below), the nonparametric and model bootstraps give no interval for 5% to 22% of the datasets.
 4. **Rare outcome (5%): below N = 1000 the nonparametric and model bootstraps rarely give an interval.**
     * N = 50: the nonparametric and model bootstraps never give one. The parametric bootstrap gives one for 36% of the datasets.
-    * N = 250: the nonparametric and model bootstraps give one for 25%. The parametric bootstrap gives one for 98%, with coverage .948 when there is one. It never refits the
-      models, so it has no check that would hold an interval back.
+    * N = 250: the nonparametric and model bootstraps give one for 25%. The parametric bootstrap gives one for 98%, with coverage .948 when there is one. It checks the original fit for
+      separation, but it never refits the models, so it has no check on its draws.
     * N = 1000: all three always give one, with coverage .939 to .950. The nonparametric bootstrap is the low one, with a 95% range of .927 to .949.
 5. **Misses are lopsided when there is an effect.** In all 29 cells with an effect, N of 250 or more and an interval for every dataset, the interval lies below the true value more often than above it.
 6. **P_med intervals from the parametric and nonparametric bootstraps are too wide in large samples.** At N = 1000 they cover .969 to .999, and with an effect they are 1.2 to 1.6 times as wide as those of the
    model bootstrap. The known cause is that each draw simulates P_med with `n_sim` pairs of outcomes, which adds noise. The NIE is computed exactly, so its intervals do not have this problem.
    For a binary outcome, P_med = (NIE + 1) / 2, so `(limits of the NIE + 1) / 2` is an interval for P_med with exactly the NIE coverage below. That is a
    fact about these results, not a method of the package.
+
+7. **Seven cells are low: their whole 95% range is below .95** (complete intervals).
+
+    | Effect | Design | N | Method | Coverage |
+    |---|---|---|---|---|
+    | NIE | Gaussian M, binary Y (50%) | 50 | parametric (the default) | .935 [.923, .945] |
+    | NIE | Gaussian M, Gaussian Y | 50 | nonparametric | .936 [.924, .946] |
+    | NIE | Gaussian M, Gaussian Y | 1000 | parametric (the default) | .939 [.928, .949] |
+    | NIE | Gaussian M, binary Y (5%) | 1000 | nonparametric | .939 [.927, .949] |
+    | P_med | Gaussian M, Gaussian Y | 1000 | model | .934 [.923, .945] |
+    | P_med | Gaussian M, Gaussian Y | 1000 | MBCO | .939 [.927, .949] |
+    | P_med | Gaussian M, binary Y (50%) | 50 | parametric (the default) | .939 [.928, .949] |
+
+   With exact 95% intervals, one or two such cells in 60 would be expected by chance for each effect. Cells of the same design and N share their datasets, so they are not separate evidence.
+   MBCO uses no random draws, so bootstrap noise does not explain its low cell.
 
 The model bootstrap's P_med intervals repeat the October study on the same datasets: all limits agree to 4e-16. Its .934 for the Gaussian design at N = 1000 is therefore the October result again,
 not a second finding.
@@ -38,7 +53,7 @@ not a second finding.
 | Package | probmed 0.7.6.9000 at `fdeb1c0e`. The interval code is the same at `45f4a73f`, which only adds `confint()` and `as.data.frame()` |
 | Versions | R 4.4.0, medfit 0.21.3, S7 1.0.1, nloptr 2.2.1, lpSolve 5.6.23, MASS 7.3-66 |
 | Computer | Hopper, jobs 4383783 (pilot, part of the run), 4383961 and 4384421: 600 tasks, all completed, 196 core-hours |
-| Files | `scripts/coverage-nie/`: settings fixed before the run (`manifest.dcf`), code, and the summary with every number (`results/`) |
+| Files | `scripts/coverage-nie/`: settings fixed before the run (`manifest.dcf`), code, and the summary with every number (`results/`). The results for each dataset are on Hopper in `~/probmed-nie-080/parts` |
 
 ## How to read the tables
 

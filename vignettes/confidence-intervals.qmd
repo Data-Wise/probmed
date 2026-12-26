@@ -52,6 +52,8 @@ the `near_double_null` flag marks the core of the conservative region, not all o
 - **Coverage.** All but one of the nominal cells with a well identified nonzero path pass (coverage
   .944 to .958 across N = 50, 250, 1000). The exception, a = 0.5 and b = 0 at N = 50, is inconclusive at .973, on
   the conservative side.
+- **A lower result in the second study.** For Gaussian M and Y at N = 1000, P_med coverage was .939 (95% range .927 to .949) in the
+  [study of 2026-12-26](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md). It was .947 at N = 50 and .951 at N = 250.
 - **Conservative at the double null.** At a = b = 0 coverage is about .997, and next to it
   (a = b = 0.05) about .994 at N = 50 and 250. Every failure in the study is over-coverage.
   The flag `@diagnostics$pmed$near_double_null` marks this region.
@@ -116,7 +118,8 @@ when it was not all of them. MBCO needs a Gaussian mediator and outcome.
 | binary M, Gaussian Y, a = 0 | 1000 | 0.954 | 0.954 | 0.951 |  |
 
 - **N = 250 or 1000, outcome not rare:** coverage is .939 to .963, and every dataset gives an interval.
-- **N = 50:** the intervals are too wide when the mediator is binary. In the designs with a binary variable, the nonparametric and model bootstraps often give none.
+- **N = 50:** the intervals are too wide when the mediator is binary. With a Gaussian mediator, coverage was low in two cells: .935
+  (parametric, 50% binary outcome) and .936 (nonparametric, Gaussian outcome). In the designs with a binary variable, the nonparametric and model bootstraps often give none.
 - **Rare outcome (5%):** below N = 1000 most datasets give no interval from the nonparametric and model bootstraps. The parametric
   bootstrap does not refit the models, so it has no such check.
 - **Not studied:** both paths 0, several mediators, an `X:M` interaction, transformed variables and misspecified models.
