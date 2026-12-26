@@ -69,7 +69,7 @@ The closed form below assumes that the mediator residuals are independent across
 When the data are available, probmed measures the residual correlation, and warns with
 the probability it would report under the observed correlation if that differs from the
 independent value by more than 0.01 (`@diagnostics$parallel`). When the check cannot run, for example without
-the data or with a `poly()` covariate, `pmed()` warns that it could not check the assumption.
+the data or with a factor or `poly()` covariate, `pmed()` warns that it could not check the assumption.
 
 Each mediator difference is Gaussian and independent across $j$,
 
