@@ -100,7 +100,11 @@
 <span>  source_extract <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  converged <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  diagnostics <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  call <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  call <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  nie_estimate <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
+<span>  nie_ci_lower <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
+<span>  nie_ci_upper <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
+<span>  nie_boot_estimates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -180,6 +184,25 @@ the outcome of the refit check of <code><a href="pmed.html">pmed()</a></code>: <
 
 <dt id="arg-call">call<a class="anchor" aria-label="anchor" href="#arg-call"></a></dt>
 <dd><p>Call object: original function call</p></dd>
+
+
+<dt id="arg-nie-estimate">nie_estimate<a class="anchor" aria-label="anchor" href="#arg-nie-estimate"></a></dt>
+<dd><p>Numeric: natural indirect effect on the response scale,
+<code>E[Y(x, M(x))] - E[Y(x, M(x*))]</code>, for the contrast <code>x_value</code> against <code>x_ref</code>: a risk
+difference for a binary outcome, in the outcome's units for a Gaussian one. With an
+<code>X:M</code> term the outcome model holds the treatment at the level set by <code>outcome_treatment</code>.
+Results saved by versions before 0.8.0 do not have the <code>nie_*</code> properties.</p></dd>
+
+
+<dt id="arg-nie-ci-lower-nie-ci-upper">nie_ci_lower, nie_ci_upper<a class="anchor" aria-label="anchor" href="#arg-nie-ci-lower-nie-ci-upper"></a></dt>
+<dd><p>Numeric: bounds of its confidence interval; <code>NA</code> when no
+interval is reported. <code>diagnostics$nie</code> holds the <code>status</code> and, for a missing interval, the
+<code>reason</code>. Parallel MBCO never reports one (GitHub #248).</p></dd>
+
+
+<dt id="arg-nie-boot-estimates">nie_boot_estimates<a class="anchor" aria-label="anchor" href="#arg-nie-boot-estimates"></a></dt>
+<dd><p>Numeric vector: its bootstrap distribution, <code>NA</code> for a draw that is
+not valid (empty if not bootstrap)</p></dd>
 
 </dl></div>
 

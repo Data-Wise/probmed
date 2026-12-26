@@ -117,8 +117,8 @@ pairs tie or when increases and decreases are equally likely.</p>
 when the same strictly increasing transformation is applied to both outcomes</p></li>
 <li><p><strong>Flexible estimation</strong>: Works with GLMs, SEM (via lavaan), and
 other fitted models</p></li>
-<li><p><strong>Comprehensive reporting</strong>: Provides both \(P_{med}\) and traditional
-Indirect Effect (\(a \times b\)) with bootstrap confidence intervals</p></li>
+<li><p><strong>Comprehensive reporting</strong>: Provides both \(P_{med}\) and the natural
+indirect effect on the response scale, with confidence intervals</p></li>
 <li><p><strong>Multiple mediators</strong>: Supports parallel mediation structures</p></li>
 <li><p><strong>Bootstrap inference</strong>: Parametric and nonparametric bootstrap
 for confidence intervals</p></li>
@@ -146,7 +146,7 @@ extensibility</p></li>
 
 <p>The basic workflow involves three steps:</p><ol><li><p>Specify your mediation model (outcome and mediator formulas)</p></li>
 <li><p>Choose an inference method (parametric bootstrap recommended)</p></li>
-<li><p>Interpret results (both \(P_{med}\) and Indirect Effect)</p></li>
+<li><p>Interpret results (both \(P_{med}\) and the natural indirect effect)</p></li>
 </ol><div class="sourceCode"><pre><code><span></span>
 <span><span class="co"># Example workflow</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/probmed/">probmed</a></span><span class="op">)</span></span>

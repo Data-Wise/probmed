@@ -152,12 +152,12 @@ res_extract
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.563 
-#> 95% CI: [ 0.542 ,  0.587 ]
+#> Estimate: 0.564 
+#> 95% CI: [ 0.545 ,  0.583 ]
 #> 
-#> Product of Coefficients (fitted scales):
-#> Estimate: 0.269 
-#> 95% CI: [ 0.197 ,  0.354 ]
+#> Natural Indirect Effect (outcome scale):
+#> Estimate: 0.271 
+#> 95% CI: [ 0.192 ,  0.351 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 100 
@@ -320,7 +320,7 @@ res_xm
 #> Estimate: 0.562 
 #> 95% CI: [ 0.539 ,  0.586 ]
 #> 
-#> Product of Coefficients, a * theta_M(h) at h = 1 (fitted scales):
+#> Natural Indirect Effect (outcome scale) at h = 1:
 #> Estimate: 0.241 
 #> 95% CI: [ 0.164 ,  0.319 ]
 #> 

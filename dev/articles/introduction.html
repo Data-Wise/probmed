@@ -211,15 +211,15 @@
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The output shows both the estimated <span class="math inline">\(P_{med}\)</span> and the traditional Indirect Effect with their 95% confidence intervals.</p>
+<p>The output shows the estimated <span class="math inline">\(P_{med}\)</span> and the natural indirect effect with their 95% confidence intervals.</p>
 <p><strong>Understanding the Output:</strong></p>
 <ul>
 <li>
 <strong><span class="math inline">\(P_{med}\)</span> estimate.</strong> A value of 0.535 means that, with treatment held fixed, the probability of a higher outcome under the treated mediator value plus half the probability of a tie is 0.535.</li>
 <li>
-<strong>Indirect Effect (IE)</strong>: The traditional product-of-coefficients (<span class="math inline">\(a \times b\)</span>) measure, useful for comparing with other mediation analyses.</li>
+<strong>Natural indirect effect (NIE)</strong>: How much the mean outcome changes when only the mediator moves from its control to its treated value, here in the units of <code>Y</code>. For linear models it is the product of coefficients <span class="math inline">\(a \times b\)</span> times the treatment contrast.</li>
 <li>
-<strong>Confidence Intervals</strong>: Each interval has its own null value, 0.50 for <span class="math inline">\(P_{med}\)</span> and 0 for the IE. Decide before the analysis which one you will report as the test.</li>
+<strong>Confidence Intervals</strong>: Each interval has its own null value, 0.50 for <span class="math inline">\(P_{med}\)</span> and 0 for the NIE. Decide before the analysis which one you will report as the test.</li>
 </ul>
 <p><strong>What a causal reading needs.</strong> The interval does not test the causal assumptions. Reading <span class="math inline">\(P_{med}\)</span> as a causal effect requires no unmeasured confounding of the treatment-mediator, treatment-outcome and mediator-outcome relations, and no mediator-outcome confounder that the treatment affects. <span class="math inline">\(P_{med}\)</span> also takes the mediator draws under treatment and control as independent. See the <a href="technical-note-estimand.html#identification">technical note</a> and <a href="sensitivity-analysis.html">Sensitivity analysis</a>.</p>
 <p>Output of the call above:</p>
@@ -229,7 +229,7 @@
 Estimate: 0.535
 95% CI: [ 0.519 ,  0.552 ]
 
-Product of Coefficients (fitted scales):
+Natural Indirect Effect (outcome scale):
 Estimate: 0.129
 95% CI: [ 0.0758 ,  0.184 ]
 
@@ -286,7 +286,7 @@ Interpretation:
 <p>MBCO returns likelihood-ratio intervals for both P_med and the indirect effect <code>a*b</code>. It supports a Gaussian outcome and mediator (with covariates); use bootstrap methods for binary responses with logit or probit links. Check that the printed interval status reads <code>ok</code>: a missing bound means that no verified endpoint was found. <a href="confidence-intervals.html#mbco">Choosing a confidence interval</a> describes its coverage and numerical checks.</p>
 </section></section><section class="level2"><h2 id="advanced-example-binary-outcome-glm">Advanced Example: Binary Outcome (GLM)<a class="anchor" aria-label="anchor" href="#advanced-example-binary-outcome-glm"></a>
 </h2>
-<p><code>probmed</code> is particularly valuable when dealing with non-linear models where traditional coefficients are on different scales (e.g., logit scale for binary outcomes). <span class="math inline">\(P_{med}\)</span> provides a scale-free interpretation, while the Indirect Effect gives the traditional measure for comparison. Let’s look at a case with a <strong>binary outcome</strong>.</p>
+<p><code>probmed</code> is particularly valuable when dealing with non-linear models where traditional coefficients are on different scales (e.g., logit scale for binary outcomes). <span class="math inline">\(P_{med}\)</span> provides a scale-free interpretation, and the natural indirect effect gives the difference in risk. Let’s look at a case with a <strong>binary outcome</strong>.</p>
 <section class="level3"><h3 id="simulate-binary-data">1. Simulate Binary Data<a class="anchor" aria-label="anchor" href="#simulate-binary-data"></a>
 </h3>
 <div class="cell">
@@ -323,7 +323,16 @@ Interpretation:
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_bin</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>For binary outcomes, a tie means both outcomes are 0 or both are 1. The score counts each tie as one half.</p>
+<p>The indirect-effect part of the output is</p>
+<pre><code>Natural Indirect Effect (risk difference):
+Estimate: 0.0617
+95% CI: [ 0.0419 ,  0.0849 ]
+
+Product of Coefficients (fitted scales):
+Estimate: 0.273
+95% CI: [ 0.178 ,  0.389 ]</code></pre>
+<p>Moving only the mediator from its control to its treated value raises the risk of <code>Y_bin = 1</code> by about 6 percentage points. The product of coefficients is on the log-odds scale here, so it is shown separately.</p>
+<p>For binary outcomes, a tie means both outcomes are 0 or both are 1. The score counts each tie as one half. The true values satisfy <span class="math inline">\(\mathrm{NIE} = 2 P_{med} - 1\)</span>; the printed ones differ slightly, because <span class="math inline">\(P_{med}\)</span> is simulated and the NIE is computed exactly.</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>
 </div>

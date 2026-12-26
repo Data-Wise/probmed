@@ -78,8 +78,24 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<ul><li>No user-visible changes since 0.7.6 yet.</li>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/pmed.html">pmed()</a></code> now reports the <strong>natural indirect effect</strong> (NIE) on the response scale, <code>E[Y(x, M(x))] - E[Y(x, M(x*))]</code>, for the treatment contrast that P_med uses (<a href="https://github.com/data-wise/probmed/issues/191" class="external-link">#191</a>). It is a risk difference for a binary outcome, and in the outcome’s units for a Gaussian one. It works for every model that <code><a href="../reference/pmed.html">pmed()</a></code> accepts, averages over the observed covariates, and uses no random numbers. <code>PmedResult</code> has four new properties: <code>nie_estimate</code>, <code>nie_ci_lower</code>, <code>nie_ci_upper</code> and <code>nie_boot_estimates</code>. <code>diagnostics$nie</code> gives the interval’s status and, when there is no interval, the reason.
+<ul><li>All existing estimates, intervals and seeded draws are unchanged.</li>
+<li>For a binary outcome the true values satisfy <code>NIE = 2 * P_med - 1</code>. The printed ones differ slightly, because P_med is simulated and the NIE is not.</li>
+<li>
+<strong>Parallel mediators with <code>method = "mbco"</code> get no NIE interval</strong>, because the limits of that method can be too narrow (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). The NIE estimate is given. Use a bootstrap for an interval.</li>
+</ul></li>
 </ul></div>
+<div class="section level3">
+<h3 id="changed-output-development-version">Changed output<a class="anchor" aria-label="anchor" href="#changed-output-development-version"></a></h3>
+<ul><li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> show the NIE and its unit below P_med. The product of coefficients follows only where it can differ from the NIE: a binary mediator or outcome, or a contrast other than 1 (and for parallel <code>"mbco"</code>, whose old limits stay visible).</li>
+<li>For parallel <code>"mbco"</code> they now say that the limits can be too narrow in small samples with strongly correlated mediators (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>).</li>
+<li>Results saved by older versions still print, with no NIE.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.6" id="probmed-076">probmed 0.7.6<a class="anchor" aria-label="anchor" href="#probmed-076"></a></h2>
 <p>A patch release; no public function or argument is added or removed. <code><a href="../reference/pmed.html">pmed()</a></code> and <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> now stop for more models that they would compute wrongly, and for models fitted with weights or an offset when medfit recorded them. <strong>Rerun results from the kinds of model named below.</strong> Estimates, and seeded draws and intervals, are unchanged for models that still run.</p>

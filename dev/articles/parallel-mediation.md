@@ -110,7 +110,7 @@ pmed(ex, method = "plugin")
 #> 
 #> Estimate: 0.608 
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.508 
 #> 
 #> Inference: plugin 
@@ -122,8 +122,8 @@ pmed(ex, method = "plugin")
 #>   P_med = P(first outcome is higher) + 0.5 * P(tie).
 ```
 
-The point estimate is the closed form above; the indirect effect is
-\\\sum_j a_j b_j\\.
+The point estimate is the closed form above; the natural indirect effect
+is \\\Delta \sum_j a_j b_j\\, with \\\Delta\\ the treatment contrast.
 
 ### Parametric bootstrap
 
@@ -141,7 +141,7 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> Estimate: 0.608 
 #> 95% CI: [ 0.599 ,  0.618 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.508 
 #> 95% CI: [ 0.456 ,  0.564 ]
 #> 
@@ -170,7 +170,7 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 #> Estimate: 0.608 
 #> 95% CI: [ 0.599 ,  0.618 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.506 
 #> 95% CI: [ 0.457 ,  0.562 ]
 #> 
@@ -190,6 +190,12 @@ Inverts a constrained likelihood-ratio test for both the joint
 \\P\_{med}\\ and the total indirect effect — no resampling, so it is
 seed-free and grid-resolution-independent.
 
+**These limits can be too narrow** in small samples with strongly
+correlated mediators, also when the status is `"ok"` ([GitHub
+\#248](https://github.com/Data-Wise/probmed/issues/248)). The printed
+result says so, and the natural indirect effect gets an estimate but no
+interval. Use a bootstrap when you need one.
+
 ``` r
 
 pmed(ex, method = "mbco")
@@ -200,12 +206,17 @@ pmed(ex, method = "mbco")
 #> Estimate: 0.608 
 #> 95% CI: [ 0.599 ,  0.619 ]
 #> 
+#> Natural Indirect Effect (outcome scale):
+#> Estimate: 0.508 
+#> 95% CI: not reported (limits for several mediators can be too narrow, GitHub #248)
+#> 
 #> Product of Coefficients (fitted scales):
 #> Estimate: 0.508 
 #> 95% CI: [ 0.456 ,  0.563 ]
 #> 
 #> Inference: mbco 
 #> Interval status (P_med / IE): ok / ok 
+#> Note: with several mediators these limits can be too narrow in small samples with strongly correlated mediators (GitHub #248).
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 

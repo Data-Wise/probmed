@@ -21,6 +21,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedProbabilitySensitivity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedResult.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/PmedSensitivity.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-attach_nie.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-b_eff.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_controls.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_formula_data_complete.html</loc></url>
@@ -78,6 +79,8 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-model_boot_coefs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-named_or.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-needs_standardization.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-nie.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-nie_risk.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-no_draws_message.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-offending_columns.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-offending_terms.html</loc></url>
@@ -163,6 +166,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/label-parts.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/lm_class.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/multilevel_designs.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/nie-binary.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/null-coalesce.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/parallel-refit-check.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/plot-PmedProbabilitySensitivity.html</loc></url>

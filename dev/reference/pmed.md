@@ -1,9 +1,9 @@
 # Compute P_med: Probabilistic Effect Size for Mediation
 
 Compute \\P\_{med}\\, a scale-free probabilistic effect size for
-mediation analysis, along with the traditional Indirect Effect (\\a
-\times b\\). Provides point estimates and bootstrap confidence
-intervals.
+mediation analysis, along with the natural indirect effect on the
+response scale and the product of coefficients (\\a \times b\\).
+Provides point estimates and confidence intervals.
 
 \\P\_{med}\\ represents \\P(Y(x, M(x)) \> Y(x, M(x^\*))) + \tfrac12
 P(Y(x, M(x)) = Y(x, M(x^\*)))\\: the probability that the outcome under
@@ -57,6 +57,9 @@ pmed(object, ...)
 
 - `ci_lower`, `ci_upper`: Confidence interval bounds
 
+- `nie_estimate`, `nie_ci_lower`, `nie_ci_upper`: natural indirect
+  effect on the response scale (see Details) and its interval
+
 - `ie_estimate`: coefficient product on the fitted scales
 
 - `ie_ci_lower`, `ie_ci_upper`: IE confidence interval
@@ -70,6 +73,19 @@ pmed(object, ...)
 For additive Gaussian extracted models, the plug-in may use a latent
 mediator without an observed mediator column. The nonparametric
 bootstrap requires observed variables for refitting.
+
+The natural indirect effect (NIE) is \\E\[Y(x, M(x))\] - E\[Y(x,
+M(x^\*))\]\\, with treatment held at the same level as in \\P\_{med}\\:
+a risk difference for a binary outcome, in the outcome's units for a
+Gaussian one. (Some authors call it the total natural indirect effect.)
+It is computed from the coefficients without simulation and averaged
+over the observed covariate rows. For a binary outcome \\NIE = 2
+P\_{med} - 1\\ holds for the true values; the reported ones differ by
+the simulation error of \\P\_{med}\\. Reading either as causal needs no
+unmeasured confounding of the treatment-mediator, treatment-outcome and
+mediator-outcome relations, and no mediator-outcome confounder that the
+treatment affects. `method = "mbco"` with several mediators gives no NIE
+interval, because its limits can be too narrow (GitHub \#248).
 
 ## Methods
 
@@ -125,9 +141,9 @@ print(result)
 #> Estimate: 0.551 
 #> 95% CI: [ 0.529 ,  0.578 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -148,9 +164,9 @@ summary(result)
 #> Estimate: 0.551 
 #> 95% CI: [ 0.529 ,  0.578 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 500 
@@ -163,9 +179,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
+#>  0.5211  0.5423  0.5504  0.5511  0.5590  0.5921 
 #> 
-#> Standard Error: 0.01274476 
+#> Standard Error: 0.01276197 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

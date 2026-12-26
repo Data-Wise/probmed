@@ -139,11 +139,11 @@ allows is not implemented. `ie_estimate` reports the per-unit product
 bootstrap report the fitted product, the parametric bootstrap reports
 the mean of the draw-wise products, and the nonparametric bootstrap
 reports the mean of the valid products when at least 99% of resamples
-are valid and otherwise the fitted product. Multiplying `ie_estimate` by
-`x_value - x_ref` gives the natural indirect effect (NIE) for the
-contrast. For `x_ref = 0` and `x_value = 1`, `ie_estimate` is on the NIE
-scale, and `P_med(h)` specializes to the manuscript's common-variance
-interaction result with treatment fixed at 1
+are valid and otherwise the fitted product. `nie_estimate` is
+`ie_estimate` times `x_value - x_ref`, the natural indirect effect (NIE)
+for the contrast. For `x_ref = 0` and `x_value = 1`, `ie_estimate` is on
+the NIE scale, and `P_med(h)` specializes to the manuscript's
+common-variance interaction result with treatment fixed at 1
 (`outcome_treatment = "x_value"`) or at 0 (`"x_ref"`); a continuous
 treatment and a general contrast extend that result. Every method
 accepts the interaction: `"plugin"`, `"parametric_bootstrap"`,
@@ -288,7 +288,7 @@ print(result_plugin)
 #> 
 #> Estimate: 0.574 
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.148 
 #> 
 #> Inference: plugin 
@@ -318,11 +318,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.532 ,  0.618 ]
+#> 95% CI: [ 0.533 ,  0.618 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.0629 ,  0.249 ]
+#> 95% CI: [ 0.065 ,  0.248 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> Bootstrap samples: 200 

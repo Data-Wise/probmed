@@ -60,9 +60,10 @@ the conservative region, not all of it.
   resolution, recorded in `@diagnostics`, and can miss narrower pieces.
   With one mediator, the interval for the indirect effect needs no such
   scan: the accepted values always form one interval, and each limit is
-  computed in two ways. Parallel mediators use a separate scan; see
-  [Parallel
-  mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
+  computed in two ways. Parallel mediators use a separate scan, whose
+  limits can be too narrow; the natural indirect effect therefore has no
+  MBCO interval there. See [Parallel
+  mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.html#mbco-deterministic).
 - **Null and residual variance.** The test of no mediation takes the
   better of the two reduced models, a = 0 and b = 0. For a single
   mediator, the point estimate and the likelihood both use the

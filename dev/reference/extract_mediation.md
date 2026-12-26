@@ -94,7 +94,7 @@ pmed(extract, method = "plugin")
 #> 
 #> Estimate: 0.526 
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.106 
 #> 
 #> Inference: plugin 

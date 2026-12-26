@@ -130,19 +130,20 @@ We can print and summarize the results.
 print(result)
 ```
 
-The output shows both the estimated \\P\_{med}\\ and the traditional
-Indirect Effect with their 95% confidence intervals.
+The output shows the estimated \\P\_{med}\\ and the natural indirect
+effect with their 95% confidence intervals.
 
 **Understanding the Output:**
 
 - **\\P\_{med}\\ estimate.** A value of 0.535 means that, with treatment
   held fixed, the probability of a higher outcome under the treated
   mediator value plus half the probability of a tie is 0.535.
-- **Indirect Effect (IE)**: The traditional product-of-coefficients (\\a
-  \times b\\) measure, useful for comparing with other mediation
-  analyses.
+- **Natural indirect effect (NIE)**: How much the mean outcome changes
+  when only the mediator moves from its control to its treated value,
+  here in the units of `Y`. For linear models it is the product of
+  coefficients \\a \times b\\ times the treatment contrast.
 - **Confidence Intervals**: Each interval has its own null value, 0.50
-  for \\P\_{med}\\ and 0 for the IE. Decide before the analysis which
+  for \\P\_{med}\\ and 0 for the NIE. Decide before the analysis which
   one you will report as the test.
 
 **What a causal reading needs.** The interval does not test the causal
@@ -163,7 +164,7 @@ Output of the call above:
     Estimate: 0.535
     95% CI: [ 0.519 ,  0.552 ]
 
-    Product of Coefficients (fitted scales):
+    Natural Indirect Effect (outcome scale):
     Estimate: 0.129
     95% CI: [ 0.0758 ,  0.184 ]
 
@@ -256,8 +257,8 @@ describes its coverage and numerical checks.
 `probmed` is particularly valuable when dealing with non-linear models
 where traditional coefficients are on different scales (e.g., logit
 scale for binary outcomes). \\P\_{med}\\ provides a scale-free
-interpretation, while the Indirect Effect gives the traditional measure
-for comparison. Let’s look at a case with a **binary outcome**.
+interpretation, and the natural indirect effect gives the difference in
+risk. Let’s look at a case with a **binary outcome**.
 
 ### 1. Simulate Binary Data
 
@@ -299,8 +300,24 @@ result_bin <- pmed(
 print(result_bin)
 ```
 
+The indirect-effect part of the output is
+
+    Natural Indirect Effect (risk difference):
+    Estimate: 0.0617
+    95% CI: [ 0.0419 ,  0.0849 ]
+
+    Product of Coefficients (fitted scales):
+    Estimate: 0.273
+    95% CI: [ 0.178 ,  0.389 ]
+
+Moving only the mediator from its control to its treated value raises
+the risk of `Y_bin = 1` by about 6 percentage points. The product of
+coefficients is on the log-odds scale here, so it is shown separately.
+
 For binary outcomes, a tie means both outcomes are 0 or both are 1. The
-score counts each tie as one half.
+score counts each tie as one half. The true values satisfy
+\\\mathrm{NIE} = 2 P\_{med} - 1\\; the printed ones differ slightly,
+because \\P\_{med}\\ is simulated and the NIE is computed exactly.
 
 **Next:** read [Choosing a confidence
 interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).

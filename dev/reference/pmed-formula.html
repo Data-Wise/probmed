@@ -213,8 +213,8 @@ variance <code>sigma_Y^2</code> at both treatment levels; the arm-specific varia
 MBCO methods and the model-based bootstrap report the fitted product, the
 parametric bootstrap reports the mean of the draw-wise products, and the
 nonparametric bootstrap reports the mean of the valid products when at least
-99% of resamples are valid and otherwise the fitted product. Multiplying
-<code>ie_estimate</code> by <code>x_value - x_ref</code> gives the natural indirect effect (NIE)
+99% of resamples are valid and otherwise the fitted product. <code>nie_estimate</code>
+is <code>ie_estimate</code> times <code>x_value - x_ref</code>, the natural indirect effect (NIE)
 for the contrast. For <code>x_ref = 0</code> and <code>x_value = 1</code>, <code>ie_estimate</code> is on the
 NIE scale, and <code>P_med(h)</code> specializes to the manuscript's common-variance
 interaction result with treatment fixed at 1 (<code>outcome_treatment = "x_value"</code>) or at
@@ -348,7 +348,7 @@ errors from zero, so the flag can be <code>FALSE</code> in conservative configur
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.148 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: plugin </span>
@@ -378,11 +378,11 @@ errors from zero, so the flag can be <code>FALSE</code> in conservative configur
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.532 ,  0.618 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.533 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.147 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.0629 ,  0.249 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.065 ,  0.248 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 200 </span>

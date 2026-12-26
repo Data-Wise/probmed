@@ -22,7 +22,11 @@ PmedResult(
   source_extract = NULL,
   converged = logical(0),
   diagnostics = list(),
-  call = NULL
+  call = NULL,
+  nie_estimate = NA_real_,
+  nie_ci_lower = NA_real_,
+  nie_ci_upper = NA_real_,
+  nie_boot_estimates = numeric(0)
 )
 ```
 
@@ -104,3 +108,24 @@ PmedResult(
 - call:
 
   Call object: original function call
+
+- nie_estimate:
+
+  Numeric: natural indirect effect on the response scale,
+  `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the contrast `x_value` against
+  `x_ref`: a risk difference for a binary outcome, in the outcome's
+  units for a Gaussian one. With an `X:M` term the outcome model holds
+  the treatment at the level set by `outcome_treatment`. Results saved
+  by versions before 0.8.0 do not have the `nie_*` properties.
+
+- nie_ci_lower, nie_ci_upper:
+
+  Numeric: bounds of its confidence interval; `NA` when no interval is
+  reported. `diagnostics$nie` holds the `status` and, for a missing
+  interval, the `reason`. Parallel MBCO never reports one (GitHub
+  \#248).
+
+- nie_boot_estimates:
+
+  Numeric vector: its bootstrap distribution, `NA` for a draw that is
+  not valid (empty if not bootstrap)

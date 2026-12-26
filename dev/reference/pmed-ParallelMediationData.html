@@ -172,7 +172,9 @@ methods stop (GitHub #241). The extract is not recognized when all its residual 
 labeled or fixed; the other methods then give a wrong interval or stop with another message.</p>
 <p>The bootstraps report an interval only when at least 99% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
-<code>@diagnostics</code>. MBCO returns missing bounds when a constrained fit fails.</p>
+<code>@diagnostics</code>. MBCO returns missing bounds when a constrained fit fails. Its limits can be too narrow in
+small samples with strongly correlated mediators, also with status <code>"ok"</code>, so the natural indirect
+effect gets no MBCO interval (GitHub #248).</p>
     </div>
 
     <div class="section level2">
@@ -195,7 +197,7 @@ draws are valid, as the single-mediator bootstraps do; the counts are in
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.59 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.407 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: plugin </span>
@@ -215,7 +217,7 @@ draws are valid, as the single-mediator bootstraps do; the counts are in
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.589 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.564 ,  0.616 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Product of Coefficients (fitted scales):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.406 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.285 ,  0.56 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
