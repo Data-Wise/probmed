@@ -16,6 +16,9 @@
 # `parity_baselines()`. The manuscript's docs/RENV-NOTES.md also records 0.67776800 and
 # 0.62684835: these are means of the bootstrap draws, which the paper reported until
 # 2026-11-29, so they are shown next to the bootstrap means and not next to the plug-in.
+#
+# The paper's P_med values were simulated, so its calls run with evaluator = "simulate". The exact values,
+# the default since 0.9.0 (#190), have their own accuracy rows and are shown beside the paper's values.
 
 # --- Pure functions (sourced by tests/testthat/test-parity-manuscript.R) ----
 
@@ -43,7 +46,7 @@ parity_exit_status <- function(rows) {
 #' Tolerances of the accuracy rows. Pinned in test-parity-manuscript.R, so
 #' loosening one is a deliberate edit to the test as well.
 parity_tolerances <- function() {
-  list(pin = 1e-8, sigma = 1e-8, mbco_limit = 1e-6, mbco_lr = 1e-6,
+  list(pin = 1e-8, sigma = 1e-8, exact = 1e-8, mbco_limit = 1e-6, mbco_lr = 1e-6,
        plugin_n_sim = 2e7, binary_n_sim = 2e6, se_mult = 4)
 }
 
@@ -59,6 +62,8 @@ parity_baselines <- function() {
     # classroom, x recoded to 0 = repetition, 1 = imagery.
     classrooms = c("1" = 0.6328, "2" = 0.6188, "3" = 0.6973, "4" = 0.6995,
                    "5" = 0.7074, "6" = 0.6511, "7" = 0.7344, "8" = 0.6640),
+    # Values behind the paper's residual-correlation figure (recorded in tasks/SPEC-190-exact-pmed-2026-12-26.md).
+    sensitivity = c("-0.6" = 0.778802548507, "0.6" = 0.403398280995),
     provenance = paste(
       "plugin, binary and bootstrap: probmed dev, seed 2024, default n_sim,",
       "the manuscript's recoding of x (measured 2026-12-19);",
@@ -77,6 +82,16 @@ parity_classroom_rows <- function(values) {
   do.call(rbind, lapply(names(ref), function(k) {
     parity_row(paste("classroom", k, "plugin P_med (supplement)"), values[[k]], ref[[k]], 1e-8, "drift")
   }))
+}
+
+#' P_med when the errors of the mediator and the outcome have correlation `rho`, from summary statistics
+#' (OLS residual SDs) and the closed form. At `parity_sensitivity_crossing()` it is 0.5.
+parity_sensitivity <- function(k, rho) {
+  tau <- k$sigma_y_ols / sqrt(1 - rho^2)
+  parity_closed_form(k$a, k$b - rho * tau / k$sigma_m_ols, k$sigma_m_ols, tau)
+}
+parity_sensitivity_crossing <- function(k) {
+  k$b * k$sigma_m_ols / sqrt((k$b * k$sigma_m_ols)^2 + k$sigma_y_ols^2)
 }
 
 #' Recoded Imagery data as the helper's x, m, y columns (+ y_high). The raw
@@ -189,60 +204,83 @@ parity_run <- function() {
       treatment = "x", mediator = "imagery", ...
     )
   }
-  set.seed(2024)
-  res_sigma <- call_me(method = "plugin", n_sim = 1000)
+  res_sigma <- call_me(method = "plugin")
   add(parity_row("sigma_m used by probmed (OLS)",
     res_sigma@source_extract@sigma_m, k$sigma_m_ols, tl$sigma))
   add(parity_row("sigma_y used by probmed (OLS)",
     res_sigma@source_extract@sigma_y, k$sigma_y_ols, tl$sigma))
 
-  # Plugin accuracy at n_sim = 2e7 against the closed form (OLS sigma).
+  # Plugin accuracy against the closed form (OLS sigma): exact, and simulated at n_sim = 2e7.
   truth <- parity_closed_form(k$a, k$b, k$sigma_m_ols, k$sigma_y_ols)
+  add(parity_row("plugin P_med, exact vs closed form", res_sigma@estimate, truth, tl$exact))
   n_sim <- tl$plugin_n_sim
   set.seed(2024)
-  acc <- call_me(method = "plugin", n_sim = n_sim)@estimate
+  acc <- call_me(method = "plugin", n_sim = n_sim, evaluator = "simulate")@estimate
   add(parity_row("plugin P_med, n_sim = 2e7 vs closed form", acc, truth,
     tl$se_mult * sqrt(truth * (1 - truth) / n_sim)))
 
   # Manuscript calls (default n_sim, seed 2024): drift only.
   set.seed(2024)
-  plug <- call_me(method = "plugin")@estimate
+  plug <- call_me(method = "plugin", evaluator = "simulate")@estimate
   add(parity_row("plugin P_med (manuscript call)", plug, bl$plugin, 1e-8, "drift"))
   set.seed(2024)
-  boot <- call_me(method = "parametric_bootstrap")
+  boot <- call_me(method = "parametric_bootstrap", evaluator = "simulate")
   add(parity_row("bootstrap lower", boot@ci_lower, bl$boot_lower, 1e-8, "drift"))
   add(parity_row("bootstrap upper", boot@ci_upper, bl$boot_upper, 1e-8, "drift"))
   add(parity_row("bootstrap mean (in the paper until 2026-11-29)", boot@estimate,
     bl$notes_boot_mean, 0, "info"))
+  # The exact values beside the paper's: the same coefficient draws without simulated pairs.
+  set.seed(2024)
+  boot <- call_me(method = "parametric_bootstrap")
+  add(parity_row("plugin P_med, exact beside the paper", res_sigma@estimate, bl$plugin, 0, "info"))
+  add(parity_row("bootstrap lower, exact beside the paper", boot@ci_lower, bl$boot_lower, 0, "info"))
+  add(parity_row("bootstrap upper, exact beside the paper", boot@ci_upper, bl$boot_upper, 0, "info"))
 
-  # Binary outcome: accuracy at n_sim = 2e6 against the exact integral; drift at the manuscript call.
+  # The paper's residual-correlation figure: correlations of .6 and -.6, and the correlation where P_med is 0.5.
+  sens <- pmed_probability_sensitivity(res_sigma, rho = c(-0.6, 0.6))
+  for (i in 1:2) {
+    rho <- sens@scenarios$rho[i]
+    label <- paste0("sensitivity P_med at rho = ", rho)
+    add(parity_row(paste(label, "vs closed form"), sens@scenarios$p_med[i], parity_sensitivity(k, rho), tl$exact))
+    add(parity_row(paste(label, "vs manuscript"), sens@scenarios$p_med[i], bl$sensitivity[[as.character(rho)]], 1e-8, "drift"))
+  }
+  add(parity_row("sensitivity crossing of 0.5 vs closed form", sens@crossings$rho, parity_sensitivity_crossing(k), tl$exact))
+
+  # Binary outcome: exact and at n_sim = 2e6 against the exact integral; drift at the manuscript call.
   fyb <- stats::glm(y_high ~ x + m, data = d, family = stats::binomial())
   bref <- parity_binary_reference(fm, fyb)
+  call_hi <- function(...) {
+    pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
+      treatment = "x", mediator = "imagery", family_y = "binomial", ...)@estimate
+  }
+  bexact <- call_hi(method = "plugin")
+  add(parity_row("binary plugin, exact vs integral", bexact, bref, tl$exact))
   set.seed(2024)
-  bacc <- pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
-    treatment = "x", mediator = "imagery", family_y = "binomial",
-    method = "plugin", n_sim = tl$binary_n_sim)@estimate
+  bacc <- call_hi(method = "plugin", n_sim = tl$binary_n_sim, evaluator = "simulate")
   add(parity_row("binary plugin, n_sim = 2e6 vs exact integral", bacc, bref,
     tl$se_mult * sqrt(bref * (1 - bref) / tl$binary_n_sim)))
   set.seed(2024)
-  bplug <- pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
-    treatment = "x", mediator = "imagery", family_y = "binomial",
-    method = "plugin")@estimate
+  bplug <- call_hi(method = "plugin", evaluator = "simulate")
   add(parity_row("binary plugin (manuscript call)", bplug, bl$plugin_binary, 1e-8, "drift"))
+  add(parity_row("binary plugin, exact beside the paper", bexact, bl$plugin_binary, 0, "info"))
   set.seed(2024)
-  bboot <- pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
-    treatment = "x", mediator = "imagery", family_y = "binomial",
-    method = "parametric_bootstrap")@estimate
+  bboot <- call_hi(method = "parametric_bootstrap", evaluator = "simulate")
   add(parity_row("binary bootstrap mean (in the paper until 2026-11-29)", bboot,
     bl$notes_boot_mean_binary, 0, "info"))
 
   # The supplement's table of the eight classrooms.
   studies <- sort(unique(me01$study))
-  add(parity_classroom_rows(vapply(stats::setNames(studies, studies), function(k) {
+  classroom <- function(k, ...) {
     set.seed(2024)
     pmed(recall ~ x + imagery, formula_m = imagery ~ x, data = me01[me01$study == k, ],
-      treatment = "x", mediator = "imagery", method = "plugin")@estimate
-  }, numeric(1))))
+      treatment = "x", mediator = "imagery", method = "plugin", ...)@estimate
+  }
+  add(parity_classroom_rows(vapply(stats::setNames(studies, studies), classroom, numeric(1), evaluator = "simulate")))
+  for (k in studies) {
+    fit <- parity_fit_gaussian(d[me01$study == k, ])
+    add(parity_row(paste("classroom", k, "exact vs closed form"), classroom(k),
+      parity_closed_form(fit$a, fit$b, fit$sigma_m, fit$sigma_y), tl$exact))
+  }
 
   # MBCO: accuracy against the helper solver, the LR at the limits, and a
   # raw-data profile cross-check (a different code path from the helper).
