@@ -2,6 +2,18 @@
 
 ## probmed (development version)
 
+- No user-visible changes since 0.8.0 yet.
+
+## probmed 0.8.0
+
+A minor release:
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+also reports the natural indirect effect, and its results have
+[`confint()`](https://rdrr.io/r/stats/confint.html) and
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) methods.
+No function or argument is removed. P_med estimates, intervals and
+seeded draws are unchanged from 0.7.6.
+
 ### New features
 
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
@@ -59,6 +71,12 @@
   in small samples with strongly correlated mediators
   ([\#248](https://github.com/data-wise/probmed/issues/248)).
 - Results saved by older versions still print, with no NIE.
+
+### Bug fixes
+
+- Treatment levels stored as integers more than 2,147,483,647 apart no
+  longer stop `method = "mbco"`, parallel mediators or
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md).
 
 ## probmed 0.7.6
 
