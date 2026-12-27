@@ -23,6 +23,7 @@ pmed(
   seed = NULL,
   n_sim = 10000,
   outcome_treatment = c("x_value", "x_ref"),
+  evaluator = c("exact", "simulate"),
   ...
 )
 ```
@@ -84,16 +85,17 @@ pmed(
 - seed:
 
   Random seed for reproducibility. For single-mediator plug-in and
-  bootstrap methods, an explicit seed resets the caller's RNG and the
-  computation then advances it. MBCO does not use the seed.
+  bootstrap methods, an explicit seed resets the caller's RNG and a
+  bootstrap then advances it. The exact plug-in draws no random numbers.
+  MBCO does not use the seed.
 
 - n_sim:
 
-  Number of cross-world pairs drawn per evaluation of the P_med core
-  (default 10000). Used by the plug-in and bootstrap methods per
-  evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
-  estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio
-  inversion. Distinct from `n_boot`.
+  Used only with `evaluator = "simulate"`: the number of outcome pairs
+  simulated for each value of P_med (default 10000). `"model_bootstrap"`
+  uses `100 * n_sim` pairs for its point estimate. Distinct from
+  `n_boot`. When you set `n_sim` without `evaluator`, the result is
+  exact and a message says that `n_sim` is not used.
 
 - outcome_treatment:
 
@@ -107,6 +109,13 @@ pmed(
   extract passed again (`pmed(result@source_extract)`) an unsupplied
   `outcome_treatment` repeats the earlier rule and a supplied one
   replaces it.
+
+- evaluator:
+
+  How the plug-in and the bootstraps compute P_med from a set of
+  coefficients: `"exact"` (default) or `"simulate"`, which gives the
+  results of probmed 0.8.0 and earlier. See the section "Exact or
+  simulated P_med".
 
 - ...:
 
@@ -258,6 +267,52 @@ uniform coverage guarantee, and the interval remained conservative until
 one path was about 4 standard errors from zero, so the flag can be
 `FALSE` in conservative configurations.
 
+## Exact or simulated P_med
+
+Since version 0.9.0, P_med is computed without simulation
+(`evaluator = "exact"`). "Exact" means that no outcomes are simulated to
+evaluate P_med. The bootstraps still draw coefficients, rows or data at
+random, so set `seed`. In the formulas, `Phi` is the standard normal
+distribution function, `a` the treatment coefficient of the mediator
+model, `b` the mediator coefficient of the outcome model, `theta` that
+slope at the held treatment level (`b` without an `X:M` term), `D` is
+`x_value - x_ref`, and `sigma_M` and `sigma_Y` are the residual SDs:
+
+- Gaussian mediator and outcome:
+  `Phi(a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)))`.
+
+- Binary mediator, Gaussian outcome:
+  `1/2 + (Phi(b / (sqrt(2) * sigma_Y)) - 1/2) * mean(q1 - q0)`, where
+  `q1` and `q0` are each row's probabilities of `M = 1` at `x_value` and
+  `x_ref`.
+
+- Binary outcome: `(1 + NIE) / 2`. With a Gaussian mediator and a logit
+  outcome the NIE is integrated numerically (error below 4e-9, so below
+  2e-9 in P_med).
+
+The plug-in, the parametric bootstrap and the estimate of the model
+bootstrap use the residual SDs stored in the extract: corrected for the
+degrees of freedom from [`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html), maximum-likelihood values
+from lavaan. The draws of the nonparametric and model bootstraps use the
+corrected SDs of their own refits, also for a lavaan extract. `"mbco"`
+uses maximum-likelihood variances, so its estimate can differ slightly
+from the plug-in.
+
+With `evaluator = "simulate"` each value of P_med comes from `n_sim`
+simulated pairs of outcomes, as in earlier versions. The simulation
+error makes the intervals of the parametric and nonparametric bootstraps
+too wide, most of all in large samples. Use it to reproduce earlier
+results. `"mbco"` and models with several mediators always compute P_med
+from a formula, so `"simulate"` stops there.
+
+If a coefficient product is too large to be represented, P_med cannot be
+computed. The plug-in, the parametric bootstrap and the estimate of the
+model bootstrap then stop; a refit counts as a draw that is not valid.
+`@diagnostics$evaluator` and `@diagnostics$n_sim` (`NA` when exact)
+record what was used, and [`print()`](https://rdrr.io/r/base/print.html)
+shows it.
+
 ## Examples
 
 ``` r
@@ -286,12 +341,13 @@ print(result_plugin)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.574 
+#> Estimate: 0.576 
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.148 
 #> 
 #> Inference: plugin 
+#> P_med: exact
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
@@ -318,13 +374,14 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.574 
-#> 95% CI: [ 0.532 ,  0.618 ]
+#> 95% CI: [ 0.535 ,  0.618 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.147 
-#> 95% CI: [ 0.0629 ,  0.249 ]
+#> 95% CI: [ 0.065 ,  0.248 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 200 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 

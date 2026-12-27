@@ -19,6 +19,7 @@ standardized over the original covariate rows when the model needs it.
   ci_level,
   seed,
   n_sim = 10000,
+  evaluator = "exact",
   ...
 )
 ```
@@ -32,6 +33,12 @@ the percentile interval of the valid draws, reported only when at least
 supported fits, no separation); otherwise both bounds are `NA` with
 status `"bootstrap_incomplete"`. Failed draws are never recycled or
 replaced.
+
+Without simulation (`evaluator = "exact"`, the default) the point
+estimate and every draw are
+[`.pmed_exact()`](https://data-wise.github.io/probmed/reference/dot-pmed_exact.md)
+at their own coefficients and residual SDs. The next paragraph concerns
+`evaluator = "simulate"` only.
 
 Monte Carlo control: every draw evaluates P_med on one shared set of
 uniforms `u` (common random numbers), reducing independent per-draw

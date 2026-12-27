@@ -54,6 +54,6 @@ fit <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = 
             n_boot = 200, seed = 1)
 as.data.frame(fit)
 #>   effect  estimate     ci_lower  ci_upper ci_level               method n_boot
-#> 1  p_med 0.5343105 0.4979975000 0.5798800     0.95 parametric_bootstrap    200
+#> 1  p_med 0.5346918 0.5000396966 0.5826416     0.95 parametric_bootstrap    200
 #> 2    nie 0.1291525 0.0001446183 0.3176086     0.95 parametric_bootstrap    200
 ```

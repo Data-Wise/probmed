@@ -60,11 +60,11 @@ P_med: Probability of Mediated Shift
 ====================================
 
 Estimate: 0.55
-95% CI: [ 0.53 ,  0.572 ]
+95% CI: [ 0.534 ,  0.568 ]
 ```
 
 **P_(med) 0.550**  
-95% CI 0.530 to 0.572
+95% CI 0.534 to 0.568
 
 00.5 neutral1
 
@@ -223,8 +223,8 @@ Reference data shipped with the package.
 - [Choosing a confidence interval for
   P_med](https://data-wise.github.io/probmed/articles/confidence-intervals.md):
 
-  What each pmed() method supports, and what the calibration study does
-  and does not show.
+  What each pmed() method supports, and what the simulation studies do
+  and do not show.
 
 - [Sensitivity analysis: confounding and cross-world
   dependence](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md):

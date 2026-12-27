@@ -1,5 +1,82 @@
 # Changelog
 
+## probmed 0.9.0
+
+A minor release. No function or argument is removed.
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) now
+computes P_med exactly instead of simulating it, for the plug-in and the
+three bootstraps with one mediator
+([\#190](https://github.com/data-wise/probmed/issues/190)). **This
+changes results.** `evaluator = "simulate"` gives the results of 0.8.0,
+apart from the bug fixes below.
+
+### Changed results
+
+This concerns one mediator with `"plugin"`, `"parametric_bootstrap"`
+(the default), `"nonparametric_bootstrap"` or `"model_bootstrap"`.
+`"mbco"` and models with several mediators keep their numbers.
+
+- **P_med intervals of the parametric and nonparametric bootstraps get
+  narrower in large samples, and conclusions can change.** Simulation
+  added noise to every draw. At N = 1000 many intervals that included
+  0.5 now exclude it, most often with a binary mediator. For example,
+  \[.4964, .5155\] became \[.5003, .5124\] in one data set with a binary
+  mediator and outcome. The intervals now agree with those of the
+  natural indirect effect, which 0.8.0 already computed exactly.
+- **With no effect, more intervals exclude 0.5 by chance, as they
+  should.** With a binary mediator and N = 1000, the simulated intervals
+  of these two bootstraps excluded 0.5 in 0.1% to 0.2% of the data sets
+  of our study instead of 5%. The exact ones do so in 4.6% to 4.9%.
+- **A simulation study of the exact intervals** is in the article
+  “Choosing a confidence interval”. At N = 250 and 1000 their coverage
+  is .933 to .959, except for one design in which they are too wide
+  (.98). The lowest value is the default method’s, with a Gaussian
+  mediator and N = 1000.
+- P_med estimates move slightly: the plug-in usually by less than 0.01,
+  bootstrap estimates by much less.
+- Parametric bootstrap: with the same seed, the indirect effect and the
+  natural indirect effect (NIE), with their draws and intervals, are
+  identical to 0.8.0.
+- Nonparametric and model bootstraps: with the same seed, the indirect
+  effect and the NIE also change, within bootstrap error, because the
+  simulation used random numbers between the refits. So do the model
+  bootstrap’s P_med intervals.
+- Code that runs after
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  without its own seed can get other random numbers. A plug-in now draws
+  none.
+- A Gaussian lavaan model without a direct effect now gives a
+  nonparametric bootstrap interval. It stopped with “no valid draws”,
+  because the simulation needed a direct effect, which cancels in P_med.
+
+### New features
+
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) has
+  the argument `evaluator`: `"exact"` (default) or `"simulate"`.
+  `"simulate"` stops for `"mbco"` and for several mediators, which
+  always computed P_med from a formula.
+- `n_sim` matters only with `evaluator = "simulate"`. A call that sets
+  `n_sim` without `evaluator` runs the exact calculation and says so.
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) say how P_med was
+  computed, and `@diagnostics$evaluator` and `@diagnostics$n_sim` record
+  it. Results saved by older versions print as before.
+- The bootstraps are faster in small samples, the parametric bootstrap
+  most. The other two refit the models for every draw, so they gain
+  little from 5,000 rows on.
+
+### Bug fixes
+
+- Integer coefficients and treatment levels no longer overflow in
+  products such as `a * x_value`.
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  stops when a binomial family has another inverse link than its name
+  says. 0.8.0 gave a wrong NIE for such a model.
+- `evaluator = "simulate"` stops before the seed when `n_sim` is too
+  large to count the pairs, and names the largest value.
+- A fit whose P_med or product of paths is not finite stops with a clear
+  message.
+
 ## probmed 0.8.0
 
 A minor release:

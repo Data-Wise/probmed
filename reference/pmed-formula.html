@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.8.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.9.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -101,6 +101,7 @@
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_sim <span class="op">=</span> <span class="fl">10000</span>,</span>
 <span>  outcome_treatment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x_value"</span>, <span class="st">"x_ref"</span><span class="op">)</span>,</span>
+<span>  evaluator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exact"</span>, <span class="st">"simulate"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -162,15 +163,15 @@ such as <code>log(Y)</code> to <code>data</code> as its own column.</p></dd>
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Random seed for reproducibility. For single-mediator plug-in
-and bootstrap methods, an explicit seed resets the caller's RNG and the
-computation then advances it. MBCO does not use the seed.</p></dd>
+and bootstrap methods, an explicit seed resets the caller's RNG and a
+bootstrap then advances it. The exact plug-in draws no random numbers. MBCO does not use the seed.</p></dd>
 
 
 <dt id="arg-n-sim">n_sim<a class="anchor" aria-label="anchor" href="#arg-n-sim"></a></dt>
-<dd><p>Number of cross-world pairs drawn per evaluation of the P_med
-core (default 10000). Used by the plug-in and bootstrap methods per
-evaluation. <code>"model_bootstrap"</code> uses <code>100 * n_sim</code> pairs for its point
-estimate. Ignored by <code>"mbco"</code>, which uses numerical likelihood-ratio inversion. Distinct from <code>n_boot</code>.</p></dd>
+<dd><p>Used only with <code>evaluator = "simulate"</code>: the number of outcome pairs simulated for each
+value of P_med (default 10000). <code>"model_bootstrap"</code> uses <code>100 * n_sim</code> pairs for its point
+estimate. Distinct from <code>n_boot</code>. When you set <code>n_sim</code> without <code>evaluator</code>, the result is exact and a
+message says that <code>n_sim</code> is not used.</p></dd>
 
 
 <dt id="arg-outcome-treatment">outcome_treatment<a class="anchor" aria-label="anchor" href="#arg-outcome-treatment"></a></dt>
@@ -183,6 +184,12 @@ values give the same estimate. With a binary mediator or outcome,
 <code>outcome_treatment = "x_ref"</code> raises an error.
 For a marked extract passed again (<code>pmed(result@source_extract)</code>) an
 unsupplied <code>outcome_treatment</code> repeats the earlier rule and a supplied one replaces it.</p></dd>
+
+
+<dt id="arg-evaluator">evaluator<a class="anchor" aria-label="anchor" href="#arg-evaluator"></a></dt>
+<dd><p>How the plug-in and the bootstraps compute P_med from a set of coefficients:
+<code>"exact"</code> (default) or <code>"simulate"</code>, which gives the results of probmed 0.8.0 and earlier. See
+the section "Exact or simulated P_med".</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -318,6 +325,31 @@ the tested lattice was 0.9415, which is not a uniform coverage guarantee, and
 the interval remained conservative until one path was about 4 standard
 errors from zero, so the flag can be <code>FALSE</code> in conservative configurations.</p>
     </div>
+    <div class="section level2">
+    <h2 id="exact-or-simulated-p-med">Exact or simulated P_med<a class="anchor" aria-label="anchor" href="#exact-or-simulated-p-med"></a></h2>
+
+
+<p>Since version 0.9.0, P_med is computed without simulation (<code>evaluator = "exact"</code>). "Exact" means that no
+outcomes are simulated to evaluate P_med. The bootstraps still draw coefficients, rows or data at random, so set
+<code>seed</code>. In the formulas, <code>Phi</code> is the standard normal distribution function, <code>a</code> the treatment coefficient of the
+mediator model, <code>b</code> the mediator coefficient of the outcome model, <code>theta</code> that slope at the held treatment level
+(<code>b</code> without an <code>X:M</code> term), <code>D</code> is <code>x_value - x_ref</code>, and <code>sigma_M</code> and <code>sigma_Y</code> are the residual SDs:</p><ul><li><p>Gaussian mediator and outcome: <code>Phi(a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)))</code>.</p></li>
+<li><p>Binary mediator, Gaussian outcome: <code>1/2 + (Phi(b / (sqrt(2) * sigma_Y)) - 1/2) * mean(q1 - q0)</code>, where
+<code>q1</code> and <code>q0</code> are each row's probabilities of <code>M = 1</code> at <code>x_value</code> and <code>x_ref</code>.</p></li>
+<li><p>Binary outcome: <code>(1 + NIE) / 2</code>. With a Gaussian mediator and a logit outcome the NIE
+is integrated numerically (error below 4e-9, so below 2e-9 in P_med).</p></li>
+</ul><p>The plug-in, the parametric bootstrap and the estimate of the model bootstrap use the residual SDs stored in the
+extract: corrected for the degrees of freedom from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, maximum-likelihood values from lavaan. The
+draws of the nonparametric and model bootstraps use the corrected SDs of their own refits, also for a lavaan
+extract. <code>"mbco"</code> uses maximum-likelihood variances, so its estimate can differ slightly from the plug-in.</p>
+<p>With <code>evaluator = "simulate"</code> each value of P_med comes from <code>n_sim</code> simulated pairs of outcomes, as in earlier
+versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
+most of all in large samples. Use it to reproduce earlier results. <code>"mbco"</code> and models with several mediators
+always compute P_med from a formula, so <code>"simulate"</code> stops there.</p>
+<p>If a coefficient product is too large to be represented, P_med cannot be computed. The plug-in, the parametric
+bootstrap and the estimate of the model bootstrap then stop; a refit counts as a draw that is not valid.
+<code>@diagnostics$evaluator</code> and <code>@diagnostics$n_sim</code> (<code>NA</code> when exact) record what was used, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows it.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -346,12 +378,13 @@ errors from zero, so the flag can be <code>FALSE</code> in conservative configur
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: Probability of Mediated Shift</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.576 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.148 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: plugin </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -378,13 +411,14 @@ errors from zero, so the flag can be <code>FALSE</code> in conservative configur
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.574 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.532 ,  0.618 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.535 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.147 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.0629 ,  0.249 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.065 ,  0.248 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 200 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>

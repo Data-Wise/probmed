@@ -80,12 +80,14 @@ a risk difference for a binary outcome, in the outcome's units for a
 Gaussian one. (Some authors call it the total natural indirect effect.)
 It is computed from the coefficients without simulation and averaged
 over the observed covariate rows. For a binary outcome \\NIE = 2
-P\_{med} - 1\\ holds for the true values; the reported ones differ by
-the simulation error of \\P\_{med}\\. Reading either as causal needs no
-unmeasured confounding of the treatment-mediator, treatment-outcome and
-mediator-outcome relations, and no mediator-outcome confounder that the
-treatment affects. `method = "mbco"` with several mediators gives no NIE
-interval, because its limits can be too narrow (GitHub \#248).
+P\_{med} - 1\\. \\P\_{med}\\ is computed without simulation too, unless
+the call says `evaluator = "simulate"` (see
+[`pmed-formula`](https://data-wise.github.io/probmed/reference/pmed-formula.md)).
+Reading either as causal needs no unmeasured confounding of the
+treatment-mediator, treatment-outcome and mediator-outcome relations,
+and no mediator-outcome confounder that the treatment affects.
+`method = "mbco"` with several mediators gives no NIE interval, because
+its limits can be too narrow (GitHub \#248).
 
 With a Gaussian mediator and a logistic outcome model, the NIE of every
 bootstrap draw is integrated numerically for every row, so large data
@@ -144,13 +146,14 @@ print(result)
 #> ====================================
 #> 
 #> Estimate: 0.551 
-#> 95% CI: [ 0.529 ,  0.578 ]
+#> 95% CI: [ 0.53 ,  0.576 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 500 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
@@ -167,13 +170,14 @@ summary(result)
 #> ====================================
 #> 
 #> Estimate: 0.551 
-#> 95% CI: [ 0.529 ,  0.578 ]
+#> 95% CI: [ 0.53 ,  0.576 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.204 
-#> 95% CI: [ 0.116 ,  0.316 ]
+#> 95% CI: [ 0.116 ,  0.317 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 500 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
@@ -184,9 +188,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 
+#>  0.5194  0.5429  0.5503  0.5513  0.5589  0.5888 
 #> 
-#> Standard Error: 0.01274476 
+#> Standard Error: 0.01182838 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

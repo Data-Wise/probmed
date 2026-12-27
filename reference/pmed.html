@@ -35,7 +35,7 @@ With a binary outcome it can change the risk difference and the score."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.8.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.9.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -159,8 +159,8 @@ requires observed variables for refitting.</p>
 \(P_{med}\): a risk difference for a binary outcome, in the outcome's units for a Gaussian one.
 (Some authors call it the total natural indirect effect.) It is computed from the coefficients
 without simulation and averaged over the observed covariate rows. For a binary outcome
-\(NIE = 2 P_{med} - 1\) holds for the true values; the reported ones differ by the simulation
-error of \(P_{med}\). Reading either as causal needs no unmeasured confounding of the
+\(NIE = 2 P_{med} - 1\). \(P_{med}\) is computed without simulation too, unless the call says
+<code>evaluator = "simulate"</code> (see <code><a href="pmed-formula.html">pmed-formula</a></code>). Reading either as causal needs no unmeasured confounding of the
 treatment-mediator, treatment-outcome and mediator-outcome relations, and no mediator-outcome
 confounder that the treatment affects. <code>method = "mbco"</code> with several mediators gives no
 NIE interval, because its limits can be too narrow (GitHub #248).</p>
@@ -211,13 +211,14 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.551 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.529 ,  0.578 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.53 ,  0.576 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.204 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.316 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.317 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 500 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>
@@ -234,13 +235,14 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.551 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.529 ,  0.578 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.53 ,  0.576 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.204 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.316 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.116 ,  0.317 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 500 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>
@@ -251,9 +253,9 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap Distribution:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5211  0.5422  0.5503  0.5511  0.5592  0.5914 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5194  0.5429  0.5503  0.5513  0.5589  0.5888 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01274476 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01182838 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Source: stats::glm </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sample size: 200 </span>

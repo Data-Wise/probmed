@@ -23,8 +23,8 @@
 - [Choosing a confidence interval for
   P_med](https://data-wise.github.io/probmed/articles/confidence-intervals.md):
 
-  What each pmed() method supports, and what the calibration study does
-  and does not show.
+  What each pmed() method supports, and what the simulation studies do
+  and do not show.
 
 - [Sensitivity analysis: confounding and cross-world
   dependence](https://data-wise.github.io/probmed/articles/sensitivity-analysis.md):

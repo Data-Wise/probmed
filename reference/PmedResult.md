@@ -103,7 +103,12 @@ PmedResult(
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md):
   `refit_verified` (`TRUE`, or `NA` when the check could not run),
   `refit_reason`, `refit_vcov_agrees` and `refit_recorded` (`TRUE` when
-  medfit recorded no offset and no weights other than 1)
+  medfit recorded no offset and no weights other than 1). `evaluator`
+  says how P_med was computed, `"exact"` or `"simulate"`, and, except
+  for `"mbco"` and several mediators, `n_sim` is the number of simulated
+  pairs (`NA` when exact). Results saved by versions before 0.9.0 have
+  no `evaluator`; theirs were simulated, except for `"mbco"` and several
+  mediators
 
 - call:
 

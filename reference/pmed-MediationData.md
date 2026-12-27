@@ -31,6 +31,7 @@ pmed(
   seed = NULL,
   n_sim = 10000,
   outcome_treatment = c("x_value", "x_ref"),
+  evaluator = c("exact", "simulate"),
   ...
 )
 ```

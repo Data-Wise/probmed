@@ -2,8 +2,9 @@
 
 `E[Y(x, M(x))] - E[Y(x, M(x*))]`, averaged over the covariate rows that
 P_med uses, with the treatment held at x in both terms. Computed exactly
-from the coefficients (no random numbers), so it is not `2 * P_med - 1`
-of the simulated P_med. The arguments are those of
+from the coefficients (no random numbers), so for a binary outcome it is
+`2 * P_med - 1` of the exact P_med and not of a simulated one. The
+arguments are those of
 [`.pmed_core_simple()`](https://data-wise.github.io/probmed/reference/dot-pmed_core_simple.md):
 `lp_m0` and `lp_y0`, when given, already contain the intercepts and
 replace them.

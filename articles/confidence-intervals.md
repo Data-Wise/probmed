@@ -7,14 +7,15 @@ interval for P_med
 and model-bootstrap methods.
 
 `pmed(method = )` offers five inference modes. This article states what
-each does and what the calibration study supports. The numbers come from
-the frozen calibration run of 2026-10-14 (36 cells, 2000 replications
-each; [the calibration
+each does and what our simulation studies support. The numbers in the
+MBCO and model-bootstrap sections come from the calibration run of
+2026-10-14 (36 cells, 2000 replications each) and its rerun of the model
+bootstrap ([the calibration
 report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md)
-is in the repository); the model-bootstrap numbers come from the rerun
-described in the same report. The numbers for the natural indirect
-effect come from a separate study, [described
-below](#natural-indirect-effect).
+is in the repository), unless another study is named. The \\P\_{med}\\
+coverage of the three bootstraps comes from a [study of
+2026-12-26](#percentile-bootstrap), and the numbers for the natural
+indirect effect from [another one](#natural-indirect-effect).
 
 ## Decision guide
 
@@ -80,30 +81,80 @@ the conservative region, not all of it.
 ## Model bootstrap
 
 Opt-in; the suggested method for binary designs. Coverage varies by
-design. In the [calibration
+design. The numbers in this section are from the [calibration
 study](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md),
-9 of 15 cells pass, 8 of them among the 10 cells at N = 250 and N =
-1000. Gaussian M and Y at N = 1000 is inconclusive and leans low (.934,
-95% CI .923 to .945). A 5% binary outcome at N = 50 or 250 is a
-fit-failure regime: at N = 250 about 75% of replications return no
+which simulated \\P\_{med}\\ (now `evaluator = "simulate"`). For the
+exact default with a Gaussian outcome, use the table in the next
+section.
+
+In the calibration study, 9 of 15 cells pass, 8 of them among the 10
+cells at N = 250 and N = 1000. Gaussian M and Y at N = 1000 is
+inconclusive and leans low (.934, 95% CI .923 to .945); exact intervals
+on the same datasets cover .940. A 5% binary outcome at N = 50 or 250 is
+a fit-failure regime: at N = 250 about 75% of replications return no
 interval, and coverage among the complete ones is .955. At N = 50 the
 other binary designs also lose intervals. Do not quote 95% coverage for
 this method in general.
 
 ## Percentile bootstrap
 
-Percentile intervals from the parametric and nonparametric bootstraps
-carry Monte Carlo inflation. Each draw evaluates \\P\_{med}\\ by
-simulating `n_sim` pairs of outcomes (10,000 by default), and that noise
-widens the interval, most visibly in large samples. To reduce it, raise
-`n_sim`, for example to 1e5; a larger `n_boot` does not remove it. Use
-at least 1000 draws, and report `n_boot`, `n_sim` and the seed.
+The parametric and nonparametric bootstraps report percentiles of their
+draws. Use at least 1000 draws, and report `n_boot` and the seed.
 
-In the [coverage study of
+The table shows how often the 95% \\P\_{med}\\ intervals of the three
+bootstraps contained the true value: 2,000 datasets per cell, a Gaussian
+outcome, standard error about .005. A percentage in parentheses is the
+share of datasets that gave an interval, when it was not all of them.
+
+| Design            | N    | Parametric | Nonparametric | Model       |
+|-------------------|------|------------|---------------|-------------|
+| Gaussian M        | 50   | 0.943      | 0.939         | 0.945       |
+| Gaussian M        | 250  | 0.944      | 0.948         | 0.943       |
+| Gaussian M        | 1000 | 0.933      | 0.940         | 0.940       |
+| binary M          | 50   | 0.989      | 0.990 (92%)   | 0.989 (95%) |
+| binary M          | 250  | 0.948      | 0.948         | 0.948       |
+| binary M          | 1000 | 0.948      | 0.948         | 0.948       |
+| Gaussian M, b = 0 | 250  | 0.943      | 0.941         | 0.946       |
+| Gaussian M, b = 0 | 1000 | 0.956      | 0.955         | 0.951       |
+| binary M, b = 0   | 250  | 0.981      | 0.981         | 0.980       |
+| binary M, b = 0   | 1000 | 0.959      | 0.955         | 0.957       |
+| Gaussian M, a = 0 | 250  | 0.947      | 0.950         | 0.951       |
+| Gaussian M, a = 0 | 1000 | 0.950      | 0.948         | 0.952       |
+| binary M, a = 0   | 250  | 0.956      | 0.954         | 0.957       |
+| binary M, a = 0   | 1000 | 0.954      | 0.952         | 0.952       |
+
+- **N = 250 or 1000:** coverage is .933 to .959, except with a binary
+  mediator, b = 0 and N = 250, where the intervals are too wide.
+- **Gaussian mediator, N = 1000:** the default method covers .933 (95%
+  range .922 to .944), the other two .940. This may be chance or a small
+  shortfall.
+- **No effect (a = 0 or b = 0):** at N = 1000 the intervals exclude .5
+  in 4% to 5% of the datasets, as they should. At N = 250 it is 4% to
+  6%, but only 2% with a binary mediator and b = 0. Both paths 0 was not
+  studied.
+- **N = 50:** with a binary mediator the intervals are too wide, and the
+  nonparametric and model bootstraps sometimes give none. With a
+  Gaussian mediator coverage is .939 to .945; the nonparametric
+  bootstrap is the low one (95% range .928 to .949).
+
+The
+[report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-EXACT-2026-12-26.md)
+has every cell with its 95% range and what was not studied.
+
+Each draw’s \\P\_{med}\\ is computed exactly from its coefficients.
+Versions that simulated it (before exact values became the default, new
+in version 0.9.0) used `n_sim` pairs of outcomes (10,000 by default),
+and that noise made these intervals too wide, most visibly in large
+samples: in the [coverage study of
 2026-12-26](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md),
-these P_med intervals covered .969 to .999 at N = 1000 instead of .95.
-With an effect they were 1.2 to 1.6 times as wide as those of the model
-bootstrap.
+made with simulated values, they covered .969 to .999 at N = 1000
+instead of .95. With an effect they were 1.2 to 1.6 times as wide as
+those of the model bootstrap. `evaluator = "simulate"` still gives those
+intervals.
+
+With a binary outcome the exact interval is the interval of the natural
+indirect effect on another scale, \\P\_{med} = (\mathrm{NIE} + 1) / 2\\.
+The table in the next section therefore implies its coverage.
 
 ## Natural indirect effect
 
@@ -156,8 +207,9 @@ has every cell with its 95% range.
 ## Reporting checklist
 
 1.  State the treatment contrast (`x_ref`, `x_value`) and the method.
-    For a bootstrap, add `n_boot`, `n_sim` and the seed. With an `X:M`
-    interaction, add `outcome_treatment`.
+    For a bootstrap, add `n_boot` and the seed, and `n_sim` if you used
+    `evaluator = "simulate"`. With an `X:M` interaction, add
+    `outcome_treatment`.
 2.  For MBCO, report the interval status and whether `near_double_null`
     is set.
 3.  For the nonparametric and model bootstraps, report the number of

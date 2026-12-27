@@ -7,10 +7,10 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Natural indirect effect on the response scale for binary models (#191) — nie-binary"><meta name="description" content="E[Y(x, M(x))] - E[Y(x, M(x*))], averaged over the covariate rows that P_med uses, with the
 treatment held at x in both terms. Computed exactly from the coefficients (no random numbers), so
-it is not 2 * P_med - 1 of the simulated P_med. The arguments are those of .pmed_core_simple():
+for a binary outcome it is 2 * P_med - 1 of the exact P_med and not of a simulated one. The arguments are those of .pmed_core_simple():
 lp_m0 and lp_y0, when given, already contain the intercepts and replace them."><meta property="og:description" content="E[Y(x, M(x))] - E[Y(x, M(x*))], averaged over the covariate rows that P_med uses, with the
 treatment held at x in both terms. Computed exactly from the coefficients (no random numbers), so
-it is not 2 * P_med - 1 of the simulated P_med. The arguments are those of .pmed_core_simple():
+for a binary outcome it is 2 * P_med - 1 of the exact P_med and not of a simulated one. The arguments are those of .pmed_core_simple():
 lp_m0 and lp_y0, when given, already contain the intercepts and replace them."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -19,7 +19,7 @@ lp_m0 and lp_y0, when given, already contain the intercepts and replace them."><
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.8.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.9.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -86,7 +86,7 @@ lp_m0 and lp_y0, when given, already contain the intercepts and replace them."><
     <div class="ref-description section level2">
     <p><code>E[Y(x, M(x))] - E[Y(x, M(x*))]</code>, averaged over the covariate rows that P_med uses, with the
 treatment held at x in both terms. Computed exactly from the coefficients (no random numbers), so
-it is not <code>2 * P_med - 1</code> of the simulated P_med. The arguments are those of <code><a href="dot-pmed_core_simple.html">.pmed_core_simple()</a></code>:
+for a binary outcome it is <code>2 * P_med - 1</code> of the exact P_med and not of a simulated one. The arguments are those of <code><a href="dot-pmed_core_simple.html">.pmed_core_simple()</a></code>:
 <code>lp_m0</code> and <code>lp_y0</code>, when given, already contain the intercepts and replace them.</p>
     </div>
 

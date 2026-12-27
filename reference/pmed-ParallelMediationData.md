@@ -18,7 +18,8 @@ pmed(
   n_boot = 1000,
   ci_level = 0.95,
   seed = NULL,
-  ...
+  ...,
+  evaluator = c("exact", "simulate")
 )
 ```
 
@@ -54,6 +55,11 @@ pmed(
 - ...:
 
   Passed to the method. `weights`, `offset` and `subset` raise an error.
+
+- evaluator:
+
+  `"exact"`, the only value here: P_med of several mediators is always
+  computed from a formula. Give it by name.
 
 ## Details
 
@@ -136,6 +142,7 @@ pmed(ex, method = "plugin")
 #> Estimate: 0.407 
 #> 
 #> Inference: plugin 
+#> P_med: exact
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
@@ -157,6 +164,7 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> 95% CI: [ 0.285 ,  0.56 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 200 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
