@@ -166,7 +166,9 @@ test_that("a term of the treatment's factor stops, but its other levels do not",
 test_that("the formula interface stops on a term of the treatment's factor", {
   expect_unsupported(nt_formula(M ~ arm * C, Y ~ arm + M + C, "armB"), "armC:C")
   expect_unsupported(nt_formula(M ~ arm * factor(N), Y ~ arm + M + C, "armB"), "armC:factor(N)1")
-  expect_unsupported(nt_formula(M ~ arm * C, Y ~ armB + M + C, "armB"), "armC:C")
+  # medfit 0.29.0 stops first here, because the M model has a column with the treatment's name
+  expect_match(nt_message(nt_formula(M ~ arm * C, Y ~ armB + M + C, "armB")),
+               "Unsupported term\\(s\\).*`armC:C`|covariate column named `armB`")
   expect_runs(nt_formula(M ~ arm + C, Y ~ arm + M + C, "armB"))
 })
 
