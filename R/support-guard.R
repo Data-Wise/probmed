@@ -19,6 +19,18 @@ NULL
     (identical(fam, "binomial") && link %in% c("logit", "probit"))
 }
 
+#' Is the inverse link the standard one of the link's name?
+#'
+#' The fit and the simulation use `family$linkinv`; the NIE goes by the name of the link. A Gaussian
+#' side never uses the inverse link.
+#' @keywords internal
+.standard_inverse_link <- function(family) {
+  if (.is_gaussian(family)) return(TRUE)
+  eta <- seq(-30, 30, by = 0.25)
+  standard <- stats::make.link(family$link)$linkinv(eta)
+  isTRUE(tryCatch(max(abs(family$linkinv(eta) - standard)) <= 1e-8, error = function(e) FALSE))
+}
+
 #' Describe a family for an error message
 #' @keywords internal
 .family_label <- function(family) {
@@ -212,6 +224,10 @@ NULL
         call. = FALSE
       )
     }
+    if (!.standard_inverse_link(family)) {
+      stop("The ", side, " model's family is called ", .family_label(family), ", but its inverse link is not the ",
+           "standard one of that name. Fit the model with ", family$family, "(\"", family$link, "\").", call. = FALSE)
+    }
   }
   if (.needs_standardization(extract) && is.null(extract@data)) {
     # Covariates do not cancel under a nonlinear link; standardizing over
@@ -357,6 +373,19 @@ NULL
   invisible(TRUE)
 }
 
+#' Stop when the pairs behind the model bootstrap's estimate cannot be counted
+#'
+#' It simulates `100 * n_sim` pairs.
+#' @keywords internal
+.pair_count_stop <- function(n_sim, method) {
+  most <- .Machine$integer.max %/% 100L
+  if (method == "model_bootstrap" && n_sim > most) {
+    stop("method = \"model_bootstrap\" simulates 100 * n_sim pairs for its estimate; `n_sim` can be at most ", most, ".",
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' Validate the numerical controls shared by every method
 #' @keywords internal
 .check_controls <- function(x_ref, x_value, n_boot, ci_level, seed, n_sim,
@@ -375,6 +404,7 @@ NULL
   if (!count(n_sim)) {
     stop("`n_sim` must be a single positive whole number.", call. = FALSE)
   }
+  .pair_count_stop(n_sim, method)
   if (!scalar_num(ci_level) || ci_level <= 0 || ci_level >= 1) {
     stop("`ci_level` must be a single number strictly between 0 and 1.",
          call. = FALSE)

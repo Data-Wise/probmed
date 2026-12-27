@@ -138,7 +138,7 @@
   )
 
   # Compute Indirect Effect (a * b; a * theta_M(h) with an interaction)
-  ie_est <- a * b
+  ie_est <- (a + 0) * b
 
   PmedResult(
     estimate = pmed_est,
@@ -207,6 +207,9 @@
 
   gaussian_m <- .is_gaussian(family_m)
   gaussian_y <- .is_gaussian(family_y)
+  # Double, because a product of two integers overflows beyond 2^31 - 1.
+  x_ref <- x_ref + 0
+  x_value <- x_value + 0
 
   # --- Draw the mediator under BOTH treatment levels, independently ---
   # E[M | X] on the link scale; intercept cancels for Gaussian but is needed
