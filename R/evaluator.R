@@ -1,3 +1,29 @@
+#' The `evaluator` argument of [pmed()]
+#'
+#' @param evaluator The argument as supplied.
+#' @param supplied Was it supplied?
+#' @param n_sim_supplied Was `n_sim` supplied?
+#' @param simulates Can this method simulate P_med? `FALSE` for `"mbco"` and for several mediators.
+#' @return `"exact"` or `"simulate"`. Gives one message when `n_sim` was supplied and no longer matters.
+#' @keywords internal
+.check_evaluator <- function(evaluator, supplied, n_sim_supplied = FALSE, simulates = TRUE) {
+  if (!supplied) {
+    if (n_sim_supplied && simulates) {
+      message("`n_sim` is not used: P_med is now computed without simulation. Use evaluator = \"simulate\" for the ",
+              "results of probmed 0.8.0 and earlier.")
+    }
+    return("exact")
+  }
+  if (!is.character(evaluator) || length(evaluator) != 1L || !evaluator %in% c("exact", "simulate")) {
+    stop("`evaluator` must be \"exact\" or \"simulate\".", call. = FALSE)
+  }
+  if (evaluator == "simulate" && !simulates) {
+    stop("evaluator = \"simulate\" does not apply: method = \"mbco\" and models with several mediators compute P_med ",
+         "from a formula, so this call never simulates P_med. Leave `evaluator` out.", call. = FALSE)
+  }
+  evaluator
+}
+
 #' Exact P_med of one set of coefficients
 #'
 #' The value that [.pmed_core_simple()] estimates by simulation (#190), and the natural indirect effect

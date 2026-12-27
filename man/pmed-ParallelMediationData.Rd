@@ -13,6 +13,7 @@
   n_boot = 1000,
   ci_level = 0.95,
   seed = NULL,
+  evaluator = c("exact", "simulate"),
   ...
 )}
 }

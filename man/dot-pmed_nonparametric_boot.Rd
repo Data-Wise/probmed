@@ -12,6 +12,7 @@
   ci_level,
   seed,
   n_sim = 10000,
+  evaluator = "exact",
   ...
 )
 }

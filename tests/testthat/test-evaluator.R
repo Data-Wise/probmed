@@ -66,7 +66,7 @@ test_that("an n_sim whose pairs cannot be counted stops before the seed", {
   set.seed(3)
   before <- .Random.seed
   for (n in list(30000000L, 3e7, 21474837)) {
-    expect_error(pmed(ex, method = "model_bootstrap", n_boot = 2L, n_sim = n, seed = 1), "at most 21474836", fixed = TRUE)
+    expect_error(pmed(ex, method = "model_bootstrap", n_boot = 2L, n_sim = n, evaluator = "simulate", seed = 1), "at most 21474836", fixed = TRUE)
   }
   expect_identical(.Random.seed, before)
   # 21474836 passes the check; it is not run.
@@ -231,4 +231,249 @@ test_that("the formulas agree with simulation for every family pair", {
 test_that("a value just outside [0, 1] is set to the bound, and a larger departure is not a value", {
   f <- probmed:::.pmed_in_range
   expect_identical(vapply(c(-1e-9, 1 + 1e-9, 0.3, -1e-6, 1 + 1e-6, NaN, Inf), f, 0), c(0, 1, 0.3, NA, NA, NA, NA))
+})
+
+# --- Whole calls (sections 2 and 4) --------------------------------------------------------------------------------
+
+# P_med of two fitted equations over the rows of `d`, from the oracles above. Coefficients are named by column.
+or_pmed <- function(cm, cy, sm, sy, d, x, h = x[2]) {
+  med <- intersect(c("M", "Mb"), names(cy))
+  xm <- paste0("X:", med)
+  theta <- cy[[med]] + if (xm %in% names(cy)) cy[[xm]] * h else 0
+  m <- cm[["(Intercept)"]] + cm[["C"]] * d$C
+  y <- cy[["(Intercept)"]] + cy[["C"]] * d$C + cy[["X"]] * x[2]
+  a <- cm[["X"]]
+  if (!is.na(sm) && !is.na(sy)) return(or_gauss(a, theta, sm, sy, x[2] - x[1]))
+  q <- function(t) stats::plogis(m + a * t)
+  if (!is.na(sy)) return(or_states(q(x[2]), q(x[1]), theta, sy))
+  risk <- if (is.na(sm)) {
+    function(t) mean(q(t) * stats::plogis(y + theta) + (1 - q(t)) * stats::plogis(y))
+  } else {
+    function(t) mean(mapply(or_risk, y + theta * (m + a * t), abs(theta) * sm, "logit"))
+  }
+  (1 + risk(x[2]) - risk(x[1])) / 2
+}
+split_names <- function(v, side) stats::setNames(v[startsWith(names(v), side)], sub(side, "", grep(paste0("^", side), names(v), value = TRUE)))
+ev_cases <- list(list(m = "M", y = "Y"), list(m = "M", y = "Y", xm = TRUE), list(m = "Mb", y = "Y"), list(m = "M", y = "Yb"), list(m = "Mb", y = "Yb"))
+ev_sd <- function(fit) if (stats::family(fit)$family == "gaussian") stats::sigma(fit) else NA_real_
+ev_models <- function(case, d) {
+  fam <- function(v) if (all(d[[v]] %in% 0:1)) stats::binomial() else stats::gaussian()
+  list(m = stats::glm(stats::reformulate(c("X", "C"), case$m), fam(case$m), d),
+       y = stats::glm(stats::reformulate(c("X", case$m, if (isTRUE(case$xm)) paste0("X:", case$m), "C"), case$y), fam(case$y), d))
+}
+or_fit <- function(f, d, x, ...) or_pmed(stats::coef(f$m), stats::coef(f$y), ev_sd(f$m), ev_sd(f$y), d, x, ...)
+# The nonparametric and the model bootstrap's data, rebuilt with the same random numbers.
+or_refits <- function(method, case, d, n_boot, seed, x, ...) {
+  f <- ev_models(case, d)
+  n <- nrow(d)
+  set.seed(seed)
+  vapply(seq_len(n_boot), function(i) {
+    if (method == "nonparametric_bootstrap") {
+      new <- d[sample(1:n, n, replace = TRUE), ]
+    } else {
+      new <- d
+      draw <- function(fit, eta) {
+        if (stats::family(fit)$family == "gaussian") eta + stats::rnorm(n, 0, stats::sigma(fit)) else stats::rbinom(n, 1, stats::plogis(eta))
+      }
+      new[[case$m]] <- draw(f$m, stats::predict(f$m))
+      new[[case$y]] <- draw(f$y, stats::predict(f$y, new))
+    }
+    # The fits come from the new rows; P_med is averaged over the original rows.
+    or_fit(ev_models(case, new), d, x, ...)
+  }, 0)
+}
+ev_run <- function(case, d, method, x = c(0, 1), ..., n_boot = 4L, seed = 5) {
+  ex <- do.call(ev_extract, c(case, list(d = d)))
+  pmed(ex, method = method, x_ref = x[1], x_value = x[2], n_boot = n_boot, seed = seed, ...)
+}
+
+test_that("the plug-in is the exact value at the fit, for every model", {
+  skip_if_not_installed("lpSolve")
+  d <- ev_data()
+  for (case in ev_cases) {
+    for (x in list(c(0, 1), c(2, -1))) {
+      r <- ev_run(case, d, "plugin", x)
+      expect_equal(r@estimate, or_fit(ev_models(case, d), d, x), tolerance = 1e-8)
+    }
+  }
+  held <- ev_run(ev_cases[[2]], d, "plugin", c(2, -1), outcome_treatment = "x_ref")
+  expect_equal(held@estimate, or_fit(ev_models(ev_cases[[2]], d), d, c(2, -1), h = 2), tolerance = 1e-8)
+})
+
+test_that("each parametric draw is the exact value at its own coefficients", {
+  skip_if_not_installed("lpSolve")
+  d <- ev_data()
+  x <- c(1, -1)
+  for (case in ev_cases) {
+    r <- ev_run(case, d, "parametric_bootstrap", x)
+    ex <- r@source_extract
+    set.seed(5)
+    v <- ex@vcov
+    if (!is.null(rownames(v))) v <- v[names(ex@estimates), names(ex@estimates)]
+    draws <- MASS::mvrnorm(4, ex@estimates, v)
+    after <- .Random.seed
+    want <- apply(draws, 1, function(th) or_pmed(split_names(th, "m_"), split_names(th, "y_"), ex@sigma_m %||% NA_real_, ex@sigma_y %||% NA_real_, d, x))
+    expect_equal(r@boot_estimates, unname(want), tolerance = 1e-8)
+    expect_equal(r@estimate, mean(want), tolerance = 1e-8)
+    expect_equal(unname(c(r@ci_lower, r@ci_upper)), stats::quantile(want, c(0.025, 0.975), names = FALSE), tolerance = 1e-8)
+    ev_run(case, d, "parametric_bootstrap", x)
+    expect_identical(.Random.seed, after)
+  }
+})
+
+test_that("each refit draw is the exact value at its own coefficients and residual SDs, over the original rows", {
+  skip_if_not_installed("lpSolve")
+  # Few rows, so that the SD of a refit differs from the SD of the fit, and the ML SD from the corrected one.
+  d <- ev_data(40)
+  x <- c(1, -1)
+  for (method in ev_boot[2:3]) {
+    for (case in ev_cases) {
+      r <- ev_run(case, d, method, x)
+      want <- or_refits(method, case, d, 4, 5, x)
+      expect_equal(r@boot_estimates, want, tolerance = 1e-6)
+      point <- if (method == "model_bootstrap") or_fit(ev_models(case, d), d, x) else mean(want)
+      expect_equal(r@estimate, point, tolerance = 1e-6)
+      expect_equal(unname(c(r@ci_lower, r@ci_upper)), stats::quantile(want, c(0.025, 0.975), names = FALSE), tolerance = 1e-6)
+    }
+  }
+})
+
+test_that("exact paths simulate no pairs, evaluate the NIE once per draw, and do not depend on n_sim", {
+  skip_if_not_installed("lpSolve")
+  d <- ev_data()
+  no <- function(...) stop("pairs were simulated")
+  for (case in ev_cases) {
+    for (method in c("plugin", ev_boot)) {
+      run <- function(...) {
+        r <- ev_run(case, d, method, ..., evaluator = "exact")
+        list(S7::props(r)[setdiff(S7::prop_names(r), c("call", "source_extract"))], .Random.seed)
+      }
+      with_mocked_bindings({
+        one <- run(n_sim = 1)
+        expect_identical(run(n_sim = 12345), one)
+      }, .pmed_core_simple = no, .crn_uniforms = no, .package = "probmed")
+    }
+    if (case$y == "Yb") {
+      calls <- 0
+      real <- probmed:::.nie_binary
+      for (method in ev_boot) {
+        calls <- 0
+        with_mocked_bindings(ev_run(case, d, method), .nie_binary = function(...) {
+          calls <<- calls + 1
+          real(...)
+        }, .package = "probmed")
+        # The model bootstrap also needs the value at the fit, for each of the two estimates.
+        expect_lte(calls, 4 + if (method == "model_bootstrap") 2 else 0)
+      }
+    }
+  }
+})
+
+test_that("a binary outcome gives P_med = (1 + NIE) / 2 in every number", {
+  skip_if_not_installed("lpSolve")
+  for (m in c("M", "Mb")) {
+    for (method in ev_boot) {
+      r <- ev_run(list(m = m, y = "Yb"), ev_data(), method, n_boot = 20L)
+      expect_equal(r@boot_estimates, (1 + r@nie_boot_estimates) / 2, tolerance = 1e-15)
+      expect_equal(unname(c(r@estimate, r@ci_lower, r@ci_upper)), (1 + c(r@nie_estimate, r@nie_ci_lower, r@nie_ci_upper)) / 2, tolerance = 1e-14)
+    }
+  }
+})
+
+test_that("simulate really simulates, and leaves the indirect effect of the parametric bootstrap alone", {
+  skip_if_not_installed("lpSolve")
+  d <- ev_data()
+  for (case in ev_cases) {
+    for (method in c("plugin", ev_boot)) {
+      calls <- 0
+      real <- probmed:::.pmed_core_simple
+      s <- with_mocked_bindings(ev_run(case, d, method, n_sim = 60, evaluator = "simulate"), .pmed_core_simple = function(...) {
+        calls <<- calls + 1
+        real(...)
+      }, .package = "probmed")
+      expect_identical(calls, switch(method, plugin = 1, model_bootstrap = 6, 4))
+      expect_identical(s@diagnostics$evaluator, "simulate")
+      expect_identical(s@diagnostics$n_sim, 60L)
+      e <- ev_run(case, d, method)
+      expect_identical(e@diagnostics$evaluator, "exact")
+      expect_identical(e@diagnostics$n_sim, NA_integer_)
+      expect_false(isTRUE(all.equal(s@estimate, e@estimate)))
+      if (method == "parametric_bootstrap") {
+        for (p in c("ie_estimate", "ie_ci_lower", "ie_ci_upper", "ie_boot_estimates", "nie_estimate", "nie_ci_lower", "nie_ci_upper", "nie_boot_estimates")) {
+          expect_identical(S7::prop(s, p), S7::prop(e, p))
+        }
+      }
+    }
+  }
+})
+
+test_that("an unseeded exact plug-in leaves the stream alone, and equal levels give 0.5", {
+  ex <- ev_extract()
+  set.seed(8)
+  before <- .Random.seed
+  r <- pmed(ex, method = "plugin")
+  expect_identical(.Random.seed, before)
+  pmed(ex, method = "plugin", seed = 8)
+  expect_identical(.Random.seed, before)
+  for (method in c("plugin", ev_boot)) expect_identical(unname(pmed(ex, method = method, x_ref = 1, x_value = 1, n_boot = 3L, seed = 1)@estimate), 0.5)
+})
+
+test_that("all four methods take evaluator, and only its two complete strings", {
+  d <- ev_data()
+  par <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  xm <- medfit::extract_mediation(stats::lm(M ~ X + C, d), model_y = stats::lm(Y ~ X * M + C, d), treatment = "X", mediator = "M", data = d)
+  calls <- list(
+    function(...) pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = "plugin", ...),
+    function(...) pmed(ev_extract(d = d), method = "plugin", ...),
+    function(...) pmed(xm, method = "plugin", ...),
+    function(...) pmed(par, method = "plugin", ...)
+  )
+  set.seed(8)
+  before <- .Random.seed
+  for (f in calls) {
+    r <- expect_no_message(f())
+    expect_identical(r@diagnostics$evaluator, "exact")
+    expect_identical(f(evaluator = "exact")@estimate, r@estimate)
+    for (bad in list("e", "Exact", "auto", "closed_form", NULL, NA, NA_character_, character(0), c("exact", "simulate"), c("exact", "exact"), 1, TRUE, list("exact"))) {
+      expect_error(f(evaluator = bad), "`evaluator` must be", fixed = TRUE)
+    }
+  }
+  expect_identical(.Random.seed, before)
+  for (f in calls[1:3]) expect_identical(f(evaluator = "simulate", n_sim = 20)@diagnostics$evaluator, "simulate")
+})
+
+test_that("methods that never simulate P_med refuse simulate", {
+  skip_if_not_installed("nloptr")
+  par <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  expect_error(pmed(ev_extract(), method = "mbco", evaluator = "simulate"), "never simulates P_med")
+  expect_identical(pmed(ev_extract(), method = "mbco")@diagnostics$evaluator, "exact")
+  for (method in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "mbco")) {
+    expect_error(pmed(par, method = method, evaluator = "simulate"), "never simulates P_med")
+  }
+})
+
+test_that("n_sim without evaluator gives one message, and only where it used to matter", {
+  skip_if_not_installed("lpSolve")
+  skip_if_not_installed("nloptr")
+  ex <- ev_extract()
+  said <- function(...) {
+    out <- character(0)
+    withCallingHandlers(pmed(...), message = function(m) {
+      out <<- c(out, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
+    out
+  }
+  for (method in c("plugin", ev_boot)) {
+    m <- said(ex, method = method, n_boot = 3L, n_sim = 10000, seed = 1)
+    expect_length(m, 1L)
+    expect_match(m, "`n_sim` is not used.*evaluator = \"simulate\"")
+    expect_length(said(ex, method = method, n_boot = 3L, seed = 1), 0L)
+    for (e in c("exact", "simulate")) expect_length(said(ex, method = method, n_boot = 3L, n_sim = 20, evaluator = e, seed = 1), 0L)
+  }
+  expect_length(said(ex, method = "mbco", n_sim = 20), 0L)
+  expect_length(said(extract_parallel(generate_parallel_data(n = 100, seed = 8)), method = "plugin", n_sim = 20), 0L)
+  for (bad in list(0, 1.5, NA, "a")) expect_error(pmed(ex, method = "plugin", n_sim = bad), "`n_sim`")
+  # The pair count matters only when pairs are simulated.
+  expect_no_error(pmed(ex, method = "model_bootstrap", n_boot = 2L, n_sim = 3e7, evaluator = "exact", seed = 1))
 })

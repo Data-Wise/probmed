@@ -7,7 +7,7 @@
 #'
 #' @keywords internal
 .pmed_compute <- function(extract, x_ref, x_value, method, n_boot, ci_level, seed,
-                          n_sim = 10000, outcome_treatment = NULL, ...) {
+                          n_sim = 10000, outcome_treatment = NULL, evaluator = "exact", ...) {
   .stop_renamed_hold_at(...names())
   .stop_fit_arguments(...names())
   if (!is.null(outcome_treatment)) .check_outcome_treatment(outcome_treatment)
@@ -60,22 +60,27 @@
   }
   result <- switch(method,
     parametric_bootstrap = .pmed_parametric_boot(
-      extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, ...
+      extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, evaluator = evaluator, ...
     ),
     nonparametric_bootstrap = .pmed_nonparametric_boot(
-      extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, ...
+      extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, evaluator = evaluator, ...
     ),
     plugin = .pmed_plugin(
-      extract, x_ref, x_value, n_sim = n_sim, seed = seed, ...
+      extract, x_ref, x_value, n_sim = n_sim, seed = seed, evaluator = evaluator, ...
     ),
     # Deterministic, but it rebuilds the designs.
     mbco = .with_preserved_rng(.pmed_mbco(
       extract, x_ref, x_value, ci_level = ci_level, ...
     )),
     model_bootstrap = .pmed_model_boot(
-      extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, ...
+      extract, x_ref, x_value, n_boot, ci_level, seed, n_sim = n_sim, evaluator = evaluator, ...
     )
   )
+  # How P_med was computed; MBCO never simulates it and has no `n_sim`.
+  diagnostics <- result@diagnostics
+  diagnostics$evaluator <- evaluator
+  if (method != "mbco") diagnostics$n_sim <- if (evaluator == "exact") NA_integer_ else as.integer(n_sim)
+  result@diagnostics <- diagnostics
   if (length(separation)) {
     diagnostics <- result@diagnostics
     diagnostics$separation <- separation
@@ -105,7 +110,7 @@
 #' Plugin Estimator (Point Estimate Only)
 #'
 #' @keywords internal
-.pmed_plugin <- function(extract, x_ref, x_value, n_sim = 10000, seed = NULL, ...) {
+.pmed_plugin <- function(extract, x_ref, x_value, n_sim = 10000, seed = NULL, evaluator = "exact", ...) {
   # The nonparametric bootstrap can fall back on this estimate.
   .residual_sd_stop(extract)
   # Match bootstrap semantics: explicit seeds reset and then advance caller RNG.
@@ -120,7 +125,7 @@
   std <- .std_for(extract, extract@estimates)
 
   # Compute P_med
-  pmed_est <- .pmed_core_simple(
+  inputs <- list(
     a = a,
     b = b,
     c_prime = c_prime,
@@ -128,7 +133,6 @@
     x_value = x_value,
     sigma_y = sigma_y,
     sigma_m = sigma_m,
-    n_sim = n_sim,
     family_y = extract@family_y,
     family_m = extract@family_m,
     i_y = .named_or(extract@estimates, "y_(Intercept)"),
@@ -136,6 +140,15 @@
     lp_m0 = std$m,
     lp_y0 = std$y
   )
+  if (evaluator == "exact") {
+    pmed_est <- do.call(.pmed_exact, inputs)[["pmed"]]
+    if (is.na(pmed_est)) {
+      stop("pmed() cannot compute P_med from this fit: the value is not finite. A coefficient or a residual SD may be ",
+           "too large; rescale the variables.", call. = FALSE)
+    }
+  } else {
+    pmed_est <- do.call(.pmed_core_simple, c(inputs, list(n_sim = n_sim)))
+  }
 
   # Compute Indirect Effect (a * b; a * theta_M(h) with an interaction)
   ie_est <- (a + 0) * b

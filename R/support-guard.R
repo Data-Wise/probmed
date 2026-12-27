@@ -404,7 +404,6 @@ NULL
   if (!count(n_sim)) {
     stop("`n_sim` must be a single positive whole number.", call. = FALSE)
   }
-  .pair_count_stop(n_sim, method)
   if (!scalar_num(ci_level) || ci_level <= 0 || ci_level >= 1) {
     stop("`ci_level` must be a single number strictly between 0 and 1.",
          call. = FALSE)

@@ -14,6 +14,7 @@
   seed,
   n_sim = 10000,
   outcome_treatment = NULL,
+  evaluator = "exact",
   ...
 )
 }

@@ -223,13 +223,18 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
                                                 seed = NULL,
                                                 n_sim = 10000,
                                                 outcome_treatment = c("x_value", "x_ref"),
+                                                evaluator = c("exact", "simulate"),
                                                 ...) {
 
   method <- match.arg(method)
   .stop_fit_arguments(...names())
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
+  ev_supplied <- !missing(evaluator)
+  n_sim_supplied <- !missing(n_sim)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+  evaluator <- .check_evaluator(evaluator, ev_supplied, n_sim_supplied, simulates = method != "mbco")
+  if (evaluator == "simulate") .pair_count_stop(n_sim, method)
   .check_supported_formulas(object, formula_m, treatment, mediator,
                             family_y = family_y, family_m = family_m)
   .check_formula_data_complete(object, formula_m, data)
@@ -302,6 +307,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     seed = seed,
     n_sim = n_sim,
     outcome_treatment = if (ot_supplied) outcome_treatment,
+    evaluator = evaluator,
     ...
   )
   
@@ -414,12 +420,17 @@ S7::method(pmed, medfit::MediationData) <- function(object,
                                                      seed = NULL,
                                                      n_sim = 10000,
                                                      outcome_treatment = c("x_value", "x_ref"),
+                                                     evaluator = c("exact", "simulate"),
                                                      ...) {
 
   method <- match.arg(method)
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
+  ev_supplied <- !missing(evaluator)
+  n_sim_supplied <- !missing(n_sim)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+  evaluator <- .check_evaluator(evaluator, ev_supplied, n_sim_supplied, simulates = method != "mbco")
+  if (evaluator == "simulate") .pair_count_stop(n_sim, method)
 
   .pmed_compute(
     extract = object,
@@ -431,6 +442,7 @@ S7::method(pmed, medfit::MediationData) <- function(object,
     seed = seed,
     n_sim = n_sim,
     outcome_treatment = if (ot_supplied) outcome_treatment,
+    evaluator = evaluator,
     ...
   )
 }
@@ -483,12 +495,17 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
                                                                 seed = NULL,
                                                                 n_sim = 10000,
                                                                 outcome_treatment = c("x_value", "x_ref"),
+                                                                evaluator = c("exact", "simulate"),
                                                                 ...) {
 
   method <- match.arg(method)
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
+  ev_supplied <- !missing(evaluator)
+  n_sim_supplied <- !missing(n_sim)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+  evaluator <- .check_evaluator(evaluator, ev_supplied, n_sim_supplied, simulates = method != "mbco")
+  if (evaluator == "simulate") .pair_count_stop(n_sim, method)
 
   .pmed_compute(
     extract = .xm_as_mediation(object, outcome_treatment),
@@ -500,6 +517,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
     seed = seed,
     n_sim = n_sim,
     outcome_treatment = if (ot_supplied) outcome_treatment,
+    evaluator = evaluator,
     ...
   )
 }
@@ -589,8 +607,10 @@ S7::method(pmed, medfit::ParallelMediationData) <- function(
     n_boot = 1000,
     ci_level = 0.95,
     seed = NULL,
+    evaluator = c("exact", "simulate"),
     ...) {
   method <- match.arg(method)
+  .check_evaluator(evaluator, !missing(evaluator), simulates = FALSE)
   .stop_renamed_hold_at(...names())
   .stop_fit_arguments(...names())
   # Parallel P_med is closed form: no n_sim, so validate the rest only.
