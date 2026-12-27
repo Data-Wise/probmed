@@ -63,7 +63,7 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
   - One risk calculation per draw, shared by P_med and the NIE. Time and memory for all three bootstraps at 500, 5,000 and 50,000 rows against 0.8.0.
   - **Parity:** `"simulate"` reproduces the paper; separate rows show the exact values; new accuracy rows check the sensitivity numbers of the Imagery figure (.4034, .7788, crossing .4220). A simulated target never gets an exact tolerance, or the reverse.
   - Documentation: NEWS leads with the changed numbers and how to get the old ones; help pages, articles, README.
-- [ ] **Checkpoint D.** Review of the computation closed before S2; suite with CRAN S7 and medfit; `rcmdcheck --as-cran`; pull request into `dev`.
+- [x] **Checkpoint D.** Review of the computation closed before S2; suite with CRAN S7 and medfit; `rcmdcheck --as-cran`; pull request into `dev`.
   - Results on 5d68b7a (2026-12-26): suite 870 tests, 0 failed, 0 errors, 17 skipped with the local S7 0.2.2 and with CRAN S7 1.0.1 and medfit 0.21.3; 1 skipped with the medfit 0.28.0 candidate. `rcmdcheck --as-cran`: 0 errors, 0 warnings,
     0 notes. `compare-builds.R --simulate` against 0.8.0: 332 calls, no difference apart from the two diagnostics; without the flag it fails. `parity-manuscript.R`: 0 accuracy FAIL, 0 DRIFT. Both site flavors build and pass with the version set to 0.9.0 in a copy.
   - Every wrong version of spec section 8 that is a code change fails `test-evaluator.R` (20 mutations). Two independent reviews: no blocker and no wrong value; the computation passed with three minor findings, the tests and texts needed six
@@ -71,12 +71,15 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
   - Beyond the spec: a Gaussian lavaan model without a direct effect now gives a nonparametric interval (0.8.0: "no valid draws"), and the plug-in stops when the product of the paths is not finite.
   - Time per 1,000 draws, 0.8.0 then exact, one run: 500 rows, parametric 0.8 to 1.3 s, then 0.1 to 0.5 s, and refitting bootstraps 1.1 to 3.4 s, then 0.4 to 2.3 s; 5,000 rows, refitting 2.9 to 17 s, then 2.2 to 18 s;
     50,000 rows, 9 to 195 s, then 9 to 188 s.
-- [ ] **S2. Coverage, once, on Hopper** (after a pilot and the author's go-ahead). Exact only, 42 cells of 2,000 datasets, three bootstraps:
+- [x] **S2. Coverage, once, on Hopper** (after a pilot and the author's go-ahead). Exact only, 42 cells of 2,000 datasets, three bootstraps:
       designs 1 and 4 at N = 50, 250 and 1000 (18); design 4 with a = 0 at N = 250 and 1000 (6), as in S1; and new, design 1 with a = 0 and designs 1 and 4 with b = 0, at N = 250 and 1000 (18).
   - The 24 cells that S1 has use its datasets and seeds. The parametric draws are then the same coefficient draws. The two refitting bootstraps are paired **by dataset only**: simulation uses random numbers between refits, so later resamples differ. The report says so.
   - A small set of saved refits is evaluated both ways, to show that the noise is the cause.
   - Binary outcomes: S1's NIE coverage applies to (NIE limits + 1) / 2 and is labeled "implied"; representative runs, incomplete ones included, are repeated with 0.9.0.
   - Report as S1: all cells, missing intervals, paired differences with their standard errors, widths. No pass or fail. **The author sees it before the release and can still change the default.**
+  - Run 2026-12-26: jobs 4388022 (pilot) and 4388041, 442 tasks, all completed, 42 core-hours, no unexpected error; the parametric limits equal S1's in all 16,120 datasets compared.
+    Report: `docs/reports/COVERAGE-EXACT-2026-12-26.md`. sha256 of the sorted list "sha256sum task*.rds" of the 442 files: a4e75fdfaae97fc6f220d1ba969ea81431e97e43de6164bf4eecaaf2a1bcedf6.
+  - The report waits for the author, who sees it before the release and can still change the default.
 - [ ] **Release,** by the checklist of 0.8.0, plus the suite with CRAN S7 and medfit before the pull request into `main`.
 
 ## After 0.9.0

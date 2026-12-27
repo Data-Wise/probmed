@@ -1,0 +1,25 @@
+run: coverage study of the exact P_med intervals for release 0.9.0 (S2 of tasks/SPEC-190-exact-pmed-2026-12-26.md, section 9), once
+written: 2026-12-26, before any Slurm job
+package: probmed 0.8.0.9000 at dev commit 15e1bd69 (pull request 270); source package sha256 d4001d7d315d2cd49b987773376fda60d091a8564aaa077c1a4bc14bf6a2f185
+library: Hopper, R 4.4.0, ~/Rlib/4.4-exact090, a copy of S1's library ~/Rlib/4.4-nie080 with this probmed
+data: 14 sets. S1's designs 1 and 4 at N = 50, 250, 1000 (blocks as in S1) and design 4 with a = 0 at N = 250, 1000 (blocks 38, 40); new: design 1 with a = 0 (41, 42), designs 1 and 4 with b = 0 (43 to 46), at N = 250, 1000
+cells: 42, the 14 sets with the three bootstraps
+replications: 2000 per cell, 10 tasks of 200, tasks 1 to 420
+implied: tasks 421 to 438, datasets 1 to 20 of S1's designs 2, 3 and 5 at N = 250, 1000 with the three bootstraps
+cause: tasks 439 to 442, datasets 1 to 20 of designs 1 and 4 at N = 1000, parametric and nonparametric; the recorded draws are evaluated exactly and with 10000 simulated pairs (block 47)
+controls: n_boot 1000, level 0.95, contrast 0 to 1, logit links, evaluator "exact"
+truth: from the generating parameters, without probmed; for the observed covariate rows and for the population
+random_numbers: as in S1. The parametric bootstrap has S1's coefficient draws; the refitting bootstraps share the dataset with S1, not the resamples
+complete: finite, ordered limits, and interval status "ok" for the refitting bootstraps
+stops: separation and "no valid draws" count as misses over all datasets; any other error stops the summary
+reported: every cell, no pass or fail; coverage among complete intervals and over all datasets with exact 95% ranges, misses below and above, share excluding no effect, widths, and for the 24 cells of S1 the paired difference with its standard error
+not_covered: both paths 0 (GitHub #47), b = 0 with a binary outcome, and binary outcomes in general (implied only)
+s1_results: ~/probmed-nie-080/parts on Hopper, 600 files; sha256 of the sorted list "sha256sum task*.rds": 19a93e44b19193d501ae246bba3392412d1dae34ef4e086730ef8b88cf0b4ab8
+pilot: tasks 31, 121, 161, 171, 211, 271, 371, 411, 421, 422, 424, 427, 430, 433, 436, 441 by submit.sh, then check-pilot.R; kept as part of the run unless the code changes
+sha256_design: e242d57946acee5a1405c3029ed40c903f03e643ec41b125113bd9ac209c016c
+sha256_worker: 94eb660c63cfc1942eb513c970e060a8ea9825240b82693f90fa37127211239b
+sha256_collate: 1a221a3483c63e645f0196665f8e99dcc2e830b0083207b7d55c01cc028faac4
+sha256_check-pilot: 9391e52ad5c0423b1142679213ddd0b909dff19a46d9d0438a20b17c69eb2397
+sha256_check-design: c04db56f8a3a4486b117a2f2659c342651069f1320938a320324419c9fbafacf
+sha256_submit: 1bbad61e0a4c7c1308a6c958225aefb1a9c0fa15ff232eb8381269d3c3fcf5a0
+sha256_install: ad04b27ff8891934610a16b277047dfec866fe9c0112b5131d2fb28c9f61054c
