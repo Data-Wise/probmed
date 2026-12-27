@@ -3,7 +3,7 @@
 Exact P_med, by default (#190). Decisions: `tasks/GRILL-release-0.9.0-2026-12-26.md`. Spec: `tasks/SPEC-190-exact-pmed-2026-12-26.md`; where this plan and the spec differ, the spec counts. This file replaces the
 section "0.9.0" of `tasks/plan-release-0.8.0.md`.
 
-**Not authorized:** code before the author approves D0; the Hopper run, the merge into `main`, the tag and CRAN without the author's word; any change in the manuscript or medfit repositories.
+**Not authorized:** the Hopper run, the merge into `main`, the tag and CRAN without the author's word; any change in the manuscript or medfit repositories.
 
 ## Why
 
@@ -44,7 +44,7 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
 
 ## Tasks
 
-- [ ] **D0. Rewrite SPEC-190 and have it reviewed.** Written and reviewed on 2026-12-26 (rev 2); waits for the author's approval. The contract above, the formula for a binary mediator with a Gaussian outcome (independent derivation required), the table of missing values, NEWS wording
+- [x] **D0. Rewrite SPEC-190 and have it reviewed.** Written, reviewed and approved on 2026-12-26 (rev 2). The contract above, the formula for a binary mediator with a Gaussian outcome (independent derivation required), the table of missing values, NEWS wording
       for changed numbers, and the S2 manifest. Remove from the spec: `"auto"`, `"closed_form"`, the refusals for binary models, the 7% spread test, 0.7.1 and 0.8.0 as targets. **Stop for the author's approval.**
 - [ ] **D0a. Arithmetic, before any formula.** Integers overflow beyond 2^31 - 1 in `a * x_value`, `c_prime * x_value`, `inter * h` (`.b_eff()`), and in `100L * n_sim` and `5L * n_sim`, where `n_sim = 30000000L` stops the
       model bootstrap with "invalid arguments". `b^2 * sM^2` overflows for huge finite values. Convert before multiplying; scale before squaring.

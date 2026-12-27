@@ -1,6 +1,6 @@
 # SPEC: exact P_med by default (#190)
 
-Status: **draft, rev 2, 2026-12-26, reviewed. Not approved; no code before the author approves it.** Release 0.9.0, task D0 of `tasks/plan-release-0.9.0.md`. Replaces
+Status: **approved by the author 2026-12-26 (rev 2).** The Hopper run (section 9) and the release need the author's separate word. Release 0.9.0, task D0 of `tasks/plan-release-0.9.0.md`. Replaces
 `tasks/SPEC-190-closed-form-evaluator-2026-12-22.md`. Author decisions: `tasks/GRILL-release-0.9.0-2026-12-26.md`.
 
 ## 1. Problem
