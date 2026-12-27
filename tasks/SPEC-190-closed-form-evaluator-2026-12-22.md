@@ -1,6 +1,6 @@
 # SPEC: opt-in closed form for Gaussian models (#190)
 
-Status: **being replaced.** The author changed the default and the argument on 2026-12-26 (`tasks/GRILL-release-0.9.0-2026-12-26.md`); task D0 of `tasks/plan-release-0.9.0.md` rewrites this spec. Do not build from it. Before that: approved 2026-12-22 (rev 2), with `"simulate"` as the default.
+Status: **being replaced.** The author changed the default and the argument on 2026-12-26 (`tasks/GRILL-release-0.9.0-2026-12-26.md`); the new spec is `tasks/SPEC-190-exact-pmed-2026-12-26.md`. Do not build from it. Before that: approved 2026-12-22 (rev 2), with `"simulate"` as the default.
 
 ## Problem
 
