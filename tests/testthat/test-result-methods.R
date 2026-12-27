@@ -13,8 +13,7 @@ rm_data <- function(n = 100, seed = 195) {
   d
 }
 rm_fit <- function(method = "parametric_bootstrap", y = Y ~ X + M, ..., n_boot = 40L) {
-  pmed(y, formula_m = M ~ X, data = rm_data(), treatment = "X", mediator = "M", method = method, n_boot = n_boot,
-       n_sim = 200, seed = 1, ...)
+  pmed(y, formula_m = M ~ X, data = rm_data(), treatment = "X", mediator = "M", method = method, n_boot = n_boot, seed = 1, ...)
 }
 rm_old <- function(case, version = "0.7.6") {
   readRDS(test_path("fixtures", paste0("results-probmed-", version, ".rds")))$results[[case]]
@@ -43,6 +42,18 @@ test_that("as.data.frame() works for results of older versions, with no NIE", {
       expect_identical(d$estimate, c(r@estimate, NA))
       expect_identical(d$ci_lower, c(unname(r@ci_lower), NA))
     }
+  }
+})
+
+test_that("results of 0.8.0 give their stored intervals", {
+  for (case in c("parametric", "nonparametric", "binary", "interaction")) {
+    r <- rm_old(case, "0.8.0")
+    want <- unname(c(r@ci_lower, r@nie_ci_lower, r@ci_upper, r@nie_ci_upper))
+    expect_true(all(is.finite(want)))
+    expect_identical(c(unname(expect_no_warning(ci_of(r)))), want)
+    d <- expect_no_warning(df_of(r))
+    expect_identical(d$estimate, c(r@estimate, r@nie_estimate))
+    expect_identical(c(d$ci_lower, d$ci_upper), want)
   }
 })
 
@@ -197,10 +208,10 @@ test_that("confint() warns with the reason for a bootstrap NIE interval that is 
 
 test_that("confint() says why the P_med interval of an incomplete bootstrap is missing", {
   i <- 0
-  real <- probmed:::.pmed_core_simple
-  r <- with_mocked_bindings(rm_fit("nonparametric_bootstrap"), .pmed_core_simple = function(...) {
+  real <- probmed:::.pmed_exact
+  r <- with_mocked_bindings(rm_fit("nonparametric_bootstrap"), .pmed_exact = function(...) {
     i <<- i + 1
-    if (i == 2) NA_real_ else real(...)
+    if (i == 2) c(pmed = NA_real_, nie = NA_real_) else real(...)
   }, .package = "probmed")
   expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
   why <- "is not reported: fewer than 99% valid draws."

@@ -17,7 +17,7 @@
 #'
 #' @keywords internal
 .pmed_parametric_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
-                                  n_sim = 10000, ...) {
+                                  n_sim = 10000, evaluator = "exact", ...) {
   if (!is.null(seed)) set.seed(seed)
 
   # Sample from multivariate normal
@@ -68,7 +68,7 @@
 
   for (i in seq_len(n_boot)) {
     std <- .std_for(extract, theta_star[i, ], design)
-    boot_estimates[i] <- .pmed_core_simple(
+    inputs <- list(
       a = a_s[i],
       b = b_s[i],
       c_prime = c_s[i],
@@ -80,10 +80,16 @@
       family_m = family_m,
       i_y = iy_s[i],
       i_m = im_s[i],
-      n_sim = n_sim,
       lp_m0 = std$m,
       lp_y0 = std$y
     )
+    if (evaluator == "exact") {
+      value <- do.call(.pmed_exact, inputs)
+      boot_estimates[i] <- value[["pmed"]]
+      if (binary) nie_boot[i] <- value[["nie"]]
+      next
+    }
+    boot_estimates[i] <- do.call(.pmed_core_simple, c(inputs, list(n_sim = n_sim)))
     if (binary) {
       nie_boot[i] <- .nie_binary(
         a_s[i], b_s[i], c_s[i], x_ref, x_value, sigma_m, family_y, family_m,
@@ -134,7 +140,7 @@
 #'
 #' @keywords internal
 .pmed_nonparametric_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
-                                     n_sim = 10000, ...) {
+                                     n_sim = 10000, evaluator = "exact", ...) {
   data <- extract@data
   if (is.null(data)) {
     stop("Data is required for nonparametric bootstrap (and, for binary ",
@@ -239,7 +245,7 @@
     } else list(m = NULL, y = NULL)
 
     # Compute P_med
-    est <- tryCatch(.pmed_core_simple(
+    inputs <- list(
       a = a_boot,
       b = b_boot,
       c_prime = c_boot,
@@ -251,10 +257,15 @@
       family_m = family_m,
       i_y = iy_boot,
       i_m = im_boot,
-      n_sim = n_sim,
       lp_m0 = std$m,
       lp_y0 = std$y
-    ), error = function(e) NA_real_)
+    )
+    if (evaluator == "exact") {
+      value <- do.call(.pmed_exact, inputs)
+      est <- value[["pmed"]]
+    } else {
+      est <- tryCatch(do.call(.pmed_core_simple, c(inputs, list(n_sim = n_sim))), error = function(e) NA_real_)
+    }
     ie <- unname(a_boot * b_boot)
     if (length(est) != 1L || !is.finite(est) || !is.finite(ie)) {
       reasons[i] <- "nonfinite"
@@ -262,7 +273,9 @@
     }
     boot_estimates[i] <- est
     ie_boot_estimates[i] <- ie
-    if (binary) {
+    if (binary && evaluator == "exact") {
+      nie_boot[i] <- value[["nie"]]
+    } else if (binary) {
       nie_boot[i] <- .nie_binary(
         a_boot, b_boot, c_boot, x_ref, x_value, sigma_m_boot, family_y, family_m,
         i_y = iy_boot, i_m = im_boot, lp_m0 = std$m, lp_y0 = std$y
@@ -303,12 +316,13 @@
     n_valid = as.integer(n_valid),
     completion_rule = 0.99,
     failures = stats::setNames(as.integer(failures), names(failures)),
-    n_sim = as.integer(n_sim)
+    n_sim = if (evaluator == "exact") NA_integer_ else as.integer(n_sim)
   )
   if (binary) diagnostics$separated_draws <- separated_draws
   # Failed resamples can select a biased subset of the original draws.
   if (!complete) {
-    original <- .pmed_plugin(extract, x_ref, x_value, n_sim, seed)
+    # The exact plug-in draws nothing, so the stream stays where the last resample left it.
+    original <- .pmed_plugin(extract, x_ref, x_value, n_sim, if (evaluator == "simulate") seed, evaluator)
     diagnostics$point_method <- "plugin"
   }
 

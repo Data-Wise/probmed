@@ -53,7 +53,7 @@ es_parallel <- function(rhs, treatment, data, record = TRUE, rhs2 = rhs, rhs_y =
   es_record(ex, fits, record)
 }
 
-es_plug <- function(ex, ...) suppressWarnings(pmed(ex, method = "plugin", n_sim = 2000, seed = 1, ...))@estimate
+es_plug <- function(ex, ...) suppressWarnings(pmed(ex, method = "plugin", seed = 1, ...))@estimate
 
 es_message <- function(expr) {
   suppressWarnings(tryCatch({ force(expr); "no error" }, error = conditionMessage))
@@ -65,7 +65,7 @@ expect_all_stop <- function(ex, pattern, info = NULL) {
   for (method in methods) {
     set.seed(9)
     before <- .Random.seed
-    expect_match(es_message(pmed(ex, method = method, n_boot = 10, n_sim = 100, seed = 1)), pattern, fixed = TRUE,
+    expect_match(es_message(pmed(ex, method = method, n_boot = 10, seed = 1)), pattern, fixed = TRUE,
                  info = paste(info, method))
     expect_identical(.Random.seed, before, info = paste(info, method))
   }
@@ -198,7 +198,7 @@ test_that("A1: indicators under any name, and models that do not standardize ove
   stats::contrasts(s$G) <- stats::contr.sum(3)
   fit <- function(data) {
     pmed(Yb ~ X + M + G, formula_m = M ~ X + G, data = data, treatment = "X", mediator = "M",
-         family_y = stats::binomial(), method = "plugin", n_sim = 2000, seed = 1)@estimate
+         family_y = stats::binomial(), method = "plugin", seed = 1)@estimate
   }
   expect_equal(fit(s), fit(d), tolerance = 1e-6)
 })

@@ -97,24 +97,24 @@ test_that("independent MBCO solver reproduces the manuscript's Imagery limits", 
 
 # --- Heavy tier: Monte Carlo and bootstrap assertions (skipped on CRAN) ------
 
-test_that("plugin matches the Gaussian closed form within 4 Monte Carlo SE (accuracy)", {
+test_that("plugin matches the Gaussian closed form, exactly and by simulation (accuracy)", {
   skip_on_cran()
   d <- parity_generate_standin(2026)
   g <- parity_fit_gaussian(d)
   n_sim <- 2e6
   ref <- parity_closed_form(g$a, g$b, g$sigma_m, g$sigma_y)
-  res <- pmed(y ~ x + m,
-    formula_m = m ~ x, data = d, treatment = "x", mediator = "m",
-    method = "plugin", n_sim = n_sim, seed = 11
-  )
-  tol <- 4 * sqrt(ref * (1 - ref) / n_sim)
-  # Known limitation: an ML-versus-OLS sigma change inside the plugin moves the
-  # value by about 6e-4, below this 4 SE tolerance (about 1.3e-3), so this
-  # comparison cannot detect it. Only the exact extract-sigma check below
-  # guards the convention, and it does not see a change made inside the plugin.
-  expect_lt(abs(res@estimate - ref), tol)
-  # The convention is pinned exactly here instead: the residual SDs handed to
-  # the plugin equal sigma(lm).
+  run <- function(...) {
+    pmed(y ~ x + m, formula_m = m ~ x, data = d, treatment = "x", mediator = "m", method = "plugin", ...)
+  }
+  res <- run()
+  # An ML-versus-OLS sigma change inside the plugin moves the value by about
+  # 6e-4. This comparison sees it.
+  expect_lt(abs(res@estimate - ref), 1e-10)
+  # The simulated value has a tolerance of 4 Monte Carlo SE (about 1.3e-3) and
+  # does not see it.
+  simulated <- run(n_sim = n_sim, seed = 11, evaluator = "simulate")
+  expect_lt(abs(simulated@estimate - ref), 4 * sqrt(ref * (1 - ref) / n_sim))
+  # The residual SDs handed to the plugin equal sigma(lm).
   expect_lt(abs(res@source_extract@sigma_m - g$sigma_m), 1e-10)
   expect_lt(abs(res@source_extract@sigma_y - g$sigma_y), 1e-10)
   # The reference is also close to the generating truth (sampling error of the
@@ -129,14 +129,16 @@ test_that("binary-outcome plugin matches the exact logistic-normal integral (acc
   fy <- stats::glm(y_high ~ x + m, data = d, family = stats::binomial())
   n_sim <- 2e6
   ref <- parity_binary_reference(fm, fy)
-  res <- pmed(y_high ~ x + m,
-    formula_m = m ~ x, data = d, treatment = "x", mediator = "m",
-    family_y = stats::binomial(), method = "plugin", n_sim = n_sim, seed = 11
-  )
-  expect_lt(abs(res@estimate - ref), 4 * sqrt(ref * (1 - ref) / n_sim))
+  run <- function(...) {
+    pmed(y_high ~ x + m, formula_m = m ~ x, data = d, treatment = "x", mediator = "m",
+      family_y = stats::binomial(), method = "plugin", ...
+    )@estimate
+  }
+  expect_lt(abs(run() - ref), 1e-8)
+  expect_lt(abs(run(n_sim = n_sim, seed = 11, evaluator = "simulate") - ref), 4 * sqrt(ref * (1 - ref) / n_sim))
 })
 
-test_that("parametric bootstrap interval matches an independent reference (accuracy)", {
+test_that("parametric bootstrap intervals match independent references (accuracy)", {
   skip_on_cran()
   d <- parity_generate_standin(2026)
   g <- parity_fit_gaussian(d)
@@ -144,40 +146,45 @@ test_that("parametric bootstrap interval matches an independent reference (accur
   fy <- stats::lm(y ~ x + m, data = d)
   n_boot <- 20000L
   n_sim <- 10000L
-  res <- pmed(y ~ x + m,
-    formula_m = m ~ x, data = d, treatment = "x", mediator = "m",
-    method = "parametric_bootstrap", n_boot = n_boot, n_sim = n_sim, seed = 5
-  )
+  run <- function(...) {
+    pmed(y ~ x + m,
+      formula_m = m ~ x, data = d, treatment = "x", mediator = "m",
+      method = "parametric_bootstrap", n_boot = n_boot, seed = 5, ...
+    )
+  }
   # Reference law of one probmed bootstrap draw: (a*, b*) ~ N((a, b), V) with V
   # from the two lm fits (separate regressions, so the cross-covariance is 0),
-  # sigma held at the OLS value, P_med* exact, then the plugin's own Monte Carlo
-  # error of n_sim independent pairs, whose score is Bernoulli(P_med*) for a
-  # continuous outcome. Built here from lm output and the closed form only.
+  # sigma held at the OLS value, P_med* exact. A simulated draw adds the Monte
+  # Carlo error of n_sim independent pairs, whose score is Bernoulli(P_med*) for
+  # a continuous outcome. Built here from lm output and the closed form only.
   set.seed(99)
   b_ref <- 200000L
   v <- diag(c(stats::vcov(fm)["x", "x"], stats::vcov(fy)["m", "m"]))
   theta <- MASS::mvrnorm(b_ref, mu = c(g$a, g$b), Sigma = v)
   p_exact <- parity_closed_form(theta[, 1], theta[, 2], g$sigma_m, g$sigma_y)
-  ref_draws <- stats::rbinom(b_ref, n_sim, p_exact) / n_sim
   probs <- c(0.025, 0.975)
-  ref_ci <- stats::quantile(ref_draws, probs, names = FALSE)
-  se <- vapply(probs, function(q) {
-    sqrt(parity_quantile_se(ref_draws, q)^2 +
-      parity_quantile_se(res@boot_estimates, q)^2)
-  }, numeric(1))
-  # Known limits (measured on this stand-in, expected shifts of each limit):
-  # leaving out the per-draw Monte Carlo noise moves the limits by about 1.0e-3
-  # to 1.1e-3 (the interval is about 2e-3 narrower in all), and using the ML
-  # sigma instead of the OLS sigma moves them by 5.4e-4 and 7.5e-4. The 4 SE
-  # tolerance here is 1.5e-3 to 1.6e-3, so this comparison cannot detect either
-  # change. It is aimed at a wrong draw law (for example a wrong covariance or a
-  # wrong closed form), not at these two; the sigma convention is pinned exactly in the plugin
-  # test above, which does not see a change made only inside the bootstrap.
-  expect_lt(abs(res@ci_lower - ref_ci[1]), 4 * se[1])
-  expect_lt(abs(res@ci_upper - ref_ci[2]), 4 * se[2])
-  # The mean of the draws agrees too.
-  se_mean <- sqrt(stats::var(ref_draws) / b_ref + stats::var(res@boot_estimates) / n_boot)
-  expect_lt(abs(res@estimate - mean(ref_draws)), 4 * se_mean)
+  compare <- function(res, ref_draws) {
+    ref_ci <- stats::quantile(ref_draws, probs, names = FALSE)
+    se <- vapply(probs, function(q) {
+      sqrt(parity_quantile_se(ref_draws, q)^2 +
+        parity_quantile_se(res@boot_estimates, q)^2)
+    }, numeric(1))
+    expect_lt(abs(res@ci_lower - ref_ci[1]), 4 * se[1])
+    expect_lt(abs(res@ci_upper - ref_ci[2]), 4 * se[2])
+    # The mean of the draws agrees too.
+    se_mean <- sqrt(stats::var(ref_draws) / b_ref + stats::var(res@boot_estimates) / n_boot)
+    expect_lt(abs(res@estimate - mean(ref_draws)), 4 * se_mean)
+  }
+  # Known limits (measured on this stand-in, expected shifts of each limit): the
+  # per-draw Monte Carlo noise moves the limits by about 1.0e-3 to 1.1e-3 (the
+  # interval is about 2e-3 wider in all), and using the ML sigma instead of the
+  # OLS sigma moves them by 5.4e-4 and 7.5e-4. The 4 SE tolerance here is 1.5e-3
+  # to 1.6e-3, so this comparison cannot detect either change. It is aimed at a
+  # wrong draw law (for example a wrong covariance or a wrong closed form). Each
+  # exact draw is compared with its own coefficients in test-evaluator.R, which
+  # sees both.
+  compare(run(), p_exact)
+  compare(run(n_sim = n_sim, evaluator = "simulate"), stats::rbinom(b_ref, n_sim, p_exact) / n_sim)
 })
 
 test_that("MBCO limits match an independent profile solver (accuracy)", {
@@ -279,11 +286,11 @@ test_that("plugin is invariant to outcome location shifts (reproducibility)", {
   d <- parity_generate_standin(2026)
   g <- parity_fit_gaussian(d)
   n_sim <- 2e6
-  est <- function(shift) {
+  est <- function(shift, evaluator = "simulate") {
     d$y <- d$y + shift
     pmed(y ~ x + m,
       formula_m = m ~ x, data = d, treatment = "x", mediator = "m",
-      method = "plugin", n_sim = n_sim, seed = 2024
+      method = "plugin", n_sim = n_sim, seed = 2024, evaluator = evaluator
     )@estimate
   }
   base <- est(0)
@@ -306,4 +313,7 @@ test_that("plugin is invariant to outcome location shifts (reproducibility)", {
   # A location shift of the outcome cannot change a P_med of the order 1e-3;
   # the largest shift above leaves it unchanged to well under that.
   expect_lt(tol_1e9, 1e-5)
+  # The formula sees the shift only through the rounding of the fit.
+  expect_lt(abs(est(1e6, "exact") - est(0, "exact")), 1e-8)
+  expect_lt(abs(est(1e9, "exact") - est(0, "exact")), 1e-6)
 })

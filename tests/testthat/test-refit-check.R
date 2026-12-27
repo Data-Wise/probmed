@@ -20,7 +20,7 @@ rc_extract <- function(fit_m, fit_y, data, mediator = "M", ...) {
                             model_y = fit_y, data = data, ...)
 }
 
-rc_plugin <- function(ex) pmed(ex, method = "plugin", n_sim = 500, seed = 1)
+rc_plugin <- function(ex) pmed(ex, method = "plugin", seed = 1)
 
 # medfit after 0.27.0 refuses an offset that names the treatment or the mediator
 # (medfit #798). An offset computed beforehand as a column reaches this check on
@@ -30,7 +30,7 @@ test_that("the #209 reproduction stops: factor covariate plus an outcome offset"
   d$o <- 0.5 * d$M
   ex <- rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + F + offset(o), d), d)
   expect_error(rc_plugin(ex), "outcome model's refitted coefficients differ")
-  expect_error(pmed(ex, method = "parametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1),
+  expect_error(pmed(ex, method = "parametric_bootstrap", n_boot = 20, seed = 1),
                "GitHub #209")
 })
 
@@ -92,7 +92,7 @@ test_that("a valid extract's estimate is unchanged by the check", {
   ex <- rc_extract(stats::lm(M ~ X + F, d), stats::lm(Y ~ X + M + F, d), d)
   res <- rc_plugin(ex)
   ref <- pmed(Y ~ X + M + F, formula_m = M ~ X + F, data = d, treatment = "X",
-              mediator = "M", method = "plugin", n_sim = 500, seed = 1)
+              mediator = "M", method = "plugin", seed = 1)
   expect_identical(res@estimate, ref@estimate)
   expect_true(isTRUE(ref@diagnostics$refit_verified))
 })
@@ -257,7 +257,7 @@ test_that("fit arguments passed through `...` stop instead of being ignored (#22
   d$w <- ifelse(d$X > 0, 4, 1)
   call_formula <- function(...) {
     pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M",
-         method = "plugin", n_sim = 200L, seed = 1L, ...)
+         method = "plugin", seed = 1L, ...)
   }
   # The formula route stops for each name before fitting.
   expect_error(call_formula(weights = w), "`weights` is not an argument of pmed()",
@@ -274,10 +274,10 @@ test_that("fit arguments passed through `...` stop instead of being ignored (#22
   # A bare additive extract, an X:M extract and a parallel extract stop too.
   ext <- extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M",
                            model_y = stats::lm(Y ~ X + M, d), data = d)
-  expect_error(pmed(ext, method = "plugin", n_sim = 200L, weights = d$w),
+  expect_error(pmed(ext, method = "plugin", weights = d$w),
                "`weights` is not an argument", fixed = TRUE)
   dat <- xm_dgp(n = 400L)
-  expect_error(pmed(xm_extract(dat), method = "plugin", n_sim = 200L, subset = 1:10),
+  expect_error(pmed(xm_extract(dat), method = "plugin", subset = 1:10),
                "`subset` is not an argument", fixed = TRUE)
   par <- extract_parallel(generate_parallel_data(n = 300))
   expect_error(pmed(par, method = "plugin", offset = 1), "`offset` is not an argument",
@@ -299,7 +299,7 @@ xm216_data <- function() {
 }
 xm216_formula <- function(d, method = "plugin", ...) {
   pmed(Y ~ X * M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M",
-       method = method, n_boot = 30L, n_sim = 300L, seed = 1L, ...)
+       method = method, n_boot = 30L, seed = 1L, ...)
 }
 # A marked extract carrying the numbers of other fits: an honest transplant of
 # the marker (and, if `design` is given, the saved design) onto those fits.
@@ -340,13 +340,13 @@ test_that("an edited marked extract stops under every method (#216)", {
   est["y_M"] <- 2 * est["y_M"]
   ex@estimates <- est
   for (m in methods_216) {
-    expect_error(pmed(ex, method = m, n_boot = 30L, n_sim = 300L, seed = 1L),
+    expect_error(pmed(ex, method = m, n_boot = 30L, seed = 1L),
                  refit_msg_216, label = m)
   }
   # The unedited extract runs under every method and is verified.
   ok <- xm216_formula(d)@source_extract
   for (m in methods_216) {
-    r <- pmed(ok, method = m, n_boot = 30L, n_sim = 300L, seed = 1L)
+    r <- pmed(ok, method = m, n_boot = 30L, seed = 1L)
     expect_true(isTRUE(r@diagnostics$refit_verified), label = m)
   }
 })
@@ -360,12 +360,12 @@ test_that("a marker and saved design copied onto a weighted fit stop (#216)", {
   # Positive control: the transplant of the unweighted fits passes.
   same <- xm216_transplant(base, stats::lm(M ~ X + C, d), stats::lm(Y ~ X * M + C, d),
                            design = attr(base, "probmed_design"))
-  expect_true(isTRUE(pmed(same, method = "plugin", n_sim = 300L, seed = 1L)@diagnostics$refit_verified))
+  expect_true(isTRUE(pmed(same, method = "plugin", seed = 1L)@diagnostics$refit_verified))
   # Same data, weighted fits: the refit message, not "The data have changed".
   with_design <- xm216_transplant(base, fm_w, fy_w, design = attr(base, "probmed_design"))
-  expect_error(pmed(with_design, method = "plugin", n_sim = 300L), refit_msg_216)
+  expect_error(pmed(with_design, method = "plugin"), refit_msg_216)
   no_design <- xm216_transplant(base, fm_w, fy_w)
-  expect_error(pmed(no_design, method = "plugin", n_sim = 300L), refit_msg_216)
+  expect_error(pmed(no_design, method = "plugin"), refit_msg_216)
   # Outcome-only weights, which medfit does not record.
   fy_only <- xm216_transplant(base, stats::lm(M ~ X + C, d), fy_w)
   expect_error(pmed(fy_only, method = "nonparametric_bootstrap", n_boot = 30L, seed = 1L),
@@ -390,8 +390,8 @@ test_that("the strict check runs exactly once per call (#216)", {
     n_strict
   }
   expect_identical(count(xm216_formula(d)), 1L)
-  expect_identical(count(pmed(ix, method = "plugin", n_sim = 300L, seed = 1L)), 1L)
-  expect_identical(count(pmed(r@source_extract, method = "plugin", n_sim = 300L, seed = 1L)), 1L)
+  expect_identical(count(pmed(ix, method = "plugin", seed = 1L)), 1L)
+  expect_identical(count(pmed(r@source_extract, method = "plugin", seed = 1L)), 1L)
   expect_identical(count(pmed(r@source_extract, method = "mbco")), 1L)
 })
 
@@ -399,20 +399,20 @@ test_that("untouched X:M results round-trip and record refit_verified (#216)", {
   d <- xm216_data()
   r <- xm216_formula(d)
   expect_true(isTRUE(r@diagnostics$refit_verified))
-  rt <- pmed(r@source_extract, method = "plugin", n_sim = 300L, seed = 1L)
+  rt <- pmed(r@source_extract, method = "plugin", seed = 1L)
   expect_true(isTRUE(rt@diagnostics$refit_verified))
   expect_identical(rt@estimate, r@estimate)
   ix <- extract_unrecorded(stats::lm(M ~ X + C, d), treatment = "X", mediator = "M",
                                   model_y = stats::lm(Y ~ X * M + C, d), data = d)
-  ri <- pmed(ix, method = "plugin", n_sim = 300L, seed = 1L)
+  ri <- pmed(ix, method = "plugin", seed = 1L)
   expect_true(isTRUE(ri@diagnostics$refit_verified))
-  expect_true(isTRUE(pmed(ri@source_extract, method = "plugin", n_sim = 300L,
+  expect_true(isTRUE(pmed(ri@source_extract, method = "plugin",
                           seed = 1L)@diagnostics$refit_verified))
   # A formula fit without an intercept is accepted and round-trips on its saved design.
   r0 <- pmed(Y ~ 0 + X * M + C, formula_m = M ~ X + C, data = d, treatment = "X",
-             mediator = "M", method = "plugin", n_sim = 300L, seed = 1L)
+             mediator = "M", method = "plugin", seed = 1L)
   expect_true(isTRUE(r0@diagnostics$refit_verified))
-  r0t <- pmed(r0@source_extract, method = "plugin", n_sim = 300L, seed = 1L)
+  r0t <- pmed(r0@source_extract, method = "plugin", seed = 1L)
   expect_true(isTRUE(r0t@diagnostics$refit_verified))
   expect_identical(r0t@estimate, r0@estimate)
 })
@@ -426,13 +426,13 @@ test_that("a marker on a non-Gaussian outcome model stops (#216)", {
   ex <- xm216_transplant(base, stats::lm(M ~ X + C, db), fy_b, data = db)
   ex@family_y <- stats::binomial()
   ex@sigma_y <- 1
-  expect_error(pmed(ex, method = "plugin", n_sim = 300L, seed = 1L),
+  expect_error(pmed(ex, method = "plugin", seed = 1L),
                "only for a continuous Gaussian mediator and outcome", fixed = TRUE)
   # A binary mediator fitted with lm() has a Gaussian family but is not continuous.
   dm <- d
   dm$M <- as.numeric(d$M > 0)
   exm <- xm216_transplant(base, stats::lm(M ~ X + C, dm), stats::lm(Y ~ X * M + C, dm), data = dm)
-  expect_error(pmed(exm, method = "plugin", n_sim = 300L, seed = 1L),
+  expect_error(pmed(exm, method = "plugin", seed = 1L),
                "only for a continuous Gaussian mediator and outcome", fixed = TRUE)
 })
 
@@ -442,7 +442,7 @@ test_that("a formula response must be a column of the data (#216)", {
   d$Mp <- exp(d$M / 4)
   call <- function(fy, fm) {
     pmed(fy, formula_m = fm, data = d, treatment = "X", mediator = "M",
-         method = "nonparametric_bootstrap", n_boot = 30L, n_sim = 300L, seed = 1L)
+         method = "nonparametric_bootstrap", n_boot = 30L, seed = 1L)
   }
   expect_error(call(log(Yp) ~ X * M + C, M ~ X + C),
                "needs the outcome (`log(Yp)`) as a column of `data`", fixed = TRUE)
@@ -479,7 +479,7 @@ test_that("a nearly collinear full-rank X:M fit runs and is verified (#216)", {
   expect_lt(stats::lm.fit(D, d$Y)$rank, ncol(D))
   run <- function(f, m) {
     pmed(f, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", method = m,
-         n_boot = 20L, n_sim = 300L, seed = 1L)
+         n_boot = 20L, seed = 1L)
   }
   raw <- Y ~ X * M + year + I(year^2) + I(year^3)
   centered <- Y ~ X * M + yc + I(yc^2) + I(yc^3)
@@ -616,12 +616,11 @@ rc_reverse_vcov <- function(ex) {
   ex
 }
 
-rc_boot <- function(ex) pmed(ex, method = "parametric_bootstrap", n_boot = 50, n_sim = 200, seed = 1)
+rc_boot <- function(ex) pmed(ex, method = "parametric_bootstrap", n_boot = 50, seed = 1)
 
 rc_xm <- function(fy = Y ~ X * M + C) {
   d <- rc_data()
-  pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = "plugin",
-       n_sim = 200, seed = 1)@source_extract
+  pmed(fy, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = "plugin", seed = 1)@source_extract
 }
 
 test_that("the parametric bootstrap pairs the covariance matrix with the estimates by name", {

@@ -40,7 +40,7 @@ One number; \code{NA} when it is not finite (overflow).
 \description{
 \verb{E[Y(x, M(x))] - E[Y(x, M(x*))]}, averaged over the covariate rows that P_med uses, with the
 treatment held at x in both terms. Computed exactly from the coefficients (no random numbers), so
-it is not \code{2 * P_med - 1} of the simulated P_med. The arguments are those of \code{.pmed_core_simple()}:
+for a binary outcome it is \code{2 * P_med - 1} of the exact P_med and not of a simulated one. The arguments are those of \code{.pmed_core_simple()}:
 \code{lp_m0} and \code{lp_y0}, when given, already contain the intercepts and replace them.
 }
 \keyword{internal}

@@ -222,60 +222,18 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
 - [x] The first NEWS section names the four NIE properties and the two methods, checked by hand (the gate does not see properties or methods).
 - [x] S1's build equals the release build for the interval code; otherwise the report is marked as older.
 - [x] Release pull request into `main` from `release/0.8.0`, asked for by the author on 2026-12-26.
-- [ ] The author decides on the merge, the tag, the GitHub release and the merge back into `dev`.
+- [x] The author decides on the merge, the tag, the GitHub release and the merge back into `dev` (2026-12-26: "Release when green").
+  - Hosted checks: the first run on `9260ca2a` failed four R CMD check jobs on one test. Hosted checks install S7 1.0.1, where `get("print")` inside the namespace returns a placeholder; this Mac has 0.2.2. Fixed in the test
+    (`31a46c7c`), then all eight green. **Before the next release pull request, run the suite with CRAN S7 and medfit in a scratch library.**
+  - Parity on hosted runners: 0 accuracy FAIL; 2 DRIFT rows on Linux (bootstrap limits .6412 and .7150 against .6384 and .7155), because the normal draws depend on the platform.
+  - Review of `9260ca2a` (integer levels): PASS, three minor points; four tests follow on `dev`.
+  - Merged as `cef1b32f`, tag and GitHub release `v0.8.0`. Live site: 0.8.0, 195 of 195 sitemap addresses return 200. The tag installs into an empty library with CRAN dependencies
+    (medfit 0.21.3, S7 1.0.1, nloptr 2.2.1; on this Mac nloptr compiles only with `FLIBS` set in a temporary Makevars, because R's compiler paths are out of date), and `mbco`, a binary outcome, `confint()`,
+    `as.data.frame()` and `print()` run.
 
-## 0.9.0: #190, closed form (after 0.8.0)
+## 0.9.0
 
-- [ ] **D0. Revise SPEC-190 and review it, before any code.** It takes in the exact P_med for binary outcomes, `(1 + NIE) / 2` (formerly D5), so
-      the dispatch is built once. **The table is the contract:**
-
-  | Model | omitted or `"simulate"` | `"auto"` | `"closed_form"` |
-  |---|---|---|---|
-  | Gaussian M and Y, also `X:M` | simulate | formula | formula |
-  | Binary Y, either M | simulate | `(1 + NIE) / 2` | `(1 + NIE) / 2` |
-  | Binary M, Gaussian Y | simulate | simulate | stop before the seed |
-  | MBCO and parallel | today's formula (explicit `"simulate"` stops) | today's formula | today's formula |
-
-      The tests of D2 to D4 cover every cell of it: each indexed draw equals the independent value, and the pair simulation is replaced by an error on the formula paths, so a silent fallback fails.
-      **The parallel and MBCO row wins over the family rows.** Parallel `mbco` keeps its limits and its missing NIE interval. SPEC-190 still names 0.8.0 and 0.7.1, stops `"closed_form"` for every binary model
-      and uses the 7% spread test; D0 rewrites these. The parallel method has no `n_sim` or `outcome_treatment`, so `evaluator` goes after `seed` there.
-      A missing or invalid residual SD that the **formula** needs stops before `set.seed()`; today's nonparametric runs on extracts without an SD keep working; the nonparametric fallback estimate then has one
-      stated rule. The help says which residual variance each method uses: ML for one-mediator MBCO, corrected for parallel.
-- [ ] **D1. The formula,** called by nothing yet.
-  - Accept: matches an oracle written in the test, additive and `X:M`, reversed and non-unit contrasts, negative slopes;
-    without the factor 2 the test fails; unequal residual SDs against a simulation of 4e6; zero variance and missing SDs follow the spec.
-  - Verify: `devtools::test(filter = "evaluator")`.
-  - Files: `R/compute-core.R`, new `test-evaluator.R`. Size S. Depends on: D0, 0.8.0 released.
-- [ ] **D2. The argument and the plug-in.** Until D3 and D4 the three one-mediator bootstraps stop under `"auto"` and `"closed_form"`.
-  - Accept: an omitted argument gives results identical to 0.8.0 apart from the new diagnostics entries; every refusal in the spec is tested, on all four
-    methods; an unseeded closed-form plug-in leaves the random-number stream alone.
-  - Two commits: the argument with its dispatch, then the plug-in.
-  - Verify: `devtools::test(filter = "evaluator|estimand|mbco|parallel")`; comparison with 0.8.0 (script of P1b).
-  - Files: `R/methods-pmed.R`, `R/generics.R`, `R/compute-core.R`, `R/compute-parallel.R`, `R/compute-mbco.R`,
-    `R/compute-parallel-mbco.R`, `test-evaluator.R`. Size M.
-    Depends on: D1.
-- [ ] **D3. Parametric and nonparametric bootstraps,** with the fallback point estimate.
-  - Accept: same-seed parametric `ie_boot_estimates` match across evaluators; a run below 99% valid draws gets the
-    closed-form point estimate without a second `set.seed()`; each draw equals the formula at its own coefficients and residual SDs (this replaces the 7% spread test); the
-    point estimate and both bounds are checked too, because correct draws do not show a wrong point estimate.
-  - Verify: `devtools::test(filter = "evaluator|bootstrap|sem-extracts")`, with a lavaan and an `lm` extract.
-  - Files: `R/compute-bootstrap.R`, `R/compute-core.R`, `test-evaluator.R`. Size S. Depends on: D2.
-- [ ] **D4. Model bootstrap, `summary()` and documentation.**
-  - Accept: the closed-form path uses no common-random-number anchor; its stops leave `.Random.seed` unchanged, tested with a seed; the help
-    page and the interval article say which residual variance is used.
-  - Verify: `devtools::test(filter = "evaluator|model-bootstrap|print")`.
-  - Files: `R/compute-model-bootstrap.R`, `R/compute-core.R`, `R/methods-pmed.R`, `R/methods-print.R`, `vignettes/confidence-intervals.qmd`, `NEWS.md`,
-    `test-evaluator.R`. Size M. Depends on: D3.
-
-### Checkpoint D
-- [ ] Review of the computation closed before S2 (as before S1).
-- [ ] Seeded default results are identical to 0.8.0 apart from the listed diagnostics, for every method, on `lm`, `glm`, `X:M`, lavaan and parallel models.
-- [ ] **S2. Coverage run on Hopper, once:** all three bootstraps, closed form against simulation, October design 1 with N = 250 and 1000 (12 cells),
-      the same 2,000 datasets and starting streams for both evaluators, paired differences with their standard error, manifest first. Binary outcomes: the implied coverage from S1, labeled so, after a few saved S1
-      runs are repeated with 0.9.0 and agree.
-      Recorded and reported like S1.
-- [ ] Parity script: 0 accuracy FAIL; every DRIFT row reported. Pull request into `dev`.
-- [ ] Documentation as in E6: `evaluator`, its default and refusals, `n_sim`, seeds, which residual variance each method uses. Then the release checklist of 0.8.0 again.
+Moved to `tasks/plan-release-0.9.0.md` on 2026-12-26 and changed there: the exact P_med becomes the default. The findings below that name D0 to D5, S2 or Checkpoint D refer to the version in this file up to `cef1b32f`.
 
 ## Risks
 

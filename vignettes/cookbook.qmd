@@ -36,15 +36,26 @@ d$Y <- 0.4 * d$M + 0.2 * d$X + 0.2 * d$C + rnorm(n)
 
 ```{r}
 fit <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d,
-            treatment = "X", mediator = "M", method = "plugin", seed = 1)
+            treatment = "X", mediator = "M", method = "plugin")
 fit@estimate
 ```
 
 `"plugin"` returns the point estimate with no interval. Use it for quick checks.
-It simulates `n_sim` pairs of outcomes (10,000 by default), so it changes slightly with the seed; raise `n_sim`,
-for example to 1e6, for a stable value. The parametric and nonparametric bootstraps report the mean of their
+It is computed from the fitted coefficients without simulation, so it needs no seed. The parametric and nonparametric bootstraps report the mean of their
 draws, so their estimates differ slightly from it. When too many nonparametric draws fail and the interval is
 withheld, the estimate is the plug-in value.
+
+## Reproduce a simulated result of an earlier version
+
+Exact values are new in version 0.9.0; earlier versions simulated $P_{med}$. Ask for that with `evaluator = "simulate"`, with the same `seed` and `n_sim`:
+
+```{r}
+pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M",
+     method = "parametric_bootstrap", n_boot = 500, n_sim = 10000, seed = 1, evaluator = "simulate")
+```
+
+`"mbco"` and models with several mediators never simulated $P_{med}$, so they need nothing and stop with
+`evaluator = "simulate"`.
 
 ## Choose the treatment contrast
 
@@ -55,7 +66,7 @@ so code a factor or character column as 0/1 first:
 d$arm <- ifelse(d$X > 0, "treated", "control")   # a two-group label, for illustration
 d$X01 <- as.integer(d$arm == "treated")
 pmed(Y ~ X01 + M + C, formula_m = M ~ X01 + C, data = d,
-     treatment = "X01", mediator = "M", method = "plugin", seed = 1)
+     treatment = "X01", mediator = "M", method = "plugin")
 ```
 
 For a continuous treatment, name two values that are meaningful in your study:
@@ -184,8 +195,8 @@ Columns that neither formula uses may contain missing values.
 
 ## Reproducibility
 
-Pass `seed` to every call. Plug-in calls honor it, MBCO is deterministic, and bootstrap
-methods draw from `seed`.
+Pass `seed` to every bootstrap call. The plug-in and MBCO are deterministic and need none (a plug-in
+with `evaluator = "simulate"` does).
 
 ::: {.next-action}
 **Next:** read [Sensitivity analysis](sensitivity-analysis.html). If a call stops, see [Troubleshooting](troubleshooting.html).

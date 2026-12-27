@@ -21,8 +21,7 @@ test_that("mbco point estimate matches the plugin/closed-form P_med", {
   )
   plug <- pmed(Y ~ X + M,
     formula_m = M ~ X, data = data,
-    treatment = "X", mediator = "M", method = "plugin",
-    n_sim = 2e5, seed = 5
+    treatment = "X", mediator = "M", method = "plugin", seed = 5
   )
   expect_equal(res@estimate, plug@estimate, tolerance = 0.02)
   expect_equal(res@ie_estimate, plug@ie_estimate, tolerance = 1e-8)

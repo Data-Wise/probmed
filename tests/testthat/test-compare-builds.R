@@ -72,3 +72,17 @@ test_that("a result is copied without its call, and a used random number is seen
   e <- cb_run(function() stop("no"))
   expect_identical(e$result$message, "no")
 })
+
+test_that("--simulate reaches the calls that can simulate P_med, and no others", {
+  expect_true(cb_simulates(FALSE, "plugin"))
+  expect_false(cb_simulates(FALSE, "mbco"))
+  expect_false(cb_simulates(TRUE, "plugin"))
+  f <- cb_simulating(function(object, ...) list(...))
+  one <- medfit::extract_mediation(stats::lm(M ~ X, d <- data.frame(X = 1:9, M = (1:9)^2, Y = sin(1:9))),
+                                   model_y = stats::lm(Y ~ X + M, d), treatment = "X", mediator = "M")
+  expect_identical(f(one, n_boot = 3), list(n_boot = 3, method = "parametric_bootstrap", evaluator = "simulate"))
+  expect_identical(f(Y ~ X, method = "plugin")$evaluator, "simulate")
+  expect_identical(f(one, method = "mbco"), list(method = "mbco"))
+  par <- extract_parallel(generate_parallel_data(n = 60, seed = 8))
+  expect_identical(f(par, method = "plugin"), list(method = "plugin"))
+})

@@ -13,7 +13,8 @@
   n_boot = 1000,
   ci_level = 0.95,
   seed = NULL,
-  ...
+  ...,
+  evaluator = c("exact", "simulate")
 )}
 }
 \arguments{
@@ -32,6 +33,9 @@
 \item{seed}{Optional integer seed.}
 
 \item{...}{Passed to the method. \code{weights}, \code{offset} and \code{subset} raise an error.}
+
+\item{evaluator}{\code{"exact"}, the only value here: P_med of several mediators is always computed from a formula.
+Give it by name.}
 }
 \description{
 Computes the joint P_med for k parallel mediators (all moved together from

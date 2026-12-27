@@ -86,7 +86,7 @@
   .parallel_refit_warn(refit, extract)
   res@diagnostics <- c(res@diagnostics, list(
     refit_verified = refit$status, refit_reason = refit$reason,
-    refit_recorded = .recorded_fit(extract)$plain
+    refit_recorded = .recorded_fit(extract)$plain, evaluator = "exact"
   ))
   .attach_nie(res, extract, x_ref, x_value)
 }

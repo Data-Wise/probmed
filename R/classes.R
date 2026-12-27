@@ -47,7 +47,11 @@ mediate_class <- S7::new_S3_class("mediate")
 #' @param diagnostics List: method-specific numerical interval diagnostics and
 #'   the outcome of the refit check of [pmed()]: `refit_verified` (`TRUE`, or
 #'   `NA` when the check could not run), `refit_reason`, `refit_vcov_agrees` and
-#'   `refit_recorded` (`TRUE` when medfit recorded no offset and no weights other than 1)
+#'   `refit_recorded` (`TRUE` when medfit recorded no offset and no weights other than 1).
+#'   `evaluator` says how P_med was computed, `"exact"` or `"simulate"`, and, except for `"mbco"`
+#'   and several mediators, `n_sim` is the number of simulated pairs (`NA` when exact).
+#'   Results saved by versions before 0.9.0 have no `evaluator`; theirs were simulated, except for
+#'   `"mbco"` and several mediators
 #' @param call Call object: original function call
 #' @param nie_estimate Numeric: natural indirect effect on the response scale,
 #'   `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the contrast `x_value` against `x_ref`: a risk

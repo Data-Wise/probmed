@@ -9,7 +9,7 @@ source(script, local = TRUE)
 test_that("the accuracy tolerances are pinned", {
   expect_identical(
     parity_tolerances(),
-    list(pin = 1e-8, sigma = 1e-8, mbco_limit = 1e-6, mbco_lr = 1e-6,
+    list(pin = 1e-8, sigma = 1e-8, exact = 1e-8, mbco_limit = 1e-6, mbco_lr = 1e-6,
          plugin_n_sim = 2e7, binary_n_sim = 2e6, se_mult = 4)
   )
   # At n_sim = 2e7 the 4 SE band is below the 6.4e-4 gap between the OLS and ML
@@ -64,6 +64,22 @@ test_that("planted defects fail the rows meant to catch them", {
   ml <- parity_closed_form(k$a, k$b, sigma_ml, sqrt(k$sse_y / k$n))
   tol <- 4 * sqrt(ols * (1 - ols) / 2e7)
   expect_gt(ml - ols, tol)
+})
+
+test_that("the sensitivity references give the paper's values, and a wrong one fails its row", {
+  k <- parity_imagery_constants()
+  paper <- parity_baselines()$sensitivity
+  expect_identical(paper, c("-0.6" = 0.778802548507, "0.6" = 0.403398280995))
+  expect_lt(max(abs(vapply(c(-0.6, 0.6), parity_sensitivity, 0, k = k) - paper)), 1e-10)
+  expect_equal(parity_sensitivity_crossing(k), 0.42199, tolerance = 1e-5)
+  expect_equal(parity_sensitivity(k, parity_sensitivity_crossing(k)), 0.5, tolerance = 1e-12)
+  # The value without confounding is the plug-in.
+  expect_identical(parity_sensitivity(k, 0), parity_closed_form(k$a, k$b, k$sigma_m_ols, k$sigma_y_ols))
+  # Planted defects: the ML residual SD, and the fitted outcome SD without its correction for rho.
+  ml <- replace(k, "sigma_y_ols", sqrt(k$sse_y / k$n))
+  expect_identical(parity_row("ml", parity_sensitivity(ml, 0.6), paper[["0.6"]], 1e-8)$status, "FAIL")
+  plain <- parity_closed_form(k$a, k$b - 0.6 * k$sigma_y_ols / k$sigma_m_ols, k$sigma_m_ols, k$sigma_y_ols)
+  expect_identical(parity_row("plain", plain, paper[["0.6"]], 1e-8)$status, "FAIL")
 })
 
 test_that("the raw-data profile gives LR = cutoff at the solver limits and fails a shifted limit", {

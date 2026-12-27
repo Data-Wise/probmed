@@ -2,7 +2,7 @@
 #'
 #' `E[Y(x, M(x))] - E[Y(x, M(x*))]`, averaged over the covariate rows that P_med uses, with the
 #' treatment held at x in both terms. Computed exactly from the coefficients (no random numbers), so
-#' it is not `2 * P_med - 1` of the simulated P_med. The arguments are those of `.pmed_core_simple()`:
+#' for a binary outcome it is `2 * P_med - 1` of the exact P_med and not of a simulated one. The arguments are those of `.pmed_core_simple()`:
 #' `lp_m0` and `lp_y0`, when given, already contain the intercepts and replace them.
 #'
 #' @return One number; `NA` when it is not finite (overflow).
@@ -16,6 +16,9 @@
     i_m <- lp_m0
     i_y <- lp_y0
   }
+  # Double, because a product of two integers overflows beyond 2^31 - 1.
+  x_ref <- x_ref + 0
+  x_value <- x_value + 0
   m_t <- unname(i_m + a * x_value)
   m_c <- unname(i_m + a * x_ref)
   u <- unname(i_y + c_prime * x_value)
@@ -186,11 +189,11 @@
 #' @keywords internal
 .nie_fit <- function(extract, x_ref, x_value) {
   if (S7::S7_inherits(extract, medfit::ParallelMediationData)) {
-    return(.nie_finite(sum(extract@a_paths * extract@b_paths) * .contrast(x_ref, x_value)))
+    return(.nie_finite(sum((extract@a_paths + 0) * extract@b_paths) * .contrast(x_ref, x_value)))
   }
   b <- .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
   if (.is_gaussian(extract@family_m) && .is_gaussian(extract@family_y)) {
-    return(.nie_finite(unname(extract@a_path * b) * .contrast(x_ref, x_value)))
+    return(.nie_finite(unname((extract@a_path + 0) * b) * .contrast(x_ref, x_value)))
   }
   # Rebuilding the design may evaluate a term that draws random numbers.
   std <- .with_preserved_rng(.std_for(extract, extract@estimates))

@@ -48,12 +48,12 @@ nt_ex <- function(fm = nt_fm, fy = nt_fy, tx = "X", med = "M", drop_data = FALSE
 }
 
 nt_run <- function(ex, method = "plugin", seed = 1) {
-  suppressWarnings(pmed(ex, method = method, n_boot = 20, n_sim = 200, seed = seed))
+  suppressWarnings(pmed(ex, method = method, n_boot = 20, seed = seed))
 }
 
 nt_formula <- function(fm = nt_fm, fy = nt_fy, tx = "X", method = "plugin", data = nt_data()) {
   suppressWarnings(pmed(fy, formula_m = fm, data = data, treatment = tx, mediator = "M",
-                        method = method, n_boot = 20, n_sim = 200, seed = 1))
+                        method = method, n_boot = 20, seed = 1))
 }
 
 nt_message <- function(expr) {
@@ -251,8 +251,8 @@ test_that("a column named like a level of an unrelated factor is not that level"
   run <- function(fm, fy, tx) {
     ex <- ext(fm, fy, tx)
     fml <- suppressWarnings(pmed(fy, formula_m = fm, data = d, treatment = tx, mediator = "m1",
-                                 method = "plugin", n_sim = 200, seed = 1))
-    expect_identical(suppressWarnings(nt_run(ex))@estimate, fml@estimate)
+                                 method = "plugin", seed = 1))
+    expect_equal(suppressWarnings(nt_run(ex))@estimate, fml@estimate, tolerance = 1e-12)
   }
   expect_runs(run(m1 ~ X + m2, Y ~ X + m1 + m2, "X"))
   expect_runs(run(m1 ~ X + m * C, Y ~ X + m1 + m, "X"))
@@ -355,7 +355,7 @@ test_that("a contrast column in an interaction is not read as a factor level", {
   ex <- ext(M ~ G * X, Y ~ X + M, contrasts = list(G = "contr.sum"))
   expect_true(all(c("G1", "G1:X") %in% ex@mediator_predictors))
   for (method in c("plugin", "parametric_bootstrap")) {
-    expect_unsupported(suppressWarnings(pmed(ex, method = method, n_boot = 20, n_sim = 200, seed = 1)), "G1:X")
+    expect_unsupported(suppressWarnings(pmed(ex, method = method, n_boot = 20, seed = 1)), "G1:X")
   }
   ey <- medfit::extract_mediation(stats::lm(M ~ X, d), treatment = "X", mediator = "M", data = d,
                                   model_y = stats::lm(Y ~ X + H * M, d, contrasts = list(H = "contr.sum")))
@@ -384,7 +384,7 @@ test_that("a logical covariate whose name starts the mediator's name is not behi
   d$eligibleTRUE <- d$M
   fy <- Y ~ X + eligibleTRUE + as.numeric(eligible)
   expect_runs(suppressWarnings(pmed(fy, formula_m = eligibleTRUE ~ X, data = d, treatment = "X",
-                                    mediator = "eligibleTRUE", method = "plugin", n_sim = 200, seed = 1)))
+                                    mediator = "eligibleTRUE", method = "plugin", seed = 1)))
   # A real dummy column of a logical variable still counts.
   own <- data.frame(b = c(TRUE, FALSE, TRUE, FALSE), bTRUE = c(1, 0, 1, 0))
   expect_true("b" %in% .own_label_vars("bTRUE", own))
@@ -396,7 +396,7 @@ test_that("a missing value in a dummy column does not separate it from its facto
   d$armB[2] <- NA
   run <- function(fm) {
     suppressWarnings(pmed(Y ~ arm + M + C, formula_m = fm, data = d, treatment = "armB", mediator = "M",
-                          method = "plugin", n_sim = 200, seed = 1))
+                          method = "plugin", seed = 1))
   }
   expect_unsupported(run(M ~ arm + C + factor(arm):C), "C:factor(arm)B")
   expect_unsupported(run(M ~ arm + C + I(arm == "B"):C), "C:I(arm == \"B\")TRUE")

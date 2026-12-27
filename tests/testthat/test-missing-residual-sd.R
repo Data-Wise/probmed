@@ -27,7 +27,7 @@ sd_extract <- function(drop = character(), to = NULL, m = "M", y = "Y") {
 }
 
 sd_pmed <- function(ex, method = "plugin", ...) {
-  suppressWarnings(pmed(ex, x_ref = 0, x_value = 1, method = method, n_boot = 20, n_sim = 500, ...))
+  suppressWarnings(pmed(ex, x_ref = 0, x_value = 1, method = method, n_boot = 20, ...))
 }
 
 test_that("a Gaussian model without a residual SD stops and is named", {
@@ -48,8 +48,8 @@ test_that("extracts with their residual SDs still run, an SD of 0 included", {
   expect_lt(sd_pmed(sd_extract(), seed = 1)@estimate, 0.6)
   # Without mediator noise P_med is pnorm(a * b / (sqrt(2) * sigma_y)).
   ex <- sd_extract("sigma_m", 0)
-  got <- suppressWarnings(pmed(ex, x_ref = 0, x_value = 1, method = "plugin", n_sim = 2e5, seed = 1))
-  expect_equal(got@estimate, stats::pnorm(ex@a_path * ex@b_path / (sqrt(2) * ex@sigma_y)), tolerance = 0.01)
+  got <- suppressWarnings(pmed(ex, x_ref = 0, x_value = 1, method = "plugin", seed = 1))
+  expect_equal(got@estimate, stats::pnorm(ex@a_path * ex@b_path / (sqrt(2) * ex@sigma_y)), tolerance = 1e-12)
 })
 
 test_that("a binary equation needs no residual SD, but its Gaussian partner does", {

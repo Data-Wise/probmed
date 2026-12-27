@@ -49,7 +49,7 @@ test_that("non-separated binary fits record their separation status", {
   d <- data.frame(X = X, M = M, Y = stats::rbinom(n, 1, stats::plogis(0.8 * M)))
   r <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
             mediator = "M", family_y = stats::binomial(),
-            method = "nonparametric_bootstrap", n_boot = 10, n_sim = 2000, seed = 1)
+            method = "nonparametric_bootstrap", n_boot = 10, seed = 1)
   expect_identical(r@diagnostics$separation, c(outcome = "ok"))
   expect_identical(r@diagnostics$separated_draws, 0L)
 })
