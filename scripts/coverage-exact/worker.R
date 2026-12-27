@@ -1,6 +1,6 @@
 # One task of the coverage study of the exact P_med intervals. Run from this folder:
 #   Rscript worker.R <task 1 to 442> <output folder> [first replication] [last replication]
-# The last two arguments make a short trial run. A finished task is not run again.
+# The last two arguments make a short trial run, which never replaces a finished task. A finished task is not run again.
 args <- commandArgs(trailingOnly = TRUE)
 outdir <- args[2]
 source("design.R")
@@ -11,9 +11,12 @@ task <- tasks[tasks$task == as.integer(args[1]), ]
 stopifnot(nrow(task) == 1L)
 reps <- if (length(args) == 4L) as.integer(args[3]):as.integer(args[4]) else task$first:task$last
 file <- file.path(outdir, sprintf("task%04d.rds", task$task))
-if (file.exists(file) && identical(unique(readRDS(file)$replication), reps)) {
-  cat("task", task$task, "is already complete\n")
-  quit(status = 0)
+if (file.exists(file)) {
+  have <- unique(readRDS(file)$replication)
+  if (all(reps %in% have)) {
+    cat("task", task$task, "is already complete\n")
+    quit(status = 0)
+  }
 }
 
 cfg <- BOOT_CONFIGS[[task$k]]

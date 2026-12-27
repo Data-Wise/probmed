@@ -16,10 +16,10 @@ reported: every cell, no pass or fail; coverage among complete intervals and ove
 not_covered: both paths 0 (GitHub #47), b = 0 with a binary outcome, and binary outcomes in general (implied only)
 s1_results: ~/probmed-nie-080/parts on Hopper, 600 files; sha256 of the sorted list "sha256sum task*.rds": 19a93e44b19193d501ae246bba3392412d1dae34ef4e086730ef8b88cf0b4ab8
 pilot: tasks 31, 121, 161, 171, 211, 271, 371, 411, 421, 422, 424, 427, 430, 433, 436, 441 by submit.sh, then check-pilot.R; kept as part of the run unless the code changes
-sha256_design: 6366d36237109b340a6c48a75412bc66031a8bce6410c279fd0a1f56de4fbd0e
-sha256_worker: 6bfa08e659721cfd737fd34bf112967f8f19886e9f99df9e659d98c82e3784e2
-sha256_collate: 2d96356229b4f5d1874739656df9210f306496358813812be27c449e37f07f46
-sha256_check-pilot: 200ff55f6971b5c44e7d861c0b6ca24e95dc50d49d96cd520f92da4432a351c2
+sha256_design: e242d57946acee5a1405c3029ed40c903f03e643ec41b125113bd9ac209c016c
+sha256_worker: 94eb660c63cfc1942eb513c970e060a8ea9825240b82693f90fa37127211239b
+sha256_collate: 1a221a3483c63e645f0196665f8e99dcc2e830b0083207b7d55c01cc028faac4
+sha256_check-pilot: 9391e52ad5c0423b1142679213ddd0b909dff19a46d9d0438a20b17c69eb2397
 sha256_check-design: c04db56f8a3a4486b117a2f2659c342651069f1320938a320324419c9fbafacf
-sha256_submit: 7960cbfda119746412bc2daaa859cdd4c792e3ead46eba7096753c53badef76e
+sha256_submit: 1bbad61e0a4c7c1308a6c958225aefb1a9c0fa15ff232eb8381269d3c3fcf5a0
 sha256_install: ad04b27ff8891934610a16b277047dfec866fe9c0112b5131d2fb28c9f61054c

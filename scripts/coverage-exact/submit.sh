@@ -8,7 +8,7 @@
 #SBATCH --time=06:00:00
 #SBATCH --output=logs/%x_%A_%a.out
 # Array job of the coverage study of the exact P_med intervals. Submit from this folder on Hopper, after `mkdir -p logs parts`:
-#   pilot:  EXACT_COMMIT=<commit> sbatch --array=<tasks of the pilot> submit.sh, then check-pilot.R
+#   pilot:  EXACT_COMMIT=<commit> sbatch --array=<tasks of the pilot> submit.sh, then check-pilot.R ... pilot
 #   all:    EXACT_COMMIT=<commit> sbatch --array=1-442%150 submit.sh       (only after the author's go-ahead)
 # A finished task is skipped, so the same command repeats only what is missing.
 # `module` is not defined in the shell that Slurm starts: load it explicitly, and fail loudly.

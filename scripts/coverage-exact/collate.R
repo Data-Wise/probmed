@@ -18,7 +18,16 @@ cells <- exact_cells()
 stopifnot(nrow(d) == nrow(cells) * n_rep, nrow(implied) == 18L * min(FEW, n_rep), nrow(cause) == 4L * min(FEW, n_rep))
 for (id in cells$cell_id) if (!setequal(d$replication[d$cell_id == id], seq_len(n_rep))) stop(id, ": not every replication once")
 for (x in list(d, implied)) if (any(x$outcome == "error")) stop("unexpected errors: ", paste(unique(x$message[x$outcome == "error"]), collapse = " | "))
-stopifnot(all(d$evaluator[d$outcome == "ran"] == "exact"))
+stopifnot("evaluator" %in% names(d), all(d$evaluator[d$outcome == "ran"] %in% "exact"), all(implied$evaluator[implied$outcome == "ran"] %in% "exact"))
+# One row for each task: where and when it ran, and its streams (S1's numbering: block, then replication).
+task_table <- do.call(rbind, lapply(parts, function(p) {
+  task <- attr(p, "task")
+  session <- attr(p, "session")
+  data.frame(task[c("task", "kind", "cell_id")], first = min(p$replication), last = max(p$replication), stream_block = task$index,
+             simulation_block = if (task$kind == "cause") 47L else NA_integer_, job = session$job, host = session$host,
+             R = session$R, t(session$packages), commit = session$commit, row.names = NULL)
+}))
+if (n_rep == NIE_REPS && !identical(sort(task_table$task), exact_tasks()$task)) stop("not every task is there once")
 
 # An interval counts when both limits are finite and ordered, and the method did not withhold it.
 finite <- function(l, u) is.finite(l) & is.finite(u) & l <= u
@@ -56,7 +65,8 @@ summary <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) {
         stopped = sum(z$outcome == "stopped"), seconds = sum(z$seconds), row.names = NULL)
 }))
 
-# The 24 cells of S1: the same datasets with simulated (S1, 0.8.0) and exact intervals.
+# The 24 cells of S1: the same datasets with the simulated intervals of S1 (probmed 0.7.6.9000 at fdeb1c0e, whose P_med and
+# bootstraps are those of 0.8.0) and with exact intervals.
 old <- do.call(rbind, read(args[2]))
 old <- old[old$replication <= n_rep, ]
 old$pmed_complete <- finite(old$pmed_lower, old$pmed_upper) & old$pmed_ok
@@ -66,6 +76,11 @@ paired <- do.call(rbind, lapply(which(cells$s1), function(i) {
   s <- s[match(new$replication, s$replication), ]
   # The same data: the true values of the rows must agree.
   stopifnot(!anyNA(s$replication), max(abs(s$pmed_rows - new$pmed_rows)) < 1e-12)
+  # The model bootstrap reports the product of the fitted paths, which no random number touches: the same in both studies.
+  if (cells$method[i] == "model_bootstrap") {
+    ran <- s$outcome == "ran" & new$outcome == "ran"
+    stopifnot(identical(s$outcome, new$outcome), max(abs(s$ie - new$ie)[ran]) < 1e-9 * max(1, abs(s$ie[ran])))
+  }
   both <- new$pmed_complete & s$pmed_complete
   hn <- hits(new, "pmed")
   hs <- hits(s, "pmed")
@@ -82,9 +97,13 @@ paired <- do.call(rbind, lapply(which(cells$s1), function(i) {
 agree <- function(l, u, l2, u2) max(0, abs(l - (l2 + 1) / 2), abs(u - (u2 + 1) / 2), na.rm = TRUE)
 implied_summary <- do.call(rbind, lapply(unique(implied$cell_id), function(id) {
   z <- implied[implied$cell_id == id, ]
+  s <- old[old$cell_id == id, ]
+  s <- s[match(z$replication, s$replication), ]
   data.frame(cell_id = id, datasets = nrow(z), stopped = sum(z$outcome == "stopped"), intervals = sum(!is.na(z$pmed_lower)),
              missing_together = identical(is.na(z$pmed_lower), is.na(z$nie_lower)),
-             largest_difference = agree(z$pmed_lower, z$pmed_upper, z$nie_lower, z$nie_upper))
+             largest_difference = agree(z$pmed_lower, z$pmed_upper, z$nie_lower, z$nie_upper),
+             # Only the parametric bootstrap has the coefficient draws of S1.
+             largest_difference_s1 = if (grepl("-parametric_", id)) agree(z$pmed_lower, z$pmed_upper, s$nie_lower, s$nie_upper) else NA_real_)
 }))
 cause_summary <- do.call(rbind, lapply(unique(cause$cell_id), function(id) {
   z <- cause[cause$cell_id == id, ]
@@ -101,6 +120,7 @@ save_csv(summary, "summary")
 save_csv(paired, "paired")
 save_csv(implied_summary, "implied")
 save_csv(cause_summary, "cause")
+save_csv(task_table[order(task_table$task), ], "tasks")
 saveRDS(list(main = d, implied = implied, cause = cause), file.path(out, "coverage-exact-replications.rds"), compress = "xz")
 dput(versions[[1]], file.path(out, "versions.txt"))
 print(summary[summary$effect == "pmed" & summary$target == "rows",

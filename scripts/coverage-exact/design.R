@@ -103,6 +103,8 @@ exact_tasks <- function() {
   out
 }
 
+PILOT <- c(31L, 121L, 161L, 171L, 211L, 271L, 371L, 411L, 421L, 422L, 424L, 427L, 430L, 433L, 436L, 441L)
+
 # Stream block 47: the simulated pairs of the cause check.
 cause_streams <- function(k, reps) {
   g <- 46L * NIE_REPS + (match(k, c(1L, 4L)) - 1L) * FEW + reps
