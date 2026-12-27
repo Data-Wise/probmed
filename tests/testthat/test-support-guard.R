@@ -56,8 +56,7 @@ test_that("supported links still run", {
   for (link in c("logit", "probit")) {
     r <- pmed(Ybin ~ X + M, formula_m = M ~ X, data = d,
               treatment = "X", mediator = "M",
-              family_y = stats::binomial(link = link), method = "plugin",
-              n_sim = 2000, seed = 1)
+              family_y = stats::binomial(link = link), method = "plugin", seed = 1)
     expect_true(r@estimate >= 0 && r@estimate <= 1)
   }
 })
@@ -87,8 +86,7 @@ test_that("covariate interactions and transformed treatment/mediator terms are r
   )
   # Transformed covariates are not the treatment or mediator: allowed.
   r <- pmed(Y ~ X + M + log(abs(C) + 1), formula_m = M ~ X + log(abs(C) + 1),
-            data = d, treatment = "X", mediator = "M", method = "plugin",
-            n_sim = 2000, seed = 1)
+            data = d, treatment = "X", mediator = "M", method = "plugin", seed = 1)
   expect_true(is.finite(r@estimate))
 })
 
@@ -112,8 +110,7 @@ test_that("missing values are rejected before fitting, whichever equation uses t
   d_unused <- d
   d_unused$Ycount[1] <- NA
   r <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d_unused,
-            treatment = "X", mediator = "M", method = "plugin",
-            n_sim = 2000, seed = 1)
+            treatment = "X", mediator = "M", method = "plugin", seed = 1)
   expect_true(is.finite(r@estimate))
 })
 
@@ -174,14 +171,15 @@ test_that("n_sim reaches the core on every single-mediator stochastic path", {
   for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     seen <- integer(0)
     pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-         mediator = "M", method = m, n_boot = 3, n_sim = 321, seed = 1)
+         mediator = "M", method = m, n_boot = 3, n_sim = 321, seed = 1, evaluator = "simulate")
     expect_true(length(seen) >= 1, label = m)
     expect_true(all(seen == 321), label = m)
   }
   # Positive control: the spy sees the default when n_sim is not supplied.
   seen <- integer(0)
   pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-       mediator = "M", method = "parametric_bootstrap", n_boot = 2, seed = 1)
+       mediator = "M", method = "parametric_bootstrap", n_boot = 2, seed = 1, evaluator = "simulate")
+  expect_true(length(seen) >= 1)
   expect_true(all(seen == 10000))
 })
 
@@ -189,9 +187,9 @@ test_that("an explicit seed reproduces every stochastic method", {
   d <- guard_data()
   for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     r1 <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-               mediator = "M", method = m, n_boot = 20, n_sim = 2000, seed = 4)
+               mediator = "M", method = m, n_boot = 20, seed = 4)
     r2 <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-               mediator = "M", method = m, n_boot = 20, n_sim = 2000, seed = 4)
+               mediator = "M", method = m, n_boot = 20, seed = 4)
     expect_identical(r1@estimate, r2@estimate, label = m)
     expect_identical(r1@ci_lower, r2@ci_lower, label = m)
   }
@@ -202,7 +200,7 @@ test_that("larger n_sim reduces Monte Carlo spread of the plug-in", {
   spread <- function(n_sim) {
     stats::sd(vapply(1:30, function(s) pmed(
       Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M",
-      method = "plugin", n_sim = n_sim, seed = s
+      method = "plugin", n_sim = n_sim, seed = s, evaluator = "simulate"
     )@estimate, numeric(1)))
   }
   expect_lt(spread(20000), spread(500))
@@ -244,9 +242,9 @@ test_that("plug-in accepts an unobserved mediator without weakening other guards
   no_data <- latent
   no_data@data <- NULL
   # Neither can be refit-checked (#209): no `M` column, no data.
-  expect_warning(with_data <- pmed(latent, method = "plugin", n_sim = 2000, seed = 1),
+  expect_warning(with_data <- pmed(latent, method = "plugin", seed = 1),
                  "lack the mediator")
-  expect_warning(without_data <- pmed(no_data, method = "plugin", n_sim = 2000, seed = 1),
+  expect_warning(without_data <- pmed(no_data, method = "plugin", seed = 1),
                  "stores no data")
   expect_identical(with_data@estimate, without_data@estimate)
   oracle_sd <- sqrt(2 * (ex@b_path^2 * ex@sigma_m^2 + ex@sigma_y^2))

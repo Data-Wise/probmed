@@ -10,7 +10,7 @@ For treatment X (treated `x`, control `x*`), mediator M, outcome Y:
 
 - P_med = P(Y(x, M(x)) > Y(x, M(x*))) + ½·P(Y(x, M(x)) = Y(x, M(x*)))
 - Treatment is held at `x` for **both** potential outcomes; only the mediator varies (draws independent). The direct effect `c'` cancels, so P_med is mediation-only. > 0.5 = positive mediation; 0.5 = null.
-- Implemented in `.pmed_core_simple()` (`R/compute-core.R`); matches manuscript Definition 1.
+- Computed by `.pmed_exact()` (`R/evaluator.R`), the default since 0.9.0 (#190). `evaluator = "simulate"` uses `.pmed_core_simple()` (`R/compute-core.R`) and gives the results of 0.8.0, for one mediator with the plug-in and the bootstraps. Both match manuscript Definition 1.
 
 ## Commands
 
@@ -39,7 +39,8 @@ R/
 ├── classes.R, generics.R, data.R                      # PmedResult, pmed() generic, multilevel_designs
 ├── methods-pmed.R, methods-print.R                    # pmed() methods; print/summary/plot
 ├── methods-result.R                                   # confint() and as.data.frame() (#195), with their warnings
-├── compute-core.R                                     # core P_med
+├── compute-core.R                                     # dispatch, plug-in, simulated P_med
+├── evaluator.R                                        # `evaluator` argument (#190): `.pmed_exact()`, `.check_evaluator()`
 ├── compute-bootstrap.R                                # parametric + nonparametric bootstrap
 ├── compute-parallel.R, compute-parallel-mbco.R        # parallel mediation (joint P_med); `.parallel_terms_stop()` stops on transformed treatment or mediator terms
 ├── sensitivity.R, sensitivity-probability.R           # pmed_sensitivity(), pmed_probability_sensitivity()
@@ -76,8 +77,8 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (48 test files, 6 helpers). `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
-- `test-parity-gate.R` with `helper-parity.R` (#181) is the numerical parity gate: closed-form, independent-oracle (MBCO helper solver, parametric-bootstrap percentiles) and outcome-shift pin checks on a seeded Gaussian stand-in. The heavy tier sits under `skip_on_cran()` and runs with no skips in the release gate. Layer B, `scripts/parity-manuscript.R` (the manuscript's Imagery calls on `RMediation::memory_exp`, loaded at runtime), is a manual release step, also run on Linux and Windows by `.github/workflows/parity-manuscript.yaml` (a pull request touching the script, the helper or the MBCO and core code, or by hand; the R-CMD-check jobs skip `test-parity-manuscript.R` because `scripts/` is not in the built package): run `Rscript scripts/parity-manuscript.R` before a release PR, copy the step into that release's `tasks/plan-release-*.md`, and report every DRIFT row in the PR. Accuracy rows (dataset pin, OLS sigma, plugin and binary against exact references, MBCO against an independent solver and a raw-data profile) set the exit status; drift rows never do (they include the supplement's eight classrooms). Its pure functions are tested in `test-parity-manuscript.R` (spec `tasks/SPEC-parity-t5-2026-12-19.md`).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (49 test files, 6 helpers). `test-evaluator.R` compares every exact draw with oracles rebuilt from the same resamples. `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `test-parity-gate.R` with `helper-parity.R` (#181) is the numerical parity gate: closed-form, independent-oracle (MBCO helper solver, parametric-bootstrap percentiles) and outcome-shift pin checks on a seeded Gaussian stand-in. The heavy tier sits under `skip_on_cran()` and runs with no skips in the release gate. Layer B, `scripts/parity-manuscript.R` (the manuscript's Imagery calls on `RMediation::memory_exp`, loaded at runtime; the paper's values were simulated, so they run with `evaluator = "simulate"`, and the exact values and the sensitivity figure have accuracy rows), is a manual release step, also run on Linux and Windows by `.github/workflows/parity-manuscript.yaml` (a pull request touching the script, the helper or the MBCO and core code, or by hand; the R-CMD-check jobs skip `test-parity-manuscript.R` because `scripts/` is not in the built package): run `Rscript scripts/parity-manuscript.R` before a release PR, copy the step into that release's `tasks/plan-release-*.md`, and report every DRIFT row in the PR. Accuracy rows (dataset pin, OLS sigma, plugin and binary against exact references, MBCO against an independent solver and a raw-data profile) set the exit status; drift rows never do (they include the supplement's eight classrooms). Its pure functions are tested in `test-parity-manuscript.R` (spec `tasks/SPEC-parity-t5-2026-12-19.md`).
 
 ## Ecosystem
 

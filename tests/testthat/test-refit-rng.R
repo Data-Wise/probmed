@@ -195,12 +195,15 @@ test_that("the computation itself still advances the stream (#223)", {
       ms <- c("plugin", "parametric_bootstrap", "nonparametric_bootstrap",
               if (nm == "single") "model_bootstrap")
       for (m in ms) {
-        # The closed-form parallel plug-in draws nothing.
-        if (nm == "parallel" && m == "plugin") next
         set.seed(5)
         before <- rng_stream()
         suppressWarnings(pmed(exs[[nm]], method = m, n_boot = 5))
-        expect_false(identical(rng_stream(), before), info = paste(nm, m))
+        # A plug-in from a formula draws nothing.
+        expect_identical(identical(rng_stream(), before), m == "plugin", info = paste(nm, m))
+        if (nm == "single" && m == "plugin") {
+          suppressWarnings(pmed(exs[[nm]], method = m, evaluator = "simulate"))
+          expect_false(identical(rng_stream(), before), info = paste(nm, m, "simulate"))
+        }
       }
     }
   })
@@ -211,7 +214,7 @@ test_that("the natural indirect effect does not move the stream", rng_guard({
   ex <- rng_extract(rng_term, y = "B")
   after <- function() {
     set.seed(5)
-    pmed(ex, method = method, n_boot = 3L, n_sim = 20)
+    pmed(ex, method = method, n_boot = 3L)
     rng_stream()
   }
   for (method in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {

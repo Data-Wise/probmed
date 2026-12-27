@@ -35,7 +35,7 @@ rf_saved <- function(version) {
   readRDS(test_path("fixtures", paste0("extracts-medfit-", version, ".rds")))
 }
 
-rf_plugin <- function(ex) pmed(ex, method = "plugin", n_sim = 500, seed = 1)
+rf_plugin <- function(ex) pmed(ex, method = "plugin", seed = 1)
 
 test_that("a recorded weight or offset stops and names the equation", {
   skip_without_record()

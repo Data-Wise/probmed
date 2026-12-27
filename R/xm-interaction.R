@@ -28,7 +28,7 @@ NULL
 #' @keywords internal
 .b_eff <- function(slope, inter, h) {
   if (length(h) != 1L || is.na(h)) return(slope)
-  slope + inter * h
+  slope + inter * (h + 0)
 }
 
 #' Outcome-model treatment level of a marked extract (`NA` when unmarked)

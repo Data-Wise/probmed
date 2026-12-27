@@ -15,6 +15,10 @@
 #' no separation); otherwise both bounds are `NA` with status
 #' `"bootstrap_incomplete"`. Failed draws are never recycled or replaced.
 #'
+#' Without simulation (`evaluator = "exact"`, the default) the point estimate and every draw are
+#' `.pmed_exact()` at their own coefficients and residual SDs. The next paragraph concerns
+#' `evaluator = "simulate"` only.
+#'
 #' Monte Carlo control: every draw evaluates P_med on one shared set of
 #' uniforms `u` (common random numbers), reducing independent per-draw noise.
 #' To remove the shared anchor shift, each draw is re-centered as
@@ -31,7 +35,7 @@
 #'
 #' @keywords internal
 .pmed_model_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
-                             n_sim = 10000, ...) {
+                             n_sim = 10000, evaluator = "exact", ...) {
   if (is.null(extract@data)) {
     stop("method = \"model_bootstrap\" needs the source data (and, for binary ",
          "models, the 'lpSolve' package to check separation).", call. = FALSE)
@@ -58,8 +62,9 @@
   slope <- function(cy) .b_eff(cy[[med]], if (is.null(label)) 0 else cy[[label]], h)
 
   # Point estimate: the fitted-model (standardized) plug-in.
-  point <- .pmed_plugin(extract, x_ref, x_value, n_sim = 100L * n_sim)@estimate
-  u <- .crn_uniforms(n_sim)
+  exact <- evaluator == "exact"
+  point <- .pmed_plugin(extract, x_ref, x_value, n_sim = 100 * n_sim, evaluator = evaluator)@estimate
+  if (!exact) u <- .crn_uniforms(n_sim)
   # The arguments that P_med and the NIE share, from one pair of fitted equations.
   inputs <- function(cm, cy, sm) {
     std <- if (needs_std) {
@@ -78,10 +83,12 @@
   p_u <- function(cm, cy, sm, sy) {
     do.call(.pmed_core_simple, c(inputs(cm, cy, sm), list(sigma_y = sy, n_sim = n_sim, u = u)))
   }
-  # Control variate: the fitted model on the same u.
-  anchor <- p_u(co$m, co$y,
-                if (gaussian_m) sigma_m else NA_real_,
-                if (gaussian_y) sigma_y else NA_real_)
+  # Control variate: the fitted model on the same u. Simulation only.
+  if (!exact) {
+    anchor <- p_u(co$m, co$y,
+                  if (gaussian_m) sigma_m else NA_real_,
+                  if (gaussian_y) sigma_y else NA_real_)
+  }
   ie_point <- unname(co$m[[tx]] * slope(co$y))
 
   eta_m <- drop(design$m %*% co$m)
@@ -103,8 +110,13 @@
     sm <- dr$sigma_m_hat
     sy <- dr$sigma_y_hat
     # Standardized over the ORIGINAL covariate rows (fixed target).
-    est <- tryCatch(p_u(cm, cy, sm, sy) - anchor + point,
-                    error = function(e) NA_real_)
+    if (exact) {
+      value <- do.call(.pmed_exact, c(inputs(cm, cy, sm), list(sigma_y = sy)))
+      est <- value[["pmed"]]
+    } else {
+      est <- tryCatch(p_u(cm, cy, sm, sy) - anchor + point,
+                      error = function(e) NA_real_)
+    }
     if (!is.finite(est) || !is.finite(cm[[tx]] * slope(cy)) ||
         (gaussian_m && !is.finite(sm)) || (gaussian_y && !is.finite(sy))) {
       reasons[i] <- "nonfinite"
@@ -112,7 +124,7 @@
     }
     boot_estimates[i] <- min(max(est, 0), 1)
     ie_boot[i] <- cm[[tx]] * slope(cy)
-    if (binary) nie_boot[i] <- do.call(.nie_binary, inputs(cm, cy, sm))
+    if (binary) nie_boot[i] <- if (exact) value[["nie"]] else do.call(.nie_binary, inputs(cm, cy, sm))
     reasons[i] <- "ok"
   }
 
@@ -159,7 +171,7 @@
       completion_rule = 0.99,
       failures = stats::setNames(as.integer(failures), names(failures)),
       separated_draws = as.integer(sum(reasons == "separated")),
-      n_sim = as.integer(n_sim)
+      n_sim = if (exact) NA_integer_ else as.integer(n_sim)
     ),
     nie_boot_estimates = nie_boot
   )

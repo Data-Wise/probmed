@@ -13,6 +13,7 @@
   n_boot = 1000,
   ci_level = 0.95,
   seed = NULL,
+  evaluator = c("exact", "simulate"),
   ...
 )}
 }
@@ -30,6 +31,8 @@
 \item{ci_level}{Confidence level.}
 
 \item{seed}{Optional integer seed.}
+
+\item{evaluator}{\code{"exact"}, the only value here: P_med of several mediators is always computed from a formula.}
 
 \item{...}{Passed to the method. \code{weights}, \code{offset} and \code{subset} raise an error.}
 }

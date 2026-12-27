@@ -5,7 +5,7 @@ test_that("explicit plugin seed is honored regardless of caller RNG state", {
   d$y <- 0.4 * d$m + stats::rnorm(200)
   run <- function() pmed(y ~ x + m, formula_m = m ~ x, data = d,
                         treatment = "x", mediator = "m", method = "plugin",
-                        seed = 42, n_sim = 1000)
+                        seed = 42, n_sim = 1000, evaluator = "simulate")
   set.seed(101)
   first <- run()@estimate
   set.seed(202)

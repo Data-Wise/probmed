@@ -1,4 +1,4 @@
-# Common random numbers in .pmed_core_simple() (task T21).
+# Common random numbers in .pmed_core_simple() (task T21). They serve evaluator = "simulate" only (#190).
 
 g <- stats::gaussian()
 bl <- stats::binomial()
@@ -67,7 +67,7 @@ test_that("model_bootstrap interval narrows to the exact-evaluation width", {
   d$Y <- 0.3 * d$X + 0.4 * d$M + 0.4 * d$C + stats::rnorm(n)
   r <- suppressWarnings(pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d,
                              treatment = "X", mediator = "M", method = "model_bootstrap",
-                             n_boot = 400, n_sim = 1e4, seed = 11))
+                             n_boot = 400, n_sim = 1e4, seed = 11, evaluator = "simulate"))
   # T20 (exact P_med per draw) median width at this design is 0.0296; the
   # fresh-draw interval was 0.0354.
   w <- r@ci_upper - r@ci_lower
@@ -101,7 +101,7 @@ test_that("draws are centered on the point estimate (control variate)", {
                              treatment = "X", mediator = "M",
                              family_m = stats::binomial(), family_y = stats::binomial(),
                              method = "model_bootstrap", n_boot = 200, n_sim = 1e4,
-                             seed = 3))
+                             seed = 3, evaluator = "simulate"))
   expect_true(r@ci_lower < r@estimate && r@estimate < r@ci_upper)
   expect_lt(r@ci_upper - r@ci_lower, 0.05)
 })

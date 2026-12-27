@@ -24,8 +24,7 @@ test_that("an unused numeric column named like a factor dummy does not change th
   run <- function(dat) {
     pmed(Y ~ X + M + F, formula_m = M ~ X + F, data = dat, treatment = "X",
          mediator = "M", family_y = stats::binomial(),
-         family_m = stats::binomial(), method = "plugin",
-         n_sim = 2000, seed = 7)
+         family_m = stats::binomial(), method = "plugin", seed = 7)
   }
   base <- run(d)
   d2 <- d
@@ -54,7 +53,7 @@ test_that("a numeric column named like a factor dummy is used when it is the mod
   run <- function(dat, f_y, f_m) {
     pmed(f_y, formula_m = f_m, data = dat, treatment = "X", mediator = "M",
          family_y = stats::binomial(), family_m = stats::binomial(),
-         method = "plugin", n_sim = 2000, seed = 7)
+         method = "plugin", seed = 7)
   }
   with_f <- run(d, Y ~ X + M + Fb, M ~ X + Fb)
   d_ren <- d
@@ -66,7 +65,7 @@ test_that("a numeric column named like a factor dummy is used when it is the mod
   fit_y <- stats::glm(Y ~ X + M + Fb, data = d, family = stats::binomial())
   ex <- extract_mediation(fit_m, treatment = "X", mediator = "M",
                           model_y = fit_y, data = d)
-  expect_error(pmed(ex, method = "plugin", n_sim = 500, seed = 1), "cannot tell whether")
+  expect_error(pmed(ex, method = "plugin", seed = 1), "cannot tell whether")
 })
 
 test_that("extracted route resolves unambiguous factor dummies", {
@@ -77,7 +76,7 @@ test_that("extracted route resolves unambiguous factor dummies", {
                           model_y = fit_y, data = d)
   des <- .design_matrices(ex)
   expect_equal(unname(des$m[, "Fb"]), as.numeric(d$F == "b"))
-  r <- pmed(ex, method = "plugin", n_sim = 500, seed = 1)
+  r <- pmed(ex, method = "plugin", seed = 1)
   expect_true(is.finite(r@estimate))
 })
 
@@ -87,7 +86,7 @@ test_that("nonparametric bootstrap with invalid draws is not converged and has n
   d <- ce_gauss_data(n = 50, treated = 1)  # one treated unit: many draws lose all treated rows
   r <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
             mediator = "M", method = "nonparametric_bootstrap",
-            n_boot = 100, n_sim = 500, seed = 11)
+            n_boot = 100, seed = 11)
   expect_false(r@converged)
   expect_true(is.na(r@ci_lower))
   expect_true(is.na(r@ci_upper))
@@ -98,7 +97,7 @@ test_that("nonparametric bootstrap on a healthy design stays converged with a fi
   d <- ce_gauss_data(n = 50, treated = 25)
   r <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
             mediator = "M", method = "nonparametric_bootstrap",
-            n_boot = 100, n_sim = 500, seed = 11)
+            n_boot = 100, seed = 11)
   expect_true(r@converged)
   expect_true(is.finite(r@ci_lower))
   expect_true(is.finite(r@ci_upper))
@@ -115,7 +114,7 @@ test_that("binary bootstraps error clearly when separation cannot be checked", {
       pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
            mediator = "M", family_y = stats::binomial(),
            family_m = stats::binomial(), method = method,
-           n_boot = 20, n_sim = 500, seed = 3),
+           n_boot = 20, seed = 3),
       "separation|lpSolve",
       info = method
     )
@@ -129,7 +128,7 @@ test_that("parametric bootstrap with n_boot = 1 raises an informative n_boot err
   expect_error(
     pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
          mediator = "M", method = "parametric_bootstrap",
-         n_boot = 1, n_sim = 500, seed = 1),
+         n_boot = 1, seed = 1),
     "n_boot"
   )
 })
@@ -139,7 +138,7 @@ test_that("parametric bootstrap with n_boot = 1 raises an informative n_boot err
 ce_boot <- function(method, d, ...) {
   pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M",
        family_y = stats::binomial(), family_m = stats::binomial(),
-       method = method, n_boot = 100, n_sim = 500, seed = 3, ...)
+       method = method, n_boot = 100, seed = 3, ...)
 }
 
 test_that("separated resamples after an OK original are rejected for both bootstraps", {
@@ -164,7 +163,7 @@ test_that("nonparametric bootstrap IE draws are finite and counted valid draws a
   d <- ce_gauss_data(n = 80, treated = 40)
   r <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
             mediator = "M", method = "nonparametric_bootstrap",
-            n_boot = 100, n_sim = 500, seed = 11)
+            n_boot = 100, seed = 11)
   expect_true(all(is.finite(r@boot_estimates)))
   expect_true(all(r@boot_estimates >= 0 & r@boot_estimates <= 1))
   expect_lte(r@diagnostics$n_valid, 100)
@@ -192,7 +191,7 @@ test_that("unchecked draws count against both intervals at the 99 percent bounda
         if (calls > 1L && calls <= loss + 1L) "unchecked" else "ok"
       })
       r <- pmed(Y ~ X + M, M ~ X, d, "X", "M", family_y = stats::binomial(),
-                method = method, n_boot = 100, seed = 11, n_sim = 500)
+                method = method, n_boot = 100, seed = 11)
       expect_equal(r@diagnostics$n_valid, 100 - loss)
       expect_equal(r@diagnostics$failures[["unchecked"]], loss)
       expect_identical(r@converged, loss == 1L)
@@ -218,7 +217,7 @@ test_that("a global vector cannot shadow an extracted factor indicator", {
 test_that("incomplete row resampling reports the original fit and no interval", {
   d <- ce_gauss_data(treated = 1)
   fit <- function(m) pmed(Y ~ X + M, M ~ X, d, "X", "M", method = m,
-                          n_boot = 100, n_sim = 500, seed = 11)
+                          n_boot = 100, seed = 11)
   np <- fit("nonparametric_bootstrap")
   expect_identical(np@estimate, fit("plugin")@estimate)
   expect_identical(np@ie_estimate, fit("plugin")@ie_estimate)
@@ -226,9 +225,12 @@ test_that("incomplete row resampling reports the original fit and no interval", 
 })
 
 test_that("parametric simulation failures cannot produce a valid interval", {
-  testthat::local_mocked_bindings(.pmed_core_simple = function(...) NA_real_)
-  expect_error(pmed(Y ~ X + M, M ~ X, ce_gauss_data(), "X", "M",
-                    n_boot = 2, seed = 1), "non-finite")
+  testthat::local_mocked_bindings(.pmed_core_simple = function(...) NA_real_,
+                                  .pmed_exact = function(...) c(pmed = NA_real_, nie = NA_real_))
+  for (evaluator in c("exact", "simulate")) {
+    expect_error(pmed(Y ~ X + M, M ~ X, ce_gauss_data(), "X", "M",
+                      n_boot = 2, seed = 1, evaluator = evaluator), "non-finite")
+  }
 })
 
 test_that("binary factor labels are not interpreted as one-based codes", {

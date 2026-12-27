@@ -65,7 +65,11 @@ differs from the natural indirect effect on the response scale.}
 \item{diagnostics}{List: method-specific numerical interval diagnostics and
 the outcome of the refit check of \code{\link[=pmed]{pmed()}}: \code{refit_verified} (\code{TRUE}, or
 \code{NA} when the check could not run), \code{refit_reason}, \code{refit_vcov_agrees} and
-\code{refit_recorded} (\code{TRUE} when medfit recorded no offset and no weights other than 1)}
+\code{refit_recorded} (\code{TRUE} when medfit recorded no offset and no weights other than 1).
+\code{evaluator} says how P_med was computed, \code{"exact"} or \code{"simulate"}, and, except for \code{"mbco"}
+and several mediators, \code{n_sim} is the number of simulated pairs (\code{NA} when exact).
+Results saved by versions before 0.9.0 have no \code{evaluator}; theirs were simulated, except for
+\code{"mbco"} and several mediators}
 
 \item{call}{Call object: original function call}
 

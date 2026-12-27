@@ -63,7 +63,7 @@ test_that("plugin P_med (Gaussian GLM) reproduces the closed form", {
   data <- generate_mediation_data(n = 4000, a = 0.5, b = 0.5, c_prime = 0.3, seed = 11)
   res <- pmed(
     Y ~ X + M, formula_m = M ~ X, data = data,
-    treatment = "X", mediator = "M", method = "plugin", n_sim = 2e5, seed = 5
+    treatment = "X", mediator = "M", method = "plugin", seed = 5
   )
   expect_equal(res@estimate, pmed_closed_form(0.5, 0.5), tolerance = 0.02)
 })
@@ -76,7 +76,7 @@ test_that("binary-outcome P_med is non-degenerate and exceeds 0.5", {
   res <- pmed(
     Y ~ X + M, formula_m = M ~ X, data = data,
     treatment = "X", mediator = "M", family_y = stats::binomial(),
-    method = "plugin", n_sim = 2e5, seed = 5
+    method = "plugin", seed = 5
   )
   expect_gt(res@estimate, 0) # strictly interior, not the degenerate 0/1
   expect_lt(res@estimate, 1)
@@ -96,7 +96,7 @@ test_that("parametric bootstrap IE equals a*b and P_med is sane", {
     method = "parametric_bootstrap", n_boot = 400, seed = 7
   )
   plug <- pmed(Y ~ X + M, formula_m = M ~ X, data = data,
-    treatment = "X", mediator = "M", method = "plugin", n_sim = 2e5, seed = 7)
+    treatment = "X", mediator = "M", method = "plugin", seed = 7)
   # IE bootstrap mean must track a*b (not the intercept product it used to)
   expect_equal(res@ie_estimate, plug@ie_estimate, tolerance = 0.05)
   expect_gt(res@estimate, 0.5)

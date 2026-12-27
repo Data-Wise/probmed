@@ -17,12 +17,15 @@
 #' @param n_boot Number of bootstrap samples (minimum 2, default 1000)
 #' @param ci_level Confidence level (default: 0.95)
 #' @param seed Random seed for reproducibility. For single-mediator plug-in
-#'   and bootstrap methods, an explicit seed resets the caller's RNG and the
-#'   computation then advances it. MBCO does not use the seed.
-#' @param n_sim Number of cross-world pairs drawn per evaluation of the P_med
-#'   core (default 10000). Used by the plug-in and bootstrap methods per
-#'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
-#'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
+#'   and bootstrap methods, an explicit seed resets the caller's RNG and a
+#'   bootstrap then advances it. The exact plug-in draws no random numbers. MBCO does not use the seed.
+#' @param n_sim Used only with `evaluator = "simulate"`: the number of outcome pairs simulated for each
+#'   value of P_med (default 10000). `"model_bootstrap"` uses `100 * n_sim` pairs for its point
+#'   estimate. Distinct from `n_boot`. When you set `n_sim` without `evaluator`, the result is exact and a
+#'   message says that `n_sim` is not used.
+#' @param evaluator How the plug-in and the bootstraps compute P_med from a set of coefficients:
+#'   `"exact"` (default) or `"simulate"`, which gives the results of probmed 0.8.0 and earlier. See
+#'   the section "Exact or simulated P_med".
 #' @param outcome_treatment Which contrast level serves as the outcome-model
 #'   treatment level, at which treatment is fixed in both potential outcomes when
 #'   the outcome model has a treatment-by-mediator interaction: `"x_value"`
@@ -36,6 +39,33 @@
 #'   raise an error rather than being ignored; to analyze a subset, pass it as `data`.
 #'
 #' @return PmedResult object
+#'
+#' @section Exact or simulated P_med:
+#' Since version 0.9.0, P_med is computed without simulation (`evaluator = "exact"`). "Exact" means that no
+#' outcomes are simulated to evaluate P_med. The bootstraps still draw coefficients, rows or data at random, so set
+#' `seed`. In the formulas, `Phi` is the standard normal distribution function, `a` the treatment coefficient of the
+#' mediator model, `b` the mediator coefficient of the outcome model, `theta` that slope at the held treatment level
+#' (`b` without an `X:M` term), `D` is `x_value - x_ref`, and `sigma_M` and `sigma_Y` are the residual SDs:
+#'
+#' * Gaussian mediator and outcome: `Phi(a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)))`.
+#' * Binary mediator, Gaussian outcome: `1/2 + (Phi(b / (sqrt(2) * sigma_Y)) - 1/2) * mean(q1 - q0)`, where
+#'   `q1` and `q0` are each row's probabilities of `M = 1` at `x_value` and `x_ref`.
+#' * Binary outcome: `(1 + NIE) / 2`. With a Gaussian mediator and a logit outcome the NIE
+#'   is integrated numerically (error below 4e-9, so below 2e-9 in P_med).
+#'
+#' The plug-in, the parametric bootstrap and the estimate of the model bootstrap use the residual SDs stored in the
+#' extract: corrected for the degrees of freedom from `lm()` and `glm()`, maximum-likelihood values from lavaan. The
+#' draws of the nonparametric and model bootstraps use the corrected SDs of their own refits, also for a lavaan
+#' extract. `"mbco"` uses maximum-likelihood variances, so its estimate can differ slightly from the plug-in.
+#'
+#' With `evaluator = "simulate"` each value of P_med comes from `n_sim` simulated pairs of outcomes, as in earlier
+#' versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
+#' most of all in large samples. Use it to reproduce earlier results. `"mbco"` and models with several mediators
+#' always compute P_med from a formula, so `"simulate"` stops there.
+#'
+#' If a coefficient product is too large to be represented, P_med cannot be computed. The plug-in, the parametric
+#' bootstrap and the estimate of the model bootstrap then stop; a refit counts as a draw that is not valid.
+#' `@diagnostics$evaluator` and `@diagnostics$n_sim` (`NA` when exact) record what was used, and `print()` shows it.
 #'
 #' @details
 #' **Treatment-by-mediator interaction (`X:M`).** For a Gaussian mediator and
@@ -223,13 +253,18 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
                                                 seed = NULL,
                                                 n_sim = 10000,
                                                 outcome_treatment = c("x_value", "x_ref"),
+                                                evaluator = c("exact", "simulate"),
                                                 ...) {
 
   method <- match.arg(method)
   .stop_fit_arguments(...names())
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
+  ev_supplied <- !missing(evaluator)
+  n_sim_supplied <- !missing(n_sim)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+  evaluator <- .check_evaluator(evaluator, ev_supplied, n_sim_supplied, simulates = method != "mbco")
+  if (evaluator == "simulate") .pair_count_stop(n_sim, method)
   .check_supported_formulas(object, formula_m, treatment, mediator,
                             family_y = family_y, family_m = family_m)
   .check_formula_data_complete(object, formula_m, data)
@@ -250,7 +285,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
   fit_m <- stats::glm(formula_m, data = data, family = family_m)
   fit_y <- stats::glm(object, data = data, family = family_y)
   # A data column named `(weights)` or `(offset)` used in a formula becomes glm
-  # prior weights or an offset; the simulation core would ignore either.
+  # prior weights or an offset; the calculation would ignore either.
   if (any(fit_m$prior.weights != 1) || any(fit_y$prior.weights != 1) ||
       !is.null(fit_m$offset) || !is.null(fit_y$offset)) {
     stop("pmed() fitted prior weights or an offset (a column named `(weights)` ",
@@ -302,6 +337,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
     seed = seed,
     n_sim = n_sim,
     outcome_treatment = if (ot_supplied) outcome_treatment,
+    evaluator = evaluator,
     ...
   )
   
@@ -414,12 +450,17 @@ S7::method(pmed, medfit::MediationData) <- function(object,
                                                      seed = NULL,
                                                      n_sim = 10000,
                                                      outcome_treatment = c("x_value", "x_ref"),
+                                                     evaluator = c("exact", "simulate"),
                                                      ...) {
 
   method <- match.arg(method)
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
+  ev_supplied <- !missing(evaluator)
+  n_sim_supplied <- !missing(n_sim)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+  evaluator <- .check_evaluator(evaluator, ev_supplied, n_sim_supplied, simulates = method != "mbco")
+  if (evaluator == "simulate") .pair_count_stop(n_sim, method)
 
   .pmed_compute(
     extract = object,
@@ -431,6 +472,7 @@ S7::method(pmed, medfit::MediationData) <- function(object,
     seed = seed,
     n_sim = n_sim,
     outcome_treatment = if (ot_supplied) outcome_treatment,
+    evaluator = evaluator,
     ...
   )
 }
@@ -483,12 +525,17 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
                                                                 seed = NULL,
                                                                 n_sim = 10000,
                                                                 outcome_treatment = c("x_value", "x_ref"),
+                                                                evaluator = c("exact", "simulate"),
                                                                 ...) {
 
   method <- match.arg(method)
   ot_supplied <- !missing(outcome_treatment)
   outcome_treatment <- match.arg(outcome_treatment)
+  ev_supplied <- !missing(evaluator)
+  n_sim_supplied <- !missing(n_sim)
   .check_controls(x_ref, x_value, n_boot, ci_level, seed, n_sim, method)
+  evaluator <- .check_evaluator(evaluator, ev_supplied, n_sim_supplied, simulates = method != "mbco")
+  if (evaluator == "simulate") .pair_count_stop(n_sim, method)
 
   .pmed_compute(
     extract = .xm_as_mediation(object, outcome_treatment),
@@ -500,6 +547,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
     seed = seed,
     n_sim = n_sim,
     outcome_treatment = if (ot_supplied) outcome_treatment,
+    evaluator = evaluator,
     ...
   )
 }
@@ -561,6 +609,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' @param n_boot Number of bootstrap draws.
 #' @param ci_level Confidence level.
 #' @param seed Optional integer seed.
+#' @param evaluator `"exact"`, the only value here: P_med of several mediators is always computed from a formula.
 #' @param ... Passed to the method. `weights`, `offset` and `subset` raise an error.
 #'
 #' @examples
@@ -589,8 +638,10 @@ S7::method(pmed, medfit::ParallelMediationData) <- function(
     n_boot = 1000,
     ci_level = 0.95,
     seed = NULL,
+    evaluator = c("exact", "simulate"),
     ...) {
   method <- match.arg(method)
+  .check_evaluator(evaluator, !missing(evaluator), simulates = FALSE)
   .stop_renamed_hold_at(...names())
   .stop_fit_arguments(...names())
   # Parallel P_med is closed form: no n_sim, so validate the rest only.

@@ -144,9 +144,9 @@ test_that("binary print and summary count ties with treatment held fixed", {
   fit <- pmed(Y ~ X + M, formula_m = M ~ X, data = d,
               family_m = binomial(), family_y = binomial(),
               treatment = "X", mediator = "M", method = "plugin",
-              x_ref = 1, x_value = 0, n_sim = 20000, seed = 123)
+              x_ref = 1, x_value = 0)
   # Independent fair binary draws give 1/4 strict wins and 1/2 ties.
-  expect_equal(fit@estimate, 0.25 + 0.5 * 0.5, tolerance = 0.02)
+  expect_equal(fit@estimate, 0.25 + 0.5 * 0.5, tolerance = 1e-8)
   for (out in list(capture.output(print(fit)), capture.output(summary(fit)))) {
     expect_true("  Compare Y(0, M(0)) with Y(0, M(1))." %in% out)
     expect_true("  P_med = P(first outcome is higher) + 0.5 * P(tie)." %in% out)
@@ -160,7 +160,7 @@ test_that("print() shows the outcome-model treatment level and interpretation fo
   fit <- function(outcome_treatment) {
     pmed(Y ~ X + M + X:M, formula_m = M ~ X, data = d, treatment = "X",
          mediator = "M", x_ref = -1, x_value = 2, outcome_treatment = outcome_treatment,
-         method = "plugin", n_sim = 2000, seed = 1)
+         method = "plugin", seed = 1)
   }
   out_val <- capture.output(print(fit("x_value")))
   expect_true(any(grepl("a * theta_M(h) at h = 2", out_val, fixed = TRUE)))

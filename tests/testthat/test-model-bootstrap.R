@@ -38,7 +38,7 @@ test_that("bootstrap SD agrees with the delta-method SE (known answer)", {
   skip_on_cran()
   d <- mb_gauss()
   ref <- delta_se_pmed(d)
-  r <- run_mb(d, n_boot = 400, n_sim = 20000, seed = 1)
+  r <- run_mb(d, n_boot = 400, seed = 1)
   boot_sd <- stats::sd(r@boot_estimates)
   expect_lt(abs(boot_sd / ref - 1), 0.20)
   expect_identical(r@diagnostics$interval_status, "ok")
@@ -47,54 +47,61 @@ test_that("bootstrap SD agrees with the delta-method SE (known answer)", {
   # narrower than the reference, so the 20% band can fail.
   noise_sd <- stats::sd(vapply(1:40, function(s) pmed(
     Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
-    mediator = "M", method = "plugin", n_sim = 20000, seed = s)@estimate,
+    mediator = "M", method = "plugin", n_sim = 20000, seed = s, evaluator = "simulate")@estimate,
     numeric(1)))
+  expect_gt(noise_sd, 0)
   expect_gt(abs(noise_sd / ref - 1), 0.5)
 })
 
 test_that("the point estimate is the fitted-model plug-in, not the draw mean", {
   d <- mb_gauss()
-  r <- run_mb(d, n_boot = 30, n_sim = 5000, seed = 9)
+  r <- run_mb(d, n_boot = 30, seed = 9)
   p <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
-            mediator = "M", method = "plugin", n_sim = 500000, seed = 9)
-  # The point estimate uses 100 * n_sim pairs (T21: its MC error is not
-  # averaged away by the percentile interval).
+            mediator = "M", method = "plugin", seed = 9)
   expect_identical(r@estimate, p@estimate)
   expect_false(isTRUE(all.equal(r@estimate, mean(r@boot_estimates))))
 })
 
-test_that("fewer than 99% valid draws give an incomplete interval, never recycled draws", {
+# Fails the given draws. Call 1 is the point estimate; simulation then evaluates the fit once more.
+mb_with_failures <- function(evaluator, draws) {
   d <- mb_gauss(n = 150)
-  core <- .pmed_core_simple
+  name <- if (evaluator == "exact") ".pmed_exact" else ".pmed_core_simple"
+  real <- getFromNamespace(name, "probmed")
+  bad <- draws + if (evaluator == "exact") 1L else 2L
   calls <- 0L
-  fail_every <- function(k) function(...) {
+  mock <- stats::setNames(list(function(...) {
     calls <<- calls + 1L
-    # call 1 is the point estimate; fail every k-th draw after it
-    if (calls > 1L && (calls - 1L) %% k == 0L) NA_real_ else core(...)
+    if (calls %in% bad) real(...) * NA else real(...)
+  }), name)
+  testthat::local_mocked_bindings(!!!mock)
+  n_sim <- if (evaluator == "simulate") list(n_sim = 1000)
+  do.call(run_mb, c(list(d, n_boot = 100, seed = 2, evaluator = evaluator), n_sim))
+}
+
+test_that("fewer than 99% valid draws give an incomplete interval, never recycled draws", {
+  for (evaluator in c("exact", "simulate")) {
+    for (draws in list(c(49L, 99L), 1:100)) {
+      r <- mb_with_failures(evaluator, draws)
+      expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
+      expect_true(is.na(r@ci_lower) && is.na(r@ci_upper))
+      expect_true(is.finite(r@estimate))
+      expect_identical(r@diagnostics$n_valid, 100L - length(draws))
+      expect_identical(r@diagnostics$failures[["nonfinite"]], length(draws))
+      expect_identical(which(is.na(r@boot_estimates)), draws)
+      expect_false(r@converged)
+    }
   }
-  testthat::local_mocked_bindings(.pmed_core_simple = fail_every(50))
-  calls <- 0L
-  r <- run_mb(d, n_boot = 100, n_sim = 1000, seed = 2)   # 2 of 100 fail
-  expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
-  expect_true(is.na(r@ci_lower) && is.na(r@ci_upper))
-  expect_identical(r@diagnostics$n_valid, 98L)
-  expect_identical(r@diagnostics$failures[["nonfinite"]], 2L)
-  expect_identical(sum(is.na(r@boot_estimates)), 2L)
-  expect_false(r@converged)
 })
 
-test_that("exactly 99% valid draws still report the interval", {
-  d <- mb_gauss(n = 150)
-  core <- .pmed_core_simple
-  calls <- 0L
-  testthat::local_mocked_bindings(.pmed_core_simple = function(...) {
-    calls <<- calls + 1L
-    if (calls == 51L) NA_real_ else core(...)
-  })
-  r <- run_mb(d, n_boot = 100, n_sim = 1000, seed = 2)
-  expect_identical(r@diagnostics$n_valid, 99L)
-  expect_identical(r@diagnostics$interval_status, "ok")
-  expect_true(r@ci_lower < r@ci_upper)
+test_that("99% valid draws or more still report the interval", {
+  for (evaluator in c("exact", "simulate")) {
+    for (draws in list(50L, integer(0))) {
+      r <- mb_with_failures(evaluator, draws)
+      expect_identical(r@diagnostics$n_valid, 100L - length(draws))
+      expect_identical(r@diagnostics$interval_status, "ok")
+      expect_true(r@ci_lower < r@ci_upper)
+    }
+  }
 })
 
 test_that("separated draws are counted and reported as failures", {
@@ -108,8 +115,7 @@ test_that("separated draws are counted and reported as failures", {
   r <- suppressWarnings(pmed(Y ~ X + M, formula_m = M ~ X, data = d,
                              treatment = "X", mediator = "M",
                              family_y = stats::binomial(),
-                             method = "model_bootstrap", n_boot = 60,
-                             n_sim = 2000, seed = 3))
+                             method = "model_bootstrap", n_boot = 60, seed = 3))
   expect_gt(r@diagnostics$failures[["separated"]], 0L)
   expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
 })
@@ -126,7 +132,7 @@ test_that("binary models with covariates are standardized in every draw", {
   r <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
             mediator = "M", family_m = stats::binomial(),
             family_y = stats::binomial(), method = "model_bootstrap",
-            n_boot = 50, n_sim = 4000, seed = 4)
+            n_boot = 50, seed = 4)
   expect_identical(r@diagnostics$interval_status, "ok")
   expect_true(r@ci_lower <= r@estimate && r@estimate <= r@ci_upper)
 })
@@ -193,7 +199,7 @@ test_that(".mb_draw() returns one draw's refits and a reason", {
   d$M <- 0.5 * d$X + stats::rnorm(n)
   d$Y <- 0.3 * d$X + 0.4 * d$M + stats::rnorm(n)
   ex <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-             mediator = "M", method = "plugin", n_sim = 100L)@source_extract
+             mediator = "M", method = "plugin")@source_extract
   design <- .design_matrices(ex)
   co <- .split_coefs(ex@estimates, design)
   eta_m <- drop(design$m %*% co$m)

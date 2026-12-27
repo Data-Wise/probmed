@@ -19,6 +19,18 @@ NULL
     (identical(fam, "binomial") && link %in% c("logit", "probit"))
 }
 
+#' Is the inverse link the standard one of the link's name?
+#'
+#' The fit and the simulation use `family$linkinv`; the NIE goes by the name of the link. A Gaussian
+#' side never uses the inverse link.
+#' @keywords internal
+.standard_inverse_link <- function(family) {
+  if (.is_gaussian(family)) return(TRUE)
+  eta <- seq(-30, 30, by = 0.25)
+  standard <- stats::make.link(family$link)$linkinv(eta)
+  isTRUE(tryCatch(max(abs(family$linkinv(eta) - standard)) <= 1e-8, error = function(e) FALSE))
+}
+
 #' Describe a family for an error message
 #' @keywords internal
 .family_label <- function(family) {
@@ -174,7 +186,7 @@ NULL
   bad_m <- .offending_terms(attr(stats::terms(formula_m), "term.labels"), vars)
   if (!is.null(attr(stats::terms(formula_y), "offset")) ||
       !is.null(attr(stats::terms(formula_m), "offset"))) {
-    stop("pmed() does not support `offset()` terms: the simulation core ",
+    stop("pmed() does not support `offset()` terms: the calculation ",
          "would ignore them.", call. = FALSE)
   }
   bad <- c(bad_m, bad_y)
@@ -206,11 +218,15 @@ NULL
     family <- if (side == "mediator") extract@family_m else extract@family_y
     if (!.supported_family(family)) {
       stop(
-        "pmed() cannot simulate a ", .family_label(family), " ", side,
+        "pmed() does not support a ", .family_label(family), " ", side,
         ". Supported: gaussian(identity), binomial(logit), binomial(probit). ",
         "Count, ordinal and other families are not implemented.",
         call. = FALSE
       )
+    }
+    if (!.standard_inverse_link(family)) {
+      stop("The ", side, " model's family is called ", .family_label(family), ", but its inverse link is not the ",
+           "standard one of that name. Fit the model with ", family$family, "(\"", family$link, "\").", call. = FALSE)
     }
   }
   if (.needs_standardization(extract) && is.null(extract@data)) {
@@ -355,6 +371,19 @@ NULL
     )
   }
   invisible(TRUE)
+}
+
+#' Stop when the pairs behind the model bootstrap's estimate cannot be counted
+#'
+#' It simulates `100 * n_sim` pairs.
+#' @keywords internal
+.pair_count_stop <- function(n_sim, method) {
+  most <- .Machine$integer.max %/% 100L
+  if (method == "model_bootstrap" && n_sim > most) {
+    stop("method = \"model_bootstrap\" simulates 100 * n_sim pairs for its estimate; `n_sim` can be at most ", most, ".",
+         call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 #' Validate the numerical controls shared by every method

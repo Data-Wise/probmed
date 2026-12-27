@@ -40,6 +40,18 @@
     !(x@method == "mbco" && .is_parallel_result(x))
 }
 
+# How P_med was computed; nothing for a result saved before 0.9.0, which does not say.
+.print_evaluator <- function(x) {
+  evaluator <- x@diagnostics$evaluator
+  if (identical(evaluator, "exact")) {
+    cat("P_med: exact\n")
+  } else if (identical(evaluator, "simulate")) {
+    cat("P_med: simulated, n_sim = ", format(x@diagnostics$n_sim, scientific = FALSE),
+        if (x@method == "model_bootstrap") ", 100 times as many for the estimate", "\n", sep = "")
+  }
+  invisible(NULL)
+}
+
 #' Print PmedResult
 #'
 #' @name print-PmedResult
@@ -80,6 +92,7 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
 
   cat("\n")
   cat("Inference:", x@method, "\n")
+  .print_evaluator(x)
   if (length(x@diagnostics$pmed)) {
     cat("Interval status (P_med / IE):", x@diagnostics$pmed$status,
         "/", x@diagnostics$ie$status, "\n")
