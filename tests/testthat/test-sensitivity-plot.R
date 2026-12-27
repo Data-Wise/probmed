@@ -379,9 +379,8 @@ test_that("without the class plot() uses the older drawing and autoplot() stops"
 test_that("a medfit that refuses the data gives one warning, one page and the older drawing", {
   local_mocked_bindings(.pps_medfit_class = function() function(...) stop("no such role"))
   r <- sp_result()
-  f <- file.path(withr::local_tempdir(), "p%02d.svg")
-  skip_if_not(capabilities("cairo"))
-  grDevices::svg(f, onefile = FALSE)
+  f <- file.path(withr::local_tempdir(), "p%02d.pdf")
+  grDevices::pdf(f, onefile = FALSE)  # one file per page; svg() needs cairo, which a Mac without XQuartz lacks
   w <- testthat::capture_warnings(plot(r))
   grDevices::dev.off()
   expect_length(w, 1L)
