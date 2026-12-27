@@ -252,7 +252,7 @@ test_that("a column named like a level of an unrelated factor is not that level"
     ex <- ext(fm, fy, tx)
     fml <- suppressWarnings(pmed(fy, formula_m = fm, data = d, treatment = tx, mediator = "m1",
                                  method = "plugin", n_sim = 200, seed = 1))
-    expect_identical(suppressWarnings(nt_run(ex))@estimate, fml@estimate)
+    expect_equal(suppressWarnings(nt_run(ex))@estimate, fml@estimate, tolerance = 1e-12)
   }
   expect_runs(run(m1 ~ X + m2, Y ~ X + m1 + m2, "X"))
   expect_runs(run(m1 ~ X + m * C, Y ~ X + m1 + m, "X"))

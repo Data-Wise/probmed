@@ -226,9 +226,12 @@ test_that("incomplete row resampling reports the original fit and no interval", 
 })
 
 test_that("parametric simulation failures cannot produce a valid interval", {
-  testthat::local_mocked_bindings(.pmed_core_simple = function(...) NA_real_)
-  expect_error(pmed(Y ~ X + M, M ~ X, ce_gauss_data(), "X", "M",
-                    n_boot = 2, seed = 1), "non-finite")
+  testthat::local_mocked_bindings(.pmed_core_simple = function(...) NA_real_,
+                                  .pmed_exact = function(...) c(pmed = NA_real_, nie = NA_real_))
+  for (evaluator in c("exact", "simulate")) {
+    expect_error(pmed(Y ~ X + M, M ~ X, ce_gauss_data(), "X", "M",
+                      n_boot = 2, seed = 1, evaluator = evaluator), "non-finite")
+  }
 })
 
 test_that("binary factor labels are not interpreted as one-based codes", {

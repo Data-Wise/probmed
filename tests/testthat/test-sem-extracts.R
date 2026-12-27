@@ -318,13 +318,35 @@ test_that("ordinary SEM fits get no path warning, and the draws do not change", 
   expect_identical(got, path_warnings(ex)$res@boot_estimates)
 })
 
-test_that("a model without a direct effect and with b fixed at 0 gives no interval", {
+test_that("a model without a direct effect is refitted without one, and only a simulation needs it", {
   skip_if_not_installed("lavaan")
   d <- sem_path_data()
-  ex <- medfit::extract_mediation(lavaan::sem("M ~ X\nY ~ 0*M", d, meanstructure = TRUE),
-                                  treatment = "X", mediator = "M", outcome = "Y")
-  expect_error(suppressWarnings(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1)),
-               "no valid draws")
+  ext <- function(model) {
+    suppressWarnings(medfit::extract_mediation(lavaan::sem(model, d, meanstructure = TRUE),
+                                               treatment = "X", mediator = "M", outcome = "Y"))
+  }
+  free <- ext("M ~ X\nY ~ M")
+  fixed <- ext("M ~ X\nY ~ 0*M")
+  # The direct effect cancels in P_med of a Gaussian model.
+  set.seed(1)
+  want <- replicate(20, {
+    new <- d[sample(1:600, 600, replace = TRUE), ]
+    m <- stats::lm(M ~ X, new)
+    y <- stats::lm(Y ~ M, new)
+    b <- stats::coef(y)[["M"]]
+    stats::pnorm(stats::coef(m)[["X"]] * b / sqrt(2 * (b^2 * stats::sigma(m)^2 + stats::sigma(y)^2)))
+  })
+  got <- path_warnings(free)
+  expect_equal(got$res@boot_estimates, want, tolerance = 1e-10)
+  expect_length(got$note, 0L)
+  # The refit cannot keep a path fixed at 0, and says so, as it does for a model with a direct effect.
+  got <- path_warnings(fixed)
+  expect_equal(got$res@boot_estimates, want, tolerance = 1e-10)
+  expect_match(got$note, "the extract has a = .* and b = 0\\.")
+  for (ex in list(free, fixed)) {
+    expect_error(suppressWarnings(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1,
+                                       evaluator = "simulate")), "no valid draws")
+  }
 })
 
 test_that("the refit note of an SEM accepts integer treatment levels far apart", {

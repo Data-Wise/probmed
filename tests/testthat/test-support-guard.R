@@ -174,14 +174,15 @@ test_that("n_sim reaches the core on every single-mediator stochastic path", {
   for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     seen <- integer(0)
     pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-         mediator = "M", method = m, n_boot = 3, n_sim = 321, seed = 1)
+         mediator = "M", method = m, n_boot = 3, n_sim = 321, seed = 1, evaluator = "simulate")
     expect_true(length(seen) >= 1, label = m)
     expect_true(all(seen == 321), label = m)
   }
   # Positive control: the spy sees the default when n_sim is not supplied.
   seen <- integer(0)
   pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-       mediator = "M", method = "parametric_bootstrap", n_boot = 2, seed = 1)
+       mediator = "M", method = "parametric_bootstrap", n_boot = 2, seed = 1, evaluator = "simulate")
+  expect_true(length(seen) >= 1)
   expect_true(all(seen == 10000))
 })
 
@@ -202,7 +203,7 @@ test_that("larger n_sim reduces Monte Carlo spread of the plug-in", {
   spread <- function(n_sim) {
     stats::sd(vapply(1:30, function(s) pmed(
       Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M",
-      method = "plugin", n_sim = n_sim, seed = s
+      method = "plugin", n_sim = n_sim, seed = s, evaluator = "simulate"
     )@estimate, numeric(1)))
   }
   expect_lt(spread(20000), spread(500))

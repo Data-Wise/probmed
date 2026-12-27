@@ -573,23 +573,34 @@ test_that("valid draws: 990 of 1000 give an interval, 989 do not, and none gives
 test_that("an incomplete nonparametric bootstrap reports the NIE at the fit", {
   ex <- nie_extract("Mb", "Ybb", nie_data(60))
   i <- 0
-  real <- probmed:::.pmed_core_simple
-  r <- with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_sim = 50), .pmed_core_simple = function(...) {
-    i <<- i + 1
-    if (i == 2) NA_real_ else real(...)
-  }, .package = "probmed")
-  expect_identical(which(is.na(r@nie_boot_estimates)), 2L)
-  expect_identical(r@nie_estimate, run_nie(ex, "plugin", n_sim = 50)@nie_estimate)
-  expect_identical(r@diagnostics$nie$status, "bootstrap_incomplete")
+  second_fails <- function(name) {
+    real <- getFromNamespace(name, "probmed")
+    i <<- 0
+    function(...) {
+      i <<- i + 1
+      if (i == 2) real(...) * NA else real(...)
+    }
+  }
+  runs <- list(
+    exact = with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap"), .pmed_exact = second_fails(".pmed_exact"),
+                                 .package = "probmed"),
+    simulate = with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_sim = 50, evaluator = "simulate"),
+                                    .pmed_core_simple = second_fails(".pmed_core_simple"), .package = "probmed")
+  )
+  for (r in runs) {
+    expect_identical(which(is.na(r@nie_boot_estimates)), 2L)
+    expect_identical(r@nie_estimate, run_nie(ex, "plugin")@nie_estimate)
+    expect_identical(r@diagnostics$nie$status, "bootstrap_incomplete")
+  }
 })
 
-test_that("one draw whose NIE alone is not finite withholds the NIE interval only", {
+test_that("with simulation, one draw whose NIE alone is not finite withholds the NIE interval only", {
   ex <- nie_extract("M", "Yb", nie_data(80))
   for (method in boot_methods) {
-    ok <- run_nie(ex, method, n_sim = 50, n_boot = 20L)
+    ok <- run_nie(ex, method, n_sim = 50, n_boot = 20L, evaluator = "simulate")
     i <- 0
     real <- probmed:::.nie_binary
-    r <- with_mocked_bindings(run_nie(ex, method, n_sim = 50, n_boot = 20L), .nie_binary = function(...) {
+    r <- with_mocked_bindings(run_nie(ex, method, n_sim = 50, n_boot = 20L, evaluator = "simulate"), .nie_binary = function(...) {
       i <<- i + 1
       if (i == 4) NA_real_ else real(...)
     }, .package = "probmed")
@@ -687,9 +698,11 @@ test_that("binary models without covariates use each fit's own intercepts", {
   }
 })
 
-test_that("a binary plug-in whose NIE is not finite gives NA and the reason", {
+test_that("a binary plug-in whose NIE is not finite gives NA and the reason, or stops when P_med comes from it", {
   ex <- nie_extract("M", "Yb")
-  r <- with_mocked_bindings(run_nie(ex, "plugin", n_sim = 10), .nie_binary = function(...) NA_real_, .package = "probmed")
+  local_mocked_bindings(.nie_binary = function(...) NA_real_, .package = "probmed")
+  expect_error(run_nie(ex, "plugin"), "cannot compute P_med from this fit")
+  r <- run_nie(ex, "plugin", n_sim = 10, evaluator = "simulate")
   expect_identical(r@nie_estimate, NA_real_)
   expect_identical(r@diagnostics$nie, list(status = "nonfinite", reason = "the NIE is not finite"))
   expect_true("Not reported: the NIE is not finite" %in% shown(r))
@@ -795,5 +808,30 @@ test_that("integer treatment levels far apart also work where only a warning or 
     value <- expect_no_warning(probmed:::.nie_fit(extract, int[1], int[2]))
     expect_true(is.finite(value))
     expect_identical(value, probmed:::.nie_fit(extract, -1.5e9, 1.5e9))
+  }
+})
+
+test_that("without simulation, P_med of a binary outcome fails with the NIE it comes from", {
+  ex <- nie_extract("M", "Yb", nie_data(80))
+  real <- probmed:::.nie_binary
+  for (method in boot_methods) {
+    # The model bootstrap evaluates the fit first.
+    bad <- if (method == "model_bootstrap") 5 else 4
+    i <- 0
+    run <- function() {
+      with_mocked_bindings(run_nie(ex, method, n_boot = 20L), .nie_binary = function(...) {
+        i <<- i + 1
+        if (i == bad) NA_real_ else real(...)
+      }, .package = "probmed")
+    }
+    if (method == "parametric_bootstrap") {
+      expect_error(run(), "non-finite")
+      next
+    }
+    r <- run()
+    expect_identical(which(is.na(r@boot_estimates)), 4L)
+    expect_identical(which(is.na(r@nie_boot_estimates)), 4L)
+    expect_identical(r@diagnostics$failures[["nonfinite"]], 1L)
+    expect_identical(c(r@ci_lower, r@nie_ci_lower), c(NA_real_, NA_real_))
   }
 })

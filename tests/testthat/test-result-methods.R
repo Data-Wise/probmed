@@ -197,10 +197,10 @@ test_that("confint() warns with the reason for a bootstrap NIE interval that is 
 
 test_that("confint() says why the P_med interval of an incomplete bootstrap is missing", {
   i <- 0
-  real <- probmed:::.pmed_core_simple
-  r <- with_mocked_bindings(rm_fit("nonparametric_bootstrap"), .pmed_core_simple = function(...) {
+  real <- probmed:::.pmed_exact
+  r <- with_mocked_bindings(rm_fit("nonparametric_bootstrap"), .pmed_exact = function(...) {
     i <<- i + 1
-    if (i == 2) NA_real_ else real(...)
+    if (i == 2) c(pmed = NA_real_, nie = NA_real_) else real(...)
   }, .package = "probmed")
   expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
   why <- "is not reported: fewer than 99% valid draws."

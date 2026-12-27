@@ -63,38 +63,46 @@ test_that("the point estimate is the fitted-model plug-in, not the draw mean", {
   expect_false(isTRUE(all.equal(r@estimate, mean(r@boot_estimates))))
 })
 
-test_that("fewer than 99% valid draws give an incomplete interval, never recycled draws", {
+# Fails the given draws. Call 1 is the point estimate; simulation then evaluates the fit once more.
+mb_with_failures <- function(evaluator, draws) {
   d <- mb_gauss(n = 150)
-  core <- .pmed_core_simple
+  name <- if (evaluator == "exact") ".pmed_exact" else ".pmed_core_simple"
+  real <- getFromNamespace(name, "probmed")
+  bad <- draws + if (evaluator == "exact") 1L else 2L
   calls <- 0L
-  fail_every <- function(k) function(...) {
+  mock <- stats::setNames(list(function(...) {
     calls <<- calls + 1L
-    # call 1 is the point estimate; fail every k-th draw after it
-    if (calls > 1L && (calls - 1L) %% k == 0L) NA_real_ else core(...)
+    if (calls %in% bad) real(...) * NA else real(...)
+  }), name)
+  testthat::local_mocked_bindings(!!!mock)
+  n_sim <- if (evaluator == "simulate") list(n_sim = 1000)
+  do.call(run_mb, c(list(d, n_boot = 100, seed = 2, evaluator = evaluator), n_sim))
+}
+
+test_that("fewer than 99% valid draws give an incomplete interval, never recycled draws", {
+  for (evaluator in c("exact", "simulate")) {
+    for (draws in list(c(49L, 99L), 1:100)) {
+      r <- mb_with_failures(evaluator, draws)
+      expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
+      expect_true(is.na(r@ci_lower) && is.na(r@ci_upper))
+      expect_true(is.finite(r@estimate))
+      expect_identical(r@diagnostics$n_valid, 100L - length(draws))
+      expect_identical(r@diagnostics$failures[["nonfinite"]], length(draws))
+      expect_identical(which(is.na(r@boot_estimates)), draws)
+      expect_false(r@converged)
+    }
   }
-  testthat::local_mocked_bindings(.pmed_core_simple = fail_every(50))
-  calls <- 0L
-  r <- run_mb(d, n_boot = 100, n_sim = 1000, seed = 2)   # 2 of 100 fail
-  expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
-  expect_true(is.na(r@ci_lower) && is.na(r@ci_upper))
-  expect_identical(r@diagnostics$n_valid, 98L)
-  expect_identical(r@diagnostics$failures[["nonfinite"]], 2L)
-  expect_identical(sum(is.na(r@boot_estimates)), 2L)
-  expect_false(r@converged)
 })
 
-test_that("exactly 99% valid draws still report the interval", {
-  d <- mb_gauss(n = 150)
-  core <- .pmed_core_simple
-  calls <- 0L
-  testthat::local_mocked_bindings(.pmed_core_simple = function(...) {
-    calls <<- calls + 1L
-    if (calls == 51L) NA_real_ else core(...)
-  })
-  r <- run_mb(d, n_boot = 100, n_sim = 1000, seed = 2)
-  expect_identical(r@diagnostics$n_valid, 99L)
-  expect_identical(r@diagnostics$interval_status, "ok")
-  expect_true(r@ci_lower < r@ci_upper)
+test_that("99% valid draws or more still report the interval", {
+  for (evaluator in c("exact", "simulate")) {
+    for (draws in list(50L, integer(0))) {
+      r <- mb_with_failures(evaluator, draws)
+      expect_identical(r@diagnostics$n_valid, 100L - length(draws))
+      expect_identical(r@diagnostics$interval_status, "ok")
+      expect_true(r@ci_lower < r@ci_upper)
+    }
+  }
 })
 
 test_that("separated draws are counted and reported as failures", {
