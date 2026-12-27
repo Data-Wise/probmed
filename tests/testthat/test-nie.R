@@ -214,19 +214,24 @@ test_that("the NIE properties come last, with defaults, and are validated", {
 
 test_that("results saved by older versions still print, summarize and validate", {
   note <- "Note: with several mediators these limits can be too narrow in small samples with strongly correlated mediators (GitHub #248)."
-  for (version in c("0.7.1", "0.7.6")) {
+  for (version in c("0.7.1", "0.7.6", "0.8.0")) {
     old <- readRDS(test_path("fixtures", paste0("results-probmed-", version, ".rds")))
+    expect_identical(old$version, version)
     for (case in names(old$results)) {
       r <- old$results[[case]]
-      expect_false(S7::prop_exists(r, "nie_estimate"))
-      expect_identical(probmed:::.nie(r, "nie_estimate"), NA_real_)
-      expect_identical(probmed:::.nie(r, "nie_boot_estimates"), numeric(0))
+      # 0.8.0 introduced the NIE; none of the three records an evaluator.
+      expect_null(r@diagnostics$evaluator)
+      expect_identical(S7::prop_exists(r, "nie_estimate"), version == "0.8.0")
+      if (version != "0.8.0") {
+        expect_identical(probmed:::.nie(r, "nie_estimate"), NA_real_)
+        expect_identical(probmed:::.nie(r, "nie_boot_estimates"), numeric(0))
+      }
       expect_no_error(S7::validate(r))
       for (f in c("print", "summary")) {
         # S7 1.0 keeps a placeholder that is not a function under these names in the namespace.
         out <- utils::capture.output(get(f, mode = "function")(r))
         want <- old[[f]][[case]]
-        if (case == "parallel_mbco") want <- append(want, note, grep("^Interval status", want))
+        if (case == "parallel_mbco" && version != "0.8.0") want <- append(want, note, grep("^Interval status", want))
         expect_identical(out, want, label = paste(version, case, f))
       }
     }

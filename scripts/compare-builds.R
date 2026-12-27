@@ -1,11 +1,13 @@
 # Compare two installed probmed builds call by call (plan task P1b, tasks/plan-release-0.8.0.md).
 #
-#   Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=path1,path2] [--print]
+#   Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=path1,path2] [--print] [--simulate]
 #
 # OLD_LIB and NEW_LIB are library folders that hold one probmed build each. Each build runs the same calls in its own
 # session, with the same R and the other packages from the usual libraries (set R_LIBS for another medfit). Compared:
 # every property of the result by content, warnings, errors, the random-number state and the next draws. The stored
 # call is not compared, and environments are ignored.
+# --simulate adds evaluator = "simulate" to the new build's calls that can simulate P_med (one mediator, not "mbco"), to
+# compare with a build before 0.9.0, which always simulated there.
 # --allow names paths that may be NEW, such as `nie_estimate` or `diagnostics$evaluator`; a changed or lost value
 # never passes. --print also reports changed printouts (off by default, because a release may change the layout).
 # Exit status: 0 when nothing differs apart from the allowed additions, 1 otherwise.
@@ -192,6 +194,18 @@ cb_cases <- function(d) {
   out
 }
 
+# May this call simulate P_med? Not with "mbco" or several mediators, which refuse evaluator = "simulate".
+cb_simulates <- function(several, method) !several && !identical(method, "mbco")
+
+# pmed() with evaluator = "simulate" where that applies.
+cb_simulating <- function(pmed) {
+  force(pmed)
+  function(object, ..., method = "parametric_bootstrap") {
+    several <- S7::S7_inherits(object, medfit::ParallelMediationData)
+    if (cb_simulates(several, method)) pmed(object, ..., method = method, evaluator = "simulate") else pmed(object, ..., method = method)
+  }
+}
+
 # One call: its result or error, its warnings, its printout, and what it did to the random numbers.
 cb_run <- function(f) {
   set.seed(1)
@@ -212,8 +226,9 @@ cb_run <- function(f) {
        other = list(warnings = warnings, rng = rng, next_draws = draws), printed = printed)
 }
 
-cb_worker <- function(lib, file) {
+cb_worker <- function(lib, file, simulate = FALSE) {
   library("probmed", lib.loc = lib, character.only = TRUE)
+  if (simulate) assign("pmed", cb_simulating(probmed::pmed), envir = globalenv())
   found <- normalizePath(find.package("probmed"))
   if (!startsWith(found, normalizePath(lib))) stop("probmed was loaded from ", found, ", not from ", lib)
   cases <- cb_cases(cb_data())
@@ -225,14 +240,14 @@ cb_worker <- function(lib, file) {
 
 cb_main <- function(args) {
   this <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))
-  if (identical(args[1], "--worker")) return(cb_worker(args[2], args[3]))
+  if (identical(args[1], "--worker")) return(cb_worker(args[2], args[3], identical(args[4], "--simulate")))
   libs <- args[!startsWith(args, "--")]
-  if (length(libs) != 2L) stop("Usage: Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=a,b] [--print]")
+  if (length(libs) != 2L) stop("Usage: Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=a,b] [--print] [--simulate]")
   allow <- strsplit(sub("^--allow=", "", grep("^--allow=", args, value = TRUE)), ",")
   allow <- as.character(unlist(allow))
   files <- c(tempfile(fileext = ".rds"), tempfile(fileext = ".rds"))
   jobs <- lapply(1:2, function(i) {
-    parallel::mcparallel(system2(file.path(R.home("bin"), "Rscript"), shQuote(c(this, "--worker", libs[i], files[i]))))
+    parallel::mcparallel(system2(file.path(R.home("bin"), "Rscript"), shQuote(c(this, "--worker", libs[i], files[i], if (i == 2L && "--simulate" %in% args) "--simulate"))))
   })
   status <- unlist(parallel::mccollect(jobs))
   if (any(status != 0L) || !all(file.exists(files))) stop("A build did not finish its calls.")

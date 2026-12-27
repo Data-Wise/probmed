@@ -45,6 +45,18 @@ test_that("as.data.frame() works for results of older versions, with no NIE", {
   }
 })
 
+test_that("results of 0.8.0 give their stored intervals", {
+  for (case in c("parametric", "nonparametric", "binary", "interaction")) {
+    r <- rm_old(case, "0.8.0")
+    want <- unname(c(r@ci_lower, r@nie_ci_lower, r@ci_upper, r@nie_ci_upper))
+    expect_true(all(is.finite(want)))
+    expect_identical(c(unname(expect_no_warning(ci_of(r)))), want)
+    d <- expect_no_warning(df_of(r))
+    expect_identical(d$estimate, c(r@estimate, r@nie_estimate))
+    expect_identical(c(d$ci_lower, d$ci_upper), want)
+  }
+})
+
 test_that("confint() returns the stored limits at the stored level", {
   for (level in c(0.95, 0.8)) {
     r <- rm_fit(ci_level = level)

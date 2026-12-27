@@ -386,12 +386,16 @@ test_that("simulate really simulates, and leaves the indirect effect of the para
   for (case in ev_cases) {
     for (method in c("plugin", ev_boot)) {
       calls <- 0
+      values <- numeric(0)
       real <- probmed:::.pmed_core_simple
       s <- with_mocked_bindings(ev_run(case, d, method, n_sim = 60, evaluator = "simulate"), .pmed_core_simple = function(...) {
         calls <<- calls + 1
-        real(...)
+        value <- real(...)
+        values <<- c(values, value)
+        value
       }, .package = "probmed")
       expect_identical(calls, switch(method, plugin = 1, model_bootstrap = 6, 4))
+      if (method == "plugin") expect_identical(s@estimate, values) else if (method != "model_bootstrap") expect_identical(s@boot_estimates, values)
       expect_identical(s@diagnostics$evaluator, "simulate")
       expect_identical(s@diagnostics$n_sim, 60L)
       e <- ev_run(case, d, method)
@@ -476,4 +480,124 @@ test_that("n_sim without evaluator gives one message, and only where it used to 
   for (bad in list(0, 1.5, NA, "a")) expect_error(pmed(ex, method = "plugin", n_sim = bad), "`n_sim`")
   # The pair count matters only when pairs are simulated.
   expect_no_error(pmed(ex, method = "model_bootstrap", n_boot = 2L, n_sim = 3e7, evaluator = "exact", seed = 1))
+})
+
+# --- Missing or invalid values (the table of section 4) ------------------------------------------------------------
+
+# pmed() with the given calls of .pmed_exact() returning NA, for one part of its value or for both.
+ev_failing <- function(ex, method, bad, part = c("pmed", "nie"), ...) {
+  real <- probmed:::.pmed_exact
+  calls <- 0L
+  with_mocked_bindings(pmed(ex, method = method, ...), .pmed_exact = function(...) {
+    calls <<- calls + 1L
+    out <- real(...)
+    if (calls %in% bad) out[part] <- NA_real_
+    out
+  }, .package = "probmed")
+}
+
+test_that("a P_med at the fit that is not finite stops the plug-in, the model bootstrap and the fallback", {
+  ex <- ev_extract()
+  why <- "cannot compute P_med from this fit"
+  expect_error(ev_failing(ex, "plugin", 1L), why)
+  expect_error(ev_failing(ex, "model_bootstrap", 1L, n_boot = 4L, seed = 1), why)
+  # Two of 100 draws fail, so the estimate comes from call 101, the fit.
+  expect_error(ev_failing(ex, "nonparametric_bootstrap", c(3L, 9L, 101L), n_boot = 100L, seed = 1), why)
+  # The same in a real case: the product of the paths overflows. pmed() itself stops earlier for an edited extract.
+  ex@a_path <- 1e200
+  ex@b_path <- 1e200
+  ex@sigma_m <- 1e200
+  expect_error(probmed:::.pmed_plugin(ex, 0, 1), why)
+})
+
+test_that("one parametric draw that is not finite stops the call", {
+  expect_error(ev_failing(ev_extract(), "parametric_bootstrap", 3L, n_boot = 10L, seed = 1), "non-finite")
+})
+
+test_that("an exact nonparametric bootstrap counts its valid draws and leaves the stream after the last resample", {
+  d <- ev_data()
+  ex <- ev_extract(d = d)
+  full <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 100L, seed = 1)
+  set.seed(1)
+  for (i in 1:100) sample(1:80, size = 80, replace = TRUE)
+  after <- .Random.seed
+  for (bad in list(integer(0), 50L, c(3L, 99L))) {
+    r <- ev_failing(ex, "nonparametric_bootstrap", bad, n_boot = 100L, seed = 1)
+    expect_identical(.Random.seed, after)
+    expect_identical(r@diagnostics$n_valid, 100L - length(bad))
+    expect_identical(which(is.na(r@boot_estimates)), bad)
+    expect_identical(r@boot_estimates[setdiff(1:100, bad)], full@boot_estimates[setdiff(1:100, bad)])
+    expect_identical(r@diagnostics$failures[["nonfinite"]], length(bad))
+    if (length(bad) < 2L) {
+      expect_identical(r@estimate, mean(r@boot_estimates, na.rm = TRUE))
+      expect_true(r@ci_lower < r@ci_upper)
+    } else {
+      expect_identical(r@estimate, pmed(ex, method = "plugin")@estimate)
+      expect_identical(unname(c(r@ci_lower, r@ci_upper)), c(NA_real_, NA_real_))
+      expect_false(r@converged)
+    }
+  }
+  expect_error(ev_failing(ex, "nonparametric_bootstrap", 1:100, n_boot = 100L, seed = 1), "no valid draws")
+})
+
+test_that("a missing residual SD stops every method that needs it, and the refits have their own", {
+  ex <- ev_extract()
+  want <- pmed(ex, method = "nonparametric_bootstrap", n_boot = 10L, seed = 1)
+  ex@sigma_y <- NULL
+  set.seed(3)
+  before <- .Random.seed
+  for (method in c("plugin", "parametric_bootstrap", "model_bootstrap")) {
+    expect_error(pmed(ex, method = method, n_boot = 10L, seed = 1), "residual")
+  }
+  expect_identical(.Random.seed, before)
+  # Without the check that an extract agrees with its refit, which already stops here.
+  boot <- function(n_boot) probmed:::.pmed_nonparametric_boot(ex, 0, 1, n_boot, 0.95, 1)
+  got <- boot(10L)
+  expect_identical(got@boot_estimates, want@boot_estimates)
+  expect_identical(c(got@ci_lower, got@ci_upper), c(want@ci_lower, want@ci_upper))
+  real <- probmed:::.pmed_exact
+  calls <- 0L
+  local_mocked_bindings(.pmed_exact = function(...) {
+    calls <<- calls + 1L
+    if (calls %in% 1:2) real(...) * NA else real(...)
+  }, .package = "probmed")
+  expect_error(boot(100L), "needs the residual SD of the outcome model")
+})
+
+test_that("with a Gaussian outcome, an NIE that is not finite leaves P_med alone", {
+  skip_if_not_installed("lpSolve")
+  ex <- ev_extract("Mb", "Y")
+  for (method in ev_boot[2:3]) {
+    ok <- pmed(ex, method = method, n_boot = 20L, seed = 1)
+    r <- ev_failing(ex, method, 5L, "nie", n_boot = 20L, seed = 1)
+    for (p in c("estimate", "ci_lower", "ci_upper", "boot_estimates")) expect_identical(S7::prop(r, p), S7::prop(ok, p))
+    expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
+    expect_identical(r@diagnostics$nie$reason, "the NIE of a draw is not finite")
+  }
+})
+
+# --- Printing ------------------------------------------------------------------------------------------------------
+
+test_that("print() and summary() say how P_med was computed", {
+  skip_if_not_installed("nloptr")
+  ex <- ev_extract()
+  line <- function(r, f = "print") {
+    out <- utils::capture.output(get(f, mode = "function")(r))
+    at <- grep("^Inference:", out)
+    expect_identical(grep("^P_med: (exact|simulated)", out), at + 1L)
+    out[at + 1L]
+  }
+  par <- pmed(extract_parallel(generate_parallel_data(n = 100, seed = 8)), method = "plugin")
+  for (f in c("print", "summary")) {
+    for (method in c("plugin", ev_boot, "mbco")) {
+      r <- pmed(ex, method = method, n_boot = 3L, seed = 1)
+      expect_identical(line(r, f), "P_med: exact")
+      if (method == "mbco") next
+      r <- pmed(ex, method = method, n_boot = 3L, n_sim = 200000, evaluator = "simulate", seed = 1)
+      expect_identical(line(r, f), paste0("P_med: simulated, n_sim = 200000", if (method == "model_bootstrap") ", 100 times as many for the estimate"))
+    }
+    expect_identical(line(par, f), "P_med: exact")
+  }
+  r@diagnostics$evaluator <- NULL
+  expect_length(grep("^P_med: (exact|simulated)", utils::capture.output(print(r))), 0L)
 })

@@ -1,7 +1,7 @@
 # Writes results saved by an older probmed build; tests read them to check that old files still print (#191).
 # Install that build in its own library, then run once per build from the package root:
 #   Rscript tests/testthat/fixtures/make-results.R LIB
-# Used for v0.7.1 and v0.7.6, both with medfit 0.21.3.9000 and S7 0.2.2.
+# Used for v0.7.1, v0.7.6 and v0.8.0, all with medfit 0.21.3.9000 and S7 0.2.2.
 lib <- commandArgs(trailingOnly = TRUE)[1]
 library("probmed", lib.loc = lib, character.only = TRUE)
 version <- as.character(utils::packageVersion("probmed", lib.loc = lib))
