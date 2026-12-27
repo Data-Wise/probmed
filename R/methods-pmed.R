@@ -55,8 +55,8 @@
 #' MBCO methods and the model-based bootstrap report the fitted product, the
 #' parametric bootstrap reports the mean of the draw-wise products, and the
 #' nonparametric bootstrap reports the mean of the valid products when at least
-#' 99% of resamples are valid and otherwise the fitted product. Multiplying
-#' `ie_estimate` by `x_value - x_ref` gives the natural indirect effect (NIE)
+#' 99% of resamples are valid and otherwise the fitted product. `nie_estimate`
+#' is `ie_estimate` times `x_value - x_ref`, the natural indirect effect (NIE)
 #' for the contrast. For `x_ref = 0` and `x_value = 1`, `ie_estimate` is on the
 #' NIE scale, and `P_med(h)` specializes to the manuscript's common-variance
 #' interaction result with treatment fixed at 1 (`outcome_treatment = "x_value"`) or at
@@ -549,7 +549,9 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #'
 #' The bootstraps report an interval only when at least 99% of the requested
 #' draws are valid, as the single-mediator bootstraps do; the counts are in
-#' `@diagnostics`. MBCO returns missing bounds when a constrained fit fails.
+#' `@diagnostics`. MBCO returns missing bounds when a constrained fit fails. Its limits can be too narrow in
+#' small samples with strongly correlated mediators, also with status `"ok"`, so the natural indirect
+#' effect gets no MBCO interval (GitHub #248).
 #'
 #' @param object A `medfit::ParallelMediationData` from
 #'   `medfit::extract_mediation(..., structure = "parallel")`.

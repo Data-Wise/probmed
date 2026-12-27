@@ -24,8 +24,8 @@ pairs tie or when increases and decreases are equally likely.
 when the same strictly increasing transformation is applied to both outcomes
 \item \strong{Flexible estimation}: Works with GLMs, SEM (via lavaan), and
 other fitted models
-\item \strong{Comprehensive reporting}: Provides both \eqn{P_{med}} and traditional
-Indirect Effect (\eqn{a \times b}) with bootstrap confidence intervals
+\item \strong{Comprehensive reporting}: Provides both \eqn{P_{med}} and the natural
+indirect effect on the response scale, with confidence intervals
 \item \strong{Multiple mediators}: Supports parallel mediation structures
 \item \strong{Bootstrap inference}: Parametric and nonparametric bootstrap
 for confidence intervals
@@ -57,7 +57,7 @@ The basic workflow involves three steps:
 \enumerate{
 \item Specify your mediation model (outcome and mediator formulas)
 \item Choose an inference method (parametric bootstrap recommended)
-\item Interpret results (both \eqn{P_{med}} and Indirect Effect)
+\item Interpret results (both \eqn{P_{med}} and the natural indirect effect)
 }
 
 \preformatted{

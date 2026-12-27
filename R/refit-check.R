@@ -404,7 +404,7 @@ NULL
   m <- part(design$m, as.numeric(extract@data[[extract@mediator]]), extract@treatment)
   y <- part(design$y, as.numeric(extract@data[[extract@outcome]]), extract@mediator)
   if (is.null(m) || is.null(y)) return(NULL)
-  p <- function(a, b) stats::pnorm(a * b * (x_value - x_ref) / sqrt(2 * (b^2 * m$v + y$v)))
+  p <- function(a, b) stats::pnorm(a * b * .contrast(x_ref, x_value) / sqrt(2 * (b^2 * m$v + y$v)))
   moved <- abs(p(extract@a_path, extract@b_path) - p(m$est, y$est))
   if (!is.finite(moved) || moved <= 0.01) return(NULL)
   g <- function(v) format(v, digits = 4)

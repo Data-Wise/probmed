@@ -99,8 +99,8 @@ variance \code{sigma_Y^2} at both treatment levels; the arm-specific variance
 MBCO methods and the model-based bootstrap report the fitted product, the
 parametric bootstrap reports the mean of the draw-wise products, and the
 nonparametric bootstrap reports the mean of the valid products when at least
-99\% of resamples are valid and otherwise the fitted product. Multiplying
-\code{ie_estimate} by \code{x_value - x_ref} gives the natural indirect effect (NIE)
+99\% of resamples are valid and otherwise the fitted product. \code{nie_estimate}
+is \code{ie_estimate} times \code{x_value - x_ref}, the natural indirect effect (NIE)
 for the contrast. For \code{x_ref = 0} and \code{x_value = 1}, \code{ie_estimate} is on the
 NIE scale, and \code{P_med(h)} specializes to the manuscript's common-variance
 interaction result with treatment fixed at 1 (\code{outcome_treatment = "x_value"}) or at

@@ -205,3 +205,17 @@ test_that("the computation itself still advances the stream (#223)", {
     }
   })
 })
+
+test_that("the natural indirect effect does not move the stream", rng_guard({
+  # Its design is rebuilt from the data, which draws random numbers here.
+  ex <- rng_extract(rng_term, y = "B")
+  after <- function() {
+    set.seed(5)
+    pmed(ex, method = method, n_boot = 3L, n_sim = 20)
+    rng_stream()
+  }
+  for (method in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {
+    without <- with_mocked_bindings(after(), .nie_fit = function(...) 0, .package = "probmed")
+    expect_identical(after(), without)
+  }
+}))

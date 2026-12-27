@@ -1,0 +1,24 @@
+run: NIE coverage study for release 0.8.0 (plan task S1), once
+written: 2026-12-26, before any Slurm job
+package: probmed 0.7.6.9000 at dev commit fdeb1c0e (pull request 261); source package sha256 d9c7fd21674fe638f672c471ec3bed7fcb97bc5f95f1005f95febc3dced44a83
+library: Hopper, R 4.4.0, ~/Rlib/4.4-nie080 (the versions used are saved with every task and must agree)
+data: October designs 1 to 5 (T22 streams, base seed 20261015, cells 22 to 36), and designs 3 and 4 with a = 0 (cells 37 to 40)
+cells: 60. Designs 1 to 5 at N = 50, 250, 1000 with the three bootstraps (45), design 1 with MBCO (3), a = 0 at N = 250, 1000 with the three bootstraps (12)
+replications: 2000 per cell, 10 tasks of 200, array 1-600
+controls: n_boot 1000, n_sim 10000, level 0.95, contrast 0 to 1, logit links
+truth: from the generating parameters, without R/nie.R; for the observed covariate rows and for the population
+population_nie: 0.2, 0.0104586, 0.0470488, 0.0487867, 0.0117443 (designs 1 to 5); 0 with a = 0
+null_cells: single null, a = 0 and b = 0.4 (not "zero effect" in general); outcome intercept -0.43 in design 3, mediator intercept -0.25 in design 4
+random_numbers: the model bootstrap continues the data stream as in October; parametric and nonparametric start substreams 1 and 2
+complete: finite, ordered limits and NIE status "ok"; also interval status "ok" for the refitting bootstraps and a verified limit for MBCO. The parametric bootstrap has no status field.
+stops: separation and "no valid draws" count as misses over all datasets; any other error stops the summary
+reported: for every cell, coverage among complete intervals and over all datasets, each with an exact 95% range; no pass or fail
+precision: standard error about 0.005 at 2000 datasets, so a true .940 is told apart from .95 about half of the time
+not_covered: no cell has both paths at 0 (GitHub #47 is held)
+pilot: tasks 51 (rarest outcome), 221, 351 (MBCO), 461 (slowest cell), 471 and 571 (a = 0) by the same sbatch script; kept as part of the run unless the code changes
+sha256_october_calib_design: 7de91745a7db4bd4726798f6667e9765d4af4666f27f18db551d3ba275b65bb8
+sha256_october_calib_fixtures: 5f36dc8f4487f6c831a12c63e76ff6fb2c9b5ec8f2237ddf2a5533919001c17c
+sha256_design: c4bdcd4d57de612941a6497532138b23ecf5a2fb3d3db8b19b34441949cf690e
+sha256_worker: 0c2f4105b82fd31769d0c83db2f25847b190dae5110db98cfacf5d10f89a2841
+sha256_collate: c23aca2f783a03015a625242d6d6a217b1fe277ec733b5dac343762c9ecc2ddd
+sha256_submit: 655788f6b6c807fa695bbab60bb9c7ab4c40d2c7c331502b66d672894787d0ac

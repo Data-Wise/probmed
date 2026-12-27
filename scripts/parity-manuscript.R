@@ -13,9 +13,9 @@
 # from the MacKinnon et al. 2018 supplement; this MIT script only reads them.
 #
 # Baselines (drift only, never accuracy): the current values with provenance in
-# `parity_baselines()`. The manuscript's docs/RENV-NOTES.md records different
-# plugin values (0.67776800, 0.62684835); the cause is unexplained and the
-# script prints them as such.
+# `parity_baselines()`. The manuscript's docs/RENV-NOTES.md also records 0.67776800 and
+# 0.62684835: these are means of the bootstrap draws, which the paper reported until
+# 2026-11-29, so they are shown next to the bootstrap means and not next to the plug-in.
 
 # --- Pure functions (sourced by tests/testthat/test-parity-manuscript.R) ----
 
@@ -53,13 +53,30 @@ parity_baselines <- function() {
     plugin = 0.67980000, plugin_binary = 0.62935000,
     boot_lower = 0.63839750, boot_upper = 0.71550750,
     mbco_lower_manuscript = 0.64089143, mbco_upper_manuscript = 0.71773741,
-    notes_plugin = 0.67776800, notes_plugin_binary = 0.62684835,
+    notes_boot_mean = 0.67776800, notes_boot_mean_binary = 0.62684835,
+    # Supplement, eight classrooms: replication archive code/figshare-v4/expected.csv in the manuscript
+    # repository (the same in v3), rows per_study 1 to 8; plug-in, 10,000 pairs, seed 2024 before each
+    # classroom, x recoded to 0 = repetition, 1 = imagery.
+    classrooms = c("1" = 0.6328, "2" = 0.6188, "3" = 0.6973, "4" = 0.6995,
+                   "5" = 0.7074, "6" = 0.6511, "7" = 0.7344, "8" = 0.6640),
     provenance = paste(
       "plugin, binary and bootstrap: probmed dev, seed 2024, default n_sim,",
       "the manuscript's recoding of x (measured 2026-12-19);",
       "MBCO manuscript limits: code/mbco_pmed.R, uniroot tol 1e-4"
     )
   )
+}
+
+#' Drift rows of the supplement's eight classrooms. `values` is named by classroom.
+#' Stops unless all eight are there, so that a lost classroom is not an absent row.
+parity_classroom_rows <- function(values) {
+  ref <- parity_baselines()$classrooms
+  if (length(values) != 8L || !setequal(names(values), names(ref))) {
+    stop("The supplement has eight classrooms, named 1 to 8.", call. = FALSE)
+  }
+  do.call(rbind, lapply(names(ref), function(k) {
+    parity_row(paste("classroom", k, "plugin P_med (supplement)"), values[[k]], ref[[k]], 1e-8, "drift")
+  }))
 }
 
 #' Recoded Imagery data as the helper's x, m, y columns (+ y_high). The raw
@@ -191,12 +208,12 @@ parity_run <- function() {
   set.seed(2024)
   plug <- call_me(method = "plugin")@estimate
   add(parity_row("plugin P_med (manuscript call)", plug, bl$plugin, 1e-8, "drift"))
-  add(parity_row("plugin, RENV-NOTES value (known, unexplained)", plug,
-    bl$notes_plugin, 0, "info"))
   set.seed(2024)
   boot <- call_me(method = "parametric_bootstrap")
   add(parity_row("bootstrap lower", boot@ci_lower, bl$boot_lower, 1e-8, "drift"))
   add(parity_row("bootstrap upper", boot@ci_upper, bl$boot_upper, 1e-8, "drift"))
+  add(parity_row("bootstrap mean (in the paper until 2026-11-29)", boot@estimate,
+    bl$notes_boot_mean, 0, "info"))
 
   # Binary outcome: accuracy at n_sim = 2e6 against the exact integral; drift at the manuscript call.
   fyb <- stats::glm(y_high ~ x + m, data = d, family = stats::binomial())
@@ -212,8 +229,20 @@ parity_run <- function() {
     treatment = "x", mediator = "imagery", family_y = "binomial",
     method = "plugin")@estimate
   add(parity_row("binary plugin (manuscript call)", bplug, bl$plugin_binary, 1e-8, "drift"))
-  add(parity_row("binary plugin, RENV-NOTES value (known, unexplained)", bplug,
-    bl$notes_plugin_binary, 0, "info"))
+  set.seed(2024)
+  bboot <- pmed(recall_hi ~ x + imagery, formula_m = imagery ~ x, data = me01,
+    treatment = "x", mediator = "imagery", family_y = "binomial",
+    method = "parametric_bootstrap")@estimate
+  add(parity_row("binary bootstrap mean (in the paper until 2026-11-29)", bboot,
+    bl$notes_boot_mean_binary, 0, "info"))
+
+  # The supplement's table of the eight classrooms.
+  studies <- sort(unique(me01$study))
+  add(parity_classroom_rows(vapply(stats::setNames(studies, studies), function(k) {
+    set.seed(2024)
+    pmed(recall ~ x + imagery, formula_m = imagery ~ x, data = me01[me01$study == k, ],
+      treatment = "x", mediator = "imagery", method = "plugin")@estimate
+  }, numeric(1))))
 
   # MBCO: accuracy against the helper solver, the LR at the limits, and a
   # raw-data profile cross-check (a different code path from the helper).
@@ -239,6 +268,7 @@ parity_run <- function() {
     "| medfit", as.character(utils::packageVersion("medfit")),
     "| RMediation", as.character(utils::packageVersion("RMediation")),
     "| R", as.character(getRversion()), "| RNG", paste(RNGkind(), collapse = "/"), "\n")
+  cat("Tested build:", getNamespaceInfo("probmed", "path"), "\n")
   cat("Baseline provenance:", bl$provenance, "\n\n")
   show <- out
   show[c("value", "reference", "diff", "tol")] <-
