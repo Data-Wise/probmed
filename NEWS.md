@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.10.0 yet.
+
 # probmed 0.10.0
 
 A minor release about the plots of the sensitivity analysis. No function or argument is removed, and no estimate, interval or other number changes.
@@ -26,9 +30,10 @@ This concerns the plots of `pmed_probability_sensitivity()` results.
 ## Known problems
 
 * **Several mediators with `method = "mbco"`:** the limits can still be too narrow or missing when paths are near zero (#248). Compare them with `"parametric_bootstrap"`.
-* **Covariates that are almost a combination of other covariates:** `lm()` can keep them and still fit the model inaccurately. Estimates and intervals can then be
-  wrong without a warning. The fit itself is off, so comparing methods does not help. This was seen with four constructed covariates in a chain, each nearly
-  determined by the one before. Remove such covariates.
+* **Covariates in very small units, or almost a combination of other covariates:** `"parametric_bootstrap"`, the default, can give a wrong interval without a warning, in this and all earlier versions.
+  For example, dividing a covariate by 1e9 changed [0.522, 0.591] to [0.492, 0.615]. Its random draws lose accuracy when the standard errors of the coefficients differ by a factor of
+  about 1e8 or more. Rescale the covariate, or remove the repeated one, or compare with `"nonparametric_bootstrap"`. Only with extreme near-dependence is the `lm()` fit itself, and so every method, affected.
+  (Corrected after the release: the text in 0.10.0 named the wrong cause.)
 
 # probmed 0.9.0
 
