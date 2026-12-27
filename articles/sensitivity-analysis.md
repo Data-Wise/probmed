@@ -103,7 +103,14 @@ s2@range_class_a
 s2@range_attainable
 plot(s2, type = "range")
 plot(s1)
+ggplot2::autoplot(s2, type = "contour")  # a ggplot; needs medfit 0.28.0 or later
 ```
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) works with
+every medfit that probmed accepts. With medfit 0.28.0 or later, medfit
+draws the plots. CRAN does not have it yet; GitHub does. The help page
+[`?"plot-PmedProbabilitySensitivity"`](https://data-wise.github.io/probmed/reference/plot-PmedProbabilitySensitivity.md)
+has the install command and explains the words in the plots.
 
 You choose `rho` to explore possible confounding. The fitted residuals
 cannot estimate it. In this example the outcome model includes the

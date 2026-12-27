@@ -6,6 +6,12 @@ an object that
 accepts. The function comes from the medfit package and is re-exported
 here for convenience.
 
+## Usage
+
+``` r
+extract_mediation(object, ...)
+```
+
 ## Arguments
 
 - object:

@@ -12,14 +12,14 @@ no units, where 0.5 is neutral: a higher and a lower outcome are equally
 likely.
 
 probmed is on GitHub and not on CRAN. Install it with
-`devtools::install_github("Data-Wise/probmed")`.
+`pak::pak("Data-Wise/probmed")`.
 
 [Where to
 start](https://data-wise.github.io/probmed/articles/start-here.md) [All
 functions](https://data-wise.github.io/probmed/reference/index.md)
 [Install](#installation)
 
-[GitHub-only · not on CRAN](#installation)
+[r-universe and GitHub · not on CRAN](#installation)
 
 ## Why P_(med)
 
@@ -75,12 +75,27 @@ shifts.
 [Interpret the
 score](https://data-wise.github.io/probmed/articles/technical-note-estimand.md)
 
-## Install from GitHub
+## Install
 
 ``` r
 
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
+install.packages(
+  "probmed",
+  repos = c(
+    "https://data-wise.r-universe.dev",
+    "https://cloud.r-project.org"
+  )
+)
+```
+
+This installs the latest release from the Data-Wise r-universe.
+
+You can also install the release from GitHub:
+
+``` r
+
+# install.packages("pak")
+pak::pak("Data-Wise/probmed")
 ```
 
 probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
@@ -141,7 +156,7 @@ structures from fitted statistical models.
   : Compute P_med from InteractionMediationData
 - [`pmed()`](https://data-wise.github.io/probmed/reference/pmed-ParallelMediationData.md)
   : Compute parallel (joint) P_med from a ParallelMediationData object
-- [`extract_mediation`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
+- [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md)
   : Extract a Mediation Structure from Fitted Models
 
 ## Sensitivity analysis

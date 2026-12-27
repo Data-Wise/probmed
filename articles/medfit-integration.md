@@ -152,11 +152,11 @@ res_extract
 #> ====================================
 #> 
 #> Estimate: 0.564 
-#> 95% CI: [ 0.547 ,  0.58 ]
+#> 95% CI: [ 0.548 ,  0.582 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.271 
-#> 95% CI: [ 0.192 ,  0.351 ]
+#> Estimate: 0.269 
+#> 95% CI: [ 0.197 ,  0.354 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

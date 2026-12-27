@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.9.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.10.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -118,13 +118,13 @@
 <p><strong>Which way does the mediator shift the outcome?</strong></p>
 <p>probmed is an R package for causal mediation analysis with <code>lm</code>, <code>glm</code> or lavaan models. It computes P<sub>med</sub>, a scale-free effect size.</p>
 <p>Hold treatment fixed and switch the mediator from its control value to its treated value. A higher outcome scores 1, a tie ½ and a lower outcome 0. P<sub>med</sub> is the average score: a probability from 0 to 1 with no units, where 0.5 is neutral: a higher and a lower outcome are equally likely.</p>
-<p>probmed is on GitHub and not on CRAN. Install it with <code>devtools::install_github("Data-Wise/probmed")</code>.</p>
+<p>probmed is on GitHub and not on CRAN. Install it with <code>pak::pak("Data-Wise/probmed")</code>.</p>
 <p class="pm-actions">
 <a href="articles/start-here.html">Where to start</a> <a href="reference/index.html">All functions</a> <a href="#installation">Install</a>
 </p>
 </div>
 <p class="pm-badges">
-<a href="#installation">GitHub-only · not on CRAN</a>
+<a href="#installation">r-universe and GitHub · not on CRAN</a>
 </p>
 <div class="section level2">
 <h2 id="why-pmed">Why P<sub>med</sub><a class="anchor" aria-label="anchor" href="#why-pmed"></a>
@@ -187,11 +187,21 @@ With treatment held at 1, the comparison slightly favors a higher outcome under 
 </div>
 </div>
 <div class="section level2">
-<h2 id="installation">Install from GitHub<a class="anchor" aria-label="anchor" href="#installation"></a>
+<h2 id="installation">Install<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
+<span>  <span class="st">"probmed"</span>,</span>
+<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"https://data-wise.r-universe.dev"</span>,</span>
+<span>    <span class="st">"https://cloud.r-project.org"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>This installs the latest release from the Data-Wise r-universe.</p>
+<p>You can also install the release from GitHub:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span><span class="op">)</span></span></code></pre></div>
 <p>probmed is not on CRAN. It needs <code>medfit</code> 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.</p>
 </div>
 <div class="section level2">
