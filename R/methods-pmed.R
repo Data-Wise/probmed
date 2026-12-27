@@ -609,8 +609,9 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' @param n_boot Number of bootstrap draws.
 #' @param ci_level Confidence level.
 #' @param seed Optional integer seed.
-#' @param evaluator `"exact"`, the only value here: P_med of several mediators is always computed from a formula.
 #' @param ... Passed to the method. `weights`, `offset` and `subset` raise an error.
+#' @param evaluator `"exact"`, the only value here: P_med of several mediators is always computed from a formula.
+#'   Give it by name.
 #'
 #' @examples
 #' set.seed(1)
@@ -638,8 +639,8 @@ S7::method(pmed, medfit::ParallelMediationData) <- function(
     n_boot = 1000,
     ci_level = 0.95,
     seed = NULL,
-    evaluator = c("exact", "simulate"),
-    ...) {
+    ...,
+    evaluator = c("exact", "simulate")) {
   method <- match.arg(method)
   .check_evaluator(evaluator, !missing(evaluator), simulates = FALSE)
   .stop_renamed_hold_at(...names())

@@ -82,6 +82,8 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
   - The report waits for the author, who sees it before the release and can still change the default.
 - [ ] **Release,** by the checklist of 0.8.0, plus the suite with CRAN S7 and medfit before the pull request into `main`.
   - The author saw the S2 results, keeps exact as the default and asked for the release pull request (2026-12-26). `R/`, `NAMESPACE` and `man/` are identical to the build that S2 used (15e1bd69).
+  - Review of the whole change on 257f49d4: three areas, each finding reproduced by a second reviewer. No wrong number. Fixed: the home page and its guards still had the simulated interval of the example; with several mediators `evaluator` took the place of an eighth
+    positional value that 0.8.0 ignored; two leftover sentences about simulation and seeds in the articles. The fix changes one argument's position in the parallel method and nothing that S2 used.
 
 ## After 0.9.0
 
