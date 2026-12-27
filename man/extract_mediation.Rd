@@ -3,6 +3,9 @@
 \name{extract_mediation}
 \alias{extract_mediation}
 \title{Extract a Mediation Structure from Fitted Models}
+\usage{
+extract_mediation(object, ...)
+}
 \arguments{
 \item{object}{The fitted mediator model (\code{lm} or \code{glm}), or a fitted
 lavaan model that holds both equations.}

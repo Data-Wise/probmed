@@ -1038,278 +1038,72 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
   invisible(x)
 }
 
-# ==============================================================================
-# plot(): base graphics, driven by a testable plot specification
-# ==============================================================================
-
-.pps_plot_types <- c("trace", "contour", "range")
-
-#' Complete rectangular grid of Method 2 scenarios for `contour`
-#' @keywords internal
-.pps_regular_grid <- function(sc) {
-  xs <- sort(unique(sc$rho_m))
-  ys <- sort(unique(sc$rho_y))
-  n <- length(xs) * length(ys)
-  ok <- length(xs) >= 2L && length(ys) >= 2L && nrow(sc) == n &&
-    nrow(unique(sc[c("rho_m", "rho_y")])) == n
-  if (!ok) {
-    stop("`type = \"contour\"` needs a regular grid: every `rho_m` x `rho_y` ",
-         "combination (at least two values each) must appear exactly once in ",
-         "`scenarios`.", call. = FALSE)
-  }
-  z <- matrix(NA_real_, length(xs), length(ys))
-  z[cbind(match(sc$rho_m, xs), match(sc$rho_y, ys))] <- sc$p_med
-  list(x = xs, y = ys, z = z)
-}
-
-#' Padded y or x limits that never collapse to a point
-#' @keywords internal
-.pps_limits <- function(v) {
-  r <- range(v, finite = TRUE)
-  w <- diff(r)
-  if (w < 1e-8) return(r + c(-0.05, 0.05))
-  r + c(-0.05, 0.05) * w
-}
-
-#' Plot specification: everything `plot()` draws, as data
-#'
-#' The drawing code only renders this list, so the tests can check the
-#' threshold, ranges, curves and markers without inspecting pixels.
-#' @keywords internal
-.pps_plot_spec <- function(x, type = c("trace", "contour", "range")) {
-  type <- .pps_choice(type, .pps_plot_types, "type")
-  m1 <- identical(x@method, "residual_correlation")
-  if (type == "contour" && m1) {
-    stop("`type = \"contour\"` needs method = \"gaussian_cross_world\" ",
-         "(two correlations).", call. = FALSE)
-  }
-  lower <- identical(x@outcome_order, "lower")
-  prm <- x@diagnostics$params
-  sc <- x@scenarios
-  cr <- x@crossings
-  levels <- list(threshold = x@threshold, neutral = 0.5,
-                 reference = x@reference$closed_form)
-  spec <- list(
-    type = type,
-    title = if (m1) "P_med under A5 vs residual correlation"
-    else "P_med with A5 relaxed (Gaussian cross-world coupling)",
-    subtitle = if (m1) "Held: A5 (independent draws). Varied: rho."
-    else "Relaxed: A5. Fitted marginals fixed.",
-    footer = "Sensitivity range of a scenario analysis; no sampling uncertainty is shown.",
-    levels = levels,
-    ylab = sprintf("P_med (%s outcome favorable)", x@outcome_order),
-    notes = character(0)
-  )
-  if (isTRUE(x@diagnostics$identically_at_threshold)) {
-    spec$notes <- c(spec$notes, sprintf("P equals %.3f over the whole domain.", x@threshold))
-  } else if (!m1 && identical(x@diagnostics$level_set_status, "empty")) {
-    spec$notes <- c(spec$notes,
-                    sprintf("Level %.3f is not reached anywhere in the domain.", x@threshold))
-  }
-  if (type == "trace") {
-    if (m1) {
-      spec$xlab <- "residual correlation rho"
-      o <- order(sc$rho)
-      spec$curves <- list(list(label = "P_med", x = sc$rho[o], y = sc$p_med[o]))
-      spec$reference <- if (min(sc$rho) <= 0 && max(sc$rho) >= 0) {
-        list(x = 0, y = levels$reference)
-      }
-      inside <- cr$in_grid
-      spec$crossing_points <- data.frame(x = cr$rho[inside],
-                                         y = rep(x@threshold, sum(inside)))
-      if (any(!inside)) {
-        outside <- paste(sprintf("%.3f", cr$rho[!inside]), collapse = ", ")
-        spec$notes <- c(
-          spec$notes,
-          sprintf("Crossing at rho = %s is outside the plotted range.", outside)
-        )
-      }
-      spec$xlim <- range(sc$rho)
-    } else {
-      xs <- c(seq(-1, 0, length.out = 101L), seq(0, 1, length.out = 101L)[-1L])
-      spec$xlab <- "cross-world correlation (the other held at 0)"
-      spec$curves <- list(
-        list(label = "rho_m varies (rho_y = 0)", x = xs,
-             y = .pps_m2_p(xs, 0, prm$a, prm$b, prm$sM, prm$s, x@contrast$Delta,
-                           lower = lower)),
-        list(label = "rho_y varies (rho_m = 0)", x = xs,
-             y = .pps_m2_p(0, xs, prm$a, prm$b, prm$sM, prm$s, x@contrast$Delta,
-                           lower = lower))
-      )
-      spec$reference <- list(x = 0, y = levels$reference)
-      pts <- lapply(spec$curves, function(cv) {
-        g <- cv$y - levels$threshold
-        i <- which(g[-length(g)] * g[-1L] < 0)
-        z <- which(g == 0)  # a crossing or touch that lands exactly on a sample
-        x <- c(cv$x[i] + (cv$x[i + 1L] - cv$x[i]) * g[i] / (g[i] - g[i + 1L]), cv$x[z])
-        data.frame(x = x, y = rep(levels$threshold, length(x)))
-      })
-      spec$crossing_points <- do.call(rbind, pts)
-      spec$xlim <- c(-1, 1)
-    }
-    allv <- c(unlist(lapply(spec$curves, `[[`, "y")), levels$threshold, 0.5,
-              levels$reference)
-    spec$ylim <- .pps_limits(allv)
-  } else if (type == "range") {
-    spec$xlab <- "P_med"
-    spec$ranges <- list(attainable = x@range_attainable, evaluated = x@range_evaluated)
-    mk <- function(closed) if (isTRUE(closed)) 16L else 1L
-    if (!m1 && length(x@range_class_a)) {
-      spec$ranges$class_a <- x@range_class_a
-      spec$title <- "P_med under cross-world dependence"
-      spec$subtitle <- "Class A retains joint A2 and relaxes both A5 restrictions."
-      spec$notes <- if (x@range_class_a$log_width < log(5e-5)) {
-        "Endpoints overlap at plot precision. Print the result for the interval widths."
-      } else {
-        "Open endpoints are unattained. The evaluated grid uses Gaussian dependence."
-      }
-    }
-    spec$markers <- lapply(spec$ranges, function(r) {
-      list(lower = mk(r$lower_closed), upper = mk(r$upper_closed))
-    })
-    spec$xlim <- if (m1) {
-      .pps_limits(c(x@range_attainable$lower, x@range_attainable$upper,
-                    x@range_evaluated$lower, x@range_evaluated$upper,
-                    levels$threshold, 0.5, levels$reference))
-    } else {
-      c(0, 1)
-    }
-  } else {
-    g <- .pps_regular_grid(sc)
-    spec$x <- g$x
-    spec$y <- g$y
-    spec$z <- g$z
-    spec$xlab <- "rho_m (potential mediators)"
-    spec$ylab <- "rho_y (outcome errors)"
-    spec$curve <- data.frame(rho_m = cr$rho_m, rho_y = cr$rho_y)
-    spec$reference <- if (min(g$x) <= 0 && max(g$x) >= 0 && min(g$y) <= 0 && max(g$y) >= 0) {
-      list(x = 0, y = 0)
-    }
-  }
-  spec
-}
-
-#' Draw a plot specification with base graphics
-#' @keywords internal
-.pps_draw <- function(spec) {
-  lv <- spec$levels
-  thr_col <- "firebrick"
-  op <- graphics::par(mar = c(6.2, if (spec$type == "range") 7 else 4.4, 4.4, 1.2))
-  on.exit(graphics::par(op), add = TRUE)
-  frame <- function() {
-    graphics::mtext(spec$subtitle, side = 3, line = 0.3, cex = 0.8)
-    graphics::mtext(paste(spec$notes, collapse = " "), side = 1, line = 4, cex = 0.75)
-    graphics::mtext(spec$footer, side = 1, line = 5, cex = 0.75, col = "gray30")
-  }
-  if (spec$type == "trace") {
-    graphics::plot(NA, xlim = spec$xlim, ylim = spec$ylim, xlab = spec$xlab,
-                   ylab = spec$ylab, main = spec$title)
-    graphics::abline(h = lv$threshold, col = thr_col, lty = 2, lwd = 2)
-    if (lv$threshold != lv$neutral) graphics::abline(h = lv$neutral, col = "gray50", lty = 3)
-    cols <- c("black", "steelblue")
-    for (i in seq_along(spec$curves)) {
-      graphics::lines(spec$curves[[i]]$x, spec$curves[[i]]$y, lwd = 2, col = cols[i])
-    }
-    if (!is.null(spec$reference)) {
-      graphics::points(spec$reference$x, spec$reference$y, pch = 23, bg = "white", cex = 1.3)
-    }
-    if (nrow(spec$crossing_points)) {
-      graphics::points(spec$crossing_points$x, spec$crossing_points$y, pch = 19,
-                       col = thr_col, cex = 1.2)
-    }
-    labs <- vapply(spec$curves, `[[`, "", "label")
-    neutral <- lv$threshold != lv$neutral
-    nl <- length(labs)
-    graphics::legend(
-      "topright",
-      legend = c(labs, sprintf("level %.3f", lv$threshold),
-                 if (neutral) "neutral 0.5", "independence reference"),
-      col = c(cols[seq_len(nl)], thr_col, if (neutral) "gray50", "black"),
-      lty = c(rep(1, nl), 2, if (neutral) 3, NA),
-      lwd = c(rep(2, nl), 2, if (neutral) 1, NA),
-      pch = c(rep(NA, nl), NA, if (neutral) NA, 23),
-      bg = "white", box.lty = 0, cex = 0.8
-    )
-    frame()
-  } else if (spec$type == "range") {
-    labels <- if (is.null(spec$ranges$class_a)) c("attainable", "evaluated") else
-      c("Gaussian", "evaluated", "class A")
-    rows <- stats::setNames(seq_along(labels), names(spec$ranges))
-    graphics::plot(NA, xlim = spec$xlim, ylim = c(0.4, length(rows) + 1.2), yaxt = "n", xlab = spec$xlab,
-                   ylab = "", main = spec$title)
-    graphics::axis(2, at = rows, labels = labels, las = 1)
-    graphics::abline(v = lv$threshold, col = thr_col, lty = 2, lwd = 2)
-    if (lv$threshold != lv$neutral) graphics::abline(v = lv$neutral, col = "gray50", lty = 3)
-    graphics::abline(v = lv$reference, col = "steelblue", lty = 3)
-    for (nm in names(rows)) {
-      r <- spec$ranges[[nm]]
-      graphics::segments(r$lower, rows[[nm]], r$upper, rows[[nm]], lwd = 3)
-      marks <- unlist(spec$markers[[nm]])
-      graphics::points(c(r$lower, r$upper), rep(rows[[nm]], 2),
-                       pch = ifelse(marks == 1L, 21L, marks), bg = "white", cex = 1.3)
-    }
-    neutral <- lv$threshold != lv$neutral
-    graphics::legend(
-      "topright",
-      legend = c(sprintf("level %.3f", lv$threshold), if (neutral) "neutral 0.5",
-                 "independence reference"),
-      col = c(thr_col, if (neutral) "gray50", "steelblue"),
-      lty = c(2, if (neutral) 3, 3), lwd = c(2, if (neutral) 1, 1),
-      bg = "white", box.lty = 0, cex = 0.8
-    )
-    frame()
-  } else {
-    m <- max(abs(spec$z - 0.5), 0.01)
-    graphics::image(spec$x, spec$y, spec$z, zlim = c(0.5 - m, 0.5 + m),
-                    col = grDevices::hcl.colors(64, "Blue-Red 3"), xlab = spec$xlab,
-                    ylab = spec$ylab, main = spec$title)
-    zr <- range(spec$z)
-    guide <- setdiff(pretty(zr, n = 6), c(lv$threshold, lv$neutral))
-    guide <- guide[guide > zr[1] & guide < zr[2]]
-    if (length(guide)) {
-      graphics::contour(spec$x, spec$y, spec$z, levels = guide, add = TRUE,
-                        lwd = 0.6, col = "gray35", labcex = 0.7)
-    }
-    if (lv$threshold > zr[1] && lv$threshold < zr[2]) {
-      graphics::contour(spec$x, spec$y, spec$z, levels = lv$threshold, add = TRUE,
-                        drawlabels = FALSE, lwd = 2, col = "black")
-    }
-    if (lv$threshold != lv$neutral && lv$neutral > zr[1] && lv$neutral < zr[2]) {
-      graphics::contour(spec$x, spec$y, spec$z, levels = lv$neutral, add = TRUE,
-                        drawlabels = FALSE, lwd = 1, lty = 3, col = "gray30")
-    }
-    if (nrow(spec$curve)) {
-      graphics::lines(spec$curve$rho_m, spec$curve$rho_y, col = thr_col, lwd = 2, lty = 2)
-    }
-    if (!is.null(spec$reference)) {
-      graphics::points(spec$reference$x, spec$reference$y, pch = 23, bg = "white", cex = 1.3)
-    }
-    frame()
-  }
-  invisible(NULL)
-}
-
 #' Plot a probability-sensitivity result
 #'
 #' @description
-#' Base-graphics plots of a [PmedProbabilitySensitivity] object. `"trace"` shows
+#' Plots of a [PmedProbabilitySensitivity] object, with `plot()` (base graphics) or
+#' `ggplot2::autoplot()`. `"trace"` shows
 #' `P_med` against `rho` (Method 1) or against each cross-world correlation with
 #' the other held at 0 (Method 2); `"contour"` shows the `rho_m` by `rho_y`
 #' surface (Method 2, complete rectangular grid); `"range"` compares the
 #' attainable and evaluated ranges, including class A for Method 2. Open
-#' markers denote unattained endpoints. Every plot marks the stored threshold, the
-#' neutral probability 0.5 and the independence reference, and states that the
-#' ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
+#' markers denote unattained endpoints. The trace and range plots mark the stored threshold and
+#' the neutral probability 0.5. The contour plot marks the threshold if the grid reaches it. The value
+#' without confounding or at independence is marked if it is in the plotted range. Every plot states that
+#' the ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
 #' draws the two axis slices (one correlation varied, the other 0) whatever
 #' `scenarios` were supplied, and marks where those curves cross the threshold.
 #'
-#' @param x A [PmedProbabilitySensitivity] object.
+#' @section Words in the plots:
+#' `P_med` compares two draws: the mediator and outcome error of the outcome under one treatment
+#' level's mediator, and those under the other's. "If the two draws are correlated" means a
+#' dependence beyond the covariates. A2 and A5 are assumptions of the P_med paper; the article
+#' "Sensitivity analysis" and [pmed_probability_sensitivity()] explain them.
+#'
+#' With medfit 0.28.0 or later, the colors of the contour plot cover the range of most cells, because the corner where both
+#' correlations are 1 has `P_med` 1 or 0. A note under the plot gives the full range.
+#'
+#' @section Drawing with medfit:
+#' With medfit 0.28.0 or later, which is on GitHub but not yet on CRAN, both functions draw through
+#' medfit's plot class. `autoplot()` needs it. With an older medfit, `plot()` uses its earlier
+#' drawing: the same numbers and titles, with gray lines instead of a color scale in the contour plot.
+#' To install it: `remotes::install_github("data-wise/medfit@v0.28.0")`, then restart R. The Data-Wise
+#' r-universe also has a medfit with the plot class.
+#'
+#' Medfit's drawing stops with a message when the notes under the plot do not fit, for example in a figure
+#' less than 3 inches high. Use a taller figure.
+#'
+#' @param x A [PmedProbabilitySensitivity] object. The first argument of `autoplot()` is named
+#'   `object`; the others are the same.
 #' @param type One of `"trace"` (default), `"contour"`, `"range"`.
 #' @param ... Unused.
-#' @return `x`, invisibly.
+#' @return `plot()` returns `x`, invisibly. `autoplot()` returns a ggplot object.
 #' @name plot-PmedProbabilitySensitivity
+#' @aliases autoplot-PmedProbabilitySensitivity
 #' @export
 S7::method(plot, PmedProbabilitySensitivity) <- function(x, type = c("trace", "contour", "range"), ...) {
-  .pps_draw(.pps_plot_spec(x, type))
+  spec <- .pps_plot_spec(x, type)
+  object <- .pps_medfit_object(spec)
+  if (is.null(object)) {
+    .pps_draw(spec)
+  } else {
+    ## a `las` of 2 or 3 would turn the titles sideways
+    op <- graphics::par(las = 0)
+    on.exit(graphics::par(op), add = TRUE)
+    plot(object)
+  }
   invisible(x)
+}
+
+# ggplot2 is only suggested, so its generic is registered when ggplot2 is loaded (R/zzz.R)
+autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
+
+S7::method(autoplot, PmedProbabilitySensitivity) <- function(object, type = c("trace", "contour", "range"), ...) {
+  spec <- .pps_plot_spec(object, type)
+  class <- .pps_medfit_class()
+  if (is.null(class)) {
+    stop("autoplot() needs medfit 0.28.0 or later, which is not on CRAN yet. Install it with ",
+         "remotes::install_github(\"data-wise/medfit@v0.28.0\"), then restart R.", call. = FALSE)
+  }
+  ggplot2::autoplot(do.call(class, .pps_medfit_args(spec)))
 }

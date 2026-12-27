@@ -33,7 +33,7 @@
   rel <- file.path(base, "release")
   dev <- file.path(base, "dev")
   .g9_page(file.path(rel, "index.html"), c(
-    '<pre>devtools::install_github("Data-Wise/probmed")</pre>',
+    '<pre>pak::pak("Data-Wise/probmed")</pre>',
     sprintf('<a href="%sdev/">Dev</a>', .g9_root),
     sprintf('<a href="%sarticles/a.html">A</a>', .g9_root),
     sprintf('<a href="%s#status-and-known-limitations">Status</a>', .g9_root),
@@ -42,7 +42,7 @@
   ))
   .g9_page(file.path(rel, "articles", "a.html"), '<p>article</p>')
   .g9_page(file.path(dev, "index.html"), c(
-    '<pre>devtools::install_github("Data-Wise/probmed", ref = "dev")</pre>',
+    '<pre>pak::pak("Data-Wise/probmed@dev")</pre>',
     sprintf('<a href="%s">Release</a>', .g9_root),
     '<a href="https://github.com/x/actions?query=branch%3Adev">Dev build</a>',
     sprintf('<a href="%sdev/articles/a.html">A</a>', .g9_root),
@@ -67,11 +67,11 @@ testthat::test_that("the built-site assertions pass on a clean pair and fail on 
   testthat::expect_length(g$assert_dev_site(s$dev), 0L)
 
   rel <- file.path(s$release, "index.html")
-  .g9_edit(rel, 'install_github("Data-Wise/probmed")', 'install_github("Data-Wise/probmed", ref = "dev")')
+  .g9_edit(rel, 'pak::pak("Data-Wise/probmed")', 'pak::pak("Data-Wise/probmed@dev")')
   out <- paste(g$assert_release_site(s$release), collapse = " ")
   testthat::expect_match(out, "lacks the plain install command")
-  testthat::expect_match(out, 'contains ref = "dev"')
-  .g9_edit(rel, 'ref = "dev"', "")
+  testthat::expect_match(out, "installs from the dev branch")
+  .g9_edit(rel, "probmed@dev", "probmed")
 
   .g9_page(file.path(s$release, "articles", "a.html"), "<p>Dev build</p>")
   testthat::expect_match(paste(g$assert_release_site(s$release), collapse = " "), "links to the Dev build")
@@ -106,9 +106,9 @@ testthat::test_that("the Dev site assertions catch release wording and release-r
   s <- .g9_sites()
   on.exit(unlink(s$base, recursive = TRUE))
   idx <- file.path(s$dev, "index.html")
-  .g9_edit(idx, 'probmed", ref = "dev")', 'probmed")')
+  .g9_edit(idx, "probmed@dev", "probmed")
   testthat::expect_match(paste(g$assert_dev_site(s$dev), collapse = " "), "lacks the dev install command")
-  .g9_edit(idx, 'probmed")', 'probmed", ref = "dev")')
+  .g9_edit(idx, 'probmed")', 'probmed@dev")')
 
   .g9_edit(idx, "Dev build", "Release build")
   out <- paste(g$assert_dev_site(s$dev), collapse = " ")
@@ -230,7 +230,7 @@ testthat::test_that("prepare-site-flavor leaves release alone and rewrites dev i
   yml <- readLines(file.path(dev, "_pkgdown.yml"))
   testthat::expect_true("  mode: devel" %in% yml)
   testthat::expect_false("  mode: auto" %in% yml)
-  testthat::expect_match(paste(readLines(file.path(dev, "pkgdown", "index.md")), collapse = "\n"), 'ref = "dev"', fixed = TRUE)
+  testthat::expect_match(paste(readLines(file.path(dev, "pkgdown", "index.md")), collapse = "\n"), "probmed@dev", fixed = TRUE)
   qmd <- unlist(lapply(list.files(file.path(dev, "vignettes"), pattern = "[.]qmd$", full.names = TRUE), readLines))
   testthat::expect_false(any(grepl("probmed/(\\)|#status-)", qmd)))
 

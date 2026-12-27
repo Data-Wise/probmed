@@ -13,7 +13,7 @@ P<sub>med</sub> is the average score: a probability from 0 to 1 with no units,
 where 0.5 is neutral: a higher and a lower outcome are equally likely.
 
 probmed is on GitHub and not on CRAN. Install it with
-`devtools::install_github("Data-Wise/probmed")`.
+`pak::pak("Data-Wise/probmed")`.
 
 <p class="pm-actions">
 <a href="articles/start-here.html">Where to start</a>
@@ -24,7 +24,7 @@ probmed is on GitHub and not on CRAN. Install it with
 </div>
 
 <p class="pm-badges">
-<a href="#installation">GitHub-only · not on CRAN</a>
+<a href="#installation">r-universe and GitHub · not on CRAN</a>
 </p>
 
 ## Why P<sub>med</sub>
@@ -85,11 +85,25 @@ Estimate: 0.55
 
 </div>
 
-## Install from GitHub {#installation}
+## Install {#installation}
 
 ```r
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
+install.packages(
+  "probmed",
+  repos = c(
+    "https://data-wise.r-universe.dev",
+    "https://cloud.r-project.org"
+  )
+)
+```
+
+This installs the latest release from the Data-Wise r-universe.
+
+You can also install the release from GitHub:
+
+```r
+# install.packages("pak")
+pak::pak("Data-Wise/probmed")
 ```
 
 probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7 1.0.0 needs R 4.2 or later.

@@ -35,11 +35,23 @@ Key advantages:
 
 ## Installation
 
-Install the package from GitHub.
+```r
+install.packages(
+  "probmed",
+  repos = c(
+    "https://data-wise.r-universe.dev",
+    "https://cloud.r-project.org"
+  )
+)
+```
+
+This installs the latest release from the Data-Wise r-universe.
+
+You can also install the release from GitHub:
 
 ```r
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
+# install.packages("pak")
+pak::pak("Data-Wise/probmed")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.

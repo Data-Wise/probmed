@@ -8,8 +8,8 @@
 # URL from that name. Exit status 1 lists every problem and every broken internal link.
 
 .root_url <- "https://data-wise.github.io/probmed/"
-.install_plain <- 'devtools::install_github("Data-Wise/probmed")'
-.install_dev <- 'devtools::install_github("Data-Wise/probmed", ref = "dev")'
+.install_plain <- 'pak::pak("Data-Wise/probmed")'
+.install_dev <- 'pak::pak("Data-Wise/probmed@dev")'
 
 .site_pages <- function(dir) {
   # Normalize first: on macOS a temp dir path and its resolved path differ by a prefix.
@@ -50,8 +50,8 @@ assert_release_site <- function(dir) {
   if (!grepl(.install_plain, text[["index.html"]], fixed = TRUE)) {
     out <- c(out, "G9 release: home page lacks the plain install command")
   }
-  for (n in names(text)[grepl('ref = "dev"', text, fixed = TRUE)]) {
-    out <- c(out, paste0("G9 release: ", n, " contains ref = \"dev\""))
+  for (n in names(text)[grepl('probmed@dev|ref = "dev"', text)]) {
+    out <- c(out, paste0("G9 release: ", n, " installs from the dev branch"))
   }
   for (n in names(text)[grepl("Dev build", text, fixed = TRUE)]) {
     out <- c(out, paste0("G9 release: ", n, " links to the Dev build"))

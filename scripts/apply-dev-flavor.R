@@ -11,8 +11,8 @@
 #   Rscript scripts/apply-dev-flavor.R [root]
 
 .dev_flavor_rules <- function() {
-  install_old <- 'devtools::install_github("Data-Wise/probmed")'
-  install_new <- 'devtools::install_github("Data-Wise/probmed", ref = "dev")'
+  install_old <- 'pak::pak("Data-Wise/probmed")'
+  install_new <- 'pak::pak("Data-Wise/probmed@dev")'
   list(
     "_pkgdown.yml" = list(
       list('?query=branch%3Amain">Release build</a>',
@@ -21,13 +21,14 @@
     "pkgdown/index.md" = list(
       list(paste0("Install it with\n`", install_old, "`."),
            paste0("Install the Dev version with\n`", install_new, "`."), 1L),
-      list("## Install from GitHub {#installation}", "## Install the Dev version {#installation}", 1L),
+      list("You can also install the release from GitHub:",
+           "This site documents the development version. Install it from GitHub:", 1L),
       list(paste0(install_old, "\n```"), paste0(install_new, "\n```"), 1L),
       list("This release contains `pmed()`, the sensitivity tools, parallel mediation and the `multilevel_designs` data.", "The development version contains the latest release and any changes since.", 1L)
     ),
     "vignettes/introduction.qmd" = list(
-      list("Install the package from GitHub.",
-           "For the functions documented here, install the development branch from GitHub.", 1L),
+      list("You can also install the release from GitHub:",
+           "This site documents the development version. Install it from GitHub:", 1L),
       list(install_old, install_new, 1L)
     )
   )

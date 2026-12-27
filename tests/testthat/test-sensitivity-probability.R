@@ -858,8 +858,8 @@ test_that("plot spec: stored threshold, neutral 0.5, reference and footer", {
   }
   expect_equal(.pps_plot_spec(pps_m1(), "trace")$levels$reference,
                pps_m1()@reference$closed_form)
-  expect_match(.pps_plot_spec(pps_m1(), "trace")$title, "A5")
-  expect_match(.pps_plot_spec(pps_m2(), "trace")$title, "A5 relaxed")
+  expect_match(.pps_plot_spec(pps_m1(), "trace")$subtitle, "Keeps assumption A5")
+  expect_match(.pps_plot_spec(pps_m2(), "trace")$subtitle, "Relaxes assumption A5")
 })
 
 test_that("Method 1 trace spec holds the scenario curve and in-grid crossings", {
@@ -931,7 +931,7 @@ test_that("flat results still plot (identically at the threshold)", {
   expect_match(paste(sp$notes, collapse = " "), "whole domain", ignore.case = TRUE)
 })
 
-test_that("the drawn threshold is the stored threshold", {
+test_that("the older drawing shows the stored threshold", {
   seen <- list()
   testthat::local_mocked_bindings(
     abline = function(h = NULL, v = NULL, ...) {
@@ -941,12 +941,12 @@ test_that("the drawn threshold is the stored threshold", {
     .package = "graphics"
   )
   r <- pps_m1(threshold = 0.45)
-  with_null_device(plot(r, type = "trace"))
+  with_null_device(.pps_draw(.pps_plot_spec(r, "trace")))
   hs <- unlist(lapply(seen, `[[`, "h"))
   expect_true(0.45 %in% hs)
   expect_true(0.5 %in% hs)
   seen <- list()
-  with_null_device(plot(r, type = "range"))
+  with_null_device(.pps_draw(.pps_plot_spec(r, "range")))
   vs <- unlist(lapply(seen, `[[`, "v"))
   expect_true(0.45 %in% vs)
   expect_true(0.5 %in% vs)

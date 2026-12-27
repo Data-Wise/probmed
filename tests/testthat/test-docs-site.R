@@ -450,7 +450,7 @@ testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative 
 testthat::test_that("the lifecycle guard flags an unqualified stable badge", {
   g <- .load_guards()
   stable <- "[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](x)"
-  core <- "[![GitHub only, not on CRAN](https://img.shields.io/badge/GitHub--only-not%20on%20CRAN-lightgrey.svg)](x)"
+  core <- "[![r-universe and GitHub, not on CRAN](https://img.shields.io/badge/r--universe%20and%20GitHub-not%20on%20CRAN-lightgrey.svg)](x)"
   testthat::expect_match(g$.lifecycle_problems(stable), "stable", all = FALSE)
   testthat::expect_length(g$.lifecycle_problems(core), 0L)
   testthat::expect_length(g$.lifecycle_problems(character()), 0L)
@@ -559,10 +559,10 @@ testthat::test_that("only the separately deployed dev homepage can be absent", {
 testthat::test_that("home and installation guidance match the documented version", {
   for (file in c("README.qmd", "README.md", "vignettes/introduction.qmd")) {
     lines <- readLines(.site_path(file), warn = FALSE)
-    install <- grep("install_github", lines, value = TRUE)
+    install <- grep("pak::pak", lines, value = TRUE)
     testthat::expect_length(install, 1L)
-    testthat::expect_match(install, 'install_github("Data-Wise/probmed")', fixed = TRUE)
-    testthat::expect_false(grepl("ref = ", install, fixed = TRUE))
+    testthat::expect_match(install, 'pak::pak("Data-Wise/probmed")', fixed = TRUE)
+    testthat::expect_false(grepl("@", install, fixed = TRUE))
     testthat::expect_false(any(grepl("medfit 0[.]3[.]2|0[.]5 meaning no mediation effect", lines)))
     testthat::expect_false(any(grepl("github[.]io/probmed/dev/", lines)))
   }
@@ -574,9 +574,9 @@ testthat::test_that("Release homepage guards reject individual regressions", {
   testthat::expect_equal(check(page), character())
   testthat::expect_length(.cran_claim_problems(page), 0L)
   defects <- c(
-    "set.seed(123)", 'install_github("Data-Wise/probmed")', "#status-and-known-limitations",
+    "set.seed(123)", 'pak::pak("Data-Wise/probmed")', "#status-and-known-limitations",
     "0.550", "0.534", "0.568", "--high:56.8%", "a tie ½",
-    "0.5 neutral", "id=\"features\"", "GitHub-only · not on CRAN"
+    "0.5 neutral", "id=\"features\"", "r-universe and GitHub · not on CRAN"
   )
   for (defect in defects) {
     broken <- sub(defect, "changed", page, fixed = TRUE)
@@ -749,8 +749,8 @@ testthat::test_that("the Dev flavor rewrites the release wording for the Dev sit
   on.exit(unlink(root, recursive = TRUE))
   flavor$apply_dev_flavor(root)
   index <- paste(readLines(file.path(root, "pkgdown", "index.md"), warn = FALSE), collapse = "\n")
-  testthat::expect_match(index, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
-  testthat::expect_match(index, "## Install the Dev version {#installation}", fixed = TRUE)
+  testthat::expect_match(index, 'pak::pak("Data-Wise/probmed@dev")', fixed = TRUE)
+  testthat::expect_match(index, "This site documents the development version. Install it from GitHub:", fixed = TRUE)
   testthat::expect_match(index, "The development version contains the latest release and any changes since.", fixed = TRUE)
   testthat::expect_no_match(index, "This release contains", fixed = TRUE)
   cfg <- paste(readLines(file.path(root, "_pkgdown.yml"), warn = FALSE), collapse = "\n")
@@ -758,7 +758,7 @@ testthat::test_that("the Dev flavor rewrites the release wording for the Dev sit
   testthat::expect_no_match(cfg, "branch%3Amain", fixed = TRUE)
   testthat::expect_no_match(cfg, "Release build", fixed = TRUE)
   intro <- paste(readLines(file.path(root, "vignettes", "introduction.qmd"), warn = FALSE), collapse = "\n")
-  testthat::expect_match(intro, 'install_github("Data-Wise/probmed", ref = "dev")', fixed = TRUE)
+  testthat::expect_match(intro, 'pak::pak("Data-Wise/probmed@dev")', fixed = TRUE)
 })
 
 testthat::test_that("the Dev flavor stops when a source drifted from its rules", {
@@ -768,8 +768,8 @@ testthat::test_that("the Dev flavor stops when a source drifted from its rules",
   on.exit(unlink(root, recursive = TRUE))
   index <- file.path(root, "pkgdown", "index.md")
   lines <- readLines(index, warn = FALSE)
-  writeLines(sub("## Install from GitHub", "## Installation", lines, fixed = TRUE), index)
-  testthat::expect_error(flavor$apply_dev_flavor(root), "Install from GitHub")
+  writeLines(sub("install the release from GitHub", "use GitHub", lines, fixed = TRUE), index)
+  testthat::expect_error(flavor$apply_dev_flavor(root), "install the release from GitHub")
   # A missing file also stops it.
   unlink(file.path(root, "vignettes", "introduction.qmd"))
   writeLines(lines, index)
@@ -779,7 +779,7 @@ testthat::test_that("the Dev flavor stops when a source drifted from its rules",
 testthat::test_that("the tracked sources carry no Dev-only wording", {
   for (f in .dev_flavor_files()) {
     text <- paste(readLines(.site_path(f), warn = FALSE), collapse = "\n")
-    testthat::expect_false(grepl('ref = "dev"', text, fixed = TRUE), info = f)
+    testthat::expect_false(grepl("probmed@dev", text, fixed = TRUE), info = f)
     testthat::expect_false(grepl("Dev build", text, fixed = TRUE), info = f)
   }
 
