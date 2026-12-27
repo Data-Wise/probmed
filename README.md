@@ -44,11 +44,22 @@ A score of 0.5 is neutral. Higher and lower outcomes can balance even when the m
 
 ## Installation
 
-Install the package from GitHub.
+``` r
+install.packages(
+  "probmed",
+  repos = c(
+    "https://data-wise.r-universe.dev",
+    "https://cloud.r-project.org"
+  )
+)
+```
+
+This installs the latest release from the Data-Wise r-universe. You can also install it from GitHub with
+[pak](https://pak.r-lib.org). Add `@dev` after the name for the `dev` branch, or `@` and a
+[release](https://github.com/Data-Wise/probmed/releases) tag for a fixed version:
 
 ``` r
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed")
+pak::pak("Data-Wise/probmed")
 ```
 
 probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.

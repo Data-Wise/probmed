@@ -103,7 +103,7 @@ gate_g1 <- function(version, tags, base_version = NULL, new_surface = character(
 
 .stale_patterns <- c(
   "`pmed\\(\\)` only", "development version", "does not include them",
-  "need the development version", "ref = \"dev\""
+  "need the development version", "ref = \"dev\"", "probmed@dev"
 )
 
 # G2: no source makes a stale scope or availability claim, and none hard-codes a version
