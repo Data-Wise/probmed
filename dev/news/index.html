@@ -78,8 +78,23 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<ul><li>No user-visible changes since 0.9.0 yet.</li>
+<div class="section level3">
+<h3 id="sensitivity-plots-development-version">Sensitivity plots<a class="anchor" aria-label="anchor" href="#sensitivity-plots-development-version"></a></h3>
+<p>This concerns the plots of <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> results. No number changes.</p>
+<ul><li>
+<strong>New: <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">ggplot2::autoplot()</a></code></strong> for the trace, contour and range plots. It returns a ggplot that you can change. It needs ggplot2 and medfit 0.28.0 or later, which is not on CRAN yet: <code>remotes::install_github("data-wise/medfit@v0.28.0")</code>, then restart R.</li>
+<li>
+<strong><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> looks different with medfit 0.28.0 or later,</strong> which it then uses for the drawing: the contour plot has a color scale, whose colors cover the range of most values, and no gray lines. With an older medfit the drawing keeps its look, but the new titles and legend, the crossing-point fix, and a note when the threshold is not reached in the grid apply there too.</li>
+<li>Titles and legends use plain words. For example “P_med if the two draws are correlated” replaces “P_med with A5 relaxed (Gaussian cross-world coupling)”. The subtitle names the assumption.</li>
+<li>The legend of the trace and range plots is outside the plot when there is room. It could hide part of a curve.</li>
+<li>The new contour plot draws the threshold as an exact line, also where it is steep.</li>
+<li>The trace plot no longer covers a curve with crossing points when the effect is zero.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<ul><li>The help page of <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> has a usage section.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.9.0" id="probmed-090">probmed 0.9.0<a class="anchor" aria-label="anchor" href="#probmed-090"></a></h2>
 <p>A minor release. No function or argument is removed. <code><a href="../reference/pmed.html">pmed()</a></code> now computes P_med exactly instead of simulating it, for the plug-in and the three bootstraps with one mediator (<a href="https://github.com/data-wise/probmed/issues/190" class="external-link">#190</a>). <strong>This changes results.</strong> <code>evaluator = "simulate"</code> gives the results of 0.8.0, apart from the bug fixes below.</p>
