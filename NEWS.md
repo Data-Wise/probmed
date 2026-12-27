@@ -1,5 +1,10 @@
 # probmed (development version)
 
+* No user-visible changes since 0.9.0 yet.
+
+# probmed 0.9.0
+
+A minor release. No function or argument is removed.
 `pmed()` now computes P_med exactly instead of simulating it, for the plug-in and the three bootstraps with one mediator (#190).
 **This changes results.** `evaluator = "simulate"` gives the results of 0.8.0, apart from the bug fixes below.
 

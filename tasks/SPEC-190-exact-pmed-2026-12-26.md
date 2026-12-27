@@ -12,7 +12,7 @@ Status: **approved by the author 2026-12-26 (rev 2).** The Hopper run (section 9
 
 `evaluator = c("exact", "simulate")` on the four `pmed()` methods. Omitted means `"exact"`.
 
-- Position: after `outcome_treatment`; in the parallel method after `seed`. Always before `...`, so positional calls keep working.
+- Position: after `outcome_treatment`; before `...`. In the parallel method after `...`, so that an extra positional value is ignored there as in 0.8.0 (corrected before the release).
 - It must be one of the two strings, complete. Partial strings, `NULL`, `NA`, vectors and other types stop, before any random number. The full default vector counts only when the argument is omitted.
 - **One mediator, plug-in and the three bootstraps:** both values run.
 - **`"mbco"`, and every method with several mediators:** P_med is computed by a formula today and stays as it is. Omitted and `"exact"` run; a supplied `"simulate"` stops and says that this method never simulates P_med.
