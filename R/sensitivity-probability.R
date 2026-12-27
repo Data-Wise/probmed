@@ -1047,9 +1047,10 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
 #' the other held at 0 (Method 2); `"contour"` shows the `rho_m` by `rho_y`
 #' surface (Method 2, complete rectangular grid); `"range"` compares the
 #' attainable and evaluated ranges, including class A for Method 2. Open
-#' markers denote unattained endpoints. Every plot marks the stored threshold, the
-#' neutral probability 0.5 and the value without confounding or at independence, and states that the
-#' ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
+#' markers denote unattained endpoints. The trace and range plots mark the stored threshold and
+#' the neutral probability 0.5. The contour plot marks the threshold if the grid reaches it. The value
+#' without confounding or at independence is marked if it is in the plotted range. Every plot states that
+#' the ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
 #' draws the two axis slices (one correlation varied, the other 0) whatever
 #' `scenarios` were supplied, and marks where those curves cross the threshold.
 #'
@@ -1059,7 +1060,7 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
 #' dependence beyond the covariates. A2 and A5 are assumptions of the P_med paper; the article
 #' "Sensitivity analysis" and [pmed_probability_sensitivity()] explain them.
 #'
-#' The colors of the contour plot cover the range of most cells, because the corner where both
+#' With medfit 0.28.0 or later, the colors of the contour plot cover the range of most cells, because the corner where both
 #' correlations are 1 has `P_med` 1 or 0. A note under the plot gives the full range.
 #'
 #' @section Drawing with medfit:
@@ -1079,7 +1080,14 @@ S7::method(print, PmedProbabilitySensitivity) <- function(x, ...) {
 S7::method(plot, PmedProbabilitySensitivity) <- function(x, type = c("trace", "contour", "range"), ...) {
   spec <- .pps_plot_spec(x, type)
   object <- .pps_medfit_object(spec)
-  if (is.null(object)) .pps_draw(spec) else plot(object)
+  if (is.null(object)) {
+    .pps_draw(spec)
+  } else {
+    ## a `las` of 2 or 3 would turn the titles sideways
+    op <- graphics::par(las = 0)
+    on.exit(graphics::par(op), add = TRUE)
+    plot(object)
+  }
   invisible(x)
 }
 

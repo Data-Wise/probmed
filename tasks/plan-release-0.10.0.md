@@ -30,11 +30,13 @@ Two independent pieces: the sensitivity plots on medfit's class, and limits for 
 
 Tasks
 
-- [ ] **P0. Spec, one page,** with the exact titles and all five combinations of method and plot drawn both ways side by side for the author, the contour also with the default scenarios and threshold. A draft converter drew all three on 2026-12-27 (scratch code, medfit 0.28.0), so the class can hold them. **Stop for approval.** Then send medfit the three objects as text.
-- [ ] **P1. The converter,** tested on data, not pixels: every number, end marker, level and note of the plot spec is in the object, for both methods, `outcome_order = "lower"`, flat results, crossings outside the grid, a steep threshold line, a coarse grid, a line outside the grid, a single `rho` value (`xlim` left empty), and a very narrow class A range.
-- [ ] **P2. `plot()` and `autoplot()`,** also with CRAN's S7, with ggplot2 absent, with a medfit that has no class, and with one that refuses the data. The legend of today's drawing.
+- [x] **P0. Spec, one page,** with the exact titles and all five combinations of method and plot drawn both ways side by side for the author, the contour also with the default scenarios and threshold. A draft converter drew all three on 2026-12-27 (scratch code, medfit 0.28.0), so the class can hold them. **Stop for approval.** Then send medfit the three objects as text.
+- [x] **P1. The converter,** tested on data, not pixels: every number, end marker, level and note of the plot spec is in the object, for both methods, `outcome_order = "lower"`, flat results, crossings outside the grid, a steep threshold line, a coarse grid, a line outside the grid, a single `rho` value (`xlim` left empty), and a very narrow class A range.
+- [x] **P2. `plot()` and `autoplot()`,** also with CRAN's S7, with ggplot2 absent, with a medfit that has no class, and with one that refuses the data. The legend of today's drawing.
 - [ ] **P3. Checks.** Suite with medfit 0.21.3 and 0.28.0. Hosted CI installs CRAN's medfit and would skip the new tests, so one hosted job, on pull requests into `dev` and `main`, installs medfit v0.28.0 and
   runs the plot test files with `scripts/run-tests-no-skip.R`. It is not a required check unless the author adds it, so the release waits for it to be green. Help, reference index, the sensitivity article, NEWS.
+  - Built on 2026-12-27 on `feature/0.10.0-sensitivity-plots` (spec `tasks/SPEC-sensitivity-plots-2026-12-27.md`). medfit has the three objects as text. Review of the code: three reviewers, each finding rechecked by a second one; no wrong number.
+    Fixed: titles turned sideways by `par(las = 2)`, title settings of `par()` ignored, a threshold line reduced to a point when one path is nearly zero, three wrong sentences in help and NEWS, and gaps in the tests. 35 planted mistakes, all caught.
 
 ## M. Parallel MBCO limits (#248)
 
@@ -64,7 +66,7 @@ The review of this plan found that the draft's **indirect-effect** limits can be
 
 ## Small
 
-- [ ] **S1.** `extract_mediation.Rd` documents arguments without a usage section; R-devel reports it. Add the usage; it is the only such page.
+- [x] **S1.** `extract_mediation.Rd` documents arguments without a usage section; R-devel reports it. Add the usage; it is the only such page.
 
 ## Release
 

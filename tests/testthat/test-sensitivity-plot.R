@@ -127,6 +127,34 @@ test_that("a threshold met in one corner gives one point there", {
   }
 })
 
+test_that("the threshold line uses both residual SDs and the contrast", {
+  d <- sp_data()
+  d <- data.frame(X = d$X * 3, M = d$M * 2, Y = d$Y * 5)
+  ex <- extract_mediation(stats::lm(M ~ X, d), model_y = stats::lm(Y ~ X + M, d),
+                          treatment = "X", mediator = "M", data = d)
+  r <- pmed_probability_sensitivity(ex, method = "gaussian_cross_world", threshold = 0.6,
+                                    x_ref = 0, x_value = 3)
+  line <- .pps_plot_spec(r, "contour")$line
+  expect_identical(nrow(line), 2L)
+  expect_equal(p_direct(r, line$x, line$y), c(0.6, 0.6), tolerance = 1e-12)
+  expect_false(isTRUE(all.equal(r@diagnostics$params$s, r@diagnostics$params$sM, tolerance = 0.1)))
+})
+
+test_that("a line along the border is not taken for a corner when one path is tiny or huge", {
+  # P(rho_m, 1) is free of b; the line runs along the border
+  small <- .pps_plot_spec(sp_result(b = 1e-6, threshold = 0.65), "contour")$line
+  expect_identical(nrow(small), 2L)
+  expect_equal(small$y, c(1, 1), tolerance = 1e-6)
+  expect_equal(small$x, c(1 - 0.5 * (0.5 / stats::qnorm(0.65))^2, 1), tolerance = 1e-6)
+  r <- sp_result(threshold = 0.65)
+  par <- r@diagnostics$params
+  par$b <- 1e5
+  r@diagnostics$params <- par
+  huge <- .pps_threshold_line(r, c(-1, 1), c(-1, 1))
+  expect_equal(huge$y[order(huge$y)], c(-1, 1), tolerance = 1e-6)
+  expect_equal(huge$x, rep(1 - 0.5 * (0.5 / stats::qnorm(0.65))^2, 2), tolerance = 1e-6)
+})
+
 # --- plot data: colors, notes, texts ------------------------------------------
 
 test_that("the color limits follow the bulk of the values", {
@@ -220,6 +248,20 @@ test_that("the medfit object holds every item of the plot data", {
     sp <- .pps_plot_spec(cases[[nm]], type)
     o <- expect_no_warning(.pps_medfit_object(sp))
     info <- paste(nm, type)
+    lab <- sp$labels
+    by_role <- c(threshold = lab$threshold, null = lab$neutral, reference = lab$reference,
+                 crossing = if (type == "contour") lab$threshold else lab$crossing)
+    for (tab in list(o@references, o@points)) {
+      if (NROW(tab)) expect_identical(tab$label, unname(by_role[tab$role]), info = info)
+    }
+    expect_identical(c(o@xlab, o@ylab, o@zlab),
+                     c(sp$xlab, if (type == "range") "" else sp$ylab, if (type == "contour") "P_med" else ""),
+                     info = info)
+    if (type != "contour") {
+      expect_equal(o@xlim, if (nm == "single" && type == "trace") numeric() else sp$xlim, info = info)
+    }
+    if (type == "trace") expect_equal(o@ylim, sp$ylim, info = info)
+    if (type == "contour") expect_identical(o@surface$midpoint, 0.5, info = info)
     expect_identical(c(o@title, o@subtitle, o@footer), c(sp$title, sp$subtitle, sp$footer), info = info)
     lv <- sp$levels
     ref <- function(role) o@references$value[o@references$role == role]
@@ -379,8 +421,9 @@ test_that("the older legend is outside the plot, also in a panel", {
     expect_gte(p$legend$left, p$usr[2])
     expect_true(place(x, type, 14, 5, 2L)$outside)
   }
-  small <- place(r, "trace", 3.5, 3.5)
-  expect_false(small$outside)
+  # the rule is one half of the figure
+  expect_false(place(r, "trace", 5, 5)$outside)
+  expect_false(place(r, "trace", 3.5, 3.5)$outside)
   expect_no_error(place(r, "trace", 2.5, 2.5))
 })
 
@@ -420,4 +463,147 @@ test_that("the older drawing leaves par() as it was and fills the next panel", {
     expect_equal(graphics::par("mar", "mai"), before)
     expect_false(graphics::par("new"))
   }, 14, 5)
+})
+
+test_that("the plot data names its axes and curves and keeps every level in view", {
+  sp <- .pps_plot_spec(sp_result(outcome_order = "lower", threshold = 0.05), "trace")
+  expect_identical(sp$ylab, "P_med (lower outcome favorable)")
+  expect_identical(vapply(sp$curves, `[[`, "", "label"), c("rho_m varies (rho_y = 0)", "rho_y varies (rho_m = 0)"))
+  expect_lt(sp$ylim[1], 0.05)
+  ct <- .pps_plot_spec(sp_result(), "contour")
+  expect_identical(c(ct$xlab, ct$ylab), c("rho_m (potential mediators)", "rho_y (outcome errors)"))
+  # the marker at (0, 0) needs both correlations in the grid
+  pos <- seq(0.2, 0.6, 0.1)
+  both <- seq(-0.2, 0.2, 0.1)
+  expect_null(.pps_plot_spec(sp_result(scenarios = sp_grid(pos, both)), "contour")$reference)
+  expect_null(.pps_plot_spec(sp_result(scenarios = sp_grid(both, pos)), "contour")$reference)
+  # the independence value stays on the color scale, and the scale never goes past the data
+  far <- sp_result(scenarios = sp_grid(seq(-1, -0.8, 0.1)))
+  z <- .pps_plot_spec(far, "contour")$z
+  expect_equal(.pps_color_limits(z, 0.7)$limits, c(0.5, max(z)))
+  expect_equal(.pps_color_limits(matrix(c(rep(0.51, 99), 0.9), 10), 0.7)$limits, c(0.5, 0.7))
+})
+
+# Records the graphics calls of the older drawing
+sp_calls <- function(spec, width = 7, height = 5) {
+  seen <- list()
+  note <- function(name) {
+    force(name)
+    function(...) {
+      seen[[length(seen) + 1L]] <<- c(list(fun = name), list(...))
+      invisible(NULL)
+    }
+  }
+  local_mocked_bindings(lines = note("lines"), points = note("points"), abline = note("abline"),
+                        segments = note("segments"), axis = note("axis"), image = note("image"),
+                        contour = note("contour"), mtext = note("mtext"), .package = "graphics")
+  null_device(.pps_draw(spec), width, height)
+  function(name) Filter(function(k) k$fun == name, seen)
+}
+
+test_that("the older trace draws each item as its legend entry says", {
+  sp <- .pps_plot_spec(sp_result(threshold = 0.6), "trace")
+  it <- .pps_legend_items(sp)
+  got <- sp_calls(sp)
+  ln <- got("lines")
+  expect_length(ln, 2L)
+  for (i in 1:2) {
+    expect_equal(unname(ln[[i]][2:3]), list(sp$curves[[i]]$x, sp$curves[[i]]$y))
+    expect_identical(ln[[i]]$col, it$col[i])
+  }
+  ab <- got("abline")
+  expect_equal(vapply(ab, `[[`, 0, "h"), c(0.6, 0.5))
+  expect_identical(vapply(ab, `[[`, "", "col"), it$col[3:4])
+  expect_identical(vapply(ab, `[[`, 0, "lty"), it$lty[3:4])
+  pt <- got("points")[1:2]  # legend() draws its own symbols afterward
+  expect_equal(vapply(pt, `[[`, 0, "pch"), it$pch[5:6])
+  expect_equal(unname(pt[[1]][2:3]), list(0, sp$levels$reference))
+  expect_equal(unname(pt[[2]][2:3]), list(sp$crossing_points$x, sp$crossing_points$y))
+  expect_identical(pt[[2]]$col, it$col[6])
+})
+
+test_that("the older range plot draws rows, ends and lines as labeled", {
+  sp <- .pps_plot_spec(sp_result(threshold = 0.6), "range")
+  it <- .pps_legend_items(sp)
+  got <- sp_calls(sp)
+  ab <- got("abline")
+  expect_equal(vapply(ab, `[[`, 0, "v"), c(0.6, 0.5, sp$levels$reference))
+  expect_identical(vapply(ab, `[[`, "", "col"), it$col)
+  expect_identical(vapply(ab, `[[`, 0, "lty"), it$lty)
+  rows <- Filter(function(k) !is.null(k$labels) && k[[2]] == 2, got("axis"))
+  expect_length(rows, 1L)
+  expect_equal(unname(rows[[1]]$at), 1:3)
+  expect_identical(rows[[1]]$labels, c("Gaussian", "evaluated", "class A"))
+  sg <- got("segments")
+  pt <- got("points")
+  for (i in 1:3) {
+    r <- sp$ranges[[i]]
+    expect_equal(unname(sg[[i]][2:5]), list(r$lower, i, r$upper, i))
+    expect_equal(pt[[i]]$pch, c(if (r$lower_closed) 16 else 21, if (r$upper_closed) 16 else 21), ignore_attr = TRUE)
+  }
+  expect_false(sp$ranges$class_a$lower_closed)  # one open end, or the check above says nothing
+})
+
+test_that("the older contour draws the surface, the threshold and the marker", {
+  sp <- .pps_plot_spec(sp_result(threshold = 0.6), "contour")
+  got <- sp_calls(sp)
+  im <- got("image")[[1]]
+  expect_equal(unname(im[2:4]), list(sp$x, sp$y, sp$z))
+  expect_equal(im$zlim, 0.5 + c(-1, 1) * max(abs(sp$z - 0.5)))
+  expect_true(0.6 %in% unlist(lapply(got("contour"), `[[`, "levels")))
+  expect_equal(unname(got("lines")[[1]][2:3]), list(sp$curve$rho_m, sp$curve$rho_y))
+  expect_equal(unname(got("points")[[1]][2:3]), list(0, 0))
+})
+
+test_that("the older drawing writes every text, upright and within the figure", {
+  for (w in list(list("residual_correlation", "trace"), list("gaussian_cross_world", "contour"),
+                 list("gaussian_cross_world", "range"))) {
+    sp <- .pps_plot_spec(sp_result(w[[1]]), w[[2]])
+    said <- sp_calls(sp, 3.5, 3.5)("mtext")
+    texts <- vapply(said, `[[`, "", 2L)
+    want <- c(sp$title, sp$subtitle, if (length(sp$notes)) paste(sp$notes, collapse = " "), sp$footer)
+    expect_true(all(want %in% texts))
+    expect_true(all(vapply(said, function(k) identical(k$las, 0), NA)))
+    null_device({
+      graphics::plot.new()
+      for (k in said) {
+        wide <- graphics::strwidth(k[[2]], "inches", cex = k$cex / graphics::par("cex"), font = k$font)
+        expect_lte(wide, 3.5)
+      }
+    }, 3.5, 3.5)
+  }
+})
+
+test_that("title settings of par() count, and plot() turns no title sideways", {
+  sp <- .pps_plot_spec(sp_result(), "trace")
+  local_mocked_bindings(.pps_draw = local({
+    real <- .pps_draw
+    function(spec) {
+      graphics::par(cex.main = 0.7, font.main = 3, col.main = "blue")
+      real(spec)
+    }
+  }))
+  title <- Filter(function(k) k[[2]] == sp$title, sp_calls(sp)("mtext"))[[1]]
+  expect_equal(title$cex, 0.7)
+  expect_identical(title[c("font", "col")], list(font = 3L, col = "blue"))
+  skip_without_class()
+  las <- NULL
+  null_device({
+    graphics::par(las = 2)
+    local_mocked_bindings(mtext = function(...) las <<- c(las, graphics::par("las")),
+                          title = function(...) las <<- c(las, graphics::par("las")), .package = "graphics")
+    plot(sp_result())
+    expect_identical(graphics::par("las"), 2L)
+  })
+  expect_true(all(las == 0L))
+})
+
+test_that("a trace with one rho value shows its point in the older drawing", {
+  sp <- .pps_plot_spec(sp_result("residual_correlation", rho = 0.2), "trace")
+  it <- .pps_legend_items(sp)
+  expect_identical(it$pch[1], 16)
+  expect_identical(it$lty[1], NA_real_)
+  got <- sp_calls(sp)
+  expect_length(got("lines"), 0L)
+  expect_equal(unname(got("points")[[1]][2:3]), list(0.2, sp$curves[[1]]$y))
 })

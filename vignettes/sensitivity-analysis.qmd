@@ -104,8 +104,8 @@ plot(s1)
 ggplot2::autoplot(s2, type = "contour")  # a ggplot; needs medfit 0.28.0 or later
 ```
 
-`plot()` works with every medfit that probmed accepts. From version 0.28.0 on, medfit draws the plots; that version is on
-GitHub, not yet on CRAN. The help page `?"plot-PmedProbabilitySensitivity"` has the install command and explains the words in the plots.
+`plot()` works with every medfit that probmed accepts. With medfit 0.28.0 or later, medfit draws the plots. CRAN does not
+have it yet; GitHub does. The help page `?"plot-PmedProbabilitySensitivity"` has the install command and explains the words in the plots.
 
 You choose `rho` to explore possible confounding. The fitted residuals
 cannot estimate it. In this example the outcome model includes the mediator

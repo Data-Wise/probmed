@@ -26,9 +26,10 @@ Plots of a \link{PmedProbabilitySensitivity} object, with \code{plot()} (base gr
 the other held at 0 (Method 2); \code{"contour"} shows the \code{rho_m} by \code{rho_y}
 surface (Method 2, complete rectangular grid); \code{"range"} compares the
 attainable and evaluated ranges, including class A for Method 2. Open
-markers denote unattained endpoints. Every plot marks the stored threshold, the
-neutral probability 0.5 and the value without confounding or at independence, and states that the
-ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
+markers denote unattained endpoints. The trace and range plots mark the stored threshold and
+the neutral probability 0.5. The contour plot marks the threshold if the grid reaches it. The value
+without confounding or at independence is marked if it is in the plotted range. Every plot states that
+the ranges are sensitivity ranges, not sampling uncertainty. A Method 2 trace
 draws the two axis slices (one correlation varied, the other 0) whatever
 \code{scenarios} were supplied, and marks where those curves cross the threshold.
 }
@@ -39,7 +40,7 @@ level's mediator, and those under the other's. "If the two draws are correlated"
 dependence beyond the covariates. A2 and A5 are assumptions of the P_med paper; the article
 "Sensitivity analysis" and \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}} explain them.
 
-The colors of the contour plot cover the range of most cells, because the corner where both
+With medfit 0.28.0 or later, the colors of the contour plot cover the range of most cells, because the corner where both
 correlations are 1 has \code{P_med} 1 or 0. A note under the plot gives the full range.
 }
 

@@ -7,7 +7,8 @@ This concerns the plots of `pmed_probability_sensitivity()` results. No number c
 * **New: `ggplot2::autoplot()`** for the trace, contour and range plots. It returns a ggplot that you can change. It needs ggplot2 and
   medfit 0.28.0 or later, which is not on CRAN yet: `remotes::install_github("data-wise/medfit@v0.28.0")`, then restart R.
 * **`plot()` looks different with medfit 0.28.0 or later,** which it then uses for the drawing: the contour plot has a color scale, whose colors
-  cover the range of most values, and no gray lines. With an older medfit the drawing stays, apart from the next two points.
+  cover the range of most values, and no gray lines. With an older medfit the drawing keeps its look, but the new titles and
+  legend, the crossing-point fix, and a note when the threshold is not reached in the grid apply there too.
 * Titles and legends use plain words. For example "P_med if the two draws are correlated" replaces "P_med with A5 relaxed (Gaussian cross-world coupling)".
   The subtitle names the assumption.
 * The legend of the trace and range plots is outside the plot when there is room. It could hide part of a curve.

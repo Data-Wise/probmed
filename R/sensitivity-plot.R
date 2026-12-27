@@ -82,9 +82,11 @@
   hi <- min(u[2], v - w[1])
   tol <- 1e-9 * max(v, u[2], w[2])
   if (!is.finite(v) || lo > hi + tol) return(none)
-  ends <- if (hi - lo <= tol) (lo + hi) / 2 else c(hi, lo)
-  data.frame(x = pmin(pmax(1 - ends / k_m, xlim[1]), xlim[2]),
-             y = pmin(pmax(1 - (v - ends) / k_y, ylim[1]), ylim[2]))
+  ends <- c(hi, lo)
+  line <- data.frame(x = pmin(pmax(1 - ends / k_m, xlim[1]), xlim[2]),
+                     y = pmin(pmax(1 - (v - ends) / k_y, ylim[1]), ylim[2]))
+  ## one corner: both ends agree in both correlations, whatever the sizes of k_m and k_y
+  if (max(abs(diff(line$x)), abs(diff(line$y))) <= 1e-9) line[1L, ] else line
 }
 
 #' Color limits of the contour plot and the note that explains them
@@ -357,7 +359,10 @@
   trace <- spec$type == "trace"
   rbind(
     if (trace) {
-      item(vapply(spec$curves, `[[`, "", "label"), c("black", "steelblue")[seq_along(spec$curves)], 1, 2)
+      ## a curve with one value is drawn as a point
+      single <- length(spec$curves[[1]]$x) == 1L
+      item(vapply(spec$curves, `[[`, "", "label"), c("black", "steelblue")[seq_along(spec$curves)],
+           if (single) NA_real_ else 1, if (single) NA_real_ else 2, if (single) 16 else NA_real_)
     },
     item(lab$threshold, "firebrick", 2, 2),
     if (lv$threshold != lv$neutral) item(lab$neutral, "gray50", 3, 1),
@@ -379,14 +384,15 @@
   on.exit(graphics::par(op), add = TRUE)
   graphics::plot.new()
   ## text shrinks to the width of the figure and is centered on it
-  line_of_text <- function(text, side, line, cex, ...) {
+  line_of_text <- function(text, side, line, cex, font = 1, col = "black") {
     if (!length(text) || !nzchar(text)) return(invisible(NULL))
-    wide <- graphics::strwidth(text, "inches", cex = cex / graphics::par("cex"), ...)
-    graphics::mtext(text, side = side, line = line, cex = cex * min(1, 0.96 * graphics::par("fin")[1] / wide),
-                    at = graphics::grconvertX(0.5, "nfc", "user"), ...)
+    wide <- graphics::strwidth(text, "inches", cex = cex / graphics::par("cex"), font = font)
+    graphics::mtext(text, side = side, line = line, cex = cex * min(1, 0.92 * graphics::par("fin")[1] / wide), las = 0,
+                    at = graphics::grconvertX(0.5, "nfc", "user"), font = font, col = col)
   }
   frame <- function() {
-    line_of_text(spec$title, 3, 1.7, 1.2 * graphics::par("cex"), font = 2)
+    line_of_text(spec$title, 3, 1.7, graphics::par("cex.main") * graphics::par("cex"),
+                 font = graphics::par("font.main"), col = graphics::par("col.main"))
     line_of_text(spec$subtitle, 3, 0.3, 0.8)
     line_of_text(paste(spec$notes, collapse = " "), 1, 4, 0.75)
     line_of_text(spec$footer, 1, 5, 0.75, col = "gray30")
@@ -414,7 +420,12 @@
     graphics::abline(h = lv$threshold, col = thr_col, lty = 2, lwd = 2)
     if (lv$threshold != lv$neutral) graphics::abline(h = lv$neutral, col = "gray50", lty = 3)
     for (i in seq_along(spec$curves)) {
-      graphics::lines(spec$curves[[i]]$x, spec$curves[[i]]$y, lwd = 2, col = items$col[i])
+      cv <- spec$curves[[i]]
+      if (length(cv$x) == 1L) {
+        graphics::points(cv$x, cv$y, pch = 16, col = items$col[i])
+      } else {
+        graphics::lines(cv$x, cv$y, lwd = 2, col = items$col[i])
+      }
     }
     if (!is.null(spec$reference)) {
       graphics::points(spec$reference$x, spec$reference$y, pch = 23, bg = "white", cex = 1.3)
