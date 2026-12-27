@@ -24,8 +24,13 @@ This concerns one mediator with `"plugin"`, `"parametric_bootstrap"`
   natural indirect effect, which 0.8.0 already computed exactly.
 - **With no effect, more intervals exclude 0.5 by chance, as they
   should.** With a binary mediator and N = 1000, the simulated intervals
-  of these two bootstraps excluded 0.5 in about 0.1% of the data sets of
-  our study instead of 5%.
+  of these two bootstraps excluded 0.5 in 0.1% to 0.2% of the data sets
+  of our study instead of 5%. The exact ones do so in 4.6% to 4.9%.
+- **A simulation study of the exact intervals** is in the article
+  “Choosing a confidence interval”. At N = 250 and 1000 their coverage
+  is .933 to .959, except for one design in which they are too wide
+  (.98). The lowest value is the default method’s, with a Gaussian
+  mediator and N = 1000.
 - P_med estimates move slightly: the plug-in usually by less than 0.01,
   bootstrap estimates by much less.
 - Parametric bootstrap: with the same seed, the indirect effect and the
