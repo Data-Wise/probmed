@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.8.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.9.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -163,7 +163,7 @@
 <code class="sourceCode R"><span><span class="va">d</span><span class="op">$</span><span class="va">arm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">X</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="st">"treated"</span>, <span class="st">"control"</span><span class="op">)</span>   <span class="co"># a two-group label, for illustration</span></span>
 <span><span class="va">d</span><span class="op">$</span><span class="va">X01</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">arm</span> <span class="op">==</span> <span class="st">"treated"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X01</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X01</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">d</span>,</span>
-<span>     treatment <span class="op">=</span> <span class="st">"X01"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, method <span class="op">=</span> <span class="st">"plugin"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<span>     treatment <span class="op">=</span> <span class="st">"X01"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, method <span class="op">=</span> <span class="st">"plugin"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>For a continuous treatment, name two values that are meaningful in your study:</p>
 <div class="cell">
@@ -257,7 +257,7 @@
 <p>Columns that neither formula uses may contain missing values.</p>
 </section><section class="level2"><h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
 </h2>
-<p>Pass <code>seed</code> to every call. Plug-in calls honor it, MBCO is deterministic, and bootstrap methods draw from <code>seed</code>.</p>
+<p>Pass <code>seed</code> to every bootstrap call. The plug-in and MBCO are deterministic and need none (a plug-in with <code>evaluator = "simulate"</code> does).</p>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="sensitivity-analysis.html">Sensitivity analysis</a>. If a call stops, see <a href="troubleshooting.html">Troubleshooting</a>.</p>
 </div>

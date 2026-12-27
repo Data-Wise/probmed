@@ -63,7 +63,7 @@ column as 0/1 first:
 d$arm <- ifelse(d$X > 0, "treated", "control")   # a two-group label, for illustration
 d$X01 <- as.integer(d$arm == "treated")
 pmed(Y ~ X01 + M + C, formula_m = M ~ X01 + C, data = d,
-     treatment = "X01", mediator = "M", method = "plugin", seed = 1)
+     treatment = "X01", mediator = "M", method = "plugin")
 ```
 
 For a continuous treatment, name two values that are meaningful in your
@@ -232,8 +232,9 @@ Columns that neither formula uses may contain missing values.
 
 ## Reproducibility
 
-Pass `seed` to every call. Plug-in calls honor it, MBCO is
-deterministic, and bootstrap methods draw from `seed`.
+Pass `seed` to every bootstrap call. The plug-in and MBCO are
+deterministic and need none (a plug-in with `evaluator = "simulate"`
+does).
 
 **Next:** read [Sensitivity
 analysis](https://data-wise.github.io/probmed/dev/articles/sensitivity-analysis.md).

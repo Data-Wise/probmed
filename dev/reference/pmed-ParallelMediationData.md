@@ -18,8 +18,8 @@ pmed(
   n_boot = 1000,
   ci_level = 0.95,
   seed = NULL,
-  evaluator = c("exact", "simulate"),
-  ...
+  ...,
+  evaluator = c("exact", "simulate")
 )
 ```
 
@@ -52,14 +52,14 @@ pmed(
 
   Optional integer seed.
 
-- evaluator:
-
-  `"exact"`, the only value here: P_med of several mediators is always
-  computed from a formula.
-
 - ...:
 
   Passed to the method. `weights`, `offset` and `subset` raise an error.
+
+- evaluator:
+
+  `"exact"`, the only value here: P_med of several mediators is always
+  computed from a formula. Give it by name.
 
 ## Details
 

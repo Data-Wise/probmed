@@ -14,8 +14,11 @@ mediator \\M\\ and outcome \\Y\\:
 Y(x, M(x^\*))\\.\\
 
 Treatment is held at \\x\\ in both potential outcomes. Only the mediator
-is varied, and its two draws are independent. This is Definition 1,
-implemented in
+is varied, and its two draws are independent. This is Definition 1.
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+computes it in
+[`.pmed_exact()`](https://data-wise.github.io/probmed/dev/reference/dot-pmed_exact.md)
+(`R/evaluator.R`); `evaluator = "simulate"` uses
 [`.pmed_core_simple()`](https://data-wise.github.io/probmed/dev/reference/dot-pmed_core_simple.md)
 (`R/compute-core.R`).
 
@@ -52,8 +55,8 @@ with a single residual variance \\\sigma_y^2\\ at every treatment level.
 In the manuscript’s notation, \\a = \beta_1\\, \\b = \theta_2\\ and \\d
 = \theta_3\\. When treatment is fixed at the outcome-model treatment
 level \\h\\ in both potential outcomes, the mediator slope is
-\\\theta_M(h) = b + d h\\. The calculation draws the two mediator values
-independently and uses independent Gaussian outcome residuals with the
+\\\theta_M(h) = b + d h\\. The estimand takes the two mediator values as
+independent draws, with independent Gaussian outcome residuals with the
 same pooled variance. With \\\Delta = x\_{value} - x\_{ref}\\, the
 mediator contrast is \\M(x\_{value}) - M(x\_{ref}) \sim N(a\Delta,\\
 2\sigma_m^2)\\, the mediated shift \\D_h\\ has variance
