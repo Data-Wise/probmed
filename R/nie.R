@@ -133,7 +133,7 @@
 #' @keywords internal
 .attach_nie <- function(res, extract, x_ref, x_value) {
   dg <- res@diagnostics
-  delta <- x_value - x_ref
+  delta <- .contrast(x_ref, x_value)
   incomplete <- identical(dg$interval_status, "bootstrap_incomplete")
   none <- c(NA_real_, NA_real_)
   if (.result_gaussian(res, "family_m") && .result_gaussian(res, "family_y")) {
@@ -186,11 +186,11 @@
 #' @keywords internal
 .nie_fit <- function(extract, x_ref, x_value) {
   if (S7::S7_inherits(extract, medfit::ParallelMediationData)) {
-    return(.nie_finite(sum(extract@a_paths * extract@b_paths) * (x_value - x_ref)))
+    return(.nie_finite(sum(extract@a_paths * extract@b_paths) * .contrast(x_ref, x_value)))
   }
   b <- .b_eff(extract@b_path, .xm_inter(extract), .xm_level(extract, x_ref, x_value))
   if (.is_gaussian(extract@family_m) && .is_gaussian(extract@family_y)) {
-    return(.nie_finite(unname(extract@a_path * b) * (x_value - x_ref)))
+    return(.nie_finite(unname(extract@a_path * b) * .contrast(x_ref, x_value)))
   }
   # Rebuilding the design may evaluate a term that draws random numbers.
   std <- .with_preserved_rng(.std_for(extract, extract@estimates))
