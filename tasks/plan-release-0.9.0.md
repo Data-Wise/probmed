@@ -84,6 +84,10 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
   - The author saw the S2 results, keeps exact as the default and asked for the release pull request (2026-12-26). `R/`, `NAMESPACE` and `man/` are identical to the build that S2 used (15e1bd69).
   - Review of the whole change on 257f49d4: three areas, each finding reproduced by a second reviewer. No wrong number. Fixed: the home page and its guards still had the simulated interval of the example; with several mediators `evaluator` took the place of an eighth
     positional value that 0.8.0 ignored; two leftover sentences about simulation and seeds in the articles. The fix changes one argument's position in the parallel method and nothing that S2 used.
+  - Checks of 2026-12-26 on ef34f7e (later commits touch only this file): suite 871 tests, 0 failed, with S7 0.2.2 and with CRAN S7 1.0.1 and medfit 0.21.3 (17 skipped each) and with the medfit 0.28.0 candidate (1 skipped); `rcmdcheck --as-cran` 0 errors,
+    0 warnings, 1 note (new submission, and a 404 for the coverage report until it is on `main`); release gate passes; no-skip run 92 tests, none skipped; both sites build and pass; parity 0 accuracy FAIL, 0 DRIFT; `compare-builds.R --simulate` 332 calls,
+    no difference apart from the two diagnostics.
+  - The author asked for the merge once the hosted checks are green, then the tag, the GitHub release, the merge back into `dev`, a message to the medfit session and closing #190 (2026-12-26).
 
 ## After 0.9.0
 
