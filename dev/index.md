@@ -12,7 +12,7 @@ no units, where 0.5 is neutral: a higher and a lower outcome are equally
 likely.
 
 probmed is on GitHub and not on CRAN. Install the Dev version with
-`devtools::install_github("Data-Wise/probmed", ref = "dev")`.
+`pak::pak("Data-Wise/probmed@dev")`.
 
 [Where to
 start](https://data-wise.github.io/probmed/dev/articles/start-here.md)
@@ -76,12 +76,26 @@ shifts.
 [Interpret the
 score](https://data-wise.github.io/probmed/dev/articles/technical-note-estimand.md)
 
-## Install the Dev version
+## Install
 
 ``` r
 
-# install.packages("devtools")
-devtools::install_github("Data-Wise/probmed", ref = "dev")
+install.packages(
+  "probmed",
+  repos = c(
+    "https://data-wise.r-universe.dev",
+    "https://cloud.r-project.org"
+  )
+)
+```
+
+This installs the latest release from the Data-Wise r-universe.
+
+This site documents the development version. Install it from GitHub:
+
+``` r
+
+pak::pak("Data-Wise/probmed@dev")
 ```
 
 probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
