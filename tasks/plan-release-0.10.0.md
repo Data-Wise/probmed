@@ -13,18 +13,21 @@ Two independent pieces: the sensitivity plots on medfit's class, and limits for 
 | probmed | medfit type | To settle in the spec |
 |---|---|---|
 | trace | `"curve"` | crossings as points; the threshold, 0.5 and the reference as roles |
-| contour | `"surface"`, midpoint 0.5 | the exact threshold path in `curves` with role `"threshold"`, branches split by an `NA` row, no `"z"` reference at the same level; limits set so that the path does not widen the axes |
+| contour | `"surface"`, midpoint 0.5 | the exact threshold path in `curves` with role `"threshold"`, branches split by an `NA` row, no `"z"` reference at the same level, its value in the key; limits set so that the path does not widen the axes |
 | range | `"interval"` | open ends through `lower_closed` and `upper_closed`; row order |
 
 - With medfit >= 0.28.0, `plot()` and the new `autoplot()` draw through the class. With an older one, `plot()` draws as today and `autoplot()` stops and says which medfit it needs.
 - probmed must load, pass its tests and pass `R CMD check` with CRAN's medfit. So the class is looked up when needed (`medfit::SensitivityPlotData` in the code would be reported as a missing export), and ggplot2 is only suggested.
-- The class is experimental. If its constructor refuses our data, `plot()` falls back to today's drawing with a warning; the spec decides whether that is wanted or hides errors.
+- The class is experimental. If it refuses our data, `plot()` draws the old way and warns, and `autoplot()` stops with a clear message. The tests treat the warning as a failure.
+- The new contour plot has no gray helper lines, since it has a color scale and their labels can hide the independence marker.
+- Titles say what is varied in plain words; the assumption number moves to the subtitle. This holds for both drawings.
+- Today's drawing gets its legend outside the plot, because it can hide part of a curve (seen in the trace plot with threshold .55).
 
 Tasks
 
-- [ ] **P0. Spec, one page,** with the three plots drawn both ways side by side for the author. **Stop for approval.** Then send medfit the three objects as text.
+- [ ] **P0. Spec, one page,** with the exact titles and the three plots drawn both ways side by side for the author. A draft converter drew all three on 2026-12-27 (scratch code, medfit 0.28.0), so the class can hold them. **Stop for approval.** Then send medfit the three objects as text.
 - [ ] **P1. The converter,** tested on data, not pixels: every number, end marker, level and note of the plot spec is in the object, for both methods, `outcome_order = "lower"`, flat results, crossings outside the grid, a threshold path with two branches, and a very narrow class A range.
-- [ ] **P2. `plot()` and `autoplot()`,** also with CRAN's S7, with ggplot2 absent, and with a medfit that has no class.
+- [ ] **P2. `plot()` and `autoplot()`,** also with CRAN's S7, with ggplot2 absent, with a medfit that has no class, and with one that refuses the data. The legend of today's drawing.
 - [ ] **P3. Checks.** Suite with medfit 0.21.3 and 0.28.0. Hosted CI installs CRAN's medfit and would skip the new tests, so one hosted job installs medfit v0.28.0 and fails on a skip. Help, the sensitivity article, NEWS.
 
 ## M. Parallel MBCO limits (#248)
