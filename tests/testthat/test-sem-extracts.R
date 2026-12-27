@@ -326,3 +326,15 @@ test_that("a model without a direct effect and with b fixed at 0 gives no interv
   expect_error(suppressWarnings(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, n_sim = 200, seed = 1)),
                "no valid draws")
 })
+
+test_that("the refit note of an SEM accepts integer treatment levels far apart", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  design <- list(m = cbind(1, X = d$X), y = cbind(1, X = d$X, M = d$M))
+  note <- function(x) expect_no_warning(probmed:::.sem_refit_note(edited, design, x[1], x[2]))
+  edited <- sem_extract(sem_single, d)
+  # Opposite signs, so that P_med moves from 0 to 1 at any contrast.
+  edited@a_path <- -edited@a_path
+  expect_match(note(c(-1.5e9, 1.5e9)), "moves|refit")
+  expect_identical(note(c(-1500000000L, 1500000000L)), note(c(-1.5e9, 1.5e9)))
+})

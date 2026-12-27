@@ -786,3 +786,14 @@ test_that("integer treatment levels far apart give the results of the same doubl
   for (method in setdiff(methods, "model_bootstrap")) same(function(x) run_nie(parallel, method, x, n_boot = 5L))
   expect_identical(probmed:::.pps_prepare(nie_extract(), int[1], int[2])$Delta, 3e9)
 })
+
+test_that("integer treatment levels far apart also work where only a warning or a fallback shows it", {
+  int <- c(-1500000000L, 1500000000L)
+  expect_no_warning(utils::capture.output(print(run_nie(nie_extract(), "plugin", int, n_sim = 50))))
+  # The fallback estimate, used when a draw is not finite.
+  for (extract in list(nie_extract(), extract_parallel(generate_parallel_data(n = 100, seed = 8)))) {
+    value <- expect_no_warning(probmed:::.nie_fit(extract, int[1], int[2]))
+    expect_true(is.finite(value))
+    expect_identical(value, probmed:::.nie_fit(extract, -1.5e9, 1.5e9))
+  }
+})
