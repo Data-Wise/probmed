@@ -46,24 +46,31 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
 
 - [x] **D0. Rewrite SPEC-190 and have it reviewed.** Written, reviewed and approved on 2026-12-26 (rev 2). The contract above, the formula for a binary mediator with a Gaussian outcome (independent derivation required), the table of missing values, NEWS wording
       for changed numbers, and the S2 manifest. Remove from the spec: `"auto"`, `"closed_form"`, the refusals for binary models, the 7% spread test, 0.7.1 and 0.8.0 as targets. **Stop for the author's approval.**
-- [ ] **D0a. Arithmetic, before any formula.** Integers overflow beyond 2^31 - 1 in `a * x_value`, `c_prime * x_value`, `inter * h` (`.b_eff()`), and in `100L * n_sim` and `5L * n_sim`, where `n_sim = 30000000L` stops the
+- [x] **D0a. Arithmetic, before any formula.** Integers overflow beyond 2^31 - 1 in `a * x_value`, `c_prime * x_value`, `inter * h` (`.b_eff()`), and in `100L * n_sim` and `5L * n_sim`, where `n_sim = 30000000L` stops the
       model bootstrap with "invalid arguments". `b^2 * sM^2` overflows for huge finite values. Convert before multiplying; scale before squaring.
   - Accept: integer and double inputs agree; `"simulate"` results of 0.8.0 are unchanged for calls that ran.
-- [ ] **D1. The formulas,** called by nothing yet, against oracles that share no code with the package.
+- [x] **D1. The formulas,** called by nothing yet, against oracles that share no code with the package.
   - Oracles: normal-difference integration (Gaussian); the four mediator states (binary M); row-level risks from raw coefficients (binary Y); integration on both sides of s = 300.
   - Each wrong version must fail a test: no factor 2; `2a` with `b / 2` (same product, .5551 instead of .5522); ML for corrected SDs at low degrees of freedom; averages multiplied instead of row products (.600 instead of .555); the wrong held level for `X:M`.
-- [ ] **D2. The argument, the plug-in, the message, `summary()` and the help page.** All four S7 methods, also with CRAN S7. Fixtures saved by 0.7.6 and 0.8.0 still print, summarize and give intervals.
+- [x] **D2. The argument, the plug-in, the message, `summary()` and the help page.** All four S7 methods, also with CRAN S7. Fixtures saved by 0.7.6 and 0.8.0 still print, summarize and give intervals.
   - **Stop when a family's inverse link differs from the standard one of its name.** `R/nie.R` goes by the name, the fit and the simulation by the function. Measured with a normal inverse link under the name `logit`:
     simulated P_med .6832, (1 + NIE) / 2 .6312. 0.8.0 already reports the wrong NIE for such an edited family object.
-- [ ] **D3. Parametric and nonparametric bootstraps.** Each draw equals the formula at its own coefficients **and its own residual SDs**, rebuilt in the test from the resample. 98, 99 and 100 valid draws of 100, and none.
-- [ ] **D4. Model bootstrap.** No simulated point estimate, no shared uniforms, no re-centering, no clipping that hides an invalid value. Results and random-number state do not depend on `n_sim`. The synthetic
+- [x] **D3. Parametric and nonparametric bootstraps.** Each draw equals the formula at its own coefficients **and its own residual SDs**, rebuilt in the test from the resample. 98, 99 and 100 valid draws of 100, and none.
+- [x] **D4. Model bootstrap.** No simulated point estimate, no shared uniforms, no re-centering, no clipping that hides an invalid value. Results and random-number state do not depend on `n_sim`. The synthetic
       `X:M` column is rebuilt from the synthetic mediator.
-- [ ] **D5. Checks of the whole.**
+- [x] **D5. Checks of the whole.**
   - `scripts/compare-builds.R`: `"simulate"` against 0.8.0, no difference; omitted against `"exact"`, no difference.
   - One risk calculation per draw, shared by P_med and the NIE. Time and memory for all three bootstraps at 500, 5,000 and 50,000 rows against 0.8.0.
   - **Parity:** `"simulate"` reproduces the paper; separate rows show the exact values; new accuracy rows check the sensitivity numbers of the Imagery figure (.4034, .7788, crossing .4220). A simulated target never gets an exact tolerance, or the reverse.
   - Documentation: NEWS leads with the changed numbers and how to get the old ones; help pages, articles, README.
 - [ ] **Checkpoint D.** Review of the computation closed before S2; suite with CRAN S7 and medfit; `rcmdcheck --as-cran`; pull request into `dev`.
+  - Results on 5d68b7a (2026-12-26): suite 870 tests, 0 failed, 0 errors, 17 skipped with the local S7 0.2.2 and with CRAN S7 1.0.1 and medfit 0.21.3; 1 skipped with the medfit 0.28.0 candidate. `rcmdcheck --as-cran`: 0 errors, 0 warnings,
+    0 notes. `compare-builds.R --simulate` against 0.8.0: 332 calls, no difference apart from the two diagnostics; without the flag it fails. `parity-manuscript.R`: 0 accuracy FAIL, 0 DRIFT. Both site flavors build and pass with the version set to 0.9.0 in a copy.
+  - Every wrong version of spec section 8 that is a code change fails `test-evaluator.R` (20 mutations). Two independent reviews: no blocker and no wrong value; the computation passed with three minor findings, the tests and texts needed six
+    larger and ten smaller corrections, all made. One finding is left by rule: a refit that moves P_med by less than .01 gives no warning (.003 for a lavaan model with `X ~~ Y`).
+  - Beyond the spec: a Gaussian lavaan model without a direct effect now gives a nonparametric interval (0.8.0: "no valid draws"), and the plug-in stops when the product of the paths is not finite.
+  - Time per 1,000 draws, 0.8.0 then exact, one run: 500 rows, parametric 0.8 to 1.3 s, then 0.1 to 0.5 s, and refitting bootstraps 1.1 to 3.4 s, then 0.4 to 2.3 s; 5,000 rows, refitting 2.9 to 17 s, then 2.2 to 18 s;
+    50,000 rows, 9 to 195 s, then 9 to 188 s.
 - [ ] **S2. Coverage, once, on Hopper** (after a pilot and the author's go-ahead). Exact only, 42 cells of 2,000 datasets, three bootstraps:
       designs 1 and 4 at N = 50, 250 and 1000 (18); design 4 with a = 0 at N = 250 and 1000 (6), as in S1; and new, design 1 with a = 0 and designs 1 and 4 with b = 0, at N = 250 and 1000 (18).
   - The 24 cells that S1 has use its datasets and seeds. The parametric draws are then the same coefficient draws. The two refitting bootstraps are paired **by dataset only**: simulation uses random numbers between refits, so later resamples differ. The report says so.
