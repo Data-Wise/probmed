@@ -274,9 +274,9 @@
     "articles/cookbook.html", "articles/confidence-intervals.html",
     sprintf('id="%s"', c("features", "learn-more", "what-is-p_med"))
   ))
-  require_text(grep("install_github", lines, value = TRUE), 'install_github("Data-Wise/probmed")')
+  require_text(grep("pak::pak", lines, value = TRUE), 'pak::pak("Data-Wise/probmed")')
   fences <- which(startsWith(lines, "```"))
-  if (length(fences) != 4L) {
+  if (length(fences) != 6L) {
     problems <- c(problems, "Expected separate install and example blocks")
   } else {
     require_text(lines[fences[1]:fences[2]], c("library(probmed)", "set.seed(123)", "pmed(", "print(result)"))
