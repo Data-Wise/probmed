@@ -208,7 +208,7 @@ async function audit(browser) {
       return [(dot.x + dot.width / 2 - bar.x) / bar.width, low / bar.width,
         (low + parseFloat(ci.width)) / bar.width, parseFloat(tick.left) / bar.width];
     });
-    assert(scale.every((x, i) => Math.abs(x - [.55, .53, .572, .5][i]) < .001), 'scale positions');
+    assert(scale.every((x, i) => Math.abs(x - [.55, .534, .568, .5][i]) < .001), 'scale positions');
     const release = page.getByRole('link', { name: 'Release documentation' });
     await release.focus();
     await page.keyboard.press('Tab');

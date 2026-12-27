@@ -485,6 +485,14 @@ test_that("methods that never simulate P_med refuse simulate", {
   }
 })
 
+test_that("with several mediators, a further positional argument is still ignored and evaluator needs its name", {
+  par <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  # In 0.8.0 the eighth value, the place of n_sim in the other methods, had no effect.
+  want <- pmed(par, 0, 1, "parametric_bootstrap", 20, 0.95, 1)
+  expect_identical(pmed(par, 0, 1, "parametric_bootstrap", 20, 0.95, 1, 5000)@boot_estimates, want@boot_estimates)
+  expect_error(pmed(par, method = "plugin", evaluator = "other"), "`evaluator` must be", fixed = TRUE)
+})
+
 test_that("n_sim without evaluator gives one message, and only where it used to matter", {
   skip_if_not_installed("lpSolve")
   skip_if_not_installed("nloptr")

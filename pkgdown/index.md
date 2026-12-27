@@ -65,15 +65,15 @@ print(result)
 ====================================
 
 Estimate: 0.55
-95% CI: [ 0.53 ,  0.572 ]</code></pre>
+95% CI: [ 0.534 ,  0.568 ]</code></pre>
 
 </div>
 
 <div class="pm-score">
 
-<p><strong>P<sub>med</sub> 0.550</strong><br>95% CI 0.530 to 0.572</p>
+<p><strong>P<sub>med</sub> 0.550</strong><br>95% CI 0.534 to 0.568</p>
 
-<div class="pm-scale" role="img" aria-label="Scale from 0 to 1. Estimate 0.550, 95% interval 0.530 to 0.572, neutral mark at 0.5." style="--point:55%;--low:53%;--high:57.2%"><span></span></div>
+<div class="pm-scale" role="img" aria-label="Scale from 0 to 1. Estimate 0.550, 95% interval 0.534 to 0.568, neutral mark at 0.5." style="--point:55%;--low:53.4%;--high:56.8%"><span></span></div>
 
 <p class="pm-ends"><span>0</span><span>0.5 neutral</span><span>1</span></p>
 
