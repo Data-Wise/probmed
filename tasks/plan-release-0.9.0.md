@@ -63,7 +63,7 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
   - One risk calculation per draw, shared by P_med and the NIE. Time and memory for all three bootstraps at 500, 5,000 and 50,000 rows against 0.8.0.
   - **Parity:** `"simulate"` reproduces the paper; separate rows show the exact values; new accuracy rows check the sensitivity numbers of the Imagery figure (.4034, .7788, crossing .4220). A simulated target never gets an exact tolerance, or the reverse.
   - Documentation: NEWS leads with the changed numbers and how to get the old ones; help pages, articles, README.
-- [ ] **Checkpoint D.** Review of the computation closed before S2; suite with CRAN S7 and medfit; `rcmdcheck --as-cran`; pull request into `dev`.
+- [x] **Checkpoint D.** Review of the computation closed before S2; suite with CRAN S7 and medfit; `rcmdcheck --as-cran`; pull request into `dev`.
   - Results on 5d68b7a (2026-12-26): suite 870 tests, 0 failed, 0 errors, 17 skipped with the local S7 0.2.2 and with CRAN S7 1.0.1 and medfit 0.21.3; 1 skipped with the medfit 0.28.0 candidate. `rcmdcheck --as-cran`: 0 errors, 0 warnings,
     0 notes. `compare-builds.R --simulate` against 0.8.0: 332 calls, no difference apart from the two diagnostics; without the flag it fails. `parity-manuscript.R`: 0 accuracy FAIL, 0 DRIFT. Both site flavors build and pass with the version set to 0.9.0 in a copy.
   - Every wrong version of spec section 8 that is a code change fails `test-evaluator.R` (20 mutations). Two independent reviews: no blocker and no wrong value; the computation passed with three minor findings, the tests and texts needed six
