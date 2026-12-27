@@ -140,18 +140,17 @@
     lp_m0 = std$m,
     lp_y0 = std$y
   )
+  # Indirect effect (a * b; a * theta_M(h) with an interaction)
+  ie_est <- (a + 0) * b
   if (evaluator == "exact") {
     pmed_est <- do.call(.pmed_exact, inputs)[["pmed"]]
-    if (is.na(pmed_est)) {
-      stop("pmed() cannot compute P_med from this fit: the value is not finite. A coefficient or a residual SD may be ",
+    if (is.na(pmed_est) || !all(is.finite(ie_est))) {
+      stop("pmed() cannot compute P_med from this fit: P_med or the product of the paths is not finite. A coefficient or a residual SD may be ",
            "too large; rescale the variables.", call. = FALSE)
     }
   } else {
     pmed_est <- do.call(.pmed_core_simple, c(inputs, list(n_sim = n_sim)))
   }
-
-  # Compute Indirect Effect (a * b; a * theta_M(h) with an interaction)
-  ie_est <- (a + 0) * b
 
   PmedResult(
     estimate = pmed_est,

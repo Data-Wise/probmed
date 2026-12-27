@@ -316,7 +316,7 @@
     n_valid = as.integer(n_valid),
     completion_rule = 0.99,
     failures = stats::setNames(as.integer(failures), names(failures)),
-    n_sim = as.integer(n_sim)
+    n_sim = if (evaluator == "exact") NA_integer_ else as.integer(n_sim)
   )
   if (binary) diagnostics$separated_draws <- separated_draws
   # Failed resamples can select a biased subset of the original draws.

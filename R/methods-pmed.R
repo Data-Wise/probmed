@@ -41,17 +41,22 @@
 #' @return PmedResult object
 #'
 #' @section Exact or simulated P_med:
-#' Since version 0.9.0, P_med is computed without simulation (`evaluator = "exact"`). Here `D` is
-#' `x_value - x_ref`, `theta` the mediator slope of the outcome model at the held treatment level, and
-#' `sigma_M` and `sigma_Y` are the residual SDs:
+#' Since version 0.9.0, P_med is computed without simulation (`evaluator = "exact"`). "Exact" means that no
+#' outcomes are simulated to evaluate P_med. The bootstraps still draw coefficients, rows or data at random, so set
+#' `seed`. In the formulas, `Phi` is the standard normal distribution function, `a` the treatment coefficient of the
+#' mediator model, `b` the mediator coefficient of the outcome model, `theta` that slope at the held treatment level
+#' (`b` without an `X:M` term), `D` is `x_value - x_ref`, and `sigma_M` and `sigma_Y` are the residual SDs:
 #'
 #' * Gaussian mediator and outcome: `Phi(a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)))`.
 #' * Binary mediator, Gaussian outcome: `1/2 + (Phi(b / (sqrt(2) * sigma_Y)) - 1/2) * mean(q1 - q0)`, where
 #'   `q1` and `q0` are each row's probabilities of `M = 1` at `x_value` and `x_ref`.
-#' * Binary outcome: `(1 + NIE) / 2`. With a Gaussian mediator the NIE is a numerical integral.
+#' * Binary outcome: `(1 + NIE) / 2`. With a Gaussian mediator and a logit outcome the NIE
+#'   is integrated numerically (error below 4e-9, so below 2e-9 in P_med).
 #'
-#' The residual SDs are those stored in the extract, or those of the refit in the two bootstraps that refit
-#' the models: corrected for the degrees of freedom with `lm()` and `glm()`, maximum-likelihood values from lavaan.
+#' The plug-in, the parametric bootstrap and the estimate of the model bootstrap use the residual SDs stored in the
+#' extract: corrected for the degrees of freedom from `lm()` and `glm()`, maximum-likelihood values from lavaan. The
+#' draws of the nonparametric and model bootstraps use the corrected SDs of their own refits, also for a lavaan
+#' extract. `"mbco"` uses maximum-likelihood variances, so its estimate can differ slightly from the plug-in.
 #'
 #' With `evaluator = "simulate"` each value of P_med comes from `n_sim` simulated pairs of outcomes, as in earlier
 #' versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
@@ -280,7 +285,7 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
   fit_m <- stats::glm(formula_m, data = data, family = family_m)
   fit_y <- stats::glm(object, data = data, family = family_y)
   # A data column named `(weights)` or `(offset)` used in a formula becomes glm
-  # prior weights or an offset; the simulation core would ignore either.
+  # prior weights or an offset; the calculation would ignore either.
   if (any(fit_m$prior.weights != 1) || any(fit_y$prior.weights != 1) ||
       !is.null(fit_m$offset) || !is.null(fit_y$offset)) {
     stop("pmed() fitted prior weights or an offset (a column named `(weights)` ",

@@ -137,6 +137,26 @@ test_that("Gaussian models: the formula equals numerical integration", {
   }
 })
 
+test_that("an X:M model with levels -2 and 1 gives the known slopes and effects", {
+  # a = .5, b = .4, d = .3: slopes .7 and -.2, NIEs 1.05 and -.30. The data are built to have exactly this fit.
+  set.seed(9)
+  n <- 60
+  X <- rep(c(-2, 0, 1), n / 3)
+  em <- stats::resid(stats::lm(stats::rnorm(n) ~ X))
+  M <- 0.5 * X + em
+  Y <- 0.4 * M + 0.3 * X * M + stats::resid(stats::lm(stats::rnorm(n) ~ X * M))
+  d <- data.frame(X, M, Y)
+  sm <- stats::sigma(stats::lm(M ~ X, d))
+  sy <- stats::sigma(stats::lm(Y ~ X * M, d))
+  want <- list(x_value = c(0.7, 1.05), x_ref = c(-0.2, -0.30))
+  for (held in names(want)) {
+    r <- pmed(Y ~ X * M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", x_ref = -2, x_value = 1,
+              method = "plugin", outcome_treatment = held)
+    expect_equal(r@nie_estimate, want[[held]][2], tolerance = 1e-12)
+    expect_equal(r@estimate, or_gauss(0.5, want[[held]][1], sm, sy, 3), tolerance = 1e-9)
+  }
+})
+
 test_that("Gaussian models: zero slopes, zero SDs and huge values", {
   g <- function(a, theta, sm, sy, D = 1) ev_exact(a, theta, 0, 0, D, sigma_y = sy, sigma_m = sm)[["pmed"]]
   for (z in list(c(0, 1, 1), c(1, 0, 1), c(1, 1, 0))) {
@@ -175,7 +195,8 @@ test_that("a binary outcome equals row-level risks, also for steep slopes", {
   m <- c(-1, 0.3, 2)
   y <- c(0.5, -1.2, 0.1)
   for (link in c("logit", "probit")) {
-    for (b in c(0.7, -2, 0, 299, 301)) {
+    # s = 300 separates two ways to integrate.
+    for (b in c(0.7, -2, 0, 299 / 1.1, 301 / 1.1)) {
       s <- abs(b) * 1.1
       p <- ev_exact(0.8, b, 0.4, 0, 1, sigma_y = NA, sigma_m = 1.1, family_y = bin(link), lp_m0 = m, lp_y0 = y)
       r <- function(t) mapply(function(mm, yy) or_risk(yy + 0.4 + b * (mm + 0.8 * t), s, link), m, y)
@@ -395,7 +416,15 @@ test_that("simulate really simulates, and leaves the indirect effect of the para
         value
       }, .package = "probmed")
       expect_identical(calls, switch(method, plugin = 1, model_bootstrap = 6, 4))
-      if (method == "plugin") expect_identical(s@estimate, values) else if (method != "model_bootstrap") expect_identical(s@boot_estimates, values)
+      if (method == "plugin") {
+        expect_identical(s@estimate, values)
+      } else if (method == "model_bootstrap") {
+        # The estimate, then the fit on the shared uniforms, then the draws, re-centered with the first two.
+        expect_identical(s@estimate, values[1])
+        expect_equal(s@boot_estimates, values[3:6] - values[2] + values[1], tolerance = 1e-15)
+      } else {
+        expect_identical(s@boot_estimates, values)
+      }
       expect_identical(s@diagnostics$evaluator, "simulate")
       expect_identical(s@diagnostics$n_sim, 60L)
       e <- ev_run(case, d, method)
@@ -478,8 +507,12 @@ test_that("n_sim without evaluator gives one message, and only where it used to 
   expect_length(said(ex, method = "mbco", n_sim = 20), 0L)
   expect_length(said(extract_parallel(generate_parallel_data(n = 100, seed = 8)), method = "plugin", n_sim = 20), 0L)
   for (bad in list(0, 1.5, NA, "a")) expect_error(pmed(ex, method = "plugin", n_sim = bad), "`n_sim`")
+  d <- ev_data()
+  xm <- medfit::extract_mediation(stats::lm(M ~ X + C, d), model_y = stats::lm(Y ~ X * M + C, d), treatment = "X", mediator = "M", data = d)
+  expect_length(said(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M", method = "plugin", n_sim = 20), 1L)
+  expect_length(said(xm, method = "plugin", n_sim = 20), 1L)
   # The pair count matters only when pairs are simulated.
-  expect_no_error(pmed(ex, method = "model_bootstrap", n_boot = 2L, n_sim = 3e7, evaluator = "exact", seed = 1))
+  for (method in ev_boot) expect_no_warning(pmed(ex, method = method, n_boot = 2L, n_sim = 3e9, evaluator = "exact", seed = 1))
 })
 
 # --- Missing or invalid values (the table of section 4) ------------------------------------------------------------
@@ -506,7 +539,9 @@ test_that("a P_med at the fit that is not finite stops the plug-in, the model bo
   # The same in a real case: the product of the paths overflows. pmed() itself stops earlier for an edited extract.
   ex@a_path <- 1e200
   ex@b_path <- 1e200
-  ex@sigma_m <- 1e200
+  expect_error(probmed:::.pmed_plugin(ex, 0, 1), why)
+  ex@a_path <- Inf
+  ex@b_path <- 0
   expect_error(probmed:::.pmed_plugin(ex, 0, 1), why)
 })
 

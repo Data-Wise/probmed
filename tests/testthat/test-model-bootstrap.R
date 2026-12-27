@@ -47,8 +47,9 @@ test_that("bootstrap SD agrees with the delta-method SE (known answer)", {
   # narrower than the reference, so the 20% band can fail.
   noise_sd <- stats::sd(vapply(1:40, function(s) pmed(
     Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
-    mediator = "M", method = "plugin", seed = s)@estimate,
+    mediator = "M", method = "plugin", n_sim = 20000, seed = s, evaluator = "simulate")@estimate,
     numeric(1)))
+  expect_gt(noise_sd, 0)
   expect_gt(abs(noise_sd / ref - 1), 0.5)
 })
 
@@ -57,8 +58,6 @@ test_that("the point estimate is the fitted-model plug-in, not the draw mean", {
   r <- run_mb(d, n_boot = 30, seed = 9)
   p <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
             mediator = "M", method = "plugin", seed = 9)
-  # The point estimate uses 100 * n_sim pairs (T21: its MC error is not
-  # averaged away by the percentile interval).
   expect_identical(r@estimate, p@estimate)
   expect_false(isTRUE(all.equal(r@estimate, mean(r@boot_estimates))))
 })

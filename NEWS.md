@@ -1,7 +1,7 @@
 # probmed (development version)
 
 `pmed()` now computes P_med exactly instead of simulating it, for the plug-in and the three bootstraps with one mediator (#190).
-**This changes results.** `evaluator = "simulate"` gives the results of 0.8.0.
+**This changes results.** `evaluator = "simulate"` gives the results of 0.8.0, apart from the bug fixes below.
 
 ## Changed results
 
@@ -29,15 +29,15 @@ This concerns one mediator with `"plugin"`, `"parametric_bootstrap"` (the defaul
 * `n_sim` matters only with `evaluator = "simulate"`. A call that sets `n_sim` without `evaluator` runs the exact calculation and says so.
 * `print()` and `summary()` say how P_med was computed, and `@diagnostics$evaluator` and `@diagnostics$n_sim` record it. Results saved by
   older versions print as before.
-* The bootstraps are faster in small samples: with 500 rows, about 2.5 to 8 times for the parametric bootstrap and 1.3 to 4 times for the
-  other two. With 5,000 rows or more the refits take most of the time, and it changes little.
+* The bootstraps are faster in small samples, the parametric bootstrap most. The other two refit the models for every draw, so they
+  gain little from 5,000 rows on.
 
 ## Bug fixes
 
 * Integer coefficients and treatment levels no longer overflow in products such as `a * x_value`.
 * `pmed()` stops when a binomial family has another inverse link than its name says. 0.8.0 gave a wrong NIE for such a model.
 * `evaluator = "simulate"` stops before the seed when `n_sim` is too large to count the pairs, and names the largest value.
-* A P_med that is not finite at the fit stops with a clear message.
+* A fit whose P_med or product of paths is not finite stops with a clear message.
 
 # probmed 0.8.0
 

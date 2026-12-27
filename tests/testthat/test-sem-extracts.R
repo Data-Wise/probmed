@@ -88,7 +88,8 @@ test_that("the plug-in estimate of a standardized extract is that of standardize
   d <- sem_data()
   z <- as.data.frame(scale(d))
   one <- sem_pmed(sem_extract(sem_single, d, standardized = TRUE), method = "plugin", seed = 1)
-  expect_equal(one@estimate, sem_closed_lm(z, "M"), tolerance = 0.004)
+  # lavaan gives maximum-likelihood residual SDs, lm() corrected ones: 4e-5 apart in P_med here.
+  expect_equal(one@estimate, sem_closed_lm(z, "M"), tolerance = 2e-4)
   two <- sem_pmed(sem_extract(sem_par, d, standardized = TRUE, mediator = c("M", "M2")),
                   method = "plugin")
   expect_equal(two@estimate, sem_closed_lm(z, c("M", "M2")), tolerance = 0.004)

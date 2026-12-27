@@ -45,16 +45,17 @@ It is computed from the fitted coefficients without simulation, so it needs no s
 draws, so their estimates differ slightly from it. When too many nonparametric draws fail and the interval is
 withheld, the estimate is the plug-in value.
 
-## Reproduce a result of version 0.8.0 or earlier
+## Reproduce a simulated result of an earlier version
 
-Those versions simulated $P_{med}$. Ask for that with `evaluator = "simulate"`, with the same `seed` and `n_sim`:
+Exact values are new in version 0.9.0; earlier versions simulated $P_{med}$. Ask for that with `evaluator = "simulate"`, with the same `seed` and `n_sim`:
 
 ```{r}
 pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M",
      method = "parametric_bootstrap", n_boot = 500, n_sim = 10000, seed = 1, evaluator = "simulate")
 ```
 
-`"mbco"` and models with several mediators never simulated $P_{med}$, so they need nothing and refuse the argument.
+`"mbco"` and models with several mediators never simulated $P_{med}$, so they need nothing and stop with
+`evaluator = "simulate"`.
 
 ## Choose the treatment contrast
 

@@ -15,6 +15,10 @@
 #' no separation); otherwise both bounds are `NA` with status
 #' `"bootstrap_incomplete"`. Failed draws are never recycled or replaced.
 #'
+#' Without simulation (`evaluator = "exact"`, the default) the point estimate and every draw are
+#' `.pmed_exact()` at their own coefficients and residual SDs. The next paragraph concerns
+#' `evaluator = "simulate"` only.
+#'
 #' Monte Carlo control: every draw evaluates P_med on one shared set of
 #' uniforms `u` (common random numbers), reducing independent per-draw noise.
 #' To remove the shared anchor shift, each draw is re-centered as
@@ -167,7 +171,7 @@
       completion_rule = 0.99,
       failures = stats::setNames(as.integer(failures), names(failures)),
       separated_draws = as.integer(sum(reasons == "separated")),
-      n_sim = as.integer(n_sim)
+      n_sim = if (exact) NA_integer_ else as.integer(n_sim)
     ),
     nie_boot_estimates = nie_boot
   )

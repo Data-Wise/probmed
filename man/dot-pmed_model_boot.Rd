@@ -33,6 +33,10 @@ the requested draws are valid (finite estimate, converged supported fits,
 no separation); otherwise both bounds are \code{NA} with status
 \code{"bootstrap_incomplete"}. Failed draws are never recycled or replaced.
 
+Without simulation (\code{evaluator = "exact"}, the default) the point estimate and every draw are
+\code{.pmed_exact()} at their own coefficients and residual SDs. The next paragraph concerns
+\code{evaluator = "simulate"} only.
+
 Monte Carlo control: every draw evaluates P_med on one shared set of
 uniforms \code{u} (common random numbers), reducing independent per-draw noise.
 To remove the shared anchor shift, each draw is re-centered as

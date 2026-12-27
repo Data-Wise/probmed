@@ -762,14 +762,13 @@ test_that("fit_estimate is informational and mapped to the reported scale", {
   expect_identical(hi@reference$fit_estimate$method, "plugin")
 })
 
-test_that("the closed-form reference agrees with a large plugin run", {
+test_that("the closed-form reference agrees with the plug-in", {
   d <- pps_data(n = 400, seed = 8)
   for (xv in c(1, 2)) {
     res <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
                 mediator = "M", method = "plugin", x_ref = 0, x_value = xv, seed = 3)
     r <- pmed_probability_sensitivity(res)
-    # MC SE <= 0.5 / sqrt(1e6) = 0.0005; 4 SE = 0.002
-    expect_lt(abs(r@reference$closed_form - res@estimate), 0.002)
+    expect_equal(r@reference$closed_form, unname(res@estimate), tolerance = 1e-12)
   }
 })
 

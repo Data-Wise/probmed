@@ -186,7 +186,7 @@ NULL
   bad_m <- .offending_terms(attr(stats::terms(formula_m), "term.labels"), vars)
   if (!is.null(attr(stats::terms(formula_y), "offset")) ||
       !is.null(attr(stats::terms(formula_m), "offset"))) {
-    stop("pmed() does not support `offset()` terms: the simulation core ",
+    stop("pmed() does not support `offset()` terms: the calculation ",
          "would ignore them.", call. = FALSE)
   }
   bad <- c(bad_m, bad_y)
@@ -218,7 +218,7 @@ NULL
     family <- if (side == "mediator") extract@family_m else extract@family_y
     if (!.supported_family(family)) {
       stop(
-        "pmed() cannot simulate a ", .family_label(family), " ", side,
+        "pmed() does not support a ", .family_label(family), " ", side,
         ". Supported: gaussian(identity), binomial(logit), binomial(probit). ",
         "Count, ordinal and other families are not implemented.",
         call. = FALSE
