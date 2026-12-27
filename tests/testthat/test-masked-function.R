@@ -23,7 +23,7 @@ mf_fit_masked <- function(expr) {
 }
 
 mf_run <- function(ex, method) {
-  pmed(ex, method = method, n_boot = 10, n_sim = 200, seed = 1)
+  pmed(ex, method = method, n_boot = 10, seed = 1)
 }
 
 test_that("the masked function changes the rebuilt column (the #210 premise)", {

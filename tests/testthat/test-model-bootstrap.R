@@ -38,7 +38,7 @@ test_that("bootstrap SD agrees with the delta-method SE (known answer)", {
   skip_on_cran()
   d <- mb_gauss()
   ref <- delta_se_pmed(d)
-  r <- run_mb(d, n_boot = 400, n_sim = 20000, seed = 1)
+  r <- run_mb(d, n_boot = 400, seed = 1)
   boot_sd <- stats::sd(r@boot_estimates)
   expect_lt(abs(boot_sd / ref - 1), 0.20)
   expect_identical(r@diagnostics$interval_status, "ok")
@@ -47,16 +47,16 @@ test_that("bootstrap SD agrees with the delta-method SE (known answer)", {
   # narrower than the reference, so the 20% band can fail.
   noise_sd <- stats::sd(vapply(1:40, function(s) pmed(
     Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
-    mediator = "M", method = "plugin", n_sim = 20000, seed = s)@estimate,
+    mediator = "M", method = "plugin", seed = s)@estimate,
     numeric(1)))
   expect_gt(abs(noise_sd / ref - 1), 0.5)
 })
 
 test_that("the point estimate is the fitted-model plug-in, not the draw mean", {
   d <- mb_gauss()
-  r <- run_mb(d, n_boot = 30, n_sim = 5000, seed = 9)
+  r <- run_mb(d, n_boot = 30, seed = 9)
   p <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
-            mediator = "M", method = "plugin", n_sim = 500000, seed = 9)
+            mediator = "M", method = "plugin", seed = 9)
   # The point estimate uses 100 * n_sim pairs (T21: its MC error is not
   # averaged away by the percentile interval).
   expect_identical(r@estimate, p@estimate)
@@ -116,8 +116,7 @@ test_that("separated draws are counted and reported as failures", {
   r <- suppressWarnings(pmed(Y ~ X + M, formula_m = M ~ X, data = d,
                              treatment = "X", mediator = "M",
                              family_y = stats::binomial(),
-                             method = "model_bootstrap", n_boot = 60,
-                             n_sim = 2000, seed = 3))
+                             method = "model_bootstrap", n_boot = 60, seed = 3))
   expect_gt(r@diagnostics$failures[["separated"]], 0L)
   expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
 })
@@ -134,7 +133,7 @@ test_that("binary models with covariates are standardized in every draw", {
   r <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X",
             mediator = "M", family_m = stats::binomial(),
             family_y = stats::binomial(), method = "model_bootstrap",
-            n_boot = 50, n_sim = 4000, seed = 4)
+            n_boot = 50, seed = 4)
   expect_identical(r@diagnostics$interval_status, "ok")
   expect_true(r@ci_lower <= r@estimate && r@estimate <= r@ci_upper)
 })
@@ -201,7 +200,7 @@ test_that(".mb_draw() returns one draw's refits and a reason", {
   d$M <- 0.5 * d$X + stats::rnorm(n)
   d$Y <- 0.3 * d$X + 0.4 * d$M + stats::rnorm(n)
   ex <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-             mediator = "M", method = "plugin", n_sim = 100L)@source_extract
+             mediator = "M", method = "plugin")@source_extract
   design <- .design_matrices(ex)
   co <- .split_coefs(ex@estimates, design)
   eta_m <- drop(design$m %*% co$m)

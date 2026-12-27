@@ -56,8 +56,7 @@ test_that("supported links still run", {
   for (link in c("logit", "probit")) {
     r <- pmed(Ybin ~ X + M, formula_m = M ~ X, data = d,
               treatment = "X", mediator = "M",
-              family_y = stats::binomial(link = link), method = "plugin",
-              n_sim = 2000, seed = 1)
+              family_y = stats::binomial(link = link), method = "plugin", seed = 1)
     expect_true(r@estimate >= 0 && r@estimate <= 1)
   }
 })
@@ -87,8 +86,7 @@ test_that("covariate interactions and transformed treatment/mediator terms are r
   )
   # Transformed covariates are not the treatment or mediator: allowed.
   r <- pmed(Y ~ X + M + log(abs(C) + 1), formula_m = M ~ X + log(abs(C) + 1),
-            data = d, treatment = "X", mediator = "M", method = "plugin",
-            n_sim = 2000, seed = 1)
+            data = d, treatment = "X", mediator = "M", method = "plugin", seed = 1)
   expect_true(is.finite(r@estimate))
 })
 
@@ -112,8 +110,7 @@ test_that("missing values are rejected before fitting, whichever equation uses t
   d_unused <- d
   d_unused$Ycount[1] <- NA
   r <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d_unused,
-            treatment = "X", mediator = "M", method = "plugin",
-            n_sim = 2000, seed = 1)
+            treatment = "X", mediator = "M", method = "plugin", seed = 1)
   expect_true(is.finite(r@estimate))
 })
 
@@ -190,9 +187,9 @@ test_that("an explicit seed reproduces every stochastic method", {
   d <- guard_data()
   for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     r1 <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-               mediator = "M", method = m, n_boot = 20, n_sim = 2000, seed = 4)
+               mediator = "M", method = m, n_boot = 20, seed = 4)
     r2 <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X",
-               mediator = "M", method = m, n_boot = 20, n_sim = 2000, seed = 4)
+               mediator = "M", method = m, n_boot = 20, seed = 4)
     expect_identical(r1@estimate, r2@estimate, label = m)
     expect_identical(r1@ci_lower, r2@ci_lower, label = m)
   }
@@ -245,9 +242,9 @@ test_that("plug-in accepts an unobserved mediator without weakening other guards
   no_data <- latent
   no_data@data <- NULL
   # Neither can be refit-checked (#209): no `M` column, no data.
-  expect_warning(with_data <- pmed(latent, method = "plugin", n_sim = 2000, seed = 1),
+  expect_warning(with_data <- pmed(latent, method = "plugin", seed = 1),
                  "lack the mediator")
-  expect_warning(without_data <- pmed(no_data, method = "plugin", n_sim = 2000, seed = 1),
+  expect_warning(without_data <- pmed(no_data, method = "plugin", seed = 1),
                  "stores no data")
   expect_identical(with_data@estimate, without_data@estimate)
   oracle_sd <- sqrt(2 * (ex@b_path^2 * ex@sigma_m^2 + ex@sigma_y^2))

@@ -13,8 +13,7 @@ rm_data <- function(n = 100, seed = 195) {
   d
 }
 rm_fit <- function(method = "parametric_bootstrap", y = Y ~ X + M, ..., n_boot = 40L) {
-  pmed(y, formula_m = M ~ X, data = rm_data(), treatment = "X", mediator = "M", method = method, n_boot = n_boot,
-       n_sim = 200, seed = 1, ...)
+  pmed(y, formula_m = M ~ X, data = rm_data(), treatment = "X", mediator = "M", method = method, n_boot = n_boot, seed = 1, ...)
 }
 rm_old <- function(case, version = "0.7.6") {
   readRDS(test_path("fixtures", paste0("results-probmed-", version, ".rds")))$results[[case]]

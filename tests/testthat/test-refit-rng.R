@@ -214,7 +214,7 @@ test_that("the natural indirect effect does not move the stream", rng_guard({
   ex <- rng_extract(rng_term, y = "B")
   after <- function() {
     set.seed(5)
-    pmed(ex, method = method, n_boot = 3L, n_sim = 20)
+    pmed(ex, method = method, n_boot = 3L)
     rng_stream()
   }
   for (method in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {

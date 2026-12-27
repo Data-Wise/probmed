@@ -54,11 +54,13 @@ test_that("binary mediator and outcome with covariates match g-computation", {
   fm <- stats::glm(M ~ X + C, data = d, family = stats::binomial())
   fy <- stats::glm(Y ~ X + M + C + Fc, data = d, family = stats::binomial())
   truth <- ref_binary_mediator(fm, fy, d)
-  r <- pmed(Y ~ X + M + C + Fc, formula_m = M ~ X + C, data = d,
-            treatment = "X", mediator = "M", family_m = stats::binomial(),
-            family_y = stats::binomial(), method = "plugin",
-            n_sim = n_sim_big, seed = 3)
-  expect_lt(abs(r@estimate - truth), mc_tol)
+  run <- function(...) {
+    pmed(Y ~ X + M + C + Fc, formula_m = M ~ X + C, data = d,
+         treatment = "X", mediator = "M", family_m = stats::binomial(),
+         family_y = stats::binomial(), method = "plugin", ...)@estimate
+  }
+  expect_equal(run(), truth, tolerance = 1e-10)
+  expect_lt(abs(run(n_sim = n_sim_big, seed = 3, evaluator = "simulate") - truth), mc_tol)
 })
 
 test_that("Gaussian mediator, binary outcome with a covariate matches g-computation", {
@@ -66,10 +68,12 @@ test_that("Gaussian mediator, binary outcome with a covariate matches g-computat
   fm <- stats::glm(Mg ~ X + C, data = d)
   fy <- stats::glm(Yg ~ X + Mg + C, data = d, family = stats::binomial())
   truth <- ref_gaussian_mediator(fm, fy, d)
-  r <- pmed(Yg ~ X + Mg + C, formula_m = Mg ~ X + C, data = d,
-            treatment = "X", mediator = "Mg", family_y = stats::binomial(),
-            method = "plugin", n_sim = n_sim_big, seed = 4)
-  expect_lt(abs(r@estimate - truth), mc_tol)
+  run <- function(...) {
+    pmed(Yg ~ X + Mg + C, formula_m = Mg ~ X + C, data = d,
+         treatment = "X", mediator = "Mg", family_y = stats::binomial(), method = "plugin", ...)@estimate
+  }
+  expect_equal(run(), truth, tolerance = 1e-6)
+  expect_lt(abs(run(n_sim = n_sim_big, seed = 4, evaluator = "simulate") - truth), mc_tol)
 })
 
 test_that("positive control: evaluating covariates at 0 misses the truth", {
@@ -94,9 +98,10 @@ test_that("Gaussian additive models are not standardized (covariates cancel)", {
                           model_y = stats::glm(Ygauss ~ X + Mg + C, data = d),
                           data = d)
   expect_false(.needs_standardization(ex))
-  r <- pmed(ex, method = "plugin", n_sim = n_sim_big, seed = 5)
   closed <- stats::pnorm(ex@a_path * ex@b_path /
                            sqrt(2 * (ex@b_path^2 * ex@sigma_m^2 + ex@sigma_y^2)))
+  expect_equal(pmed(ex, method = "plugin")@estimate, closed, tolerance = 1e-12)
+  r <- pmed(ex, method = "plugin", n_sim = n_sim_big, seed = 5, evaluator = "simulate")
   expect_lt(abs(r@estimate - closed), mc_tol)
 })
 
@@ -104,7 +109,7 @@ test_that("bootstraps standardize too, and the nonparametric refit handles facto
   d <- std_fixture(n = 300)
   args <- list(Y ~ X + M + C + Fc, formula_m = M ~ X + C, data = d,
                treatment = "X", mediator = "M", family_m = stats::binomial(),
-               family_y = stats::binomial(), n_boot = 40, n_sim = 4000, seed = 6)
+               family_y = stats::binomial(), n_boot = 40, seed = 6)
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap")) {
     if (m == "nonparametric_bootstrap" && !requireNamespace("lpSolve", quietly = TRUE)) next
     r <- do.call(pmed, c(args, method = m))
@@ -115,8 +120,7 @@ test_that("bootstraps standardize too, and the nonparametric refit handles facto
   # not evaluate the dummy column name "Fcmid" and failed.
   d$Yn <- 0.4 * d$Mg + 0.5 * (d$Fc == "hi") + stats::rnorm(nrow(d))
   r <- pmed(Yn ~ X + Mg + Fc, formula_m = Mg ~ X + Fc, data = d, treatment = "X",
-            mediator = "Mg", method = "nonparametric_bootstrap", n_boot = 20,
-            n_sim = 2000, seed = 7)
+            mediator = "Mg", method = "nonparametric_bootstrap", n_boot = 20, seed = 7)
   expect_true(is.finite(r@estimate))
 })
 

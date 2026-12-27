@@ -299,13 +299,13 @@ test_that("one Gaussian mediator: the NIE is the indirect effect times the contr
   for (x in list(c(0, 1), c(0, 2), c(2, 1), c(1, 1))) {
     D <- x[2] - x[1]
     for (method in c("plugin", boot_methods)) {
-      r <- run_nie(ex, method, x, n_sim = 200)
+      r <- run_nie(ex, method, x)
       expect_scaled(r, D)
       expect_identical(r@diagnostics$nie, list(status = if (method == "plugin") "none" else "ok", reason = NA_character_))
       expect_length(r@nie_boot_estimates, if (method == "plugin") 0L else 30L)
       if (method != "plugin") expect_lte(r@nie_ci_lower, r@nie_ci_upper)
     }
-    expect_equal(run_nie(ex, "plugin", x, n_sim = 200)@nie_estimate, ex@a_path * ex@b_path * D, tolerance = 1e-14)
+    expect_equal(run_nie(ex, "plugin", x)@nie_estimate, ex@a_path * ex@b_path * D, tolerance = 1e-14)
   }
 })
 
@@ -320,7 +320,7 @@ test_that("with X:M the NIE uses the slope at the held level, and print() names 
       expect_equal(r@nie_estimate, want, tolerance = 1e-10)
       expect_true(paste0("Natural Indirect Effect (outcome scale) at h = ", h, ":") %in% shown(r))
       for (method in c(boot_methods, "mbco")) {
-        expect_scaled(xm_pmed(d, x, held, method = method, n_boot = 20L, n_sim = 100, seed = 1), x[["x_value"]] - x[["x_ref"]])
+        expect_scaled(xm_pmed(d, x, held, method = method, n_boot = 20L, seed = 1), x[["x_value"]] - x[["x_ref"]])
       }
     }
   }
@@ -400,12 +400,12 @@ test_that("an incomplete bootstrap gives the plug-in NIE, no interval and a reas
       out
     }
   }
-  r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(0, 2), n_sim = 50, n_boot = 100L), .mb_draw = fail(2), .package = "probmed")
+  r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(0, 2), n_boot = 100L), .mb_draw = fail(2), .package = "probmed")
   expect_identical(is.na(r@nie_boot_estimates), rep(c(TRUE, FALSE), c(2, 98)))
   expect_equal(r@nie_estimate, 2 * ex@a_path * ex@b_path, tolerance = 1e-12)
   expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
   expect_identical(r@diagnostics$nie, list(status = "bootstrap_incomplete", reason = "fewer than 99% valid draws"))
-  r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(0, 2), n_sim = 50, n_boot = 100L), .mb_draw = fail(1), .package = "probmed")
+  r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(0, 2), n_boot = 100L), .mb_draw = fail(1), .package = "probmed")
   expect_scaled(r, 2)
   expect_identical(r@diagnostics$nie$status, "ok")
 })
@@ -413,7 +413,7 @@ test_that("an incomplete bootstrap gives the plug-in NIE, no interval and a reas
 test_that("an NIE that overflows after scaling is NA, with a reason, and the rest stays", {
   attach_nie <- probmed:::.attach_nie
   ex <- nie_extract()
-  r <- run_nie(ex, "parametric_bootstrap", n_sim = 50)
+  r <- run_nie(ex, "parametric_bootstrap")
   bad <- r
   bad@ie_boot_estimates[3] <- 1e300
   out <- attach_nie(bad, ex, 0, 1e10)
@@ -441,7 +441,7 @@ test_that("an NIE that overflows after scaling is NA, with a reason, and the res
   expect_identical(c(out@nie_ci_lower, out@nie_ci_upper), c(NA_real_, NA_real_))
   expect_identical(out@diagnostics$nie, list(status = "nonfinite", reason = "the NIE is not finite"))
   # The estimate of the plug-in.
-  p <- run_nie(ex, "plugin", n_sim = 50)
+  p <- run_nie(ex, "plugin")
   p@ie_estimate <- 1e300
   out <- attach_nie(p, ex, 0, 1e10)
   expect_identical(out@nie_estimate, NA_real_)
@@ -465,14 +465,13 @@ glm_fits <- function(case, d) {
 oracle_fits <- function(f, case, x, d) {
   oracle_model(stats::coef(f$m), stats::coef(f$y), stats::sigma(f$m), case, x, d)
 }
-no_rng <- function(...) 0.5
 percentiles <- function(v) stats::quantile(v, c(0.025, 0.975), names = FALSE)
 
 test_that("binary plug-in: the NIE equals the oracle at the fit", {
   d <- nie_data(60)
   for (case in binary_cases) {
     for (x in list(c(0, 1), c(2, 1), c(1, 1))) {
-      r <- run_nie(nie_extract(case$m, case$y, d), "plugin", x, n_sim = 100)
+      r <- run_nie(nie_extract(case$m, case$y, d), "plugin", x)
       expect_lt(abs(r@nie_estimate - oracle_fits(glm_fits(case, d), case, x, d)), 1e-8)
       expect_identical(r@nie_boot_estimates, numeric(0))
       expect_identical(r@diagnostics$nie, list(status = "none", reason = NA_character_))
@@ -485,7 +484,7 @@ test_that("parametric bootstrap: every draw equals the oracle at its own coeffic
   d <- nie_data(40)
   for (case in binary_cases) {
     ex <- nie_extract(case$m, case$y, d)
-    r <- run_nie(ex, "parametric_bootstrap", c(0, 2), n_sim = 100, n_boot = 8L)
+    r <- run_nie(ex, "parametric_bootstrap", c(0, 2), n_boot = 8L)
     set.seed(1)
     theta <- MASS::mvrnorm(8, ex@estimates, ex@vcov)
     part <- function(i, p) {
@@ -505,8 +504,8 @@ test_that("nonparametric bootstrap: refitted coefficients, original rows", {
   d <- nie_data(80)
   for (case in binary_cases) {
     ex <- nie_extract(case$m, case$y, d)
-    # Without the simulation of P_med the resampled rows are the only random numbers.
-    r <- with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_boot = 5L), .pmed_core_simple = no_rng, .package = "probmed")
+    # The resampled rows are the only random numbers.
+    r <- run_nie(ex, "nonparametric_bootstrap", n_boot = 5L)
     set.seed(1)
     rows <- lapply(1:5, function(i) sample(1:80, 80, replace = TRUE))
     fits <- lapply(rows, function(i) glm_fits(case, d[i, ]))
@@ -526,7 +525,7 @@ test_that("model bootstrap: each draw's own fit, and the estimate at the origina
     ex <- nie_extract(case$m, case$y, d)
     drawn <- list()
     real <- probmed:::.mb_draw
-    r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(1, 0), n_sim = 100, n_boot = 6L), .mb_draw = function(...) {
+    r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", c(1, 0), n_boot = 6L), .mb_draw = function(...) {
       drawn[[length(drawn) + 1L]] <<- real(...)
       drawn[[length(drawn)]]
     }, .package = "probmed")
@@ -544,12 +543,12 @@ test_that("valid draws: 990 of 1000 give an interval, 989 do not, and none gives
   d <- nie_data(60)
   case <- list(m = "Mb", y = "Ybb")
   ex <- nie_extract(case$m, case$y, d)
-  fit <- run_nie(ex, "plugin", n_sim = 10)@nie_estimate
+  fit <- run_nie(ex, "plugin")@nie_estimate
   good <- probmed:::.mb_draw
   one <- NULL
   run <- function(k, n_boot = 1000L) {
     i <- 0
-    with_mocked_bindings(run_nie(ex, "model_bootstrap", n_boot = n_boot, n_sim = 10), .mb_draw = function(...) {
+    with_mocked_bindings(run_nie(ex, "model_bootstrap", n_boot = n_boot), .mb_draw = function(...) {
       i <<- i + 1
       if (is.null(one)) one <<- good(...)
       out <- one
@@ -607,7 +606,7 @@ test_that("with simulation, one draw whose NIE alone is not finite withholds the
     expect_identical(which(is.na(r@nie_boot_estimates)), 4L)
     expect_identical(r@nie_boot_estimates[-4], ok@nie_boot_estimates[-4])
     expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
-    expect_identical(r@nie_estimate, run_nie(ex, "plugin", n_sim = 50)@nie_estimate)
+    expect_identical(r@nie_estimate, run_nie(ex, "plugin")@nie_estimate)
     expect_identical(r@diagnostics$nie, list(status = "nonfinite", reason = "the NIE of a draw is not finite"))
     for (p in c("estimate", "ci_lower", "ci_upper", "boot_estimates", "ie_estimate", "ie_ci_lower", "ie_ci_upper")) {
       expect_identical(S7::prop(r, p), S7::prop(ok, p))
@@ -621,7 +620,7 @@ test_that("the NIE uses no random numbers", {
     for (method in c("plugin", boot_methods)) {
       state <- function(value) {
         run <- function() {
-          run_nie(ex, method, n_sim = 20, n_boot = 3L)
+          run_nie(ex, method, n_boot = 3L)
           stats::runif(1)
         }
         if (value) run() else with_mocked_bindings(run(), .nie_binary = function(...) 0, .package = "probmed")
@@ -631,11 +630,11 @@ test_that("the NIE uses no random numbers", {
   }
 })
 
-test_that("for a binary outcome the exact NIE agrees with 2 * P_med - 1", {
+test_that("for a binary outcome the exact NIE agrees with 2 * P_med - 1 of a simulated P_med", {
   n_sim <- 1e6
   for (case in binary_cases[2:3]) {
     d <- nie_data(80)
-    r <- run_nie(nie_extract(case$m, case$y, d), "plugin", n_sim = n_sim)
+    r <- run_nie(nie_extract(case$m, case$y, d), "plugin", n_sim = n_sim, evaluator = "simulate")
     f <- glm_fits(case, d)
     risk <- function(t, r) {
       cy <- stats::coef(f$y)
@@ -671,9 +670,9 @@ test_that("binary models without covariates use each fit's own intercepts", {
     of_fits <- function(f) oracle(stats::coef(f$m), stats::coef(f$y), stats::sigma(f$m))
     f <- fits(d)
     ex <- medfit::extract_mediation(f$m, model_y = f$y, treatment = "X", mediator = case$m, data = d)
-    expect_lt(abs(run_nie(ex, "plugin", n_sim = 10)@nie_estimate - of_fits(f)), 1e-8)
+    expect_lt(abs(run_nie(ex, "plugin")@nie_estimate - of_fits(f)), 1e-8)
     # Parametric.
-    r <- run_nie(ex, "parametric_bootstrap", n_sim = 10, n_boot = 4L)
+    r <- run_nie(ex, "parametric_bootstrap", n_boot = 4L)
     set.seed(1)
     theta <- MASS::mvrnorm(4, ex@estimates, ex@vcov)
     strip <- function(v, p) {
@@ -683,14 +682,14 @@ test_that("binary models without covariates use each fit's own intercepts", {
     want <- apply(theta, 1, function(t) oracle(strip(t, "m_"), strip(t, "y_"), ex@sigma_m))
     expect_lt(max(abs(r@nie_boot_estimates - want)), 1e-8)
     # Nonparametric.
-    r <- with_mocked_bindings(run_nie(ex, "nonparametric_bootstrap", n_boot = 4L), .pmed_core_simple = no_rng, .package = "probmed")
+    r <- run_nie(ex, "nonparametric_bootstrap", n_boot = 4L)
     set.seed(1)
     want <- vapply(1:4, function(i) of_fits(fits(d[sample(1:80, 80, replace = TRUE), ])), 0)
     expect_lt(max(abs(r@nie_boot_estimates - want)), 2e-8)
     # Model bootstrap.
     drawn <- list()
     real <- probmed:::.mb_draw
-    r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", n_sim = 10, n_boot = 4L), .mb_draw = function(...) {
+    r <- with_mocked_bindings(run_nie(ex, "model_bootstrap", n_boot = 4L), .mb_draw = function(...) {
       drawn[[length(drawn) + 1L]] <<- real(...)
       drawn[[length(drawn)]]
     }, .package = "probmed")
@@ -713,7 +712,7 @@ test_that("a binary plug-in whose NIE is not finite gives NA and the reason, or 
 test_that("the interval and its printed label follow ci_level", {
   for (ex in list(nie_extract("Mb", "Ybb"), nie_extract())) {
     for (method in boot_methods) {
-      r <- run_nie(ex, method, n_sim = 50, n_boot = 40L, ci_level = 0.8)
+      r <- run_nie(ex, method, n_boot = 40L, ci_level = 0.8)
       expect_equal(c(r@nie_ci_lower, r@nie_ci_upper), stats::quantile(r@nie_boot_estimates, c(0.1, 0.9), names = FALSE), tolerance = 1e-14)
       out <- shown(r)
       expect_match(out[grep("^Natural", out) + 2], "^80% CI: \\[")
@@ -722,7 +721,7 @@ test_that("the interval and its printed label follow ci_level", {
 })
 
 test_that("a reversed unit contrast still shows the product, whose sign differs", {
-  r <- run_nie(nie_extract(), "plugin", c(1, 0), n_sim = 10)
+  r <- run_nie(nie_extract(), "plugin", c(1, 0))
   expect_equal(r@nie_estimate, -r@ie_estimate)
   expect_true(has(shown(r), "Product of Coefficients"))
 })
@@ -740,14 +739,14 @@ test_that("probit models run through pmed() with the probit rule", {
       cy <- c(stats::coef(f$y), if (!covariate) c(C = 0))
       want <- oracle_nie(cm[["X"]], cy[[case$m]], cy[["X"]], 0, 1, stats::sigma(f$m), link(case$m), link(case$y),
                          cm[["(Intercept)"]] + cm[["C"]] * d$C, cy[["(Intercept)"]] + cy[["C"]] * d$C)
-      expect_lt(abs(run_nie(ex, "plugin", n_sim = 10)@nie_estimate - want), 1e-12)
+      expect_lt(abs(run_nie(ex, "plugin")@nie_estimate - want), 1e-12)
     }
   }
 })
 
 test_that("too few valid draws is the reason that counts, also when a draw is not finite", {
   ex <- nie_extract()
-  r <- run_nie(ex, "nonparametric_bootstrap", n_sim = 10)
+  r <- run_nie(ex, "nonparametric_bootstrap")
   r@ie_boot_estimates[1] <- 1e300
   r@diagnostics$interval_status <- "bootstrap_incomplete"
   expect_identical(probmed:::.attach_nie(r, ex, 0, 1e10)@diagnostics$nie$status, "bootstrap_incomplete")
@@ -756,7 +755,7 @@ test_that("too few valid draws is the reason that counts, also when a draw is no
 test_that("with X:M the formula at the fit uses the held level when a draw is not finite", {
   d <- xm_dgp(n = 300)
   p <- xm_fit_parts(d)
-  r <- xm_pmed(d, xm_contrasts$B, "x_value", method = "parametric_bootstrap", n_boot = 10L, n_sim = 10, seed = 1)
+  r <- xm_pmed(d, xm_contrasts$B, "x_value", method = "parametric_bootstrap", n_boot = 10L, seed = 1)
   r@ie_boot_estimates[1] <- Inf
   out <- probmed:::.attach_nie(r, r@source_extract, 0, 2)
   expect_equal(out@nie_estimate, p$a * (p$b + 2 * p$d) * 2, tolerance = 1e-10)
@@ -791,9 +790,9 @@ test_that("integer treatment levels far apart give the results of the same doubl
     }
   }
   methods <- c("plugin", boot_methods, if (requireNamespace("nloptr", quietly = TRUE)) "mbco")
-  for (method in methods) same(function(x) run_nie(nie_extract(), method, x, n_boot = 5L, n_sim = 50))
+  for (method in methods) same(function(x) run_nie(nie_extract(), method, x, n_boot = 5L))
   for (method in c("plugin", boot_methods)) {
-    same(function(x) run_nie(nie_extract("M", "Yb"), method, x, n_boot = 5L, n_sim = 50))
+    same(function(x) run_nie(nie_extract("M", "Yb"), method, x, n_boot = 5L))
   }
   parallel <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
   for (method in setdiff(methods, "model_bootstrap")) same(function(x) run_nie(parallel, method, x, n_boot = 5L))
@@ -802,7 +801,7 @@ test_that("integer treatment levels far apart give the results of the same doubl
 
 test_that("integer treatment levels far apart also work where only a warning or a fallback shows it", {
   int <- c(-1500000000L, 1500000000L)
-  expect_no_warning(utils::capture.output(print(run_nie(nie_extract(), "plugin", int, n_sim = 50))))
+  expect_no_warning(utils::capture.output(print(run_nie(nie_extract(), "plugin", int))))
   # The fallback estimate, used when a draw is not finite.
   for (extract in list(nie_extract(), extract_parallel(generate_parallel_data(n = 100, seed = 8)))) {
     value <- expect_no_warning(probmed:::.nie_fit(extract, int[1], int[2]))
