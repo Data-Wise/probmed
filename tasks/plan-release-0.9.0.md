@@ -81,6 +81,7 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
     Report: `docs/reports/COVERAGE-EXACT-2026-12-26.md`. sha256 of the sorted list "sha256sum task*.rds" of the 442 files: a4e75fdfaae97fc6f220d1ba969ea81431e97e43de6164bf4eecaaf2a1bcedf6.
   - The report waits for the author, who sees it before the release and can still change the default.
 - [ ] **Release,** by the checklist of 0.8.0, plus the suite with CRAN S7 and medfit before the pull request into `main`.
+  - The author saw the S2 results, keeps exact as the default and asked for the release pull request (2026-12-26). `R/`, `NAMESPACE` and `man/` are identical to the build that S2 used (15e1bd69).
 
 ## After 0.9.0
 
