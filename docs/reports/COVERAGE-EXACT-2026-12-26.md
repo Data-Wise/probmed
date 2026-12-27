@@ -9,7 +9,7 @@ There is no pass or fail: every cell is reported, and readers decide what is goo
 2. **At N = 250 or 1000, coverage is .933 to .959** in 33 of the 36 cells. The other three are one design (binary mediator, b = 0, N = 250), where the intervals are too wide: .980 to .981.
 3. **The weakest cell is the default method with a Gaussian mediator at N = 1000: .933 [.922, .944].** The other two bootstraps give .940 there. See "The low cells" below: chance may explain most of it, but this study cannot rule out a small shortfall.
 4. **With no effect, the intervals exclude .5 about as often as they should.** At N = 1000 they do so in 4.1% to 5.2% of the datasets; the target is 5%. Simulated intervals of the parametric and nonparametric bootstraps did so in 0.1% to 0.2%
-   (binary mediator, a = 0). At N = 250 it is 4.4% to 6.0%, apart from the design of point 2 (1.9% to 2.1%).
+   (binary mediator, a = 0). At N = 250 it is 4.35% to 5.95%, apart from the design of point 2 (1.9% to 2.1%).
 5. **Real effects are found more often, so conclusions can change.** With a binary mediator and an effect, the parametric interval excludes .5 in 98% of the datasets instead of 60% at N = 1000, and in 43% instead of 21% at N = 250.
 6. **The model bootstrap hardly changes.** Its coverage differs from S1 by .006 or less, within bootstrap error. It shared one set of simulated pairs among its draws, so the noise did not widen its intervals.
 7. **N = 50 depends on the design.** With a binary mediator the intervals are too wide (.989 to .990), and the nonparametric and model bootstraps give none for 8% and 5% of the datasets. With a Gaussian mediator coverage is .939 to .945.
@@ -26,11 +26,12 @@ In four of the 42 cells the whole 95% range is below .95. With 42 cells, about o
 | Gaussian M | 1000 | nonparametric | .940 [.928, .950] |
 | Gaussian M | 1000 | model | .940 [.928, .950] |
 
-The three cells at N = 1000 are one piece of evidence, not three: they share their datasets, and 109 datasets are missed by all three (the parametric bootstrap misses 133, the others 121 each). They are also the datasets on which S1 found .934 to .945.
+The three cells at N = 1000 are one piece of evidence, not three: they share their datasets, and 109 datasets are missed by all three (the parametric bootstrap misses 133, the others 121 each). They are also the datasets on which S1 found .939 to .945 for the NIE,
+and .934 (model bootstrap) and .939 (MBCO) for P_med, so S1 is not separate evidence.
 
 * The intervals have the width that theory asks for: mean width / 3.92 is .0074 to .0075, and the standard error of the estimate is .0075.
-* The estimates of these 2,000 datasets happen to vary about 3% more than that (standard deviation .0078, about 2 standard errors too much). That points to chance in the datasets.
-* The other two Gaussian designs at N = 1000, which have new datasets, give .950 to .956.
+* The estimates of these 2,000 datasets vary about 3% more than that (standard deviation .0078, about 2 standard errors too much). That fits chance in the datasets, but does not prove it.
+* The other two Gaussian designs at N = 1000, which have new datasets but no effect (a = 0 or b = 0), give .948 to .956.
 * The parametric bootstrap keeps the residual SDs fixed, so its intervals are about 1% narrower than those of the other two. That is a real but small part of its .933.
 
 Only new datasets could settle it.
@@ -52,10 +53,10 @@ They were not run again. For a binary outcome the exact P_med interval is `(NIE 
 | | |
 |---|---|
 | Datasets | 2,000 in each of 42 cells; nominal level 95%; standard error of a coverage about .005 |
-| Designs | a Gaussian or binary mediator with a Gaussian outcome, one binary covariate, a binary treatment. Effect: a = 0.5, b = 0.4, N = 50, 250, 1000. No effect: a = 0 with b = 0.4, and b = 0 with a = 0.5, N = 250, 1000 |
+| Designs | a Gaussian or binary mediator with a Gaussian outcome, one binary covariate, a binary treatment. X and C are 1 with probability .5; M = aX + 0.4C + noise, or logit P(M = 1) = -0.25 + aX + 0.4C; Y = 0.3X + bM + 0.4C + noise; both noise SDs are 1. Effect: a = 0.5, b = 0.4, N = 50, 250, 1000. No effect: a = 0 with b = 0.4, and b = 0 with a = 0.5, N = 250, 1000 |
 | Shared with S1 | the datasets of 24 cells (both designs with an effect; binary mediator with a = 0). The other 18 cells are new |
 | Methods | the parametric, nonparametric and model bootstraps, `n_boot` = 1000, `evaluator = "exact"` |
-| True P_med | .5522336 (Gaussian mediator) and .5135812 (binary mediator, population) with an effect, .5 without; from the generating values, without the package |
+| True P_med | .5522335 (Gaussian mediator) and .5135812 (binary mediator, population) with an effect, .5 without; from the generating values, without the package |
 | Package | probmed 0.8.0.9000 at `15e1bd69` (`dev`) |
 | Versions | R 4.4.0, medfit 0.21.3, S7 1.0.1, lpSolve 5.6.23, MASS 7.3-66, as in S1 |
 | Computer | Hopper, jobs 4388022 (pilot, part of the run) and 4388041: 442 tasks, all completed, 42 core-hours |

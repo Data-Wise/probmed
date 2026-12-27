@@ -105,7 +105,7 @@ With treatment fixed at 1, the model favors a higher outcome under the treated m
 ## Learn more
 
 - [Cookbook](https://data-wise.github.io/probmed/articles/cookbook.html): short recipes for common tasks
-- [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html): what each `method` supports, from the calibration study
+- [Choosing a confidence interval](https://data-wise.github.io/probmed/articles/confidence-intervals.html): what each `method` supports, from our simulation studies
 - Technical note: [the P_med estimand](https://data-wise.github.io/probmed/articles/technical-note-estimand.html)
 - [Working with lavaan Models](https://data-wise.github.io/probmed/articles/lavaan-integration.html) and [the mediation package](https://data-wise.github.io/probmed/articles/mediation-integration.html): the other ways to supply fitted models
 - [Contributing](.github/CONTRIBUTING.md), including how the site and checks run

@@ -1,6 +1,6 @@
 ---
 title: "Choosing a confidence interval for P_med"
-description: "What each pmed() method supports, and what the calibration study does and does not show."
+description: "What each pmed() method supports, and what the simulation studies do and do not show."
 format: html
 vignette: >
   %\VignetteIndexEntry{Choosing a confidence interval}
@@ -19,11 +19,11 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-`pmed(method = )` offers five inference modes. This article states what each does and what the
-calibration study supports. The numbers come from the frozen calibration run of 2026-10-14
-(36 cells, 2000 replications each; [the calibration report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md) is in the repository);
-the model-bootstrap numbers come from the rerun described in the same report. The numbers for the natural
-indirect effect come from a separate study, [described below](#natural-indirect-effect).
+`pmed(method = )` offers five inference modes. This article states what each does and what our simulation studies
+support. The numbers in the MBCO and model-bootstrap sections come from the calibration run of 2026-10-14
+(36 cells, 2000 replications each) and its rerun of the model bootstrap ([the calibration report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md) is in the repository),
+unless another study is named. The $P_{med}$ coverage of the three bootstraps comes from a [study of 2026-12-26](#percentile-bootstrap), and the
+numbers for the natural indirect effect from [another one](#natural-indirect-effect).
 
 ## Decision guide
 
@@ -72,10 +72,12 @@ the `near_double_null` flag marks the core of the conservative region, not all o
 
 ## Model bootstrap
 
-Opt-in; the suggested method for binary designs. Coverage varies by design. In the
-[calibration study](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md),
-9 of 15 cells pass, 8 of them among the 10 cells at N = 250 and N = 1000. Gaussian M and Y at N = 1000 is
-inconclusive and leans low (.934, 95% CI .923 to .945). A 5% binary outcome at N = 50 or 250 is a fit-failure
+Opt-in; the suggested method for binary designs. Coverage varies by design. The numbers in this section are from the
+[calibration study](https://github.com/Data-Wise/probmed/blob/main/docs/reports/CALIBRATION-2026-10-14.md), which simulated $P_{med}$
+(now `evaluator = "simulate"`). For the exact default with a Gaussian outcome, use the table in the next section.
+
+In the calibration study, 9 of 15 cells pass, 8 of them among the 10 cells at N = 250 and N = 1000. Gaussian M and Y at N = 1000 is
+inconclusive and leans low (.934, 95% CI .923 to .945); exact intervals on the same datasets cover .940. A 5% binary outcome at N = 50 or 250 is a fit-failure
 regime: at N = 250 about 75% of replications return no interval, and coverage among the complete ones is .955.
 At N = 50 the other binary designs also lose intervals. Do not quote 95% coverage for this method in general.
 
@@ -106,8 +108,10 @@ outcome, standard error about .005. A percentage in parentheses is the share of 
 
 - **N = 250 or 1000:** coverage is .933 to .959, except with a binary mediator, b = 0 and N = 250, where the intervals are too wide.
 - **Gaussian mediator, N = 1000:** the default method covers .933 (95% range .922 to .944), the other two .940. This may be chance or a small shortfall.
-- **No effect (a = 0 or b = 0):** at N = 1000 the intervals exclude .5 in 4% to 5% of the datasets, as they should.
-- **N = 50:** with a binary mediator the intervals are too wide.
+- **No effect (a = 0 or b = 0):** at N = 1000 the intervals exclude .5 in 4% to 5% of the datasets, as they should. At N = 250 it is 4% to 6%, but only 2%
+  with a binary mediator and b = 0. Both paths 0 was not studied.
+- **N = 50:** with a binary mediator the intervals are too wide, and the nonparametric and model bootstraps sometimes give none. With a Gaussian mediator
+  coverage is .939 to .945; the nonparametric bootstrap is the low one (95% range .928 to .949).
 
 The [report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-EXACT-2026-12-26.md) has every cell with its 95% range and what was not studied.
 
