@@ -49,6 +49,10 @@ correlations are 1 has \code{P_med} 1 or 0. A note under the plot gives the full
 With medfit 0.28.0 or later, which is on GitHub but not yet on CRAN, both functions draw through
 medfit's plot class. \code{autoplot()} needs it. With an older medfit, \code{plot()} uses its earlier
 drawing: the same numbers and titles, with gray lines instead of a color scale in the contour plot.
-To install it: \code{remotes::install_github("data-wise/medfit@v0.28.0")}, then restart R.
+To install it: \code{remotes::install_github("data-wise/medfit@v0.28.0")}, then restart R. The Data-Wise
+r-universe also has a medfit with the plot class.
+
+Medfit's drawing stops with a message when the notes under the plot do not fit, for example in a figure
+less than 3 inches high. Use a taller figure.
 }
 

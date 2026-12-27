@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 # probmed <img src="man/figures/logo.png" align="right" height="139" />
 
 <!-- badges: start -->
-[![GitHub only, not on CRAN](https://img.shields.io/badge/GitHub--only-not%20on%20CRAN-lightgrey.svg)](#installation)
+[![r-universe and GitHub, not on CRAN](https://img.shields.io/badge/r--universe%20and%20GitHub-not%20on%20CRAN-lightgrey.svg)](#installation)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Website Status](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/pkgdown.yaml)
 [![R-hub](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml/badge.svg)](https://github.com/data-wise/probmed/actions/workflows/rhub.yaml)

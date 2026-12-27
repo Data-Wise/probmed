@@ -450,7 +450,7 @@ testthat::test_that("a relative breadcrumb link is flagged (CRAN flags relative 
 testthat::test_that("the lifecycle guard flags an unqualified stable badge", {
   g <- .load_guards()
   stable <- "[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](x)"
-  core <- "[![GitHub only, not on CRAN](https://img.shields.io/badge/GitHub--only-not%20on%20CRAN-lightgrey.svg)](x)"
+  core <- "[![r-universe and GitHub, not on CRAN](https://img.shields.io/badge/r--universe%20and%20GitHub-not%20on%20CRAN-lightgrey.svg)](x)"
   testthat::expect_match(g$.lifecycle_problems(stable), "stable", all = FALSE)
   testthat::expect_length(g$.lifecycle_problems(core), 0L)
   testthat::expect_length(g$.lifecycle_problems(character()), 0L)
@@ -576,7 +576,7 @@ testthat::test_that("Release homepage guards reject individual regressions", {
   defects <- c(
     "set.seed(123)", 'pak::pak("Data-Wise/probmed")', "#status-and-known-limitations",
     "0.550", "0.534", "0.568", "--high:56.8%", "a tie ½",
-    "0.5 neutral", "id=\"features\"", "GitHub-only · not on CRAN"
+    "0.5 neutral", "id=\"features\"", "r-universe and GitHub · not on CRAN"
   )
   for (defect in defects) {
     broken <- sub(defect, "changed", page, fixed = TRUE)

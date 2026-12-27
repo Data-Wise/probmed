@@ -7,10 +7,12 @@ A minor release about the plots of the sensitivity analysis. No function or argu
 This concerns the plots of `pmed_probability_sensitivity()` results.
 
 * **New: `ggplot2::autoplot()`** for the trace, contour and range plots. It returns a ggplot that you can change. It needs ggplot2 and
-  medfit 0.28.0 or later, which is not on CRAN yet: `remotes::install_github("data-wise/medfit@v0.28.0")`, then restart R.
+  medfit 0.28.0 or later, which is not on CRAN yet: `remotes::install_github("data-wise/medfit@v0.28.0")`, then restart R. The Data-Wise r-universe also has it.
 * **`plot()` looks different with medfit 0.28.0 or later,** which it then uses for the drawing: the contour plot has a color scale, whose colors
   cover the range of most values, and no gray lines. With an older medfit the drawing keeps its look, but the new titles and
   legend, the crossing-point fix, and a note when the threshold is not reached in the grid apply there too.
+* **A small figure can now stop.** With medfit 0.28.0 or later, `plot()` stops with a message when the notes do not fit, for example in a
+  figure less than 3 inches high or in small panels. Use a taller figure.
 * Titles and legends use plain words. For example "P_med if the two draws are correlated" replaces "P_med with A5 relaxed (Gaussian cross-world coupling)".
   The subtitle names the assumption.
 * The legend of the trace and range plots is outside the plot when there is room. It could hide part of a curve.
@@ -24,8 +26,9 @@ This concerns the plots of `pmed_probability_sensitivity()` results.
 ## Known problems
 
 * **Several mediators with `method = "mbco"`:** the limits can still be too narrow or missing when paths are near zero (#248). Compare them with `"parametric_bootstrap"`.
-* **Covariates that are almost copies of each other:** `lm()` can keep a chain of such covariates and still fit them inaccurately, so the intervals can be wrong without a warning.
-  This was seen with four constructed covariates and `"mbco"`. Leave out covariates that repeat another one.
+* **Covariates that are almost a combination of other covariates:** `lm()` can keep them and still fit the model inaccurately. Estimates and intervals can then be
+  wrong without a warning. The fit itself is off, so comparing methods does not help. This was seen with four constructed covariates in a chain, each nearly
+  determined by the one before. Remove such covariates.
 
 # probmed 0.9.0
 
