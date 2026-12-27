@@ -94,7 +94,7 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
 
 ## After 0.9.0
 
-- Sensitivity plots move to medfit's `SensitivityPlotData`, with the plot for `PmedResult` (#195). The author chose medfit's GitHub release, with medfit >= 0.28.0 required only for the plots.
+- Sensitivity plots move to medfit's `SensitivityPlotData` (without the plot for `PmedResult`, #195). The author chose medfit's GitHub release, with medfit >= 0.28.0 required only for the plots. Plan: `tasks/plan-release-0.10.0.md`.
 - #193 (ordinal, count): some models may have no exact path, so its spec needs its own rule for `evaluator`.
 - #248, #247, #219 and #47 stay open.
 
