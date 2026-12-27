@@ -114,6 +114,7 @@ pmed(ex, method = "plugin")
 #> Estimate: 0.508 
 #> 
 #> Inference: plugin 
+#> P_med: exact
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 
@@ -146,6 +147,7 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> 95% CI: [ 0.456 ,  0.564 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 500 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
@@ -175,6 +177,7 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 #> 95% CI: [ 0.457 ,  0.562 ]
 #> 
 #> Inference: nonparametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 300 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
@@ -215,6 +218,7 @@ pmed(ex, method = "mbco")
 #> 95% CI: [ 0.456 ,  0.563 ]
 #> 
 #> Inference: mbco 
+#> P_med: exact
 #> Interval status (P_med / IE): ok / ok 
 #> Note: with several mediators these limits can be too narrow in small samples with strongly correlated mediators (GitHub #248).
 #> 

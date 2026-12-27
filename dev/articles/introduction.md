@@ -162,13 +162,14 @@ Output of the call above:
     ====================================
 
     Estimate: 0.535
-    95% CI: [ 0.519 ,  0.552 ]
+    95% CI: [ 0.521 ,  0.549 ]
 
     Natural Indirect Effect (outcome scale):
     Estimate: 0.129
     95% CI: [ 0.0758 ,  0.184 ]
 
     Inference: parametric_bootstrap
+    P_med: exact
     Bootstrap samples: 1000
 
     Treatment contrast: X = 1 vs. X* = 0
@@ -315,9 +316,9 @@ the risk of `Y_bin = 1` by about 6 percentage points. The product of
 coefficients is on the log-odds scale here, so it is shown separately.
 
 For binary outcomes, a tie means both outcomes are 0 or both are 1. The
-score counts each tie as one half. The true values satisfy
-\\\mathrm{NIE} = 2 P\_{med} - 1\\; the printed ones differ slightly,
-because \\P\_{med}\\ is simulated and the NIE is computed exactly.
+score counts each tie as one half, so \\\mathrm{NIE} = 2 P\_{med} - 1\\.
+In a bootstrap this holds for every draw, the estimates and the interval
+limits.
 
 **Next:** read [Choosing a confidence
 interval](https://data-wise.github.io/probmed/dev/articles/confidence-intervals.md).

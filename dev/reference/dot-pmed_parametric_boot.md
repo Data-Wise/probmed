@@ -13,6 +13,7 @@ Parametric Bootstrap for P_med
   ci_level,
   seed,
   n_sim = 10000,
+  evaluator = "exact",
   ...
 )
 ```

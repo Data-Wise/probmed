@@ -179,7 +179,11 @@ differs from the natural indirect effect on the response scale.</p></dd>
 <dd><p>List: method-specific numerical interval diagnostics and
 the outcome of the refit check of <code><a href="pmed.html">pmed()</a></code>: <code>refit_verified</code> (<code>TRUE</code>, or
 <code>NA</code> when the check could not run), <code>refit_reason</code>, <code>refit_vcov_agrees</code> and
-<code>refit_recorded</code> (<code>TRUE</code> when medfit recorded no offset and no weights other than 1)</p></dd>
+<code>refit_recorded</code> (<code>TRUE</code> when medfit recorded no offset and no weights other than 1).
+<code>evaluator</code> says how P_med was computed, <code>"exact"</code> or <code>"simulate"</code>, and, except for <code>"mbco"</code>
+and several mediators, <code>n_sim</code> is the number of simulated pairs (<code>NA</code> when exact).
+Results saved by versions before 0.9.0 have no <code>evaluator</code>; theirs were simulated, except for
+<code>"mbco"</code> and several mediators</p></dd>
 
 
 <dt id="arg-call">call<a class="anchor" aria-label="anchor" href="#arg-call"></a></dt>

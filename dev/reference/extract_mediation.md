@@ -92,12 +92,13 @@ pmed(extract, method = "plugin")
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.526 
+#> Estimate: 0.529 
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.106 
 #> 
 #> Inference: plugin 
+#> P_med: exact
 #> Refit check: not run (the stored data lack the outcome `Y`); weights and offsets were not checked.
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 

@@ -78,8 +78,40 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<ul><li>No user-visible changes since 0.8.0 yet.</li>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> now computes P_med exactly instead of simulating it, for the plug-in and the three bootstraps with one mediator (<a href="https://github.com/data-wise/probmed/issues/190" class="external-link">#190</a>). <strong>This changes results.</strong> <code>evaluator = "simulate"</code> gives the results of 0.8.0, apart from the bug fixes below.</p>
+<div class="section level3">
+<h3 id="changed-results-development-version">Changed results<a class="anchor" aria-label="anchor" href="#changed-results-development-version"></a></h3>
+<p>This concerns one mediator with <code>"plugin"</code>, <code>"parametric_bootstrap"</code> (the default), <code>"nonparametric_bootstrap"</code> or <code>"model_bootstrap"</code>. <code>"mbco"</code> and models with several mediators keep their numbers.</p>
+<ul><li>
+<strong>P_med intervals of the parametric and nonparametric bootstraps get narrower in large samples, and conclusions can change.</strong> Simulation added noise to every draw. At N = 1000 many intervals that included 0.5 now exclude it, most often with a binary mediator. For example, [.4964, .5155] became [.5003, .5124] in one data set with a binary mediator and outcome. The intervals now agree with those of the natural indirect effect, which 0.8.0 already computed exactly.</li>
+<li>
+<strong>With no effect, more intervals exclude 0.5 by chance, as they should.</strong> With a binary mediator and N = 1000, the simulated intervals of these two bootstraps excluded 0.5 in about 0.1% of the data sets of our study instead of 5%.</li>
+<li>P_med estimates move slightly: the plug-in usually by less than 0.01, bootstrap estimates by much less.</li>
+<li>Parametric bootstrap: with the same seed, the indirect effect and the natural indirect effect (NIE), with their draws and intervals, are identical to 0.8.0.</li>
+<li>Nonparametric and model bootstraps: with the same seed, the indirect effect and the NIE also change, within bootstrap error, because the simulation used random numbers between the refits. So do the model bootstrap’s P_med intervals.</li>
+<li>Code that runs after <code><a href="../reference/pmed.html">pmed()</a></code> without its own seed can get other random numbers. A plug-in now draws none.</li>
+<li>A Gaussian lavaan model without a direct effect now gives a nonparametric bootstrap interval. It stopped with “no valid draws”, because the simulation needed a direct effect, which cancels in P_med.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/pmed.html">pmed()</a></code> has the argument <code>evaluator</code>: <code>"exact"</code> (default) or <code>"simulate"</code>. <code>"simulate"</code> stops for <code>"mbco"</code> and for several mediators, which always computed P_med from a formula.</li>
+<li>
+<code>n_sim</code> matters only with <code>evaluator = "simulate"</code>. A call that sets <code>n_sim</code> without <code>evaluator</code> runs the exact calculation and says so.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> say how P_med was computed, and <code>@diagnostics$evaluator</code> and <code>@diagnostics$n_sim</code> record it. Results saved by older versions print as before.</li>
+<li>The bootstraps are faster in small samples, the parametric bootstrap most. The other two refit the models for every draw, so they gain little from 5,000 rows on.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>Integer coefficients and treatment levels no longer overflow in products such as <code>a * x_value</code>.</li>
+<li>
+<code><a href="../reference/pmed.html">pmed()</a></code> stops when a binomial family has another inverse link than its name says. 0.8.0 gave a wrong NIE for such a model.</li>
+<li>
+<code>evaluator = "simulate"</code> stops before the seed when <code>n_sim</code> is too large to count the pairs, and names the largest value.</li>
+<li>A fit whose P_med or product of paths is not finite stops with a clear message.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.8.0" id="probmed-080">probmed 0.8.0<a class="anchor" aria-label="anchor" href="#probmed-080"></a></h2>
 <p>A minor release: <code><a href="../reference/pmed.html">pmed()</a></code> also reports the natural indirect effect, and its results have <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> methods. No function or argument is removed. P_med estimates, intervals and seeded draws are unchanged from 0.7.6.</p>

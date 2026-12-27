@@ -9,7 +9,7 @@ stopped with an error, or returned an estimate with missing interval
 bounds.
 
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-checks the model and the data before it simulates anything, so most
+checks the model and the data before it computes anything, so most
 problems stop with a message that names the cause. Each section gives
 the message, the cause and the fix. The examples use the simulated data
 from the
@@ -88,7 +88,7 @@ for a similar reason:
 
 > pmed() does not support
 > [`offset()`](https://rdrr.io/r/stats/offset.html) terms: the
-> simulation core would ignore them.
+> calculation would ignore them.
 
 ## An interaction with a binary mediator or outcome
 
@@ -111,7 +111,7 @@ continuous mediator and outcome.
 
 ## The outcome or mediator family is not supported
 
-> pmed() cannot simulate a poisson(log) outcome. Supported:
+> pmed() does not support a poisson(log) outcome. Supported:
 > gaussian(identity), binomial(logit), binomial(probit). Count, ordinal
 > and other families are not implemented.
 
@@ -216,6 +216,30 @@ Parallel MBCO returns missing bounds when a profile fails, with the
 reason per endpoint in `fit@diagnostics$pmed$endpoint_status`; it has no
 `near_double_null` flag. See [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
+
+## `n_sim` is not used
+
+> `n_sim` is not used: P_med is now computed without simulation. …
+
+**Cause:** the call sets `n_sim`, which matters only with
+`evaluator = "simulate"`. The result is exact. **Fix:** remove `n_sim`.
+To repeat an earlier analysis, add `evaluator = "simulate"`.
+
+> evaluator = “simulate” does not apply: method = “mbco” and models with
+> several mediators compute P_med from a formula, so this call never
+> simulates P_med. Leave `evaluator` out.
+
+**Cause:** `evaluator = "simulate"` with a method that never simulated
+P_med. **Fix:** remove `evaluator`.
+
+## P_med cannot be computed from the fit
+
+> pmed() cannot compute P_med from this fit: P_med or the product of the
+> paths is not finite. …
+
+**Cause:** a coefficient or a residual SD is extremely large. **Fix:**
+rescale the treatment, the mediator or the outcome, and check the fitted
+models.
 
 ## An argument is out of range
 

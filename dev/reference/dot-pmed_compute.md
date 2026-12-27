@@ -19,6 +19,7 @@ in `@diagnostics$outcome_treatment_level`.
   seed,
   n_sim = 10000,
   outcome_treatment = NULL,
+  evaluator = "exact",
   ...
 )
 ```

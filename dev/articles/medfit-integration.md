@@ -136,8 +136,8 @@ res_formula <- pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d,
                     method = "plugin", seed = 1)
 res_plugin <- pmed(ex, method = "plugin", seed = 1)
 c(formula = res_formula@estimate, extract = res_plugin@estimate)
-#> formula extract 
-#>  0.5711  0.5711
+#>   formula   extract 
+#> 0.5642023 0.5642023
 all.equal(res_formula@source_extract@estimates, ex@estimates)
 #> [1] TRUE
 ```
@@ -153,13 +153,14 @@ res_extract
 #> ====================================
 #> 
 #> Estimate: 0.564 
-#> 95% CI: [ 0.545 ,  0.583 ]
+#> 95% CI: [ 0.548 ,  0.582 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.271 
-#> 95% CI: [ 0.192 ,  0.351 ]
+#> Estimate: 0.269 
+#> 95% CI: [ 0.197 ,  0.354 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 100 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
@@ -318,13 +319,14 @@ res_xm
 #> ====================================
 #> 
 #> Estimate: 0.562 
-#> 95% CI: [ 0.539 ,  0.586 ]
+#> 95% CI: [ 0.543 ,  0.582 ]
 #> 
 #> Natural Indirect Effect (outcome scale) at h = 1:
 #> Estimate: 0.241 
 #> 95% CI: [ 0.164 ,  0.319 ]
 #> 
 #> Inference: parametric_bootstrap 
+#> P_med: exact
 #> Bootstrap samples: 100 
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
@@ -346,7 +348,7 @@ ex_xm <- extract_mediation(fit_m, model_y = lm(Y_xm ~ X * M + C, data = d),
 class(ex_xm)[1]
 #> [1] "medfit::InteractionMediationData"
 pmed(ex_xm, method = "plugin", seed = 1)@estimate
-#> [1] 0.5689
+#> [1] 0.5630703
 ```
 
 Several mediators that enter one outcome equation produce a
