@@ -579,7 +579,7 @@
   b <- extract@b_paths
   sm <- extract@sigma_mediators
   sigma <- outer(sm, sm) * r
-  delta <- x_value - x_ref
+  delta <- .contrast(x_ref, x_value)
   p_full <- as.numeric(stats::pnorm(
     delta * sum(a * b) / sqrt(2 * as.numeric(t(b) %*% sigma %*% b) + 2 * extract@sigma_y^2)
   ))
@@ -613,7 +613,7 @@
 .pmed_parallel_plugin <- function(extract, x_ref, x_value, ...) {
   a_vec <- extract@a_paths
   b_vec <- extract@b_paths
-  delta <- x_value - x_ref
+  delta <- .contrast(x_ref, x_value)
   est <- .pmed_parallel_closed(
     a_vec, b_vec, extract@sigma_mediators, extract@sigma_y, delta
   )
@@ -690,7 +690,7 @@
 
   sm <- extract@sigma_mediators
   sy <- extract@sigma_y
-  delta <- x_value - x_ref
+  delta <- .contrast(x_ref, x_value)
 
   boot_estimates <- rep(NA_real_, n_boot)
   ie_boot_estimates <- rep(NA_real_, n_boot)
@@ -741,7 +741,7 @@
   preds_y <- setdiff(extract@outcome_predictors, "(Intercept)")
   form_y <- .label_formula(preds_y, out, data)
 
-  delta <- x_value - x_ref
+  delta <- .contrast(x_ref, x_value)
   boot_estimates <- rep(NA_real_, n_boot)
   ie_boot_estimates <- rep(NA_real_, n_boot)
   reasons <- rep("ok", n_boot)

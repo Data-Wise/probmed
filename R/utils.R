@@ -40,3 +40,10 @@
   })
   force(expr)
 }
+
+#' The treatment contrast `x_value - x_ref`
+#'
+#' Adding 0 makes the difference double, because the difference of two integers overflows beyond 2^31 - 1.
+#' @param x_ref,x_value The two treatment levels.
+#' @keywords internal
+.contrast <- function(x_ref, x_value) (x_value + 0) - x_ref

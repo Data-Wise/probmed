@@ -217,9 +217,19 @@ E4 and E5 both edit `test-nie.R`, so they run one after the other. F1 can be bui
   - Checks of 2026-12-26 on `7d329ce7`, in a copy with version 0.8.0: suite 834 tests, 0 failed, on medfit 0.21.3.9000 (17 skipped) and the 0.28.0 candidate (1 skipped, for a development version);
     `rcmdcheck --as-cran` 0 errors, 0 warnings, 1 note (new submission, and a 404 for the coverage report until it is on `main`); release gate and no-skip run pass; both sites build and pass
     `check-built-site.R`; parity 0 accuracy FAIL, 0 DRIFT.
+  - Codex review of 2026-12-26 on `2d835e07`: one finding, reproduced. Integer treatment levels more than 2^31 - 1 apart overflowed in `x_value - x_ref`, so Gaussian calls that ran in 0.7.6 stopped.
+    Fixed with `.contrast()` in all 12 places, with a test. For levels closer together the interval code computes the same numbers, so the S1 report still applies.
 - [x] The first NEWS section names the four NIE properties and the two methods, checked by hand (the gate does not see properties or methods).
 - [x] S1's build equals the release build for the interval code; otherwise the report is marked as older.
-- [ ] The author decides on the release pull request, the merge and the tag.
+- [x] Release pull request into `main` from `release/0.8.0`, asked for by the author on 2026-12-26.
+- [x] The author decides on the merge, the tag, the GitHub release and the merge back into `dev` (2026-12-26: "Release when green").
+  - Hosted checks: the first run on `9260ca2a` failed four R CMD check jobs on one test. Hosted checks install S7 1.0.1, where `get("print")` inside the namespace returns a placeholder; this Mac has 0.2.2. Fixed in the test
+    (`31a46c7c`), then all eight green. **Before the next release pull request, run the suite with CRAN S7 and medfit in a scratch library.**
+  - Parity on hosted runners: 0 accuracy FAIL; 2 DRIFT rows on Linux (bootstrap limits .6412 and .7150 against .6384 and .7155), because the normal draws depend on the platform.
+  - Review of `9260ca2a` (integer levels): PASS, three minor points; four tests follow on `dev`.
+  - Merged as `cef1b32f`, tag and GitHub release `v0.8.0`. Live site: 0.8.0, 195 of 195 sitemap addresses return 200. The tag installs into an empty library with CRAN dependencies
+    (medfit 0.21.3, S7 1.0.1, nloptr 2.2.1; on this Mac nloptr compiles only with `FLIBS` set in a temporary Makevars, because R's compiler paths are out of date), and `mbco`, a binary outcome, `confint()`,
+    `as.data.frame()` and `print()` run.
 
 ## 0.9.0: #190, closed form (after 0.8.0)
 

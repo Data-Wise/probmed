@@ -293,7 +293,7 @@
     Dm = Dm, Dy = Dy, n = n,
     quad_m = .mbco_quadratic(Dm, M, X),
     quad_y = .mbco_quadratic(Dy, Y, M),
-    delta = x_value - x_ref,
+    delta = .contrast(x_ref, x_value),
     a_hat = a_hat, b_hat = b_hat,
     Vm_hat = fm$rss / n,
     Vy_hat = fy$rss / n,

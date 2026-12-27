@@ -330,7 +330,7 @@ PmedProbabilitySensitivity <- S7::new_class(
   verified <- .pps_check_eligible(extract)
   a <- extract@a_path
   b <- extract@b_path
-  Delta <- x_value - x_ref
+  Delta <- .contrast(x_ref, x_value)
   list(a = a, b = b, sM = extract@sigma_m, s = extract@sigma_y,
        x_ref = x_ref, x_value = x_value, Delta = Delta,
        mu = a * b * Delta, extract = extract,

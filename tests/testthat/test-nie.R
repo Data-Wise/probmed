@@ -223,7 +223,8 @@ test_that("results saved by older versions still print, summarize and validate",
       expect_identical(probmed:::.nie(r, "nie_boot_estimates"), numeric(0))
       expect_no_error(S7::validate(r))
       for (f in c("print", "summary")) {
-        out <- utils::capture.output(get(f)(r))
+        # S7 1.0 keeps a placeholder that is not a function under these names in the namespace.
+        out <- utils::capture.output(get(f, mode = "function")(r))
         want <- old[[f]][[case]]
         if (case == "parallel_mbco") want <- append(want, note, grep("^Interval status", want))
         expect_identical(out, want, label = paste(version, case, f))
@@ -762,4 +763,26 @@ test_that("extreme linear predictors do not break the logit rule", {
   for (v in c(-800, -300, 300, 800)) {
     for (s in c(1, 40, 90)) expect_lt(abs(nie_risk(v, s, "logit") - oracle_risk(v, s, "logit")), 1e-8)
   }
+})
+
+test_that("integer treatment levels far apart give the results of the same double levels", {
+  # Their difference does not fit in an R integer.
+  int <- c(-1500000000L, 1500000000L)
+  same <- function(run) {
+    for (x in list(int, rev(int))) {
+      got <- expect_no_warning(run(x))
+      want <- run(as.double(x))
+      expect_identical(c(got@x_ref, got@x_value), x)
+      props <- setdiff(S7::prop_names(want), c("x_ref", "x_value", "call", "source_extract"))
+      expect_identical(S7::props(got)[props], S7::props(want)[props])
+    }
+  }
+  methods <- c("plugin", boot_methods, if (requireNamespace("nloptr", quietly = TRUE)) "mbco")
+  for (method in methods) same(function(x) run_nie(nie_extract(), method, x, n_boot = 5L, n_sim = 50))
+  for (method in c("plugin", boot_methods)) {
+    same(function(x) run_nie(nie_extract("M", "Yb"), method, x, n_boot = 5L, n_sim = 50))
+  }
+  parallel <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  for (method in setdiff(methods, "model_bootstrap")) same(function(x) run_nie(parallel, method, x, n_boot = 5L))
+  expect_identical(probmed:::.pps_prepare(nie_extract(), int[1], int[2])$Delta, 3e9)
 })

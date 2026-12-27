@@ -1,5 +1,12 @@
 # probmed (development version)
 
+* No user-visible changes since 0.8.0 yet.
+
+# probmed 0.8.0
+
+A minor release: `pmed()` also reports the natural indirect effect, and its results have `confint()` and `as.data.frame()` methods.
+No function or argument is removed. P_med estimates, intervals and seeded draws are unchanged from 0.7.6.
+
 ## New features
 
 * `pmed()` now reports the **natural indirect effect** (NIE) on the response scale,
@@ -32,6 +39,11 @@
   differ from the NIE: a binary mediator or outcome, or a contrast other than 1 (and for parallel `"mbco"`, whose old limits stay visible).
 * For parallel `"mbco"` they now say that the limits can be too narrow in small samples with strongly correlated mediators (#248).
 * Results saved by older versions still print, with no NIE.
+
+## Bug fixes
+
+* Treatment levels stored as integers more than 2,147,483,647 apart no longer stop `method = "mbco"`, parallel mediators
+  or `pmed_probability_sensitivity()`.
 
 # probmed 0.7.6
 

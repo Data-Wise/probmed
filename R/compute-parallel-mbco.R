@@ -69,7 +69,7 @@
     # only change the response (Y - M b, M_j - a_j X), never the design, so
     # decomposing once and reusing qr.resid avoids re-factorizing every nll call.
     qr_Dy = qr(Dy), qr_Dm_list = lapply(Dm_list, qr),
-    delta = x_value - x_ref,
+    delta = .contrast(x_ref, x_value),
     a_hat = a_hat, b_hat = b_hat, Vm_hat = Vm_hat, Vy_hat = Vy_hat,
     ll_free = ll_free, sd_ie = sd_ie, a_se = se_a, b_se = se_b
   )
