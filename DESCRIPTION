@@ -19,6 +19,7 @@ LazyData: true
 Suggests:
     data.table,
     EValue (>= 4.1.0),
+    ggplot2 (>= 3.4.0),
     knitr,
     lavaan,
     lpSolve,
