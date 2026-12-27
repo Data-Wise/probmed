@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.8.0 yet.
+
 # probmed 0.8.0
 
 A minor release: `pmed()` also reports the natural indirect effect, and its results have `confint()` and `as.data.frame()` methods.
