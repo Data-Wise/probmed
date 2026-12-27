@@ -71,12 +71,15 @@ model bootstrap's. Each draw simulates P_med from `n_sim` pairs, and that noise 
   - Beyond the spec: a Gaussian lavaan model without a direct effect now gives a nonparametric interval (0.8.0: "no valid draws"), and the plug-in stops when the product of the paths is not finite.
   - Time per 1,000 draws, 0.8.0 then exact, one run: 500 rows, parametric 0.8 to 1.3 s, then 0.1 to 0.5 s, and refitting bootstraps 1.1 to 3.4 s, then 0.4 to 2.3 s; 5,000 rows, refitting 2.9 to 17 s, then 2.2 to 18 s;
     50,000 rows, 9 to 195 s, then 9 to 188 s.
-- [ ] **S2. Coverage, once, on Hopper** (after a pilot and the author's go-ahead). Exact only, 42 cells of 2,000 datasets, three bootstraps:
+- [x] **S2. Coverage, once, on Hopper** (after a pilot and the author's go-ahead). Exact only, 42 cells of 2,000 datasets, three bootstraps:
       designs 1 and 4 at N = 50, 250 and 1000 (18); design 4 with a = 0 at N = 250 and 1000 (6), as in S1; and new, design 1 with a = 0 and designs 1 and 4 with b = 0, at N = 250 and 1000 (18).
   - The 24 cells that S1 has use its datasets and seeds. The parametric draws are then the same coefficient draws. The two refitting bootstraps are paired **by dataset only**: simulation uses random numbers between refits, so later resamples differ. The report says so.
   - A small set of saved refits is evaluated both ways, to show that the noise is the cause.
   - Binary outcomes: S1's NIE coverage applies to (NIE limits + 1) / 2 and is labeled "implied"; representative runs, incomplete ones included, are repeated with 0.9.0.
   - Report as S1: all cells, missing intervals, paired differences with their standard errors, widths. No pass or fail. **The author sees it before the release and can still change the default.**
+  - Run 2026-12-26: jobs 4388022 (pilot) and 4388041, 442 tasks, all completed, 42 core-hours, no unexpected error; the parametric limits equal S1's in all 16,120 datasets compared.
+    Report: `docs/reports/COVERAGE-EXACT-2026-12-26.md`. sha256 of the sorted list "sha256sum task*.rds" of the 442 files: a4e75fdfaae97fc6f220d1ba969ea81431e97e43de6164bf4eecaaf2a1bcedf6.
+  - The report waits for the author, who sees it before the release and can still change the default.
 - [ ] **Release,** by the checklist of 0.8.0, plus the suite with CRAN S7 and medfit before the pull request into `main`.
 
 ## After 0.9.0

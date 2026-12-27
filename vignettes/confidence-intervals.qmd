@@ -84,6 +84,33 @@ At N = 50 the other binary designs also lose intervals. Do not quote 95% coverag
 The parametric and nonparametric bootstraps report percentiles of their draws. Use at least 1000 draws, and report `n_boot`
 and the seed.
 
+The table shows how often the 95% $P_{med}$ intervals of the three bootstraps contained the true value: 2,000 datasets per cell, a Gaussian
+outcome, standard error about .005. A percentage in parentheses is the share of datasets that gave an interval, when it was not all of them.
+
+| Design | N | Parametric | Nonparametric | Model |
+| --- | --- | --- | --- | --- |
+| Gaussian M | 50 | 0.943 | 0.939 | 0.945 |
+| Gaussian M | 250 | 0.944 | 0.948 | 0.943 |
+| Gaussian M | 1000 | 0.933 | 0.940 | 0.940 |
+| binary M | 50 | 0.989 | 0.990 (92%) | 0.989 (95%) |
+| binary M | 250 | 0.948 | 0.948 | 0.948 |
+| binary M | 1000 | 0.948 | 0.948 | 0.948 |
+| Gaussian M, b = 0 | 250 | 0.943 | 0.941 | 0.946 |
+| Gaussian M, b = 0 | 1000 | 0.956 | 0.955 | 0.951 |
+| binary M, b = 0 | 250 | 0.981 | 0.981 | 0.980 |
+| binary M, b = 0 | 1000 | 0.959 | 0.955 | 0.957 |
+| Gaussian M, a = 0 | 250 | 0.947 | 0.950 | 0.951 |
+| Gaussian M, a = 0 | 1000 | 0.950 | 0.948 | 0.952 |
+| binary M, a = 0 | 250 | 0.956 | 0.954 | 0.957 |
+| binary M, a = 0 | 1000 | 0.954 | 0.952 | 0.952 |
+
+- **N = 250 or 1000:** coverage is .933 to .959, except with a binary mediator, b = 0 and N = 250, where the intervals are too wide.
+- **Gaussian mediator, N = 1000:** the default method covers .933 (95% range .922 to .944), the other two .940. This may be chance or a small shortfall.
+- **No effect (a = 0 or b = 0):** at N = 1000 the intervals exclude .5 in 4% to 5% of the datasets, as they should.
+- **N = 50:** with a binary mediator the intervals are too wide.
+
+The [report](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-EXACT-2026-12-26.md) has every cell with its 95% range and what was not studied.
+
 Each draw's $P_{med}$ is computed exactly from its coefficients. Versions that simulated it (before exact values became the
 default, new in version 0.9.0) used
 `n_sim` pairs of outcomes (10,000 by default), and that noise made these intervals too wide, most visibly in large samples: in the
@@ -92,7 +119,7 @@ simulated values, they covered .969 to .999 at N = 1000 instead of .95. With an 
 those of the model bootstrap. `evaluator = "simulate"` still gives those intervals.
 
 With a binary outcome the exact interval is the interval of the natural indirect effect on another scale,
-$P_{med} = (\mathrm{NIE} + 1) / 2$. The table below therefore implies its coverage; exact $P_{med}$ intervals were not in that study.
+$P_{med} = (\mathrm{NIE} + 1) / 2$. The table in the next section therefore implies its coverage.
 
 ## Natural indirect effect
 
