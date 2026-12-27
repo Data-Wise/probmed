@@ -1,8 +1,10 @@
-# probmed (development version)
+# probmed 0.10.0
+
+A minor release about the plots of the sensitivity analysis. No function or argument is removed, and no estimate, interval or other number changes.
 
 ## Sensitivity plots
 
-This concerns the plots of `pmed_probability_sensitivity()` results. No number changes.
+This concerns the plots of `pmed_probability_sensitivity()` results.
 
 * **New: `ggplot2::autoplot()`** for the trace, contour and range plots. It returns a ggplot that you can change. It needs ggplot2 and
   medfit 0.28.0 or later, which is not on CRAN yet: `remotes::install_github("data-wise/medfit@v0.28.0")`, then restart R.
@@ -18,6 +20,12 @@ This concerns the plots of `pmed_probability_sensitivity()` results. No number c
 ## Documentation
 
 * The help page of `extract_mediation()` has a usage section.
+
+## Known problems
+
+* **Several mediators with `method = "mbco"`:** the limits can still be too narrow or missing when paths are near zero (#248). Compare them with `"parametric_bootstrap"`.
+* **Covariates that are almost copies of each other:** `lm()` can keep a chain of such covariates and still fit them inaccurately, so the intervals can be wrong without a warning.
+  This was seen with four constructed covariates and `"mbco"`. Leave out covariates that repeat another one.
 
 # probmed 0.9.0
 
