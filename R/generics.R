@@ -53,6 +53,7 @@
 #'   \code{pmed()} accepts.
 #' @importFrom medfit extract_mediation
 #' @export
+#' @usage extract_mediation(object, ...)
 #' @name extract_mediation
 NULL
 
