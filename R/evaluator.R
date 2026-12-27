@@ -35,7 +35,12 @@
 #'   `1/2 + (pnorm(b / (sqrt(2) * sigma_y)) - 1/2) * mean(q1 - q0)`, with `q1` and `q0` each row's P(M = 1).
 #' * Binary outcome: `(1 + NIE) / 2`.
 #'
-#' @inheritParams .nie_binary
+#' @param a,b,c_prime Path coefficients; `b` is the mediator slope at the held treatment level.
+#' @param x_ref,x_value Treatment levels.
+#' @param sigma_m Residual SD of a Gaussian mediator.
+#' @param family_y,family_m Families; `NULL` is Gaussian.
+#' @param i_y,i_m Intercepts, used where there are no rows.
+#' @param lp_m0,lp_y0 Each row's linear predictors without the treatment and mediator terms, or `NULL`.
 #' @param sigma_y Residual SD of a Gaussian outcome.
 #' @return `c(pmed = , nie = )`, `NA` where a value is not finite. For Gaussian models `nie` is `NA`:
 #'   `.attach_nie()` scales it from the indirect effect.

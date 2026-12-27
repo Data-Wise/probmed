@@ -58,8 +58,8 @@ The natural indirect effect (NIE) is
 \eqn{P_{med}}: a risk difference for a binary outcome, in the outcome's units for a Gaussian one.
 (Some authors call it the total natural indirect effect.) It is computed from the coefficients
 without simulation and averaged over the observed covariate rows. For a binary outcome
-\eqn{NIE = 2 P_{med} - 1} holds for the true values; the reported ones differ by the simulation
-error of \eqn{P_{med}}. Reading either as causal needs no unmeasured confounding of the
+\eqn{NIE = 2 P_{med} - 1}. \eqn{P_{med}} is computed without simulation too, unless the call says
+\code{evaluator = "simulate"} (see \code{\link{pmed-formula}}). Reading either as causal needs no unmeasured confounding of the
 treatment-mediator, treatment-outcome and mediator-outcome relations, and no mediator-outcome
 confounder that the treatment affects. \code{method = "mbco"} with several mediators gives no
 NIE interval, because its limits can be too narrow (GitHub #248).

@@ -18,7 +18,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-`pmed()` checks the model and the data before it simulates anything, so most problems stop with a message
+`pmed()` checks the model and the data before it computes anything, so most problems stop with a message
 that names the cause. Each section gives the message, the cause and the fix. The examples use the simulated
 data from the [Cookbook](cookbook.html) (`d`, with treatment `X`, mediator `M`, outcome `Y` and covariate `C`).
 Chunks are not evaluated when the site is built.
@@ -169,6 +169,24 @@ explains.
 coefficient in a resample counts under `rank_loss`. Parallel MBCO returns missing bounds when a profile fails,
 with the reason per endpoint in `fit@diagnostics$pmed$endpoint_status`; it has no `near_double_null` flag. See
 [Parallel mediation](parallel-mediation.html).
+
+## `n_sim` is not used
+
+> `n_sim` is not used: P_med is now computed without simulation. Use evaluator = "simulate" for the results of
+> probmed 0.8.0 and earlier.
+
+**Cause:** the call sets `n_sim`, which since version 0.9.0 matters only with `evaluator = "simulate"`. The result is exact.
+**Fix:** remove `n_sim`. To repeat an earlier analysis, add `evaluator = "simulate"`.
+
+> evaluator = "simulate" does not apply: method = "mbco" and models with several mediators compute P_med from a formula,
+> so this call never simulates P_med. Leave `evaluator` out.
+
+## P_med cannot be computed from the fit
+
+> pmed() cannot compute P_med from this fit: the value is not finite.
+
+**Cause:** a coefficient or a residual SD is extremely large. **Fix:** rescale the treatment, the mediator or the outcome, and
+check the fitted models.
 
 ## An argument is out of range
 

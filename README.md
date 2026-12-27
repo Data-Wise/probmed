@@ -99,7 +99,7 @@ print(result)
 summary(result)
 ```
 
-In this example, the estimated score is **0.55** (95% CI 0.53 to 0.572).
+In this example, the estimated score is **0.55** (95% CI 0.534 to 0.568).
 With treatment fixed at 1, the model favors a higher outcome under the treated mediator value. The indirect effect on the outcome scale is **0.20** (95% CI 0.129 to 0.283).
 
 ## Learn more
@@ -112,7 +112,7 @@ With treatment fixed at 1, the model favors a higher outcome under the treated m
 
 ## Features
 
-Single-mediator plug-in calls honor an explicit `seed`. MBCO is deterministic and
+$P_{med}$ is computed without simulation, so a plug-in estimate does not depend on a `seed`. MBCO is deterministic and
 reports numerical statuses in `result@diagnostics`; only verified likelihood-ratio
 endpoints set `converged = TRUE`, and detected disconnected sets or failed profiles
 return missing interval bounds.

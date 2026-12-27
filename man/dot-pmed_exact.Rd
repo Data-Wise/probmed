@@ -27,7 +27,19 @@
 .pmed_in_range(p)
 }
 \arguments{
+\item{a, b, c_prime}{Path coefficients; \code{b} is the mediator slope at the held treatment level.}
+
+\item{x_ref, x_value}{Treatment levels.}
+
 \item{sigma_y}{Residual SD of a Gaussian outcome.}
+
+\item{sigma_m}{Residual SD of a Gaussian mediator.}
+
+\item{family_y, family_m}{Families; \code{NULL} is Gaussian.}
+
+\item{i_y, i_m}{Intercepts, used where there are no rows.}
+
+\item{lp_m0, lp_y0}{Each row's linear predictors without the treatment and mediator terms, or \code{NULL}.}
 
 \item{theta}{Mediator slope of the outcome at the held treatment level.}
 

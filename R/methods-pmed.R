@@ -17,12 +17,15 @@
 #' @param n_boot Number of bootstrap samples (minimum 2, default 1000)
 #' @param ci_level Confidence level (default: 0.95)
 #' @param seed Random seed for reproducibility. For single-mediator plug-in
-#'   and bootstrap methods, an explicit seed resets the caller's RNG and the
-#'   computation then advances it. MBCO does not use the seed.
-#' @param n_sim Number of cross-world pairs drawn per evaluation of the P_med
-#'   core (default 10000). Used by the plug-in and bootstrap methods per
-#'   evaluation. `"model_bootstrap"` uses `100 * n_sim` pairs for its point
-#'   estimate. Ignored by `"mbco"`, which uses numerical likelihood-ratio inversion. Distinct from `n_boot`.
+#'   and bootstrap methods, an explicit seed resets the caller's RNG and a
+#'   bootstrap then advances it. The exact plug-in draws no random numbers. MBCO does not use the seed.
+#' @param n_sim Used only with `evaluator = "simulate"`: the number of outcome pairs simulated for each
+#'   value of P_med (default 10000). `"model_bootstrap"` uses `100 * n_sim` pairs for its point
+#'   estimate. Distinct from `n_boot`. When you set `n_sim` without `evaluator`, the result is exact and a
+#'   message says that `n_sim` is not used.
+#' @param evaluator How the plug-in and the bootstraps compute P_med from a set of coefficients:
+#'   `"exact"` (default) or `"simulate"`, which gives the results of probmed 0.8.0 and earlier. See
+#'   the section "Exact or simulated P_med".
 #' @param outcome_treatment Which contrast level serves as the outcome-model
 #'   treatment level, at which treatment is fixed in both potential outcomes when
 #'   the outcome model has a treatment-by-mediator interaction: `"x_value"`
@@ -36,6 +39,28 @@
 #'   raise an error rather than being ignored; to analyze a subset, pass it as `data`.
 #'
 #' @return PmedResult object
+#'
+#' @section Exact or simulated P_med:
+#' Since version 0.9.0, P_med is computed without simulation (`evaluator = "exact"`). Here `D` is
+#' `x_value - x_ref`, `theta` the mediator slope of the outcome model at the held treatment level, and
+#' `sigma_M` and `sigma_Y` are the residual SDs:
+#'
+#' * Gaussian mediator and outcome: `Phi(a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)))`.
+#' * Binary mediator, Gaussian outcome: `1/2 + (Phi(b / (sqrt(2) * sigma_Y)) - 1/2) * mean(q1 - q0)`, where
+#'   `q1` and `q0` are each row's probabilities of `M = 1` at `x_value` and `x_ref`.
+#' * Binary outcome: `(1 + NIE) / 2`. With a Gaussian mediator the NIE is a numerical integral.
+#'
+#' The residual SDs are those stored in the extract, or those of the refit in the two bootstraps that refit
+#' the models: corrected for the degrees of freedom with `lm()` and `glm()`, maximum-likelihood values from lavaan.
+#'
+#' With `evaluator = "simulate"` each value of P_med comes from `n_sim` simulated pairs of outcomes, as in earlier
+#' versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
+#' most of all in large samples. Use it to reproduce earlier results. `"mbco"` and models with several mediators
+#' always compute P_med from a formula, so `"simulate"` stops there.
+#'
+#' If a coefficient product is too large to be represented, P_med cannot be computed. The plug-in, the parametric
+#' bootstrap and the estimate of the model bootstrap then stop; a refit counts as a draw that is not valid.
+#' `@diagnostics$evaluator` and `@diagnostics$n_sim` (`NA` when exact) record what was used, and `print()` shows it.
 #'
 #' @details
 #' **Treatment-by-mediator interaction (`X:M`).** For a Gaussian mediator and
@@ -579,6 +604,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' @param n_boot Number of bootstrap draws.
 #' @param ci_level Confidence level.
 #' @param seed Optional integer seed.
+#' @param evaluator `"exact"`, the only value here: P_med of several mediators is always computed from a formula.
 #' @param ... Passed to the method. `weights`, `offset` and `subset` raise an error.
 #'
 #' @examples

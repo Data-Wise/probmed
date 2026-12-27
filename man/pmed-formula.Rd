@@ -55,13 +55,13 @@ such as \code{log(Y)} to \code{data} as its own column.}
 \item{ci_level}{Confidence level (default: 0.95)}
 
 \item{seed}{Random seed for reproducibility. For single-mediator plug-in
-and bootstrap methods, an explicit seed resets the caller's RNG and the
-computation then advances it. MBCO does not use the seed.}
+and bootstrap methods, an explicit seed resets the caller's RNG and a
+bootstrap then advances it. The exact plug-in draws no random numbers. MBCO does not use the seed.}
 
-\item{n_sim}{Number of cross-world pairs drawn per evaluation of the P_med
-core (default 10000). Used by the plug-in and bootstrap methods per
-evaluation. \code{"model_bootstrap"} uses \code{100 * n_sim} pairs for its point
-estimate. Ignored by \code{"mbco"}, which uses numerical likelihood-ratio inversion. Distinct from \code{n_boot}.}
+\item{n_sim}{Used only with \code{evaluator = "simulate"}: the number of outcome pairs simulated for each
+value of P_med (default 10000). \code{"model_bootstrap"} uses \code{100 * n_sim} pairs for its point
+estimate. Distinct from \code{n_boot}. When you set \code{n_sim} without \code{evaluator}, the result is exact and a
+message says that \code{n_sim} is not used.}
 
 \item{outcome_treatment}{Which contrast level serves as the outcome-model
 treatment level, at which treatment is fixed in both potential outcomes when
@@ -72,6 +72,10 @@ values give the same estimate. With a binary mediator or outcome,
 \code{outcome_treatment = "x_ref"} raises an error.
 For a marked extract passed again (\code{pmed(result@source_extract)}) an
 unsupplied \code{outcome_treatment} repeats the earlier rule and a supplied one replaces it.}
+
+\item{evaluator}{How the plug-in and the bootstraps compute P_med from a set of coefficients:
+\code{"exact"} (default) or \code{"simulate"}, which gives the results of probmed 0.8.0 and earlier. See
+the section "Exact or simulated P_med".}
 
 \item{...}{Additional arguments. \code{weights}, \code{offset} and \code{subset} are not accepted and
 raise an error rather than being ignored; to analyze a subset, pass it as \code{data}.}
@@ -212,6 +216,31 @@ the tested lattice was 0.9415, which is not a uniform coverage guarantee, and
 the interval remained conservative until one path was about 4 standard
 errors from zero, so the flag can be \code{FALSE} in conservative configurations.
 }
+\section{Exact or simulated P_med}{
+
+Since version 0.9.0, P_med is computed without simulation (\code{evaluator = "exact"}). Here \code{D} is
+\code{x_value - x_ref}, \code{theta} the mediator slope of the outcome model at the held treatment level, and
+\code{sigma_M} and \code{sigma_Y} are the residual SDs:
+\itemize{
+\item Gaussian mediator and outcome: \code{Phi(a * theta * D / sqrt(2 * (theta^2 * sigma_M^2 + sigma_Y^2)))}.
+\item Binary mediator, Gaussian outcome: \code{1/2 + (Phi(b / (sqrt(2) * sigma_Y)) - 1/2) * mean(q1 - q0)}, where
+\code{q1} and \code{q0} are each row's probabilities of \code{M = 1} at \code{x_value} and \code{x_ref}.
+\item Binary outcome: \code{(1 + NIE) / 2}. With a Gaussian mediator the NIE is a numerical integral.
+}
+
+The residual SDs are those stored in the extract, or those of the refit in the two bootstraps that refit
+the models: corrected for the degrees of freedom with \code{lm()} and \code{glm()}, maximum-likelihood values from lavaan.
+
+With \code{evaluator = "simulate"} each value of P_med comes from \code{n_sim} simulated pairs of outcomes, as in earlier
+versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
+most of all in large samples. Use it to reproduce earlier results. \code{"mbco"} and models with several mediators
+always compute P_med from a formula, so \code{"simulate"} stops there.
+
+If a coefficient product is too large to be represented, P_med cannot be computed. The plug-in, the parametric
+bootstrap and the estimate of the model bootstrap then stop; a refit counts as a draw that is not valid.
+\verb{@diagnostics$evaluator} and \verb{@diagnostics$n_sim} (\code{NA} when exact) record what was used, and \code{print()} shows it.
+}
+
 \examples{
 # Toy example: Simple mediation model
 # Generate data where X affects Y through M
