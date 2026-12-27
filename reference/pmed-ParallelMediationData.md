@@ -107,7 +107,9 @@ other methods then give a wrong interval or stop with another message.
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
 counts are in `@diagnostics`. MBCO returns missing bounds when a
-constrained fit fails.
+constrained fit fails. Its limits can be too narrow in small samples
+with strongly correlated mediators, also with status `"ok"`, so the
+natural indirect effect gets no MBCO interval (GitHub \#248).
 
 ## Examples
 
@@ -130,7 +132,7 @@ pmed(ex, method = "plugin")
 #> 
 #> Estimate: 0.59 
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.407 
 #> 
 #> Inference: plugin 
@@ -150,7 +152,7 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> Estimate: 0.589 
 #> 95% CI: [ 0.564 ,  0.616 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.406 
 #> 95% CI: [ 0.285 ,  0.56 ]
 #> 

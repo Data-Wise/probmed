@@ -154,7 +154,7 @@ res_extract
 #> Estimate: 0.563 
 #> 95% CI: [ 0.542 ,  0.587 ]
 #> 
-#> Product of Coefficients (fitted scales):
+#> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.269 
 #> 95% CI: [ 0.197 ,  0.354 ]
 #> 
@@ -318,7 +318,7 @@ res_xm
 #> Estimate: 0.562 
 #> 95% CI: [ 0.539 ,  0.586 ]
 #> 
-#> Product of Coefficients, a * theta_M(h) at h = 1 (fitted scales):
+#> Natural Indirect Effect (outcome scale) at h = 1:
 #> Estimate: 0.241 
 #> 95% CI: [ 0.164 ,  0.319 ]
 #> 

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.6</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.8.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -76,6 +76,41 @@
       <small>Source: <a href="https://github.com/data-wise/probmed/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.8.0" id="probmed-080">probmed 0.8.0<a class="anchor" aria-label="anchor" href="#probmed-080"></a></h2>
+<p>A minor release: <code><a href="../reference/pmed.html">pmed()</a></code> also reports the natural indirect effect, and its results have <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> methods. No function or argument is removed. P_med estimates, intervals and seeded draws are unchanged from 0.7.6.</p>
+<div class="section level3">
+<h3 id="new-features-0-8-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-8-0"></a></h3>
+<ul><li>
+<code><a href="../reference/pmed.html">pmed()</a></code> now reports the <strong>natural indirect effect</strong> (NIE) on the response scale, <code>E[Y(x, M(x))] - E[Y(x, M(x*))]</code>, for the treatment contrast that P_med uses (<a href="https://github.com/data-wise/probmed/issues/191" class="external-link">#191</a>). It is a risk difference for a binary outcome, and in the outcome’s units for a Gaussian one. It works for every model that <code><a href="../reference/pmed.html">pmed()</a></code> accepts, averages over the observed covariates, and uses no random numbers. <code>PmedResult</code> has four new properties: <code>nie_estimate</code>, <code>nie_ci_lower</code>, <code>nie_ci_upper</code> and <code>nie_boot_estimates</code>. <code>diagnostics$nie</code> gives the interval’s status and the reason when a method that gives intervals reports none.
+<ul><li>All existing estimates, intervals and seeded draws are unchanged.</li>
+<li>
+<strong>Large data take longer</strong> with a Gaussian mediator and a logistic outcome model: with 1,000 draws, about 3 seconds instead of 1 for 5,000 rows, and about 40 seconds instead of 1 for 50,000.</li>
+<li>For a binary outcome the true values satisfy <code>NIE = 2 * P_med - 1</code>. The printed ones differ slightly, because P_med is simulated and the NIE is not.</li>
+<li>
+<strong>Parallel mediators with <code>method = "mbco"</code> get no NIE interval</strong>, because the limits of that method can be too narrow (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). The NIE estimate is given. Use a bootstrap for an interval.</li>
+<li>A simulation study of the intervals is in the article “Choosing a confidence interval”: coverage is .939 to .963 at N = 250 and 1000 when the outcome is not rare. With a 5% outcome or N = 50, some methods often give no interval.</li>
+</ul></li>
+<li>New methods for <code>PmedResult</code> (<a href="https://github.com/data-wise/probmed/issues/195" class="external-link">#195</a>):
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns the intervals of P_med and the NIE. At another <code>level</code> it uses the bootstrap draws; <code>"mbco"</code> results must be rerun with <code>ci_level</code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> returns one row for P_med and one for the NIE, with the interval, level and method.</li>
+</ul>
+Both warn about MBCO limits that were not verified, and about P_med limits from <code>"mbco"</code> with several mediators (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> also warns, with the reason, when a requested interval is not reported.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changed-output-0-8-0">Changed output<a class="anchor" aria-label="anchor" href="#changed-output-0-8-0"></a></h3>
+<ul><li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> show the NIE and its unit below P_med. The product of coefficients follows only where it can differ from the NIE: a binary mediator or outcome, or a contrast other than 1 (and for parallel <code>"mbco"</code>, whose old limits stay visible).</li>
+<li>For parallel <code>"mbco"</code> they now say that the limits can be too narrow in small samples with strongly correlated mediators (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>).</li>
+<li>Results saved by older versions still print, with no NIE.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-8-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-8-0"></a></h3>
+<ul><li>Treatment levels stored as integers more than 2,147,483,647 apart no longer stop <code>method = "mbco"</code>, parallel mediators or <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.6" id="probmed-076">probmed 0.7.6<a class="anchor" aria-label="anchor" href="#probmed-076"></a></h2>
 <p>A patch release; no public function or argument is added or removed. <code><a href="../reference/pmed.html">pmed()</a></code> and <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> now stop for more models that they would compute wrongly, and for models fitted with weights or an offset when medfit recorded them. <strong>Rerun results from the kinds of model named below.</strong> Estimates, and seeded draws and intervals, are unchanged for models that still run.</p>

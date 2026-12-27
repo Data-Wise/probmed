@@ -74,8 +74,9 @@ The result reports `ie_estimate`, the indirect effect per unit of
 treatment, \\a\\\theta_M(h)\\; for the parametric bootstrap it is the
 mean of the draw-wise products and for a complete nonparametric
 bootstrap the mean of the valid products. The natural indirect effect
-(NIE) for the contrast is \\\Delta\\ a\\\theta_M(h)\\. With \\d = 0\\
-both outcome-model treatment levels give the additive formula above.
+(NIE) for the contrast is \\\Delta\\ a\\\theta_M(h)\\, reported as
+`nie_estimate`. With \\d = 0\\ both outcome-model treatment levels give
+the additive formula above.
 
 For \\x\_{ref} = 0\\ and \\x\_{value} = 1\\, \\\Delta = 1\\, and the two
 expressions are the manuscript’s common-variance results for the

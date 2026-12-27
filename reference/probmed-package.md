@@ -18,8 +18,8 @@ equally likely.
 - **Flexible estimation**: Works with GLMs, SEM (via lavaan), and other
   fitted models
 
-- **Comprehensive reporting**: Provides both \\P\_{med}\\ and
-  traditional Indirect Effect (\\a \times b\\) with bootstrap confidence
+- **Comprehensive reporting**: Provides both \\P\_{med}\\ and the
+  natural indirect effect on the response scale, with confidence
   intervals
 
 - **Multiple mediators**: Supports parallel mediation structures
@@ -54,7 +54,8 @@ The basic workflow involves three steps:
 
 2.  Choose an inference method (parametric bootstrap recommended)
 
-3.  Interpret results (both \\P\_{med}\\ and Indirect Effect)
+3.  Interpret results (both \\P\_{med}\\ and the natural indirect
+    effect)
 
 
     # Example workflow

@@ -1,5 +1,78 @@
 # Changelog
 
+## probmed 0.8.0
+
+A minor release:
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) also
+reports the natural indirect effect, and its results have
+[`confint()`](https://rdrr.io/r/stats/confint.html) and
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) methods.
+No function or argument is removed. P_med estimates, intervals and
+seeded draws are unchanged from 0.7.6.
+
+### New features
+
+- [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) now
+  reports the **natural indirect effect** (NIE) on the response scale,
+  `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the treatment contrast that
+  P_med uses ([\#191](https://github.com/data-wise/probmed/issues/191)).
+  It is a risk difference for a binary outcome, and in the outcome’s
+  units for a Gaussian one. It works for every model that
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  accepts, averages over the observed covariates, and uses no random
+  numbers. `PmedResult` has four new properties: `nie_estimate`,
+  `nie_ci_lower`, `nie_ci_upper` and `nie_boot_estimates`.
+  `diagnostics$nie` gives the interval’s status and the reason when a
+  method that gives intervals reports none.
+  - All existing estimates, intervals and seeded draws are unchanged.
+  - **Large data take longer** with a Gaussian mediator and a logistic
+    outcome model: with 1,000 draws, about 3 seconds instead of 1 for
+    5,000 rows, and about 40 seconds instead of 1 for 50,000.
+  - For a binary outcome the true values satisfy `NIE = 2 * P_med - 1`.
+    The printed ones differ slightly, because P_med is simulated and the
+    NIE is not.
+  - **Parallel mediators with `method = "mbco"` get no NIE interval**,
+    because the limits of that method can be too narrow
+    ([\#248](https://github.com/data-wise/probmed/issues/248)). The NIE
+    estimate is given. Use a bootstrap for an interval.
+  - A simulation study of the intervals is in the article “Choosing a
+    confidence interval”: coverage is .939 to .963 at N = 250 and 1000
+    when the outcome is not rare. With a 5% outcome or N = 50, some
+    methods often give no interval.
+- New methods for `PmedResult`
+  ([\#195](https://github.com/data-wise/probmed/issues/195)):
+  - [`confint()`](https://rdrr.io/r/stats/confint.html) returns the
+    intervals of P_med and the NIE. At another `level` it uses the
+    bootstrap draws; `"mbco"` results must be rerun with `ci_level`.
+  - [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
+    returns one row for P_med and one for the NIE, with the interval,
+    level and method.
+
+  Both warn about MBCO limits that were not verified, and about P_med
+  limits from `"mbco"` with several mediators
+  ([\#248](https://github.com/data-wise/probmed/issues/248)).
+  [`confint()`](https://rdrr.io/r/stats/confint.html) also warns, with
+  the reason, when a requested interval is not reported.
+
+### Changed output
+
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) show the NIE and
+  its unit below P_med. The product of coefficients follows only where
+  it can differ from the NIE: a binary mediator or outcome, or a
+  contrast other than 1 (and for parallel `"mbco"`, whose old limits
+  stay visible).
+- For parallel `"mbco"` they now say that the limits can be too narrow
+  in small samples with strongly correlated mediators
+  ([\#248](https://github.com/data-wise/probmed/issues/248)).
+- Results saved by older versions still print, with no NIE.
+
+### Bug fixes
+
+- Treatment levels stored as integers more than 2,147,483,647 apart no
+  longer stop `method = "mbco"`, parallel mediators or
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md).
+
 ## probmed 0.7.6
 
 A patch release; no public function or argument is added or removed.
