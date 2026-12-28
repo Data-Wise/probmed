@@ -178,7 +178,7 @@ async function audit(browser) {
     const badges = page.locator('.pm-badges a');
     assert.equal(await badges.count(), 1);
     const targets = ['#installation'];
-    for (const [i, name] of ['GitHub-only · not on CRAN'].entries()) {
+    for (const [i, name] of ['r-universe and GitHub · not on CRAN'].entries()) {
       const badge = badges.nth(i);
       assert.equal(await badge.innerText(), name);
       assert.equal(await badge.getAttribute('href'), targets[i]);

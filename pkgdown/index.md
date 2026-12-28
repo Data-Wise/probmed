@@ -24,7 +24,7 @@ probmed is on GitHub and not on CRAN. Install it with
 </div>
 
 <p class="pm-badges">
-<a href="#installation">GitHub-only · not on CRAN</a>
+<a href="#installation">r-universe and GitHub · not on CRAN</a>
 </p>
 
 ## Why P<sub>med</sub>
@@ -102,6 +102,7 @@ This installs the latest release from the Data-Wise r-universe.
 You can also install the release from GitHub:
 
 ```r
+# install.packages("pak")
 pak::pak("Data-Wise/probmed")
 ```
 

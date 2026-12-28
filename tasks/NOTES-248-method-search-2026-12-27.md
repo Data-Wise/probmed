@@ -21,7 +21,7 @@ Version 3 withheld 0 (indirect effect) and 2 (P_med) of 2,000 limits on new ordi
 ## Open faults of version 3 (both reproduced)
 
 1. **Chain of near-copies.** Four covariates, each almost a copy of the one before. `lm()` keeps all of them, but the condition number of the centered, scaled design is 5e15 to 4e16 in the four wrong cases, and the QR of `.reduce()` gives a wrong residual sum of squares for X (25.8 for 6.4).
-   Limits are off by up to 16% of the width. The comparison with `lm()` cannot see it, because both share the error. **0.9.0 has the same fault:** `pmed(method = "mbco")` gives the same wrong P_med interval, without a warning.
+   Limits are off by up to 16% of the width. The comparison with `lm()` cannot see it, because both share the error. **0.9.0 has the same fault:** `pmed(method = "mbco")` gives the same wrong P_med interval, without a warning. At this extreme the `lm()` fit itself is off, so every method is affected. The default `"parametric_bootstrap"` fails much earlier, for another reason: its draws lose accuracy (`tasks/plan-release-0.11.0.md`, piece C).
    About 313,000 random chains gave no wrong `ok` limit, but only about 645 of them gave a limit.
 2. **P_med below about 1e-308.** Such numbers have a fixed spacing, so the test for limits that a double cannot hold does not work. Off by up to 85% of the width; needs a contrast of about 109 SD or more.
 

@@ -47,8 +47,14 @@ The method, the evidence, the two open faults and what a next attempt needs are 
 
 ## Release
 
-- [ ] Suite with the local S7, with CRAN's S7 and medfit 0.21.3, and with medfit 0.28.0 and 0.29.0; `rcmdcheck --as-cran`, also on R-devel; release gate; both sites; parity script; `compare-builds.R` against 0.9.0, where no value may differ.
-- [ ] Review of the whole change, then the pull request into `main`. The merge, tag and GitHub release wait for the author.
+- [x] Suite with the local S7, with CRAN's S7 and medfit 0.21.3, and with medfit 0.28.0 and 0.29.0; `rcmdcheck --as-cran`, also on R-devel; release gate; both sites; parity script; `compare-builds.R` against 0.9.0, where no value may differ.
+  - Results on 69a7bada (2026-12-27, macOS): suite 50 files, 897 tests, 0 failed with medfit 0.29.0 and 0.28.0 (1 skipped each) and with CRAN's 0.21.3 (21 skipped), all with S7 1.0.1. `rcmdcheck --as-cran --no-manual`: 0 errors, 0 warnings, 1 note (new submission).
+    `compare-builds.R` against 0.9.0: 332 calls, no differences. Parity: 0 accuracy FAIL, 0 DRIFT. Release gate and both sites pass. R-devel is left to the hosted checks, because Docker was not running.
+  - Review of the whole change: three reviewers (plots, upgrading, documentation), each finding reproduced by a second one. No wrong number and nothing that blocks. Fixed: NEWS on near-dependent covariates (estimates and all methods, not only `"mbco"` limits), the stop on small figures in NEWS and help,
+    "GitHub-only" on the home page and in the README, the missing hint to install pak, and medfit 0.29.0 in the plots job.
+    Left: with an older medfit the contour plot also draws an interpolated threshold line, which is off on coarse grids that the user supplies; 0.9.0 does the same.
+- [x] Review of the whole change, then the pull request into `main`. Released 2026-12-27: PR 279 merged as 446be7e7 with all eight checks green on 536fc234 (the first run failed on macOS, because a test used `svg()`, which needs cairo); tag and GitHub release v0.10.0; live site and clean install checked.
+  - After the merge, the review of the next spec found that the known problem with covariates had been given the wrong cause. The release notes and NEWS on `dev` are corrected.
 
 ## Adversarial review of this plan (2026-12-27)
 

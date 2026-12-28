@@ -30,7 +30,7 @@ knitr::opts_chunk$set(
 
 ## Prerequisites
 
-[Install probmed](introduction.html#installation) from GitHub (it is not on CRAN), and `mediation` from CRAN:
+[Install probmed](introduction.html#installation) from r-universe or GitHub (it is not on CRAN), and `mediation` from CRAN:
 
 ```{r}
 #| eval: false

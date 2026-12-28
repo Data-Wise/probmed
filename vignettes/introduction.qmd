@@ -50,6 +50,7 @@ This installs the latest release from the Data-Wise r-universe.
 You can also install the release from GitHub:
 
 ```r
+# install.packages("pak")
 pak::pak("Data-Wise/probmed")
 ```
 

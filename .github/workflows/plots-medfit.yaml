@@ -18,6 +18,10 @@ permissions: read-all
 jobs:
   plots-medfit:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        medfit: [v0.28.0, v0.29.0]  # the oldest with the class, and the current release
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -32,7 +36,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::devtools, github::data-wise/medfit@v0.28.0
+          extra-packages: any::devtools, github::data-wise/medfit@${{ matrix.medfit }}
 
       - name: Check that medfit has the class
         run: Rscript -e 'stopifnot("SensitivityPlotData" %in% getNamespaceExports("medfit"))'
