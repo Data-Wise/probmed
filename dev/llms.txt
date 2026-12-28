@@ -20,7 +20,7 @@ start](https://data-wise.github.io/probmed/dev/articles/start-here.md)
 functions](https://data-wise.github.io/probmed/dev/reference/index.md)
 [Install](#installation)
 
-[GitHub-only · not on CRAN](#installation)
+[r-universe and GitHub · not on CRAN](#installation)
 
 ## Why P_(med)
 
@@ -95,6 +95,7 @@ This site documents the development version. Install it from GitHub:
 
 ``` r
 
+# install.packages("pak")
 pak::pak("Data-Wise/probmed@dev")
 ```
 

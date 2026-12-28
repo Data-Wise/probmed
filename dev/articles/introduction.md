@@ -59,6 +59,7 @@ This site documents the development version. Install it from GitHub:
 
 ``` r
 
+# install.packages("pak")
 pak::pak("Data-Wise/probmed@dev")
 ```
 

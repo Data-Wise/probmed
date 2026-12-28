@@ -2,18 +2,26 @@
 
 ## probmed (development version)
 
+- No user-visible changes since 0.10.0 yet.
+
+## probmed 0.10.0
+
+A minor release about the plots of the sensitivity analysis. No function
+or argument is removed, and no estimate, interval or other number
+changes.
+
 ### Sensitivity plots
 
 This concerns the plots of
 [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
-results. No number changes.
+results.
 
 - **New:
   [`ggplot2::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)**
   for the trace, contour and range plots. It returns a ggplot that you
   can change. It needs ggplot2 and medfit 0.28.0 or later, which is not
   on CRAN yet: `remotes::install_github("data-wise/medfit@v0.28.0")`,
-  then restart R.
+  then restart R. The Data-Wise r-universe also has it.
 - **[`plot()`](https://rdrr.io/r/graphics/plot.default.html) looks
   different with medfit 0.28.0 or later,** which it then uses for the
   drawing: the contour plot has a color scale, whose colors cover the
@@ -21,6 +29,10 @@ results. No number changes.
   drawing keeps its look, but the new titles and legend, the
   crossing-point fix, and a note when the threshold is not reached in
   the grid apply there too.
+- **A small figure can now stop.** With medfit 0.28.0 or later,
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) stops with a
+  message when the notes do not fit, for example in a figure less than 3
+  inches high or in small panels. Use a taller figure.
 - Titles and legends use plain words. For example “P_med if the two
   draws are correlated” replaces “P_med with A5 relaxed (Gaussian
   cross-world coupling)”. The subtitle names the assumption.
@@ -36,6 +48,24 @@ results. No number changes.
 - The help page of
   [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
   has a usage section.
+
+### Known problems
+
+- **Several mediators with `method = "mbco"`:** the limits can still be
+  too narrow or missing when paths are near zero
+  ([\#248](https://github.com/data-wise/probmed/issues/248)). Compare
+  them with `"parametric_bootstrap"`.
+- **Covariates in very small units, or almost a combination of other
+  covariates:** `"parametric_bootstrap"`, the default, can give a wrong
+  interval without a warning, in this and all earlier versions. For
+  example, dividing a covariate by 1e9 changed \[0.522, 0.591\] to
+  \[0.492, 0.615\]. Its random draws lose accuracy when the standard
+  errors of the coefficients differ by a factor of about 1e8 or more.
+  Rescale the covariate, or remove the repeated one, or compare with
+  `"nonparametric_bootstrap"`. Only with extreme near-dependence is the
+  [`lm()`](https://rdrr.io/r/stats/lm.html) fit itself, and so every
+  method, affected. (Corrected after the release: the text in 0.10.0
+  named the wrong cause.)
 
 ## probmed 0.9.0
 

@@ -19,7 +19,8 @@ packages then summarize the same pair of fitted models.
 
 [Install
 probmed](https://data-wise.github.io/probmed/dev/articles/introduction.html#installation)
-from GitHub (it is not on CRAN), and `mediation` from CRAN:
+from r-universe or GitHub (it is not on CRAN), and `mediation` from
+CRAN:
 
 ``` r
 

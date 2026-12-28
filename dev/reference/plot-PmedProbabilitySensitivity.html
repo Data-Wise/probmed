@@ -35,7 +35,7 @@ scenarios were supplied, and marks where those curves cross the threshold."><met
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.9.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.10.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -159,7 +159,10 @@ correlations are 1 has <code>P_med</code> 1 or 0. A note under the plot gives th
 <p>With medfit 0.28.0 or later, which is on GitHub but not yet on CRAN, both functions draw through
 medfit's plot class. <code>autoplot()</code> needs it. With an older medfit, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> uses its earlier
 drawing: the same numbers and titles, with gray lines instead of a color scale in the contour plot.
-To install it: <code>remotes::install_github("data-wise/medfit@v0.28.0")</code>, then restart R.</p>
+To install it: <code>remotes::install_github("data-wise/medfit@v0.28.0")</code>, then restart R. The Data-Wise
+r-universe also has a medfit with the plot class.</p>
+<p>Medfit's drawing stops with a message when the notes under the plot do not fit, for example in a figure
+less than 3 inches high. Use a taller figure.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
