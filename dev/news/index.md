@@ -55,16 +55,24 @@ results.
   too narrow or missing when paths are near zero
   ([\#248](https://github.com/data-wise/probmed/issues/248)). Compare
   them with `"parametric_bootstrap"`.
-- **Covariates in very small units, or almost a combination of other
-  covariates:** `"parametric_bootstrap"`, the default, can give a wrong
-  interval without a warning, in this and all earlier versions. For
-  example, dividing a covariate by 1e9 changed \[0.522, 0.591\] to
-  \[0.492, 0.615\]. Its random draws lose accuracy when the standard
-  errors of the coefficients differ by a factor of about 1e8 or more.
-  Rescale the covariate, or remove the repeated one, or compare with
-  `"nonparametric_bootstrap"`. Only with extreme near-dependence is the
-  [`lm()`](https://rdrr.io/r/stats/lm.html) fit itself, and so every
-  method, affected. (Corrected after the release: the text in 0.10.0
+- **Wrong default results with one mediator:** `"parametric_bootstrap"`,
+  the default, can give a wrong interval, estimate and indirect effect
+  without a warning, in this and all earlier versions. Its random draws
+  lose accuracy when
+  - the standard deviations of the variables differ by a factor of about
+    10,000 or more, or about 1,000 or more in a model with `X:M`. For
+    example, a mediator with a standard deviation of 1e6: 13 of 25
+    simulated intervals had a limit off by more than 10% of the interval
+    width;
+  - the outcome or mediator is binary and a covariate has a mean far
+    from 0 compared with its spread, such as a time stamp or a Julian
+    day;
+  - covariates are nearly dependent.
+
+  **Until it is fixed, rescale and center such variables** (for example,
+  income in thousands, days since the start of the study), or use
+  `"nonparametric_bootstrap"` or `"mbco"`, which are not affected.
+  (Corrected after the release: the text in 0.10.0 was too narrow and
   named the wrong cause.)
 
 ## probmed 0.9.0
