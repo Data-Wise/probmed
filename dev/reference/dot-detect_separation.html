@@ -92,7 +92,7 @@ Anderson, 1984). This solves the linear program</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.detect_separation</span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, tol <span class="op">=</span> <span class="fl">1e-09</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.detect_separation</span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -100,31 +100,40 @@ Anderson, 1984). This solves the linear program</p>
 
 
 <dl><dt id="arg-x">X<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Numeric design matrix (including any intercept column).
-Nonzero columns are scaled to unit maximum absolute value before solving.</p></dd>
+<dd><p>Numeric design matrix (including any intercept column).</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
 <dd><p>0/1 response.</p></dd>
 
-
-<dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
-<dd><p>Optimum above <code>tol * max(1, sum(abs(X)))</code> for the scaled design
-counts as separation.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>"separated"</code>, <code>"ok"</code>, or <code>"unchecked"</code> when <code>lpSolve</code> is not
-installed or the LP fails.</p>
+    <p><code>"separated"</code>, <code>"ok"</code>, <code>"timeout"</code> when the linear programs together
+take more than 10 seconds, or <code>"unchecked"</code> when <code>lpSolve</code> is not installed or too old
+to have a limit, or when neither answer can be proved.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>maximize   sum_i s_i x_i' beta
 subject to s_i x_i' beta &gt;= 0 for all i,  -1 &lt;= beta_j &lt;= 1,</p>
-<p>(Konis, 2007) with <code>lpSolve</code>, splitting <code>beta = u - v</code>, <code>u, v &gt;= 0</code>. A
-positive optimum means separation; zero means none. Fitted probabilities
-near 0/1 or glm warnings are not used: they are not proof either way.</p>
+<p>(Konis, 2007) with <code>lpSolve</code>, splitting <code>beta = u - v</code>, <code>u, v &gt;= 0</code>.
+Fitted probabilities near 0/1 or glm warnings are not used: they are not
+proof either way.</p>
+<p>Separation depends only on the space that the columns span, so the program
+runs on an orthonormal basis of it (<code>Q</code> of a QR decomposition). On the
+columns themselves it fails, does not finish, or gives a wrong answer when
+they are nearly dependent or far from 0 compared with their spread. On <code>Q</code>
+the optimum is 0 without separation. With it, <code>beta</code> can be scaled until its
+largest entry is 1, and then the sum of the margins is at least their
+length, which is the length of <code>beta</code>, so at least 1.</p>
+<p>Most data need no program: a logistic fit proves that they overlap or are completely separated
+(<code><a href="dot-separation_from_fit.html">.separation_from_fit()</a></code>), or the program without an allowance finds a direction that separates them.</p>
+<p>Rounding in <code>Q</code> breaks exact ties, so a margin may be a little below 0. The program then allows for that. The
+allowance adds up over rows that overlap only slightly, so a large optimum does not prove separation; see
+<code><a href="dot-separation_bound.html">.separation_bound()</a></code> for what rules it out and <code><a href="dot-direction_separates.html">.direction_separates()</a></code> for what proves it. The allowance steps
+down until one of the two succeeds. Without a proof the answer is <code>"unchecked"</code>
+(tasks/SPEC-dependent-predictors-2026-12-29.md).</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -2,7 +2,51 @@
 
 ## probmed (development version)
 
-- No user-visible changes since 0.10.1 yet.
+Models with nearly dependent predictors, or with a mean far from 0
+compared with its spread, such as a time stamp or a Julian day.
+
+- **The default method now computes most binary models that stopped in
+  0.10.1,** and it no longer gives a wrong interval for a binary model
+  without covariates whose treatment or mediator has an extreme mean
+  (the known problem of 0.10.1), or for a Gaussian model with `X:M`
+  whose treatment has one. **Rerun such results.** When the covariance
+  matrix of the fit has lost its accuracy, the coefficients are drawn
+  from the data’s design instead. Seeded results also change, within
+  simulation error, for a few models near the limit of that rule, which
+  0.10.1 still computed from the covariance matrix. All other default
+  results keep their numbers. With a robust or edited covariance matrix,
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  stops instead of ignoring it.
+- **Rerun other results of binary models with such predictors** if
+  `"nonparametric_bootstrap"` or `"model_bootstrap"` gave missing
+  limits, if
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  stopped because of separation, or if it did not finish. The check for
+  separation could fail, find separation that was not there, miss it, or
+  run without end. The new one is faster for large data and says
+  `"unchecked"` when it cannot decide; it gave no wrong answer in our
+  16,000 test designs, but can still be wrong at the limit of the
+  computer’s precision (one value 1e15 times the others, two predictors
+  equal to 13 digits).
+- **Some binary models lose the limits of the two refitting
+  bootstraps,** because the new check cannot decide: when one value of a
+  predictor is about 1e7 times the others or more, or when the outcomes
+  overlap only slightly and two predictors are nearly equal.
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  now says so, with a warning or a stop. Center or remove such
+  predictors, or use the default method.
+- **New stops,** for all methods:
+  - the variables are so nearly dependent, or so far from 0, that the
+    coefficients of the fit are not accurate (class
+    `probmed_error_inaccurate_fit`). Some right fits stop too, such as
+    powers of a calendar year up to the fifth. A model whose variables
+    the extract does not store is not checked;
+  - a binary model did not converge (class
+    `probmed_error_not_converged`). Before, only
+    [`glm()`](https://rdrr.io/r/stats/glm.html) warned.
+- When a lavaan fit stops with “‘Sigma’ is not positive definite”, the
+  message names the likely cause.
+- The separation check needs lpSolve 5.6.18 or later.
 
 ## probmed 0.10.1
 
