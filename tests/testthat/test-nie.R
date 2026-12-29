@@ -491,7 +491,7 @@ test_that("parametric bootstrap: every draw equals the oracle at its own coeffic
     ex <- nie_extract(case$m, case$y, d)
     r <- run_nie(ex, "parametric_bootstrap", c(0, 2), n_boot = 8L)
     set.seed(1)
-    theta <- MASS::mvrnorm(8, ex@estimates, ex@vcov)
+    theta <- .draw_coefs(8, ex@estimates, ex@vcov)
     part <- function(i, p) {
       v <- theta[i, startsWith(colnames(theta), p)]
       stats::setNames(v, substring(names(v), nchar(p) + 1L))
@@ -679,7 +679,7 @@ test_that("binary models without covariates use each fit's own intercepts", {
     # Parametric.
     r <- run_nie(ex, "parametric_bootstrap", n_boot = 4L)
     set.seed(1)
-    theta <- MASS::mvrnorm(4, ex@estimates, ex@vcov)
+    theta <- .draw_coefs(4, ex@estimates, ex@vcov)
     strip <- function(v, p) {
       v <- v[startsWith(names(v), p)]
       stats::setNames(v, substring(names(v), nchar(p) + 1L))

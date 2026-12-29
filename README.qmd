@@ -123,7 +123,7 @@ summary(result)
 ```
 
 In this example, the estimated score is **0.55** (95% CI 0.534 to 0.568).
-With treatment fixed at 1, the model favors a higher outcome under the treated mediator value. The indirect effect on the outcome scale is **0.20** (95% CI 0.129 to 0.283).
+With treatment fixed at 1, the model favors a higher outcome under the treated mediator value. The indirect effect on the outcome scale is **0.20** (95% CI 0.132 to 0.279).
 
 ## Learn more
 

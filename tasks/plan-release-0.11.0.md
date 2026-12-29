@@ -1,24 +1,24 @@
 # Release plan: probmed v0.11.0 (GitHub release only), approved by the author 2026-12-27; piece C revised after that
 
-**Theme: no wrong result without a message.** Two pieces: the draws of the default bootstrap with a guard for near-dependent covariates, and limits for parallel MBCO (#248, fourth version of the method).
+**Theme: no wrong result without a message.** Two pieces: a guard for near-dependent covariates, and limits for parallel MBCO (#248, fourth version of the method).
 
 **Not authorized:** any code before the author approves this plan and the spec of that piece; the merge into `main`, the tag and CRAN without the author's word; any change in the medfit or manuscript repositories.
 
-## C. Default bootstrap: draws that lose accuracy, and covariates that `lm()` cannot fit
+## C. Covariates that `lm()` cannot fit
 
-Revised on 2026-12-27 after two reviews of the first spec, which both rejected it: it named the wrong cause.
+The draws of the default bootstrap (C1) moved to 0.10.1: `tasks/SPEC-bootstrap-draws-2026-12-27.md`, which also stops the parametric bootstrap for binary models with nearly dependent covariates.
 
-**C1, the main fault.** `"parametric_bootstrap"`, the default, draws all coefficients at once with `MASS::mvrnorm()` from the unscaled covariance matrix. When one coefficient has a standard error about 1e8 times larger than another, the small ones are lost in rounding.
-This happens with an ordinary covariate in very small units: a covariate divided by 1e9 changed [0.522, 0.591] to [0.492, 0.615], and by 1e10 it can give [0, 1]. It also happens with nearly dependent covariates, long before `lm()` itself fails. No warning; all versions.
-The two refitting bootstraps and `"mbco"` give identical results in any units, and mediators, outcomes, years and time stamps in ordinary ranges are right.
-
-*Direction:* draw only the coefficients that are used, and scale each to a standard error of 1 before drawing. Default intervals then move within simulation error for everyone, or not at all if the draws can be matched for ordinary data; the spec settles this.
-
-**C2, a second guard.** Stop when the predictors are so nearly dependent that the fit itself is wrong (condition number of the centered and scaled columns; first proposal 1e10). Its value, message and place are settled after C1.
+**C2, what is left.** Stop when the predictors are so nearly dependent that the fit itself is wrong (condition number of the centered and scaled columns; first proposal 1e10). Its value, message and place are to be settled.
 Known from the review: raw powers of a calendar year reach the limit (a quartic over 6 years, a quintic over 21), so one existing test would stop; the message needs four cases.
 
-- [ ] **C0. New spec, reviewed.** The first one was not committed. **Stop for approval.**
-- [ ] **C1, C2. Build, tests first.** Results are compared with the same model in ordinary units or with equivalent independent columns, not with 0.10.0.
+From the review of 0.10.1, for the same spec:
+
+- a binary model **without** covariates is not checked: a treatment of 1.7e9 with SD 1 gave limits off by 0.35 to 0.84 of the width, without a message (also in 0.10.0);
+- the 1e-14 limit stops right models too: all 16 wrong fits had an eigenvalue of 2.3e-16 or less, and 881 right ones stopped. It also checks a Gaussian outcome's equation when only the mediator is binary, which was not needed in 6 of 6 cases;
+- lavaan with a near copy (1e-7): 4 of 20 right fits stop with "'Sigma' is not positive definite", which does not name the cause.
+
+- [ ] **C0. Spec, reviewed. Stop for approval.**
+- [ ] **C2. Build, tests first.** Results are compared with equivalent independent columns.
 
 ## M. Parallel MBCO limits (#248), version 4
 
@@ -34,6 +34,7 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
 ## Small
 
 - [ ] **S1. Older drawing of the contour plot:** use the exact threshold line instead of the interpolated one, which is off on coarse grids that the user supplies.
+- [ ] **S3. Missing limits without a warning.** `"nonparametric_bootstrap"` can return `NA` limits for a binary model with nearly dependent covariates (10 of 10 data sets with a near copy at 1e-8). Find out why, and say so in a warning.
 - [ ] **S2. Issue check.** Run the cases of each issue on 0.10.0, then ask the author before closing.
 
 | Issue | What looks left |
@@ -52,7 +53,7 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
 
 ## Release
 
-- [ ] Suite with the current medfit, 0.28.0 and CRAN's; `rcmdcheck --as-cran`; release gate; both sites; parity script; `compare-builds.R` against 0.10.0, where only parallel `"mbco"` results, the default bootstrap as the spec of C says, and designs above the limit may differ.
+- [ ] Suite with the current medfit, 0.28.0 and CRAN's; `rcmdcheck --as-cran`; release gate; both sites; parity script; `compare-builds.R` against 0.10.0, where only parallel `"mbco"` results, the default bootstrap (0.10.1) and designs above the limit may differ.
 - [ ] Review of the whole change, then the pull request into `main`. The merge, tag and GitHub release wait for the author.
 
 ## Decisions of the author (2026-12-27)

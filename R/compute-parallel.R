@@ -683,10 +683,7 @@
   mu <- extract@estimates[all_nm]
   Sigma <- extract@vcov[all_nm, all_nm, drop = FALSE]
 
-  theta <- MASS::mvrnorm(n = n_boot, mu = mu, Sigma = Sigma)
-  if (n_boot == 1L) {
-    theta <- matrix(theta, nrow = 1L, dimnames = list(NULL, all_nm))
-  }
+  theta <- .draw_coefs(n_boot, mu, Sigma)
 
   sm <- extract@sigma_mediators
   sy <- extract@sigma_y

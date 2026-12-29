@@ -13,11 +13,67 @@
   v[nm, nm, drop = FALSE]
 }
 
+#' Correlation matrix of coefficients, and their standard errors
+#'
+#' A standard error of 0 divides by 1. `outer(se, se)` could overflow, so rows and columns are divided in turn.
+#' @keywords internal
+.coef_correlation <- function(Sigma) {
+  v <- diag(Sigma)
+  if (any(v < 0, na.rm = TRUE)) stop("'Sigma' is not positive definite", call. = FALSE)
+  se <- sqrt(v)
+  se[which(se == 0)] <- 1
+  list(R = t(t(Sigma / se) / se), se = unname(se), fixed = which(unname(v) == 0))
+}
+
+#' Draw coefficients from their normal distribution, on a common scale
+#'
+#' `MASS::mvrnorm()` has a rounding error relative to the largest variance, so on the unscaled matrix it loses
+#' the small ones when the standard errors are very different. It draws from the correlation matrix instead, with
+#' the same number of random numbers.
+#' @return An n by p matrix with the names of `mu`.
+#' @keywords internal
+.draw_coefs <- function(n, mu, Sigma) {
+  scaled <- .coef_correlation(Sigma)
+  z <- matrix(MASS::mvrnorm(n, numeric(length(mu)), scaled$R), nrow = n)
+  z[, scaled$fixed] <- 0
+  draws <- t(unname(mu) + scaled$se * t(z))
+  dimnames(draws) <- list(NULL, names(mu))
+  draws
+}
+
+#' Stop when the covariates of a binary model are too nearly dependent for the parametric bootstrap
+#'
+#' Such a model needs the linear predictors, and the covariance matrix from `glm()` has lost them. Gaussian
+#' models need only the paths, which stay right. The limit is on the smallest eigenvalue of the correlation
+#' matrix of each equation's coefficients (tasks/SPEC-bootstrap-draws-2026-12-27.md).
+#' @keywords internal
+.dependent_covariates_stop <- function(extract) {
+  if (!.needs_standardization(extract)) return(invisible(NULL))
+  v <- .vcov_in_order(extract)
+  for (prefix in c("m_", "y_")) {
+    keep <- which(startsWith(names(extract@estimates), prefix) & diag(v) != 0)
+    if (length(keep) < 2L) next
+    R <- .coef_correlation(v[keep, keep, drop = FALSE])$R
+    if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) < 1e-14) {
+      stop(structure(class = c("probmed_dependent_covariates", "error", "condition"), list(
+        message = paste0(
+          "pmed() stopped: the covariates of this binary model are too nearly dependent for the parametric ",
+          "bootstrap. Center them (for example, days since the start of the study) before forming squares, ",
+          "or remove a covariate that repeats another."
+        ),
+        call = NULL
+      )))
+    }
+  }
+  invisible(NULL)
+}
+
 #' Parametric Bootstrap for P_med
 #'
 #' @keywords internal
 .pmed_parametric_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
                                   n_sim = 10000, evaluator = "exact", ...) {
+  .dependent_covariates_stop(extract)
   if (!is.null(seed)) set.seed(seed)
 
   # Sample from multivariate normal
@@ -25,11 +81,7 @@
     stop("Package 'MASS' needed for parametric bootstrap. Install with: install.packages('MASS')")
   }
 
-  theta_star <- MASS::mvrnorm(
-    n = n_boot,
-    mu = extract@estimates,
-    Sigma = .vcov_in_order(extract)
-  )
+  theta_star <- .draw_coefs(n_boot, extract@estimates, .vcov_in_order(extract))
 
   # Resolve coefficient columns BY NAME. medfit names the joint estimate vector
   # m_<pred> / y_<pred> (see extract_mediation), so these are unambiguous and
