@@ -13,13 +13,17 @@
   v[nm, nm, drop = FALSE]
 }
 
+# Ends the message of a covariance matrix that cannot be one.
+.dependence_hint <- paste0(". The likely cause is predictors that are nearly dependent: remove a predictor that ",
+                           "repeats another, or center them.")
+
 #' Correlation matrix of coefficients, and their standard errors
 #'
 #' A standard error of 0 divides by 1. `outer(se, se)` could overflow, so rows and columns are divided in turn.
 #' @keywords internal
 .coef_correlation <- function(Sigma) {
   v <- diag(Sigma)
-  if (any(v < 0, na.rm = TRUE)) stop("'Sigma' is not positive definite", call. = FALSE)
+  if (any(v < 0, na.rm = TRUE)) stop("'Sigma' is not positive definite", .dependence_hint, call. = FALSE)
   se <- sqrt(v)
   se[which(se == 0)] <- 1
   list(R = t(t(Sigma / se) / se), se = unname(se), fixed = which(unname(v) == 0))
@@ -34,38 +38,111 @@
 #' @keywords internal
 .draw_coefs <- function(n, mu, Sigma) {
   scaled <- .coef_correlation(Sigma)
-  z <- matrix(MASS::mvrnorm(n, numeric(length(mu)), scaled$R), nrow = n)
+  z <- tryCatch(MASS::mvrnorm(n, numeric(length(mu)), scaled$R), error = function(e) {
+    stop(conditionMessage(e), .dependence_hint, call. = FALSE)
+  })
+  z <- matrix(z, nrow = n)
   z[, scaled$fixed] <- 0
   draws <- t(unname(mu) + scaled$se * t(z))
   dimnames(draws) <- list(NULL, names(mu))
   draws
 }
 
-#' Stop when the covariates of a binary model are too nearly dependent for the parametric bootstrap
+#' Has the covariance matrix lost the digits that the parametric bootstrap needs?
 #'
-#' Such a model needs the linear predictors, and the covariance matrix from `glm()` has lost them. Gaussian
-#' models need only the paths, which stay right. The limit is on the smallest eigenvalue of the correlation
-#' matrix of each equation's coefficients (tasks/SPEC-bootstrap-draws-2026-12-27.md).
+#' A binary model needs the linear predictors, and a model with `X:M` needs the mediator's slope at a treatment
+#' level, `b + d * h`. With nearly dependent predictors or a mean far from 0 the matrix has lost both. Other
+#' Gaussian models need only the paths, which stay right. The limit is on the smallest eigenvalue, relative to the
+#' largest, of the correlation matrix of each equation's coefficients; around it, the draws from the matrix and the
+#' draws from the design are both right (tasks/SPEC-dependent-predictors-2026-12-29.md).
 #' @keywords internal
-.dependent_covariates_stop <- function(extract) {
-  if (!.needs_standardization(extract)) return(invisible(NULL))
+.covariance_unusable <- function(extract) {
+  additive <- is.null(attr(extract, "probmed_xm", exact = TRUE))
+  if (additive && .is_gaussian(extract@family_m) && .is_gaussian(extract@family_y)) return(FALSE)
   v <- .vcov_in_order(extract)
   for (prefix in c("m_", "y_")) {
     keep <- which(startsWith(names(extract@estimates), prefix) & diag(v) != 0)
     if (length(keep) < 2L) next
     R <- .coef_correlation(v[keep, keep, drop = FALSE])$R
-    if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) < 1e-14) {
-      stop(structure(class = c("probmed_dependent_covariates", "error", "condition"), list(
-        message = paste0(
-          "pmed() stopped: the covariates of this binary model are too nearly dependent for the parametric ",
-          "bootstrap. Center them (for example, days since the start of the study) before forming squares, ",
-          "or remove a covariate that repeats another."
-        ),
-        call = NULL
-      )))
-    }
+    ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
+    if (min(ev) < 1e-14 * max(ev)) return(TRUE)
   }
-  invisible(NULL)
+  FALSE
+}
+
+#' Stop when the design may not replace the covariance matrix
+#'
+#' The draws from the design ignore the extract's matrix. That is right only when it is the plain model-based one:
+#' a robust or edited matrix must not be dropped without a word.
+#' @keywords internal
+.dependent_predictors_stop <- function(extract) {
+  check <- .with_preserved_rng(.refit_agreement(extract, strict = TRUE))
+  if (isTRUE(check$status) && isTRUE(check$vcov_agrees)) {
+    # Two separate fits have exactly none; next to the standard error of an intercept far from the data a real one
+    # would look small.
+    nm <- names(extract@estimates)
+    between <- .vcov_in_order(extract)[startsWith(nm, "m_"), startsWith(nm, "y_")]
+    if (all(between == 0)) return(invisible(NULL))
+    check$reason <- "the covariance matrix has a nonzero cross-equation block"
+  }
+  stop(structure(class = c("probmed_dependent_covariates", "error", "condition"), list(
+    message = paste0(
+      "pmed() stopped: the predictors of this model are so nearly dependent, or so far from 0, that its ",
+      "covariance matrix is not accurate enough for the parametric bootstrap, and pmed() cannot confirm that it ",
+      "is the model's own (", check$reason, "). Center them (for example, days since the start of the study) ",
+      "before forming squares, or remove a predictor that repeats another."
+    ),
+    call = NULL
+  )))
+}
+
+#' Upper triangular factor `R` of a weighted design, with `R'R = X'WX` and a positive diagonal
+#'
+#' The positive diagonal makes `R` unique, so the draws do not depend on the sign that a QR routine picks.
+#' @keywords internal
+.design_factor <- function(X, w) {
+  # tol = 0: no column is moved or dropped.
+  R <- qr.R(qr(sqrt(w) * X, tol = 0))
+  R * ifelse(diag(R) < 0, -1, 1)
+}
+
+#' Draw coefficients from their normal distribution, through the weighted design
+#'
+#' Each equation's coefficients are `estimate + R^-1 z`, with `R'R` the information matrix at the estimates. This has
+#' the distribution of `.draw_coefs()`, but it keeps the linear predictors when the covariance matrix has lost them.
+#' @return An n by p matrix with the names of the estimates.
+#' @keywords internal
+.draw_from_design <- function(n, extract) {
+  design <- .design_matrices(extract)
+  co <- .split_coefs(extract@estimates, design)
+  one <- function(X, beta, family, sigma, response) {
+    # The rows that were fitted, as in `.refit_equation()`.
+    X <- X[stats::complete.cases(X) & !is.na(extract@data[[response]]), , drop = FALSE]
+    gaussian <- .is_gaussian(family)
+    w <- if (gaussian) {
+      rep(1, nrow(X))
+    } else {
+      eta <- drop(X %*% beta)
+      family$mu.eta(eta)^2 / family$variance(family$linkinv(eta))
+    }
+    size <- .column_length(X, w)
+    R <- .design_factor(sweep(X, 2L, size, "/"), w)
+    z <- matrix(stats::rnorm(n * ncol(X)), ncol(X))
+    t(beta + (if (gaussian) sigma else 1) * backsolve(R, z) / size)
+  }
+  m <- one(design$m, co$m, extract@family_m, extract@sigma_m, extract@mediator)
+  y <- one(design$y, co$y, extract@family_y, extract@sigma_y, extract@outcome)
+  colnames(m) <- paste0("m_", colnames(design$m))
+  colnames(y) <- paste0("y_", colnames(design$y))
+  # medfit repeats the paths under these names.
+  paths <- c(a = paste0("m_", extract@treatment), b = paste0("y_", extract@mediator),
+             c_prime = paste0("y_", extract@treatment))
+  draws <- cbind(m, y)
+  from <- names(extract@estimates)
+  from[from %in% names(paths)] <- paths[from[from %in% names(paths)]]
+  draws <- draws[, from, drop = FALSE]
+  colnames(draws) <- names(extract@estimates)
+  draws
 }
 
 #' Parametric Bootstrap for P_med
@@ -73,7 +150,8 @@
 #' @keywords internal
 .pmed_parametric_boot <- function(extract, x_ref, x_value, n_boot, ci_level, seed,
                                   n_sim = 10000, evaluator = "exact", ...) {
-  .dependent_covariates_stop(extract)
+  from_design <- .covariance_unusable(extract)
+  if (from_design) .dependent_predictors_stop(extract)
   if (!is.null(seed)) set.seed(seed)
 
   # Sample from multivariate normal
@@ -81,7 +159,11 @@
     stop("Package 'MASS' needed for parametric bootstrap. Install with: install.packages('MASS')")
   }
 
-  theta_star <- .draw_coefs(n_boot, extract@estimates, .vcov_in_order(extract))
+  theta_star <- if (from_design) {
+    .draw_from_design(n_boot, extract)
+  } else {
+    .draw_coefs(n_boot, extract@estimates, .vcov_in_order(extract))
+  }
 
   # Resolve coefficient columns BY NAME. medfit names the joint estimate vector
   # m_<pred> / y_<pred> (see extract_mediation), so these are unambiguous and
@@ -221,6 +303,7 @@
   h <- .xm_level(extract, x_ref, x_value)
   binary <- !(.is_gaussian(family_m) && .is_gaussian(family_y))
   separated_draws <- 0L
+  slow <- 0L
 
   boot_estimates <- rep(NA_real_, n_boot)
   ie_boot_estimates <- rep(NA_real_, n_boot)
@@ -236,6 +319,7 @@
     boot_indices <- sample(1:n, size = n, replace = TRUE)
     if (binary) {
       sep <- .extract_separation(extract, design, boot_indices)
+      slow <- .count_slow_separation(slow, sep)
       if (any(sep == "separated")) {
         separated_draws <- separated_draws + 1L
         reasons[i] <- "separated"
@@ -346,6 +430,7 @@
   }
   if (!is.null(sem_note)) warning(sem_note, call. = FALSE)
   complete <- n_valid >= ceiling(0.99 * n_boot)
+  .undecided_warning(complete, sum(reasons == "unchecked"), n_boot)
   alpha <- 1 - ci_level
   probs <- c(alpha / 2, 1 - alpha / 2)
   if (complete) {

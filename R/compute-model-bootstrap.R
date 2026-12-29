@@ -98,11 +98,13 @@
   binary <- !(gaussian_m && gaussian_y)
   nie_boot <- if (binary) rep(NA_real_, n_boot) else numeric(0)
 
+  slow <- 0L
   for (i in seq_len(n_boot)) {
     dr <- .mb_draw(design, co, eta_m, sigma_m, sigma_y, family_m, family_y,
                    tx, med, label)
     if (!is.na(dr$reason)) {
-      reasons[i] <- dr$reason
+      slow <- .count_slow_separation(slow, dr$reason)
+      reasons[i] <- if (dr$reason == "timeout") "unchecked" else dr$reason
       next
     }
     cm <- dr$coef_m
@@ -131,6 +133,7 @@
   valid <- reasons == "ok"
   n_valid <- sum(valid)
   complete <- n_valid >= ceiling(0.99 * n_boot)
+  .undecided_warning(complete, sum(reasons == "unchecked"), n_boot)
   alpha <- 1 - ci_level
   probs <- c(alpha / 2, 1 - alpha / 2)
   if (complete) {
@@ -260,6 +263,7 @@
 
   sep <- c(if (!gaussian_m) .detect_separation(design$m, m_star),
            if (!gaussian_y) .detect_separation(dy, y_star))
+  if (any(sep == "timeout")) return(out("timeout"))
   if (any(sep == "separated")) return(out("separated"))
   if (any(sep != "ok")) return(out("unchecked"))
 

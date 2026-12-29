@@ -1,6 +1,6 @@
 # Release plan: probmed v0.11.0 (GitHub release only), approved by the author 2026-12-27; piece C revised after that
 
-**Theme: no wrong result without a message.** Two pieces: a guard for near-dependent covariates, and limits for parallel MBCO (#248, fourth version of the method).
+**Theme: no wrong result without a message.** One piece: models with nearly dependent predictors or extreme means. The second, limits for parallel MBCO (#248), moved to 0.12.0.
 
 **Not authorized:** any code before the author approves this plan and the spec of that piece; the merge into `main`, the tag and CRAN without the author's word; any change in the medfit or manuscript repositories.
 
@@ -8,21 +8,14 @@
 
 The draws of the default bootstrap (C1) moved to 0.10.1: `tasks/SPEC-bootstrap-draws-2026-12-27.md`, which also stops the parametric bootstrap for binary models with nearly dependent covariates.
 
-**C2, what is left.** Stop when the predictors are so nearly dependent that the fit itself is wrong (condition number of the centered and scaled columns; first proposal 1e10). Its value, message and place are to be settled.
-Known from the review: raw powers of a calendar year reach the limit (a quartic over 6 years, a quintic over 21), so one existing test would stop; the message needs four cases.
+**C2.** Replaced by `tasks/SPEC-dependent-predictors-2026-12-29.md` (approved 2026-12-29): compute where the fit is right, stop only where it is not. It also repairs the separation check, which was the cause of S3.
 
-From the review of 0.10.1, for the same spec:
+- [x] **C0. Spec, reviewed, approved.**
+- [x] **C2. Build, tests first.** Built on 2026-12-29 (rev 8 of the spec). The last review round is done; its findings are fixed, and the fixed version is not reviewed.
 
-- a binary model **without** covariates is not checked: a treatment of 1.7e9 with SD 1 gave limits off by 0.35 to 0.84 of the width, without a message (also in 0.10.0);
-- the 1e-14 limit stops right models too: all 16 wrong fits had an eigenvalue of 2.3e-16 or less, and 881 right ones stopped. It also checks a Gaussian outcome's equation when only the mediator is binary, which was not needed in 6 of 6 cases;
-- the message of the 1e-14 stop names covariates also when the treatment is the cause (a time stamp with SD 30 plus a covariate);
-- without covariates a binary model with a mediator of 1.7e9 and SD 1 is also wrong in most data sets (15 and 19 of 25 in two designs, limits off by more than 10% of the width);
-- lavaan with a near copy (1e-7): 4 of 20 right fits stop with "'Sigma' is not positive definite", which does not name the cause.
+## M. Parallel MBCO limits (#248), version 4: moved to 0.12.0
 
-- [ ] **C0. Spec, reviewed. Stop for approval.**
-- [ ] **C2. Build, tests first.** Results are compared with equivalent independent columns.
-
-## M. Parallel MBCO limits (#248), version 4
+**The author decided on 2026-12-29 that 0.11.0 ships without this piece.** It was not started. #248 stays a known problem. S1 and S2 below move with it.
 
 Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its two faults, the first is removed by the guard of piece C and the second by a changed test for limits next to 0.
 
@@ -36,7 +29,7 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
 ## Small
 
 - [ ] **S1. Older drawing of the contour plot:** use the exact threshold line instead of the interpolated one, which is off on coarse grids that the user supplies.
-- [ ] **S3. Missing limits without a warning.** `"nonparametric_bootstrap"` can return `NA` limits for a binary model with nearly dependent covariates (10 of 10 data sets with a near copy at 1e-8). Find out why, and say so in a warning. Also with a time stamp (SD 30 s) in a binary model: 10 of 10. In the 0.10.1 release review one run on the 0.10.0 build did not finish in 30 minutes, perhaps this method with a time stamp; the case was not identified.
+- [x] **S3. Missing limits without a warning.** Cause: the separation check failed on raw columns. Repaired with piece C. The run that did not finish in the 0.10.1 review may have been the same check; its case was not saved.
 - [ ] **S2. Issue check.** Run the cases of each issue on 0.10.0, then ask the author before closing.
 
 | Issue | What looks left |
@@ -55,11 +48,12 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
 
 ## Release
 
-- [ ] Suite with the current medfit, 0.28.0 and CRAN's; `rcmdcheck --as-cran`; release gate; both sites; parity script; `compare-builds.R` against 0.10.0, where only parallel `"mbco"` results, the default bootstrap (0.10.1) and designs above the limit may differ.
+- [ ] Suite with medfit 0.30.0, 0.28.0 and CRAN's; `rcmdcheck --as-cran`; release gate; both sites; parity script; `compare-builds.R` against 0.10.1, where only the calls named in the piece C spec may differ.
 - [ ] Review of the whole change, then the pull request into `main`. The merge, tag and GitHub release wait for the author.
 
 ## Decisions of the author (2026-12-27)
 
-1. Near-dependent covariates **stop**, they do not only warn.
+1. Near-dependent covariates **stop**, they do not only warn. Revised on 2026-12-29: compute where the fit is right, stop only where it is not.
 2. #248 gets a fourth version with **one** test round. If it fails, 0.11.0 ships without it.
 3. #193 waits for 0.12.0.
+4. 2026-12-29: 0.11.0 ships without piece M.

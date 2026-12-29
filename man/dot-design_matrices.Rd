@@ -4,7 +4,7 @@
 \alias{.design_matrices}
 \title{Rebuild the mediator and outcome design matrices of an extracted model}
 \usage{
-.design_matrices(extract)
+.design_matrices(extract, equations = c("m", "y"))
 }
 \description{
 Column names match the coefficient names without their \code{m_} / \code{y_} prefix.
