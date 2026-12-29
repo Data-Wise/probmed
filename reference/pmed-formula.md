@@ -373,12 +373,12 @@ print(result_boot)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.574 
-#> 95% CI: [ 0.533 ,  0.618 ]
+#> Estimate: 0.575 
+#> 95% CI: [ 0.528 ,  0.616 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.147 
-#> 95% CI: [ 0.0629 ,  0.249 ]
+#> Estimate: 0.149 
+#> 95% CI: [ 0.052 ,  0.242 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact
