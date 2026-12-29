@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.10.1 yet.
+
 # probmed 0.10.1
 
 A patch release with a fix for the default method, `"parametric_bootstrap"`. It draws the coefficients in a way that keeps its accuracy when their standard errors are very different.

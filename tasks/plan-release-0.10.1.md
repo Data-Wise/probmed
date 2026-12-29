@@ -2,7 +2,7 @@
 
 One change: the draws of the default bootstrap (`tasks/SPEC-bootstrap-draws-2026-12-27.md`, merged as PR 282). The author asked for the release pull request on 2026-12-28.
 
-**Not authorized:** the merge into `main`, the tag, the GitHub release and CRAN without the author's word.
+The author authorized the merge, tag and GitHub release on 2026-12-29. **Not authorized:** CRAN.
 
 - [x] Version 0.10.1 in `DESCRIPTION` and `NEWS.md`.
 - [x] Suite with the current medfit and with CRAN's; `rcmdcheck --as-cran`; release gate; both sites; `Rscript scripts/parity-manuscript.R`; `compare-builds.R` against 0.10.0, where only results of the default method may differ.
@@ -10,5 +10,6 @@ One change: the draws of the default bootstrap (`tasks/SPEC-bootstrap-draws-2026
     `rcmdcheck --as-cran --no-manual`: 0 errors, 0 warnings, 0 notes. Release gate, both sites and the 92 release tests pass. Parity: 0 accuracy FAIL, 2 DRIFT (the two default-bootstrap limits, as expected).
     `compare-builds.R` against 0.10.0: 332 calls, 53 differ, all of the default method; no call changed between a result and a stop.
 - [x] Review of the whole change since 0.10.0. No fault in the code. NEWS was too narrow (several mediators in lavaan fits, extreme means in Gaussian models, the mediator in the known problem, the advice to switch methods); corrected and rechecked: PASS.
-- [ ] Pull request into `main`, hosted checks green.
-- [ ] Merge, tag, GitHub release, live site and clean install, merge back into `dev`. Each waits for the author.
+- [x] Pull request into `main` (PR 283), all eight hosted checks green on b5846569.
+- [x] Released 2026-12-29: merged as 04ecdf06; tag and GitHub release v0.10.1; live site and clean install checked (a mediator with SD 1e6 gives the same limits as with SD 1).
+- [x] `main` returned to `dev` with version 0.10.1.9000, in the pull request that carries this line.
