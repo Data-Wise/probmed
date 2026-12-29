@@ -1,6 +1,6 @@
 # Proposal: one API standard for the mediationverse
 
-Status: for the author's decision. medfit's session answered every point on 2026-12-29 and its changes are included; these are its views, not decisions. Codex and Neon then reviewed the text and failed it; the corrections are included and listed at the end. No code, and nothing changed in any other repository.
+Status: **the author approved the ten rules on 2026-12-29, for new functions and arguments.** Changes to existing code are cut to two (see "Changes per package"), and each still needs the author's yes for that repository. medfit's session answered every point on 2026-12-29 and its changes are included; these are its views, not decisions. Codex and Neon then reviewed the text and failed it; the corrections are included and listed at the end. No code, and nothing changed in any other repository.
 
 ## Summary
 
@@ -75,6 +75,13 @@ The rules hold for new functions and arguments. Existing ones change only where 
 
 ## Changes per package
 
+**Decided with the approval, 2026-12-29:** of the table below only these two go ahead, each after the author's yes for its repository:
+
+1. RMediation re-exports `tidy()` from generics. Checked again with medfit 0.30.0: `tidy()` still fails on medfit objects once RMediation is loaded. It goes into the next CRAN release that is planned anyway.
+2. medfit exports `tidy()` and `glance()`.
+
+The rest waits: new default seeds in medrobust and medsim (results that repeat today would stop repeating; the help text is to say what the default does), medfit's `tidy()` ignoring `conf_int = FALSE` (next release that may break code), and `tidy()` or `confint()` for other packages (when that package is worked on).
+
 Adding an argument is not always harmless. R matches abbreviated names, so `medci(n = 1e4)`, which means `n.mc` today, would stop if `n_mc` were added beside it. A new argument in front of others shifts calls by position. And `level` is `1 - alpha`, so a value cannot simply be copied. Therefore: a new name goes **after `...`** or, without `...`, last; both spellings in one call stop; and abbreviated and positional calls are tested before and after.
 
 | Package | Change | Breaks code? |
@@ -102,7 +109,7 @@ Adding an argument is not always harmless. R matches abbreviated names, so `medc
 
 ## Decisions for the author
 
-1. Approve the ten rules, for new functions and arguments?
+1. Approve the ten rules, for new functions and arguments? **Yes, 2026-12-29.**
 2. Who edits the other repositories: a session per package, after your yes for each.
 
 `exposure` in medrobust stays. An earlier version recommended renaming it; both reviewers disagreed, because `misclassified_variable = "exposure"` would then stand beside `treatment` in one call, and epidemiologists expect the word.
