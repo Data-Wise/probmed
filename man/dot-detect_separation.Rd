@@ -4,20 +4,17 @@
 \alias{.detect_separation}
 \title{Deterministic separation check for a binary-response design}
 \usage{
-.detect_separation(X, y, tol = 1e-09)
+.detect_separation(X, y)
 }
 \arguments{
-\item{X}{Numeric design matrix (including any intercept column).
-Nonzero columns are scaled to unit maximum absolute value before solving.}
+\item{X}{Numeric design matrix (including any intercept column).}
 
 \item{y}{0/1 response.}
-
-\item{tol}{Optimum above \code{tol * max(1, sum(abs(X)))} for the scaled design
-counts as separation.}
 }
 \value{
-\code{"separated"}, \code{"ok"}, or \code{"unchecked"} when \code{lpSolve} is not
-installed or the LP fails.
+\code{"separated"}, \code{"ok"}, \code{"timeout"} when the linear programs together
+take more than 10 seconds, or \code{"unchecked"} when \code{lpSolve} is not installed or too old
+to have a limit, or when neither answer can be proved.
 }
 \description{
 Complete or quasi-complete separation exists exactly when some nonzero
@@ -29,8 +26,25 @@ Anderson, 1984). This solves the linear program
 maximize   sum_i s_i x_i' beta
 subject to s_i x_i' beta >= 0 for all i,  -1 <= beta_j <= 1,
 
-(Konis, 2007) with \code{lpSolve}, splitting \code{beta = u - v}, \verb{u, v >= 0}. A
-positive optimum means separation; zero means none. Fitted probabilities
-near 0/1 or glm warnings are not used: they are not proof either way.
+(Konis, 2007) with \code{lpSolve}, splitting \code{beta = u - v}, \verb{u, v >= 0}.
+Fitted probabilities near 0/1 or glm warnings are not used: they are not
+proof either way.
+
+Separation depends only on the space that the columns span, so the program
+runs on an orthonormal basis of it (\code{Q} of a QR decomposition). On the
+columns themselves it fails, does not finish, or gives a wrong answer when
+they are nearly dependent or far from 0 compared with their spread. On \code{Q}
+the optimum is 0 without separation. With it, \code{beta} can be scaled until its
+largest entry is 1, and then the sum of the margins is at least their
+length, which is the length of \code{beta}, so at least 1.
+
+Most data need no program: a logistic fit proves that they overlap or are completely separated
+(\code{.separation_from_fit()}), or the program without an allowance finds a direction that separates them.
+
+Rounding in \code{Q} breaks exact ties, so a margin may be a little below 0. The program then allows for that. The
+allowance adds up over rows that overlap only slightly, so a large optimum does not prove separation; see
+\code{.separation_bound()} for what rules it out and \code{.direction_separates()} for what proves it. The allowance steps
+down until one of the two succeeds. Without a proof the answer is \code{"unchecked"}
+(tasks/SPEC-dependent-predictors-2026-12-29.md).
 }
 \keyword{internal}
