@@ -61,6 +61,7 @@
   .with_preserved_rng(.parallel_terms_stop(extract))
   .sem_standardized_stop(extract, method)
   # Checks that rebuild a design do not move the random-number stream (#223).
+  .with_preserved_rng(.inaccurate_fit_stop(extract, x_ref, x_value))
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
   }

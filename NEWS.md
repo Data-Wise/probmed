@@ -1,3 +1,21 @@
+# probmed 0.11.0
+
+Models with nearly dependent predictors, or with a mean far from 0 compared with its spread, such as a time stamp or a Julian day.
+
+* **The default method now computes most binary models that stopped in 0.10.1,** and it no longer gives a wrong interval for a binary model without covariates whose treatment or mediator has an extreme mean (the known problem of 0.10.1), or for a Gaussian model with `X:M` whose treatment has one. **Rerun such results.** When the covariance matrix of the fit has lost its accuracy, the coefficients are drawn from the data's design instead. Seeded results also change, within simulation error, for a few models near the limit of that rule, which 0.10.1 still computed from the covariance matrix. All other default results keep their numbers. With a robust or edited covariance matrix, `pmed()` stops instead of ignoring it, unless the edit is no larger than the rounding error of that matrix (about 1e-6 of a variance). A fit without an intercept that comes from `extract_mediation()` cannot be confirmed and stops too, for a few models that 0.10.1 still computed (a binary outcome and, in our example, a mediator with a mean of 5e6 and SD 1): center the variable or use the formula interface.
+* **Rerun other results of binary models with such predictors** if `"nonparametric_bootstrap"` or `"model_bootstrap"` gave missing limits, if `pmed()` stopped because of separation, or if it did not finish. The check for separation could fail, find separation that was not there, miss it, or run without end. The new one is faster for large data and says `"unchecked"` when it cannot decide; it gave no wrong answer in our 16,000 test designs, but it can still be wrong in extreme data. It can report separation that is not there when the outcomes overlap by only about a millionth of a predictor's range and two predictors agree to about 9 digits, or when one value is 1e15 times the others. It can miss separation when two predictors agree to 13 digits.
+* **Some binary models lose the limits of the two refitting bootstraps,** because the new check cannot decide: when one value of a predictor is about 1e7 times the others or more, or when the outcomes overlap only slightly and two predictors are nearly equal. `pmed()` now says so, with a warning or a stop. Center or remove such predictors, or use the default method.
+* **New stops,** for all methods:
+    * the variables are so nearly dependent, or so far from 0, that the coefficients of the fit are not accurate (class `probmed_error_inaccurate_fit`). Some right fits stop too, such as powers of a calendar year up to the fifth. A model whose variables the extract does not store is not checked;
+    * a binary model did not converge (class `probmed_error_not_converged`). Before, only `glm()` warned. Beside a continuous mediator this needs medfit 0.29.0 or later: earlier versions, including the one on CRAN, record such an outcome model as converged.
+* When a lavaan fit stops with "'Sigma' is not positive definite", the message names the likely cause.
+* A binary outcome that the extract does not store, because `extract_mediation()` got two fitted models and no `data`, stops with that remedy. Before, it stopped with "'x' must be an array of at least two dimensions".
+* The separation check needs lpSolve 5.6.18 or later.
+
+## Known problems
+
+* **Several mediators with `method = "mbco"`:** the limits can still be too narrow or missing when paths are near zero (#248). Compare them with `"parametric_bootstrap"`.
+
 # probmed 0.10.1
 
 A patch release with a fix for the default method, `"parametric_bootstrap"`. It draws the coefficients in a way that keeps its accuracy when their standard errors are very different.

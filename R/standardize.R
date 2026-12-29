@@ -321,7 +321,7 @@ NULL
 #' Bare extracts can reconstruct namespace-qualified transformations.
 #' Use the formula interface for custom or locally redefined transformations.
 #' @keywords internal
-.design_matrices <- function(extract) {
+.design_matrices <- function(extract, equations = c("m", "y")) {
   data <- extract@data
   fitted <- attr(extract, "probmed_design", exact = TRUE)
   if (!is.null(fitted) && !is.list(fitted)) {
@@ -360,8 +360,8 @@ NULL
     }
     D
   }
-  list(m = build("m_", extract@mediator_predictors),
-       y = build("y_", extract@outcome_predictors))
+  predictors <- list(m = extract@mediator_predictors, y = extract@outcome_predictors)[equations]
+  Map(build, paste0(equations, "_"), predictors) |> stats::setNames(equations)
 }
 
 #' Does this model need covariate standardization?
@@ -400,8 +400,8 @@ NULL
 #' `.design_matrices()` leaves the column out and a refit would go through the origin (#243).
 #' An `lm`/`glm` extract without an intercept was fitted without one and stays so.
 #' @keywords internal
-.refit_design <- function(extract) {
-  design <- .design_matrices(extract)
+.refit_design <- function(extract, equations = c("m", "y")) {
+  design <- .design_matrices(extract, equations)
   if (.is_gaussian_sem(extract)) design <- lapply(design, .mbco_with_intercept)
   design
 }

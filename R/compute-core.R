@@ -31,6 +31,9 @@
   .extract_stops(extract)
   # A hand-built X*M covariate, before the refit check: lavaan gets only a warning there (#219).
   .product_column_stop(extract)
+  # Both before the refit check, which would only say that the refit differs.
+  .with_preserved_rng(.inaccurate_fit_stop(extract, x_ref, x_value))
+  .with_preserved_rng(.not_converged_stop(extract))
   marker <- attr(extract, "probmed_xm", exact = TRUE)
   if (!is.null(marker)) {
     effective <- if (is.null(outcome_treatment)) marker$outcome_treatment else outcome_treatment
@@ -55,8 +58,14 @@
   if (method %in% c("nonparametric_bootstrap", "model_bootstrap") &&
       (!.is_gaussian(extract@family_m) || !.is_gaussian(extract@family_y)) &&
       (!length(separation) || any(separation != "ok"))) {
+    if (length(separation) && .lpsolve_usable()) {
+      stop("The separation check could not decide whether the predictors of the ",
+           paste(names(separation)[separation != "ok"], collapse = " and "), " model separate its responses, and a ",
+           "bootstrap that refits needs that. Check for an extreme value, center predictors with a ",
+           "mean far from 0, or remove one that nearly repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
+    }
     stop("Binary refit bootstraps require a completed separation check. ",
-         "Supply the original data and ensure lpSolve is available.", call. = FALSE)
+         "Supply the original data and ensure lpSolve (5.6.18 or later) is available.", call. = FALSE)
   }
   result <- switch(method,
     parametric_bootstrap = .pmed_parametric_boot(

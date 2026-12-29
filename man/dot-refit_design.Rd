@@ -4,7 +4,7 @@
 \alias{.refit_design}
 \title{Design matrices for refitting both equations}
 \usage{
-.refit_design(extract)
+.refit_design(extract, equations = c("m", "y"))
 }
 \description{
 SEM extracts carry no \code{m_(Intercept)} or \code{y_(Intercept)}, even with a mean structure, so

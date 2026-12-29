@@ -1,6 +1,6 @@
 Package: probmed
 Title: Probabilistic Effect Sizes for Causal Mediation Analysis
-Version: 0.10.1
+Version: 0.11.0
 Authors@R: person(given = "Davood", family = "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -22,7 +22,7 @@ Suggests:
     ggplot2 (>= 3.4.0),
     knitr,
     lavaan,
-    lpSolve,
+    lpSolve (>= 5.6.18),
     MASS,
     mediation,
     nloptr,
