@@ -153,7 +153,8 @@ that repeats another. The error has the class `probmed_error_inaccurate_fit`.
 
 > pmed() stopped: a model of this fit did not converge, so its coefficients can be wrong. ...
 
-**Cause:** `glm()` ran out of iterations. **Fix:** center predictors with a mean far from 0. Otherwise fit the model with
+**Cause:** `glm()` ran out of iterations. (Beside a continuous mediator, medfit versions before 0.29.0 do not record this; then only
+`glm()` warns.) **Fix:** center predictors with a mean far from 0. Otherwise fit the model with
 more iterations, `glm(control = list(maxit = 100))`, and pass it through `extract_mediation()`. The error has the class
 `probmed_error_not_converged`.
 

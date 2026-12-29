@@ -93,6 +93,8 @@ test_that("SEM extracts run, with one and with several mediators", {
 })
 
 test_that("a model that did not converge stops also when its design cannot be rebuilt", {
+  # Earlier versions record an outcome glm() beside an lm() as converged.
+  skip_if(utils::packageVersion("medfit") < "0.29.0")
   d <- fs_data(1)
   ex <- suppressWarnings(extract_mediation(
     stats::lm(M ~ X, d), model_y = stats::glm(YB ~ X + M + stats::poly(z, 2), stats::binomial(), d, control = list(maxit = 2)),
@@ -133,6 +135,7 @@ test_that("X:M with large means, rare dummies, and models without an intercept d
   r <- pmed(Y ~ X * M + z, formula_m = M ~ X + z, data = big, treatment = "X", mediator = "M", method = "plugin",
             x_ref = 2000, x_value = 2001)
   expect_s7_class(r, PmedResult)
+  skip_if(utils::packageVersion("medfit") < "0.28.0", "older medfit extracts no model without an intercept")
   r <- pmed(Y ~ 0 + X + M, formula_m = M ~ 0 + X, data = d, treatment = "X", mediator = "M", method = "plugin")
   expect_s7_class(r, PmedResult)
 })
@@ -147,6 +150,8 @@ test_that("extracts whose design cannot be rebuilt are left alone", {
 })
 
 test_that("a binary model that did not converge stops, and separation keeps its own message", {
+  # Earlier versions record an outcome glm() beside an lm() as converged.
+  skip_if(utils::packageVersion("medfit") < "0.29.0")
   d <- fs_data(1)
   extract <- function(control, y = d$YB) {
     d$YB <- y

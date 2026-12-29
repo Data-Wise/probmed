@@ -7,7 +7,7 @@ Models with nearly dependent predictors, or with a mean far from 0 compared with
 * **Some binary models lose the limits of the two refitting bootstraps,** because the new check cannot decide: when one value of a predictor is about 1e7 times the others or more, or when the outcomes overlap only slightly and two predictors are nearly equal. `pmed()` now says so, with a warning or a stop. Center or remove such predictors, or use the default method.
 * **New stops,** for all methods:
     * the variables are so nearly dependent, or so far from 0, that the coefficients of the fit are not accurate (class `probmed_error_inaccurate_fit`). Some right fits stop too, such as powers of a calendar year up to the fifth. A model whose variables the extract does not store is not checked;
-    * a binary model did not converge (class `probmed_error_not_converged`). Before, only `glm()` warned.
+    * a binary model did not converge (class `probmed_error_not_converged`). Before, only `glm()` warned. Beside a continuous mediator this needs medfit 0.29.0 or later: earlier versions, including the one on CRAN, record such an outcome model as converged.
 * When a lavaan fit stops with "'Sigma' is not positive definite", the message names the likely cause.
 * A binary outcome that the extract does not store, because `extract_mediation()` got two fitted models and no `data`, stops with that remedy. Before, it stopped with "'x' must be an array of at least two dimensions".
 * The separation check needs lpSolve 5.6.18 or later.
