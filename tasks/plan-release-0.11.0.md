@@ -15,6 +15,8 @@ From the review of 0.10.1, for the same spec:
 
 - a binary model **without** covariates is not checked: a treatment of 1.7e9 with SD 1 gave limits off by 0.35 to 0.84 of the width, without a message (also in 0.10.0);
 - the 1e-14 limit stops right models too: all 16 wrong fits had an eigenvalue of 2.3e-16 or less, and 881 right ones stopped. It also checks a Gaussian outcome's equation when only the mediator is binary, which was not needed in 6 of 6 cases;
+- the message of the 1e-14 stop names covariates also when the treatment is the cause (a time stamp with SD 30 plus a covariate);
+- without covariates a binary model with a mediator of 1.7e9 and SD 1 is also wrong (19 of 25);
 - lavaan with a near copy (1e-7): 4 of 20 right fits stop with "'Sigma' is not positive definite", which does not name the cause.
 
 - [ ] **C0. Spec, reviewed. Stop for approval.**
