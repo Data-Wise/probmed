@@ -300,3 +300,16 @@ test_that("a mediator that the covariates determine runs, also without a treatme
   expect_equal(fit(0.5 * Z, 0.25 * Z + e), 0.5)
   expect_equal(fit(0.25 * X + 0.5 * Z, 0.5 * X + e), 0.5)
 })
+
+test_that("the distance between the treatment levels counts, in either direction", {
+  # The error in `b` is harmless for one unit of treatment and not for a million.
+  d <- expand.grid(X = c(-1, 1), E = c(-1, 1), W = c(-1, 1))
+  d <- transform(d, M = E, Y = 2^20 + E + X * W * 2^-29)
+  fit <- function(x_ref, x_value) {
+    suppressWarnings(pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", method = "plugin",
+                          x_ref = x_ref, x_value = x_value))
+  }
+  expect_equal(fit(0, 1)@estimate, 0.5)
+  expect_error(fit(0, 1e6), class = "probmed_error_inaccurate_fit")
+  expect_error(fit(1e6, 0), class = "probmed_error_inaccurate_fit")
+})
