@@ -61,8 +61,8 @@
     if (length(separation) && .lpsolve_usable()) {
       stop("The separation check could not decide whether the predictors of the ",
            paste(names(separation)[separation != "ok"], collapse = " and "), " model separate its responses, and a ",
-           "bootstrap that refits needs that. Center predictors with a mean or a value far from the others, or remove one that nearly ",
-           "repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
+           "bootstrap that refits needs that. Check for an extreme value, center predictors with a ",
+           "mean far from 0, or remove one that nearly repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
     }
     stop("Binary refit bootstraps require a completed separation check. ",
          "Supply the original data and ensure lpSolve (5.6.18 or later) is available.", call. = FALSE)

@@ -235,8 +235,8 @@
 .undecided_warning <- function(complete, undecided, n_boot) {
   if (complete || !undecided) return(invisible(NULL))
   warning("pmed() gives no limits: the separation check could not decide for ", undecided, " of ", n_boot,
-          " resamples, which were left out. Center predictors with a mean or a value far from the others, or remove ",
-          "one that nearly repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
+          " resamples, which were left out. Check for an extreme value, center predictors with a mean far from 0, or ",
+          "remove one that nearly repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
 }
 
 #' Count resamples whose separation check reached its time limit; stop at the third
@@ -267,6 +267,13 @@
   binary_m <- !.is_gaussian(extract@family_m)
   binary_y <- !.is_gaussian(extract@family_y)
   if (!binary_m && !binary_y) return(out)
+  lacks <- c(mediator = extract@mediator, outcome = extract@outcome)[c(binary_m, binary_y)]
+  lacks <- lacks[!lacks %in% names(data)]
+  if (length(lacks)) {
+    stop("pmed() stopped: the extract does not store the ", names(lacks)[1L], " `", lacks[1L], "`, which a binary ",
+         "model needs for the separation check. Pass the data: `extract_mediation(..., data = )`, or use the ",
+         "formula interface of pmed().", call. = FALSE)
+  }
   if (is.null(design)) design <- .design_matrices(extract)
   if (is.null(rows)) rows <- seq_len(nrow(data))
   if (binary_m) {

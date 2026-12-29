@@ -93,6 +93,8 @@ test_that("SEM extracts run, with one and with several mediators", {
 })
 
 test_that("a model that did not converge stops also when its design cannot be rebuilt", {
+  # Earlier versions record an outcome glm() beside an lm() as converged.
+  skip_if(utils::packageVersion("medfit") < "0.29.0")
   d <- fs_data(1)
   ex <- suppressWarnings(extract_mediation(
     stats::lm(M ~ X, d), model_y = stats::glm(YB ~ X + M + stats::poly(z, 2), stats::binomial(), d, control = list(maxit = 2)),
@@ -133,6 +135,7 @@ test_that("X:M with large means, rare dummies, and models without an intercept d
   r <- pmed(Y ~ X * M + z, formula_m = M ~ X + z, data = big, treatment = "X", mediator = "M", method = "plugin",
             x_ref = 2000, x_value = 2001)
   expect_s7_class(r, PmedResult)
+  skip_if(utils::packageVersion("medfit") < "0.28.0", "older medfit extracts no model without an intercept")
   r <- pmed(Y ~ 0 + X + M, formula_m = M ~ 0 + X, data = d, treatment = "X", mediator = "M", method = "plugin")
   expect_s7_class(r, PmedResult)
 })
@@ -147,6 +150,8 @@ test_that("extracts whose design cannot be rebuilt are left alone", {
 })
 
 test_that("a binary model that did not converge stops, and separation keeps its own message", {
+  # Earlier versions record an outcome glm() beside an lm() as converged.
+  skip_if(utils::packageVersion("medfit") < "0.29.0")
   d <- fs_data(1)
   extract <- function(control, y = d$YB) {
     d$YB <- y
@@ -280,7 +285,8 @@ test_that("an error in b counts together with the size of a", {
   }
   for (order in list(c("M", "M2"), c("M2", "M"))) {
     expect_error(suppressWarnings(fit(2^23, order)), class = "probmed_error_inaccurate_fit")
-    expect_equal(suppressWarnings(fit(0, order))@estimate, 0.5, tolerance = 1e-5)
+    # 0.499993 on hosted macOS; the wrong result was 0.396.
+    expect_equal(suppressWarnings(fit(0, order))@estimate, 0.5, tolerance = 1e-3)
   }
 })
 
@@ -294,4 +300,17 @@ test_that("a mediator that the covariates determine runs, also without a treatme
   }
   expect_equal(fit(0.5 * Z, 0.25 * Z + e), 0.5)
   expect_equal(fit(0.25 * X + 0.5 * Z, 0.5 * X + e), 0.5)
+})
+
+test_that("the distance between the treatment levels counts, in either direction", {
+  # The error in `b` is harmless for one unit of treatment and not for a million.
+  d <- expand.grid(X = c(-1, 1), E = c(-1, 1), W = c(-1, 1))
+  d <- transform(d, M = E, Y = 2^20 + E + X * W * 2^-29)
+  fit <- function(x_ref, x_value) {
+    suppressWarnings(pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = "M", method = "plugin",
+                          x_ref = x_ref, x_value = x_value))
+  }
+  expect_equal(fit(0, 1)@estimate, 0.5)
+  expect_error(fit(0, 1e6), class = "probmed_error_inaccurate_fit")
+  expect_error(fit(1e6, 0), class = "probmed_error_inaccurate_fit")
 })

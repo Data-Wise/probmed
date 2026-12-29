@@ -171,7 +171,7 @@
     message = paste0(
       "pmed() stopped: a model of this fit did not converge, so its coefficients can be wrong. If a predictor has ",
       "a mean far from 0 compared with its spread, center it. Otherwise fit the model with more iterations ",
-      "(`glm(control = list(maxit = 100))`) and pass it through extract_mediation()."
+      "(`glm(control = list(maxit = 100))`) and pass it through `extract_mediation(..., data = )`."
     ),
     call = NULL
   )))
