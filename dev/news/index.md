@@ -2,33 +2,50 @@
 
 ## probmed (development version)
 
-A fix for the default method, `"parametric_bootstrap"`. It draws the
-coefficients in a way that keeps its accuracy when their standard errors
-are very different.
+- No user-visible changes since 0.10.1 yet.
+
+## probmed 0.10.1
+
+A patch release with a fix for the default method,
+`"parametric_bootstrap"`. It draws the coefficients in a way that keeps
+its accuracy when their standard errors are very different.
 
 - **Results of the default method change slightly for every model,**
   about as much as with another seed. The other methods give the same
   results as before.
-- **Rerun default results with one mediator when**
+- **Rerun default results when**
   - the standard deviations of the variables differ by a factor of about
     10,000 or more, or about 1,000 or more in a model with `X:M`;
-  - the outcome or mediator is binary and a covariate, the treatment or
-    the mediator has a mean far from 0 compared with its spread, such as
-    a time stamp or a Julian day;
+  - the treatment, the mediator or a covariate has a mean far from 0
+    compared with its spread, such as a time stamp in seconds or, in a
+    binary model, a Julian day;
   - covariates are nearly dependent.
 
   Their interval, estimate and indirect effect could be wrong without a
-  warning, in all earlier versions.
+  warning, in all earlier versions. This includes models with several
+  mediators; we saw it there in lavaan fits.
 - **New stop:** with a binary mediator or outcome, the default method
   stops when the covariates are too nearly dependent, for example a raw
   Julian day and its square. The fit itself has then lost the needed
   accuracy. Center such covariates before forming squares, or remove a
   covariate that repeats another. Some models whose interval would be
   right also stop, for example with a raw year, its square and its cube.
-- **Known problem:** in a binary model without covariates, a treatment
-  with an extreme mean compared with its spread, such as a time stamp in
-  seconds that varies by a few seconds, can still give a wrong interval
-  without a warning. Center it.
+  A treatment or mediator with a mean far from 0 can cause the same
+  stop, although the message names covariates: center it.
+- A Gaussian lavaan fit with nearly dependent covariates stops more
+  often with “‘Sigma’ is not positive definite”. Remove a covariate that
+  repeats another.
+
+### Known problems
+
+- **Binary models without covariates:** a treatment or mediator with an
+  extreme mean compared with its spread, such as a time stamp in seconds
+  that varies by a few seconds, can still give a wrong interval of the
+  default method without a warning. Center it.
+- **Several mediators with `method = "mbco"`:** the limits can still be
+  too narrow or missing when paths are near zero
+  ([\#248](https://github.com/data-wise/probmed/issues/248)). Compare
+  them with `"parametric_bootstrap"`.
 
 ## probmed 0.10.0
 
@@ -81,25 +98,28 @@ results.
   too narrow or missing when paths are near zero
   ([\#248](https://github.com/data-wise/probmed/issues/248)). Compare
   them with `"parametric_bootstrap"`.
-- **Wrong default results with one mediator:** `"parametric_bootstrap"`,
-  the default, can give a wrong interval, estimate and indirect effect
-  without a warning, in this and all earlier versions. Its random draws
-  lose accuracy when
+- **Wrong default results:** `"parametric_bootstrap"`, the default, can
+  give a wrong interval, estimate and indirect effect without a warning,
+  in this and all earlier versions. Its random draws lose accuracy when
   - the standard deviations of the variables differ by a factor of about
     10,000 or more, or about 1,000 or more in a model with `X:M`. For
     example, a mediator with a standard deviation of 1e6: 13 of 25
     simulated intervals had a limit off by more than 10% of the interval
     width;
-  - the outcome or mediator is binary and a covariate, the treatment or
-    the mediator has a mean far from 0 compared with its spread, such as
-    a time stamp or a Julian day;
+  - the treatment, the mediator or a covariate has a mean far from 0
+    compared with its spread, such as a time stamp in seconds or, in a
+    binary model, a Julian day;
   - covariates are nearly dependent.
 
-  Fixed in the next version. **In this version and earlier ones, rescale
-  and center such variables** (for example, income in thousands, days
-  since the start of the study), or use `"nonparametric_bootstrap"` or
-  `"mbco"`, which are not affected. (Corrected after the release: the
-  text in 0.10.0 was too narrow and named the wrong cause.)
+  Fixed in 0.10.1. **In this version and earlier ones, rescale and
+  center such variables** (for example, income in thousands, days since
+  the start of the study), or use `"nonparametric_bootstrap"` or, for
+  Gaussian models, `"mbco"`. If covariates are nearly dependent or a
+  mean is extreme, remove or center such variables instead: those two
+  methods can then stop or return missing limits. This includes models
+  with several mediators; we saw it there in lavaan fits. (Corrected
+  after the release: the text in 0.10.0 was too narrow and named the
+  wrong cause.)
 
 ## probmed 0.9.0
 
