@@ -16,7 +16,7 @@ From the review of 0.10.1, for the same spec:
 - a binary model **without** covariates is not checked: a treatment of 1.7e9 with SD 1 gave limits off by 0.35 to 0.84 of the width, without a message (also in 0.10.0);
 - the 1e-14 limit stops right models too: all 16 wrong fits had an eigenvalue of 2.3e-16 or less, and 881 right ones stopped. It also checks a Gaussian outcome's equation when only the mediator is binary, which was not needed in 6 of 6 cases;
 - the message of the 1e-14 stop names covariates also when the treatment is the cause (a time stamp with SD 30 plus a covariate);
-- without covariates a binary model with a mediator of 1.7e9 and SD 1 is also wrong (19 of 25);
+- without covariates a binary model with a mediator of 1.7e9 and SD 1 is also wrong in most data sets (15 and 19 of 25 in two designs, limits off by more than 10% of the width);
 - lavaan with a near copy (1e-7): 4 of 20 right fits stop with "'Sigma' is not positive definite", which does not name the cause.
 
 - [ ] **C0. Spec, reviewed. Stop for approval.**
@@ -36,7 +36,7 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
 ## Small
 
 - [ ] **S1. Older drawing of the contour plot:** use the exact threshold line instead of the interpolated one, which is off on coarse grids that the user supplies.
-- [ ] **S3. Missing limits without a warning.** `"nonparametric_bootstrap"` can return `NA` limits for a binary model with nearly dependent covariates (10 of 10 data sets with a near copy at 1e-8). Find out why, and say so in a warning.
+- [ ] **S3. Missing limits without a warning.** `"nonparametric_bootstrap"` can return `NA` limits for a binary model with nearly dependent covariates (10 of 10 data sets with a near copy at 1e-8). Find out why, and say so in a warning. Also with a time stamp (SD 30 s) in a binary model: 10 of 10. In the 0.10.1 release review one run on the 0.10.0 build did not finish in 30 minutes, perhaps this method with a time stamp; the case was not identified.
 - [ ] **S2. Issue check.** Run the cases of each issue on 0.10.0, then ask the author before closing.
 
 | Issue | What looks left |

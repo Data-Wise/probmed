@@ -50,7 +50,7 @@ This concerns the plots of `pmed_probability_sensitivity()` results.
     * the treatment, the mediator or a covariate has a mean far from 0 compared with its spread, such as a time stamp in seconds or, in a binary model, a Julian day;
     * covariates are nearly dependent.
 
-  Fixed in 0.10.1. **In this version and earlier ones, rescale and center such variables** (for example, income in thousands, days since the start of the study), or use `"nonparametric_bootstrap"` or, for Gaussian models, `"mbco"`. If covariates are nearly dependent, remove or center them instead: those two methods can then stop or return missing limits.
+  Fixed in 0.10.1. **In this version and earlier ones, rescale and center such variables** (for example, income in thousands, days since the start of the study), or use `"nonparametric_bootstrap"` or, for Gaussian models, `"mbco"`. If covariates are nearly dependent or a mean is extreme, remove or center such variables instead: those two methods can then stop or return missing limits.
   This includes models with several mediators; we saw it there in lavaan fits.
   (Corrected after the release: the text in 0.10.0 was too narrow and named the wrong cause.)
 
