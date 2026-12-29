@@ -156,12 +156,12 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.589 
-#> 95% CI: [ 0.564 ,  0.616 ]
+#> Estimate: 0.59 
+#> 95% CI: [ 0.563 ,  0.618 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.406 
-#> 95% CI: [ 0.285 ,  0.56 ]
+#> Estimate: 0.41 
+#> 95% CI: [ 0.287 ,  0.564 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

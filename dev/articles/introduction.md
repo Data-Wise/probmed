@@ -177,8 +177,8 @@ Output of the call above:
     95% CI: [ 0.521 ,  0.549 ]
 
     Natural Indirect Effect (outcome scale):
-    Estimate: 0.129
-    95% CI: [ 0.0758 ,  0.184 ]
+    Estimate: 0.13
+    95% CI: [ 0.0767 ,  0.185 ]
 
     Inference: parametric_bootstrap
     P_med: exact
@@ -316,12 +316,12 @@ print(result_bin)
 The indirect-effect part of the output is
 
     Natural Indirect Effect (risk difference):
-    Estimate: 0.0617
-    95% CI: [ 0.0419 ,  0.0849 ]
+    Estimate: 0.0616
+    95% CI: [ 0.0398 ,  0.0845 ]
 
     Product of Coefficients (fitted scales):
-    Estimate: 0.273
-    95% CI: [ 0.178 ,  0.389 ]
+    Estimate: 0.272
+    95% CI: [ 0.168 ,  0.385 ]
 
 Moving only the mediator from its control to its treated value raises
 the risk of `Y_bin = 1` by about 6 percentage points. The product of

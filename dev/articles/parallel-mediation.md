@@ -140,11 +140,11 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> ====================================
 #> 
 #> Estimate: 0.608 
-#> 95% CI: [ 0.599 ,  0.618 ]
+#> 95% CI: [ 0.599 ,  0.617 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.508 
-#> 95% CI: [ 0.456 ,  0.564 ]
+#> 95% CI: [ 0.455 ,  0.561 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

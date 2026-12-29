@@ -78,7 +78,20 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<ul><li>No user-visible changes since 0.10.0 yet.</li>
+<p>A fix for the default method, <code>"parametric_bootstrap"</code>. It draws the coefficients in a way that keeps its accuracy when their standard errors are very different.</p>
+<ul><li>
+<strong>Results of the default method change slightly for every model,</strong> about as much as with another seed. The other methods give the same results as before.</li>
+<li>
+<strong>Rerun default results with one mediator when</strong>
+<ul><li>the standard deviations of the variables differ by a factor of about 10,000 or more, or about 1,000 or more in a model with <code>X:M</code>;</li>
+<li>the outcome or mediator is binary and a covariate, the treatment or the mediator has a mean far from 0 compared with its spread, such as a time stamp or a Julian day;</li>
+<li>covariates are nearly dependent.</li>
+</ul>
+Their interval, estimate and indirect effect could be wrong without a warning, in all earlier versions.</li>
+<li>
+<strong>New stop:</strong> with a binary mediator or outcome, the default method stops when the covariates are too nearly dependent, for example a raw Julian day and its square. The fit itself has then lost the needed accuracy. Center such covariates before forming squares, or remove a covariate that repeats another. Some models whose interval would be right also stop, for example with a raw year, its square and its cube.</li>
+<li>
+<strong>Known problem:</strong> in a binary model without covariates, a treatment with an extreme mean compared with its spread, such as a time stamp in seconds that varies by a few seconds, can still give a wrong interval without a warning. Center it.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.10.0" id="probmed-0100">probmed 0.10.0<a class="anchor" aria-label="anchor" href="#probmed-0100"></a></h2>
@@ -108,9 +121,10 @@
 <li>
 <strong>Wrong default results with one mediator:</strong> <code>"parametric_bootstrap"</code>, the default, can give a wrong interval, estimate and indirect effect without a warning, in this and all earlier versions. Its random draws lose accuracy when
 <ul><li>the standard deviations of the variables differ by a factor of about 10,000 or more, or about 1,000 or more in a model with <code>X:M</code>. For example, a mediator with a standard deviation of 1e6: 13 of 25 simulated intervals had a limit off by more than 10% of the interval width;</li>
-<li>the outcome or mediator is binary and a covariate has a mean far from 0 compared with its spread, such as a time stamp or a Julian day;</li>
+<li>the outcome or mediator is binary and a covariate, the treatment or the mediator has a mean far from 0 compared with its spread, such as a time stamp or a Julian day;</li>
 <li>covariates are nearly dependent.</li>
-</ul><strong>Until it is fixed, rescale and center such variables</strong> (for example, income in thousands, days since the start of the study), or use <code>"nonparametric_bootstrap"</code> or <code>"mbco"</code>, which are not affected. (Corrected after the release: the text in 0.10.0 was too narrow and named the wrong cause.)</li>
+</ul>
+Fixed in the next version. <strong>In this version and earlier ones, rescale and center such variables</strong> (for example, income in thousands, days since the start of the study), or use <code>"nonparametric_bootstrap"</code> or <code>"mbco"</code>, which are not affected. (Corrected after the release: the text in 0.10.0 was too narrow and named the wrong cause.)</li>
 </ul></div>
 </div>
     <div class="section level2">
