@@ -2,6 +2,10 @@
 
 ## probmed (development version)
 
+- No user-visible changes since 0.11.0 yet.
+
+## probmed 0.11.0
+
 Models with nearly dependent predictors, or with a mean far from 0
 compared with its spread, such as a time stamp or a Julian day.
 
@@ -16,7 +20,13 @@ compared with its spread, such as a time stamp or a Julian day.
   0.10.1 still computed from the covariance matrix. All other default
   results keep their numbers. With a robust or edited covariance matrix,
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  stops instead of ignoring it.
+  stops instead of ignoring it, unless the edit is no larger than the
+  rounding error of that matrix (about 1e-6 of a variance). A fit
+  without an intercept that comes from
+  [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
+  cannot be confirmed and stops too, for a few models that 0.10.1 still
+  computed (a binary outcome and, in our example, a mediator with a mean
+  of 5e6 and SD 1): center the variable or use the formula interface.
 - **Rerun other results of binary models with such predictors** if
   `"nonparametric_bootstrap"` or `"model_bootstrap"` gave missing
   limits, if
@@ -25,9 +35,11 @@ compared with its spread, such as a time stamp or a Julian day.
   separation could fail, find separation that was not there, miss it, or
   run without end. The new one is faster for large data and says
   `"unchecked"` when it cannot decide; it gave no wrong answer in our
-  16,000 test designs, but can still be wrong at the limit of the
-  computer’s precision (one value 1e15 times the others, two predictors
-  equal to 13 digits).
+  16,000 test designs, but it can still be wrong in extreme data. It can
+  report separation that is not there when the outcomes overlap by only
+  about a millionth of a predictor’s range and two predictors agree to
+  about 9 digits, or when one value is 1e15 times the others. It can
+  miss separation when two predictors agree to 13 digits.
 - **Some binary models lose the limits of the two refitting
   bootstraps,** because the new check cannot decide: when one value of a
   predictor is about 1e7 times the others or more, or when the outcomes
@@ -43,10 +55,24 @@ compared with its spread, such as a time stamp or a Julian day.
     the extract does not store is not checked;
   - a binary model did not converge (class
     `probmed_error_not_converged`). Before, only
-    [`glm()`](https://rdrr.io/r/stats/glm.html) warned.
+    [`glm()`](https://rdrr.io/r/stats/glm.html) warned. Beside a
+    continuous mediator this needs medfit 0.29.0 or later: earlier
+    versions, including the one on CRAN, record such an outcome model as
+    converged.
 - When a lavaan fit stops with “‘Sigma’ is not positive definite”, the
   message names the likely cause.
+- A binary outcome that the extract does not store, because
+  [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
+  got two fitted models and no `data`, stops with that remedy. Before,
+  it stopped with “‘x’ must be an array of at least two dimensions”.
 - The separation check needs lpSolve 5.6.18 or later.
+
+### Known problems
+
+- **Several mediators with `method = "mbco"`:** the limits can still be
+  too narrow or missing when paths are near zero
+  ([\#248](https://github.com/data-wise/probmed/issues/248)). Compare
+  them with `"parametric_bootstrap"`.
 
 ## probmed 0.10.1
 

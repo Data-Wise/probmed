@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.10.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -78,21 +78,31 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
+<ul><li>No user-visible changes since 0.11.0 yet.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.11.0" id="probmed-0110">probmed 0.11.0<a class="anchor" aria-label="anchor" href="#probmed-0110"></a></h2>
 <p>Models with nearly dependent predictors, or with a mean far from 0 compared with its spread, such as a time stamp or a Julian day.</p>
 <ul><li>
-<strong>The default method now computes most binary models that stopped in 0.10.1,</strong> and it no longer gives a wrong interval for a binary model without covariates whose treatment or mediator has an extreme mean (the known problem of 0.10.1), or for a Gaussian model with <code>X:M</code> whose treatment has one. <strong>Rerun such results.</strong> When the covariance matrix of the fit has lost its accuracy, the coefficients are drawn from the data’s design instead. Seeded results also change, within simulation error, for a few models near the limit of that rule, which 0.10.1 still computed from the covariance matrix. All other default results keep their numbers. With a robust or edited covariance matrix, <code><a href="../reference/pmed.html">pmed()</a></code> stops instead of ignoring it.</li>
+<strong>The default method now computes most binary models that stopped in 0.10.1,</strong> and it no longer gives a wrong interval for a binary model without covariates whose treatment or mediator has an extreme mean (the known problem of 0.10.1), or for a Gaussian model with <code>X:M</code> whose treatment has one. <strong>Rerun such results.</strong> When the covariance matrix of the fit has lost its accuracy, the coefficients are drawn from the data’s design instead. Seeded results also change, within simulation error, for a few models near the limit of that rule, which 0.10.1 still computed from the covariance matrix. All other default results keep their numbers. With a robust or edited covariance matrix, <code><a href="../reference/pmed.html">pmed()</a></code> stops instead of ignoring it, unless the edit is no larger than the rounding error of that matrix (about 1e-6 of a variance). A fit without an intercept that comes from <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> cannot be confirmed and stops too, for a few models that 0.10.1 still computed (a binary outcome and, in our example, a mediator with a mean of 5e6 and SD 1): center the variable or use the formula interface.</li>
 <li>
-<strong>Rerun other results of binary models with such predictors</strong> if <code>"nonparametric_bootstrap"</code> or <code>"model_bootstrap"</code> gave missing limits, if <code><a href="../reference/pmed.html">pmed()</a></code> stopped because of separation, or if it did not finish. The check for separation could fail, find separation that was not there, miss it, or run without end. The new one is faster for large data and says <code>"unchecked"</code> when it cannot decide; it gave no wrong answer in our 16,000 test designs, but can still be wrong at the limit of the computer’s precision (one value 1e15 times the others, two predictors equal to 13 digits).</li>
+<strong>Rerun other results of binary models with such predictors</strong> if <code>"nonparametric_bootstrap"</code> or <code>"model_bootstrap"</code> gave missing limits, if <code><a href="../reference/pmed.html">pmed()</a></code> stopped because of separation, or if it did not finish. The check for separation could fail, find separation that was not there, miss it, or run without end. The new one is faster for large data and says <code>"unchecked"</code> when it cannot decide; it gave no wrong answer in our 16,000 test designs, but it can still be wrong in extreme data. It can report separation that is not there when the outcomes overlap by only about a millionth of a predictor’s range and two predictors agree to about 9 digits, or when one value is 1e15 times the others. It can miss separation when two predictors agree to 13 digits.</li>
 <li>
 <strong>Some binary models lose the limits of the two refitting bootstraps,</strong> because the new check cannot decide: when one value of a predictor is about 1e7 times the others or more, or when the outcomes overlap only slightly and two predictors are nearly equal. <code><a href="../reference/pmed.html">pmed()</a></code> now says so, with a warning or a stop. Center or remove such predictors, or use the default method.</li>
 <li>
 <strong>New stops,</strong> for all methods:
 <ul><li>the variables are so nearly dependent, or so far from 0, that the coefficients of the fit are not accurate (class <code>probmed_error_inaccurate_fit</code>). Some right fits stop too, such as powers of a calendar year up to the fifth. A model whose variables the extract does not store is not checked;</li>
-<li>a binary model did not converge (class <code>probmed_error_not_converged</code>). Before, only <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> warned.</li>
+<li>a binary model did not converge (class <code>probmed_error_not_converged</code>). Before, only <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> warned. Beside a continuous mediator this needs medfit 0.29.0 or later: earlier versions, including the one on CRAN, record such an outcome model as converged.</li>
 </ul></li>
 <li>When a lavaan fit stops with “‘Sigma’ is not positive definite”, the message names the likely cause.</li>
+<li>A binary outcome that the extract does not store, because <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> got two fitted models and no <code>data</code>, stops with that remedy. Before, it stopped with “‘x’ must be an array of at least two dimensions”.</li>
 <li>The separation check needs lpSolve 5.6.18 or later.</li>
+</ul><div class="section level3">
+<h3 id="known-problems-0-11-0">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-0-11-0"></a></h3>
+<ul><li>
+<strong>Several mediators with <code>method = "mbco"</code>:</strong> the limits can still be too narrow or missing when paths are near zero (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). Compare them with <code>"parametric_bootstrap"</code>.</li>
 </ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.10.1" id="probmed-0101">probmed 0.10.1<a class="anchor" aria-label="anchor" href="#probmed-0101"></a></h2>
 <p>A patch release with a fix for the default method, <code>"parametric_bootstrap"</code>. It draws the coefficients in a way that keeps its accuracy when their standard errors are very different.</p>
