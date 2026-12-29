@@ -235,8 +235,8 @@
 .undecided_warning <- function(complete, undecided, n_boot) {
   if (complete || !undecided) return(invisible(NULL))
   warning("pmed() gives no limits: the separation check could not decide for ", undecided, " of ", n_boot,
-          " resamples, which were left out. Center predictors with a mean or a value far from the others, or remove ",
-          "one that nearly repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
+          " resamples, which were left out. Check for an extreme value, center predictors with a mean far from 0, or ",
+          "remove one that nearly repeats another; or use method = \"parametric_bootstrap\".", call. = FALSE)
 }
 
 #' Count resamples whose separation check reached its time limit; stop at the third

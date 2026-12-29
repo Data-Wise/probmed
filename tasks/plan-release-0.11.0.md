@@ -51,7 +51,8 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
 - [x] Suite with medfit 0.30.0, 0.28.0 and CRAN's; `rcmdcheck --as-cran`; release gate; both sites; parity script; `compare-builds.R` against 0.10.1.
   - Results on macOS, 2026-12-29, S7 1.0.1 (code of 3c1bc0ed; after it only NEWS, the troubleshooting article, plans and conditions on three tests changed). Suite with medfit 0.30.0: 52 files, 969 tests, 13,641 passed, 0 failed, 1 skipped. With 0.28.0 and 0.21.3: 2 and 3 errors in `test-fit-stop.R`, because medfit before 0.29.0 records an outcome `glm()` beside an `lm()` as converged, and 0.21.3 extracts no model without an intercept. NEWS says so; those tests now depend on the version, and the file passes with all three.
     `rcmdcheck --as-cran --no-manual`: 0 errors, 0 warnings, 1 note (new submission). Release gate, both sites and the 92 release tests pass. Parity: 0 accuracy FAIL, 2 DRIFT, the same rows as in 0.10.1. `compare-builds.R`: 332 calls, no differences.
-- [ ] Review of the whole change, then the pull request into `main`. The merge, tag and GitHub release wait for the author.
+- [x] Pull request into `main` (PR 286) and its adversarial review by Codex and Neon. No change to the calculations; NEWS and three messages corrected, one test added (review log of the spec).
+- [ ] Merge, tag, GitHub release, live site and clean install, merge back into `dev`. The author authorized them on 2026-12-29 after the walkthrough. CRAN is not authorized.
 
 ## Decisions of the author (2026-12-27)
 
