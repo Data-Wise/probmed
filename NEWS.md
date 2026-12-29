@@ -1,4 +1,4 @@
-# probmed (development version)
+# probmed 0.11.0
 
 Models with nearly dependent predictors, or with a mean far from 0 compared with its spread, such as a time stamp or a Julian day.
 
@@ -9,7 +9,12 @@ Models with nearly dependent predictors, or with a mean far from 0 compared with
     * the variables are so nearly dependent, or so far from 0, that the coefficients of the fit are not accurate (class `probmed_error_inaccurate_fit`). Some right fits stop too, such as powers of a calendar year up to the fifth. A model whose variables the extract does not store is not checked;
     * a binary model did not converge (class `probmed_error_not_converged`). Before, only `glm()` warned.
 * When a lavaan fit stops with "'Sigma' is not positive definite", the message names the likely cause.
+* A binary outcome that the extract does not store, because `extract_mediation()` got two fitted models and no `data`, stops with that remedy. Before, it stopped with "'x' must be an array of at least two dimensions".
 * The separation check needs lpSolve 5.6.18 or later.
+
+## Known problems
+
+* **Several mediators with `method = "mbco"`:** the limits can still be too narrow or missing when paths are near zero (#248). Compare them with `"parametric_bootstrap"`.
 
 # probmed 0.10.1
 

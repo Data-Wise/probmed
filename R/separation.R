@@ -267,6 +267,13 @@
   binary_m <- !.is_gaussian(extract@family_m)
   binary_y <- !.is_gaussian(extract@family_y)
   if (!binary_m && !binary_y) return(out)
+  lacks <- c(mediator = extract@mediator, outcome = extract@outcome)[c(binary_m, binary_y)]
+  lacks <- lacks[!lacks %in% names(data)]
+  if (length(lacks)) {
+    stop("pmed() stopped: the extract does not store the ", names(lacks)[1L], " `", lacks[1L], "`, which a binary ",
+         "model needs for the separation check. Pass the data: `extract_mediation(..., data = )`, or use the ",
+         "formula interface of pmed().", call. = FALSE)
+  }
   if (is.null(design)) design <- .design_matrices(extract)
   if (is.null(rows)) rows <- seq_len(nrow(data))
   if (binary_m) {

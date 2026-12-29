@@ -522,3 +522,22 @@ test_that("the objective's rounding error counts when the optimum is small", {
   expect_identical(.separation_bound(list(Q = diag(2), error = c(1e-16, 1e-16)), c(1, 1), 1e-2)$answer, "ok")
   expect_identical(.separation_bound(list(Q = diag(2), error = c(1e-12, 1e-12)), c(1, 1), 1e-2)$answer, "unchecked")
 })
+
+test_that("a binary outcome that the extract does not store stops with the remedy", {
+  skip_if_not_installed("lpSolve")
+  set.seed(2)
+  d <- data.frame(X = stats::rnorm(100))
+  d$M <- d$X + stats::rnorm(100)
+  d$Y <- stats::rbinom(100, 1, stats::plogis(d$M))
+  # Without `data`, medfit stores the variables of the mediator model only.
+  bare <- function(...) {
+    extract_mediation(stats::lm(M ~ X, d), model_y = stats::glm(Y ~ X + M, stats::binomial(), d), treatment = "X",
+                      mediator = "M", ...)
+  }
+  skip_if("Y" %in% names(bare()@data))
+  for (method in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
+    expect_error(suppressWarnings(pmed(bare(), method = method, n_boot = 20, seed = 1)),
+                 "does not store the outcome `Y`.*data = ", info = method)
+  }
+  expect_s7_class(pmed(bare(data = d), method = "plugin"), PmedResult)
+})
