@@ -11,5 +11,5 @@ the formula interface for custom or locally redefined transformations.
 ## Usage
 
 ``` r
-.design_matrices(extract)
+.design_matrices(extract, equations = c("m", "y"))
 ```

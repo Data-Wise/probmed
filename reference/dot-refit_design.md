@@ -10,5 +10,5 @@ so.
 ## Usage
 
 ``` r
-.refit_design(extract)
+.refit_design(extract, equations = c("m", "y"))
 ```

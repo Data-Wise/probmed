@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.10.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -205,6 +205,28 @@
 <p>pmed() detected complete or quasi-complete separation in the outcome model; its maximum-likelihood estimates do not exist, so P_med cannot be estimated from this fit.</p>
 </blockquote>
 <p><strong>Cause:</strong> a predictor (or a combination of predictors) perfectly predicts a binary variable, so the maximum-likelihood estimates are infinite. <strong>Fix:</strong> find the predictor that separates the outcome, then collapse its categories, drop it, or collect more data. <code><a href="../reference/pmed.html">pmed()</a></code> stops rather than report an estimate built on estimates that do not exist.</p>
+</section><section class="level2"><h2 id="the-coefficients-are-not-accurate">The coefficients are not accurate<a class="anchor" aria-label="anchor" href="#the-coefficients-are-not-accurate"></a>
+</h2>
+<blockquote>
+<p>pmed() stopped: the variables of the outcome model are so nearly dependent, or so far from 0, that its coefficients are not accurate. Center them, or remove a predictor that repeats another.</p>
+</blockquote>
+<p><strong>Cause:</strong> a predictor nearly repeats another, or a variable has a mean very far from 0 compared with its spread, such as a time stamp in seconds. The computer then loses the digits that the coefficients need. <strong>Fix:</strong> center the variable before you form squares or products, for example days since the start of the study, or remove the predictor that repeats another. The error has the class <code>probmed_error_inaccurate_fit</code>.</p>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> cannot check a model whose variables the extract does not store. Use the formula interface, or pass <code>data =</code> to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>.</p>
+</section><section class="level2"><h2 id="a-binary-model-did-not-converge">A binary model did not converge<a class="anchor" aria-label="anchor" href="#a-binary-model-did-not-converge"></a>
+</h2>
+<blockquote>
+<p>pmed() stopped: a model of this fit did not converge, so its coefficients can be wrong. …</p>
+</blockquote>
+<p><strong>Cause:</strong> <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> ran out of iterations. (Beside a continuous mediator, medfit versions before 0.29.0 do not record this; then only <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> warns.) <strong>Fix:</strong> center predictors with a mean far from 0. Otherwise fit the model with more iterations, <code>glm(control = list(maxit = 100))</code>, and pass it through <code>extract_mediation(..., data = )</code>. The error has the class <code>probmed_error_not_converged</code>.</p>
+</section><section class="level2"><h2 id="the-separation-check-could-not-decide">The separation check could not decide<a class="anchor" aria-label="anchor" href="#the-separation-check-could-not-decide"></a>
+</h2>
+<blockquote>
+<p>The separation check could not decide whether the predictors of the outcome model separate its responses, and a bootstrap that refits needs that. …</p>
+</blockquote>
+<blockquote>
+<p>pmed() gives no limits: the separation check could not decide for 6 of 100 resamples, which were left out. …</p>
+</blockquote>
+<p><strong>Cause:</strong> one value of a predictor is about ten million times the others or more, or the outcomes overlap only slightly while two predictors are nearly equal. <strong>Fix:</strong> check that value (centering does not remove it), center a predictor with a mean far from 0, or remove one that nearly repeats another. The default method, <code>"parametric_bootstrap"</code>, does not need the check to decide.</p>
 </section><section class="level2"><h2 id="the-interval-is-missing">The interval is missing<a class="anchor" aria-label="anchor" href="#the-interval-is-missing"></a>
 </h2>
 <p>A missing <code>ci_lower</code> and <code>ci_upper</code> means the method could not report a trustworthy interval. The estimate is still returned.</p>

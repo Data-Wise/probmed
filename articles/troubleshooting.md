@@ -169,6 +169,54 @@ collapse its categories, drop it, or collect more data.
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
 rather than report an estimate built on estimates that do not exist.
 
+## The coefficients are not accurate
+
+> pmed() stopped: the variables of the outcome model are so nearly
+> dependent, or so far from 0, that its coefficients are not accurate.
+> Center them, or remove a predictor that repeats another.
+
+**Cause:** a predictor nearly repeats another, or a variable has a mean
+very far from 0 compared with its spread, such as a time stamp in
+seconds. The computer then loses the digits that the coefficients need.
+**Fix:** center the variable before you form squares or products, for
+example days since the start of the study, or remove the predictor that
+repeats another. The error has the class `probmed_error_inaccurate_fit`.
+
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) cannot
+check a model whose variables the extract does not store. Use the
+formula interface, or pass `data =` to
+[`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md).
+
+## A binary model did not converge
+
+> pmed() stopped: a model of this fit did not converge, so its
+> coefficients can be wrong. …
+
+**Cause:** [`glm()`](https://rdrr.io/r/stats/glm.html) ran out of
+iterations. (Beside a continuous mediator, medfit versions before 0.29.0
+do not record this; then only
+[`glm()`](https://rdrr.io/r/stats/glm.html) warns.) **Fix:** center
+predictors with a mean far from 0. Otherwise fit the model with more
+iterations, `glm(control = list(maxit = 100))`, and pass it through
+`extract_mediation(..., data = )`. The error has the class
+`probmed_error_not_converged`.
+
+## The separation check could not decide
+
+> The separation check could not decide whether the predictors of the
+> outcome model separate its responses, and a bootstrap that refits
+> needs that. …
+
+> pmed() gives no limits: the separation check could not decide for 6 of
+> 100 resamples, which were left out. …
+
+**Cause:** one value of a predictor is about ten million times the
+others or more, or the outcomes overlap only slightly while two
+predictors are nearly equal. **Fix:** check that value (centering does
+not remove it), center a predictor with a mean far from 0, or remove one
+that nearly repeats another. The default method,
+`"parametric_bootstrap"`, does not need the check to decide.
+
 ## The interval is missing
 
 A missing `ci_lower` and `ci_upper` means the method could not report a
