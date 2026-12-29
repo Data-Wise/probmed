@@ -331,7 +331,7 @@ test_that("each parametric draw is the exact value at its own coefficients", {
     set.seed(5)
     v <- ex@vcov
     if (!is.null(rownames(v))) v <- v[names(ex@estimates), names(ex@estimates)]
-    draws <- MASS::mvrnorm(4, ex@estimates, v)
+    draws <- .draw_coefs(4, ex@estimates, v)
     after <- .Random.seed
     want <- apply(draws, 1, function(th) or_pmed(split_names(th, "m_"), split_names(th, "y_"), ex@sigma_m %||% NA_real_, ex@sigma_y %||% NA_real_, d, x))
     expect_equal(r@boot_estimates, unname(want), tolerance = 1e-8)

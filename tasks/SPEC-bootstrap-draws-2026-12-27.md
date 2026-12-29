@@ -1,6 +1,6 @@
 # SPEC: accurate draws in the default bootstrap (0.10.1)
 
-Status: rev 3, 2026-12-27, draft for the author's approval. Rev 1 and rev 2 were reviewed and rejected, both for the rule that decided when to repair. Rev 3 has no such rule. No package code yet.
+Status: rev 4, approved by the author on 2026-12-28 (rev 3 with the stop message corrected). Rev 1 and rev 2 were reviewed and rejected, both for the rule that decided when to repair. Rev 3 dropped that rule.
 
 ## Problem
 
@@ -22,9 +22,10 @@ This happens when the variables have very different scales, a covariate has a me
 **2. Stop when the covariance matrix itself is not accurate enough: binary models with covariates.** They need the linear predictors, not only the paths. When covariates are almost exactly dependent, or a raw date enters with its square, the matrix that `glm()` returns has lost them, and no way of drawing helps.
 For each equation, take the correlation matrix of its coefficients. If its smallest eigenvalue is below **1e-14**, stop:
 
-> pmed() stopped: the covariates of this binary model are too nearly dependent for the parametric bootstrap. Center them (for example, days since the start of the study) before forming squares, remove a covariate that repeats another, or use method = "nonparametric_bootstrap".
+> pmed() stopped: the covariates of this binary model are too nearly dependent for the parametric bootstrap. Center them (for example, days since the start of the study) before forming squares, or remove a covariate that repeats another.
 
 Gaussian models use only the paths, which stay right, and do not stop. The plug-in stays available and was right in every case.
+The message does not name `"nonparametric_bootstrap"`: with 200 resamples it gave no interval in 10 of 10 data sets with a near copy (1e-8) and in 4 of 10 with a Julian day and its square (n = 300).
 
 ## Results of a prototype outside the package
 
@@ -68,3 +69,5 @@ The stop, 10 data sets for each of 16 designs: all wrong intervals had a smalles
 - **Rev 1:** diagnosis and repair held. The rule "repair when an entry of the matrix is off by more than 1e-6" passed wrong intervals in binary models with time stamps. Reproduced.
 - **Rev 2:** the rule "error divided by the smallest eigenvalue" failed when rounding made that eigenvalue negative, and with a lavaan model's own labels; it also switched unpredictably for raw years and dollars. The review found the case that needs the stop, and that the estimate is affected too. Reproduced.
 - **Rev 3:** rule dropped after two rejections, stop added. The stop has my measurements but no independent review yet; the code review covers it.
+- **Rev 4:** the stop message no longer recommends `"nonparametric_bootstrap"`, which often returns `NA` limits in these cases. Approved by the author on 2026-12-28.
+- **Code review, 2026-12-28:** method held; no wrong interval at or above the 1e-14 limit in 1,449 fits. Fixed: three tests that rebuilt the draws themselves, the NEWS list (it left out the treatment and the mediator), a test that pins the limit. Left for 0.11.0 (plan, piece C): binary models without covariates are not checked, the limit also stops right models, and an unclear message for some lavaan fits.
