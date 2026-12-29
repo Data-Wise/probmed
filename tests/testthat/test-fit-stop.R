@@ -285,7 +285,8 @@ test_that("an error in b counts together with the size of a", {
   }
   for (order in list(c("M", "M2"), c("M2", "M"))) {
     expect_error(suppressWarnings(fit(2^23, order)), class = "probmed_error_inaccurate_fit")
-    expect_equal(suppressWarnings(fit(0, order))@estimate, 0.5, tolerance = 1e-5)
+    # 0.499993 on hosted macOS; the wrong result was 0.396.
+    expect_equal(suppressWarnings(fit(0, order))@estimate, 0.5, tolerance = 1e-3)
   }
 })
 
