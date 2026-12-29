@@ -53,7 +53,8 @@ The method, the evidence, the two open faults and what a next attempt needs are 
   - Review of the whole change: three reviewers (plots, upgrading, documentation), each finding reproduced by a second one. No wrong number and nothing that blocks. Fixed: NEWS on near-dependent covariates (estimates and all methods, not only `"mbco"` limits), the stop on small figures in NEWS and help,
     "GitHub-only" on the home page and in the README, the missing hint to install pak, and medfit 0.29.0 in the plots job.
     Left: with an older medfit the contour plot also draws an interpolated threshold line, which is off on coarse grids that the user supplies; 0.9.0 does the same.
-- [ ] Review of the whole change, then the pull request into `main`. The merge, tag and GitHub release wait for the author.
+- [x] Review of the whole change, then the pull request into `main`. Released 2026-12-27: PR 279 merged as 446be7e7 with all eight checks green on 536fc234 (the first run failed on macOS, because a test used `svg()`, which needs cairo); tag and GitHub release v0.10.0; live site and clean install checked.
+  - After the merge, the review of the next spec found that the known problem with covariates had been given the wrong cause. The release notes and NEWS on `dev` are corrected.
 
 ## Adversarial review of this plan (2026-12-27)
 
