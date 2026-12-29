@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.11.0 yet.
+
 # probmed 0.11.0
 
 Models with nearly dependent predictors, or with a mean far from 0 compared with its spread, such as a time stamp or a Julian day.
