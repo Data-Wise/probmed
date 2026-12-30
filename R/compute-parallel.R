@@ -675,9 +675,16 @@
       R_a <- R[seq_len(k), seq_len(k), drop = FALSE]
       R_b <- R[k + seq_len(k), k + seq_len(k), drop = FALSE]
       R_ab <- R[seq_len(k), k + seq_len(k), drop = FALSE]
-      # Robust, clustered or bootstrap standard errors, the only ones that correlate a and b paths: their covariances
-      # need not follow the residual correlation, so what they leave out cannot be told.
-      if (any(abs(R_ab) > 1e-6)) return(none)
+      # The covariances of robust, clustered or bootstrap standard errors need not follow the residual correlation, so
+      # what they leave out cannot be told. Ordinary ones follow from the residual SD of the fit as in least squares,
+      # apart from the divisor (n, n - 1 or n - p), and do not correlate a and b paths.
+      ordinary <- vapply(seq_len(k), function(j) {
+        fm <- fits[[j]]
+        n <- stats::nobs(fm)
+        least <- extract@sigma_mediators[j]^2 * stats::vcov(fm)[extract@treatment, extract@treatment] / stats::sigma(fm)^2
+        any(abs(se_a[j]^2 / least * c(1, n / (n - 1), (n - 1) / n, n / fm$df.residual, fm$df.residual / n) - 1) < 1e-4)
+      }, NA)
+      if (!startsWith(extract@source_package, "stats") && !all(ordinary, abs(R_ab) < 1e-6)) return(none)
     }
     # Shares of the standard error, on a scale where squares neither overflow nor vanish.
     from_a <- b * se_a

@@ -326,15 +326,23 @@ test_that("an SEM fit with robust standard errors gets no verdict on its interva
   M2 <- 0.5 * X + ifelse(X == 1, -0.2, 0.95) * U + ifelse(X == 1, sqrt(0.96), sqrt(1 - 0.95^2)) * stats::rnorm(n)
   d <- data.frame(X, M1, M2, Y = M1 + M2 + stats::rnorm(n))
   model <- "M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ M2"
-  run <- function(...) {
-    ex <- medfit::extract_mediation(lavaan::sem(model, d, ...), treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
+  run <- function(..., data = d) {
+    ex <- medfit::extract_mediation(lavaan::sem(model, data, ...), treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
                                     structure = "parallel")
     count_warnings(pmed(ex, method = "parametric_bootstrap", n_boot = 20, seed = 1))$value@diagnostics$parallel
   }
   expect_false(run()$interval_too_narrow)
-  robust <- run(estimator = "MLR")
-  expect_true(is.na(robust$se_ratio))
-  expect_false(isTRUE(robust$interval_too_narrow))
+  for (o in list(list(), list(information = "observed"), list(likelihood = "wishart"))) {
+    expect_equal(do.call(run, o)$se_ratio, 1, tolerance = 0.01)
+  }
+  # Each row twice, with opposite outcome residuals: the robust a and b paths are then uncorrelated, as ordinary ones are.
+  fit <- stats::lm(Y ~ X + M1 + M2, d)
+  pairs <- rbind(d, transform(d, Y = stats::fitted(fit) - stats::resid(fit)))
+  for (data in list(d, pairs)) {
+    robust <- run(estimator = "MLR", data = data)
+    expect_true(is.na(robust$se_ratio))
+    expect_false(isTRUE(robust$interval_too_narrow))
+  }
 })
 
 test_that("predictors that repeat others do not change the check", {
