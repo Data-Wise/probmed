@@ -258,6 +258,33 @@ test_that("residual covariances that lavaan estimates for some pairs only are le
   expect_true(part@diagnostics$parallel$interval_too_narrow)
   expect_equal(part@diagnostics$parallel$se_ratio, stats::sd(all@ie_boot_estimates) / stats::sd(part@ie_boot_estimates), tolerance = 0.06)
   expect_false(all@diagnostics$parallel$interval_too_narrow)
+  # A covariance fixed far from that of the data is not taken as held.
+  fixed <- boot("M1 ~~ M2\nM1 ~~ 0.01*M3\nM2 ~~ 0.01*M3")
+  expect_true(fixed@diagnostics$parallel$interval_too_narrow)
+  expect_equal(fixed@diagnostics$parallel$se_ratio, stats::sd(all@ie_boot_estimates) / stats::sd(fixed@ie_boot_estimates), tolerance = 0.06)
+})
+
+test_that("the chance statistic has a standard deviation of 1, also beside an estimated covariance", {
+  # M1 and M2 correlate at -.6 and the matrix holds that; M3 is independent of both.
+  R <- chol(matrix(c(1, -0.6, 0, -0.6, 1, 0, 0, 0, 1), 3))
+  n <- 200
+  X <- rep(0:1, n / 2)
+  set.seed(10)
+  M0 <- matrix(stats::rnorm(3 * n), n) %*% R
+  d <- data.frame(X, M1 = M0[, 1], M2 = M0[, 2], M3 = M0[, 3], Y = rowSums(M0) + stats::rnorm(n))
+  ex <- extract_parallel(d)
+  ex@b_paths <- c(1, 1, 1)
+  z <- replicate(2000, {
+    e <- stats::lm(matrix(stats::rnorm(3 * n), n) %*% R ~ X)
+    fits <- lapply(1:3, function(j) stats::lm(stats::reformulate("X", paste0("M", j)), d))
+    r <- stats::cor(stats::resid(e))
+    v <- ex@vcov
+    v["a1", "a2"] <- v["a2", "a1"] <- r[1, 2] * sqrt(v["a1", "a1"] * v["a2", "a2"])
+    ex@vcov <- v
+    .parallel_se_ratio(ex, fits, rownames(stats::model.matrix(fits[[1]])), r, "parametric_bootstrap")[["z"]]
+  })
+  expect_equal(stats::sd(z), 1, tolerance = 0.06)
+  expect_equal(mean(z), 0, tolerance = 0.08)
 })
 
 test_that("equations with other covariates: the correlation of the errors is estimated, not that of the residuals", {

@@ -682,8 +682,6 @@
     from_a <- from_a / size
     from_b <- from_b / size
     up <- upper.tri(diag(k))
-    # Pairs whose covariance the method leaves out.
-    pairs <- 2 * (outer(from_a, from_a) * crossprod(w) * (abs(R_a) < 1e-8))[up]
     used <- sum(from_a * R_a %*% from_a) + sum(from_b * R_b %*% from_b) + 2 * sum(from_a * R_ab %*% from_b)
     # Two equations with other covariates have fewer residual degrees of freedom in common (the trace of the product of
     # their residual projections), and the correlation of their residuals is smaller than that of their errors. The
@@ -693,11 +691,20 @@
     shared <- outer(seq_len(k), seq_len(k), Vectorize(function(i, j) {
       df[i] + df[j] - length(rows) + sum(crossprod(q[[i]], q[[j]])^2)
     }))[up]
-    if (!any(pairs != 0)) return(c(ratio = 1, z = 0))
-    if (any(shared[pairs != 0] < 3)) return(none)
+    # A pair whose covariance the method already holds, up to .02 as a correlation, is left out.
+    pairs <- (outer(from_a, from_a) * crossprod(w))[up]
     rho <- pmin(pmax(r[up] * sqrt(outer(df, df))[up] / shared, -1), 1)
-    added <- sum((pairs * rho)[pairs != 0])
-    out <- c(ratio = sqrt((used + added) / used), z = added / sqrt(sum((pairs^2 / shared)[pairs != 0])))
+    held <- R_a[up] != 0 & abs(R_a[up] - rho * crossprod(w)[up]) < 0.02
+    if (all(held | pairs == 0)) return(c(ratio = 1, z = 0))
+    if (any(shared[!held & pairs != 0] < 3)) return(none)
+    added <- 2 * sum((pairs * rho - (outer(from_a, from_a) * R_a)[up])[!held])
+    # The variance of `added` without other correlations than those held, which make the residual correlations dependent.
+    P <- S <- matrix(0, k, k)
+    P[up] <- ifelse(held, rho, 0)
+    S[up] <- ifelse(held | pairs == 0, 0, pairs / sqrt(pmax(shared, 1)))
+    P <- P + t(P) + diag(k)
+    S <- (S + t(S)) %*% P
+    out <- c(ratio = sqrt((used + added) / used), z = added / sqrt(2 * sum(S * t(S))))
     if (all(is.finite(out))) out else none
   }, error = function(e) none, warning = function(e) none)
 }
