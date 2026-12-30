@@ -11,17 +11,21 @@ hold the column fixed while the mediator varies and lose the interaction part
 of the mediated effect. .product_column() asks, for each mediator and for
 one outcome-model column at a time, whether the column equals
 (X - mean(X)) * (M - mean(M)) up to a linear function of the treatment and
-the mediators, so a rescaled or centered product is found too. Testing one
-column at a time matters: a joint test flags additive models with a few
-discrete covariates in small samples."><meta property="og:description" content="A column that equals the product of the treatment and a mediator, entered
+the mediators, so a rescaled or centered product is found too. Then
+.product_together() asks whether all covariates together contain the product,
+as X * M + C and C do. That joint test flags additive models with a few
+discrete covariates in small samples, so it needs at least 10 more distinct
+rows than coefficients."><meta property="og:description" content="A column that equals the product of the treatment and a mediator, entered
 under its own name, makes the model an interaction model, but probmed would
 hold the column fixed while the mediator varies and lose the interaction part
 of the mediated effect. .product_column() asks, for each mediator and for
 one outcome-model column at a time, whether the column equals
 (X - mean(X)) * (M - mean(M)) up to a linear function of the treatment and
-the mediators, so a rescaled or centered product is found too. Testing one
-column at a time matters: a joint test flags additive models with a few
-discrete covariates in small samples."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+the mediators, so a rescaled or centered product is found too. Then
+.product_together() asks whether all covariates together contain the product,
+as X * M + C and C do. That joint test flags additive models with a few
+discrete covariates in small samples, so it needs at least 10 more distinct
+rows than coefficients."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -100,14 +104,20 @@ hold the column fixed while the mediator varies and lose the interaction part
 of the mediated effect. <code>.product_column()</code> asks, for each mediator and for
 one outcome-model column at a time, whether the column equals
 <code>(X - mean(X)) * (M - mean(M))</code> up to a linear function of the treatment and
-the mediators, so a rescaled or centered product is found too. Testing one
-column at a time matters: a joint test flags additive models with a few
-discrete covariates in small samples.</p>
+the mediators, so a rescaled or centered product is found too. Then
+<code>.product_together()</code> asks whether all covariates together contain the product,
+as <code>X * M + C</code> and <code>C</code> do. That joint test flags additive models with a few
+discrete covariates in small samples, so it needs at least 10 more distinct
+rows than coefficients.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.product_column</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.product_together</span><span class="op">(</span><span class="va">covariates</span>, <span class="va">main</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.center_scale</span><span class="op">(</span><span class="va">v</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.product_design</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
 <span></span>
@@ -118,6 +128,8 @@ discrete covariates in small samples.</p>
 <span><span class="fu">.product_column_text</span><span class="op">(</span><span class="va">extract</span>, <span class="va">mediator</span>, <span class="va">column</span>, issue <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.product_column_advice</span><span class="op">(</span><span class="va">treatment</span>, <span class="va">mediator</span>, <span class="va">column</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.and_names</span><span class="op">(</span><span class="va">names</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.product_term</span><span class="op">(</span><span class="va">treatment</span>, <span class="va">mediator</span><span class="op">)</span></span>
 <span></span>
@@ -134,16 +146,21 @@ discrete covariates in small samples.</p>
 <dd><p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code> or <code><a href="https://data-wise.github.io/medfit/reference/ParallelMediationData.html" class="external-link">medfit::ParallelMediationData</a></code>.</p></dd>
 
 
-<dt id="arg-z">z<a class="anchor" aria-label="anchor" href="#arg-z"></a></dt>
-<dd><p>One column.</p></dd>
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p>A matrix with the covariates' columns, named.</p></dd>
 
 
 <dt id="arg-main">main<a class="anchor" aria-label="anchor" href="#arg-main"></a></dt>
 <dd><p>The columns of the treatment (first) and the mediators.</p></dd>
 
 
+<dt id="arg-z">z<a class="anchor" aria-label="anchor" href="#arg-z"></a></dt>
+<dd><p>One column.</p></dd>
+
+
 <dt id="arg-mediator-column">mediator, column<a class="anchor" aria-label="anchor" href="#arg-mediator-column"></a></dt>
-<dd><p>The mediator and the column found.</p></dd>
+<dd><p>The mediator and the column found; more than one column when only together
+they contain the product.</p></dd>
 
 
 <dt id="arg-issue">issue<a class="anchor" aria-label="anchor" href="#arg-issue"></a></dt>
@@ -153,6 +170,10 @@ discrete covariates in small samples.</p>
 <dt id="arg-treatment">treatment<a class="anchor" aria-label="anchor" href="#arg-treatment"></a></dt>
 <dd><p>The treatment name.</p></dd>
 
+
+<dt id="arg-names">names<a class="anchor" aria-label="anchor" href="#arg-names"></a></dt>
+<dd><p>Variable names.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -160,6 +181,10 @@ discrete covariates in small samples.</p>
 <code>.product_column_text()</code>: the first part of the message.
 <code>.product_column_advice()</code>: what to write instead, for a supported model.
 <code>.product_column_stop()</code>: <code>NULL</code>, invisibly, or an error.</p>
+<p><code>.product_together()</code>: <code>NULL</code>, or a list with <code>index</code> (of the mediator) and <code>columns</code> (the names
+of the covariates that take part).</p>
+<p><code>.center_scale()</code>: <code>v</code> centered, with largest absolute value 1, so that squares and products stay
+in the double range.</p>
 <p><code>.product_design()</code>: <code>NULL</code> when the treatment or a mediator cannot be rebuilt, or a list with
 <code>main</code> (their columns), <code>mediators</code> and <code>column()</code>, which returns the column behind a label.</p>
 <p><code>.two_arms()</code>: for a treatment such as <code>factor(X)1</code>, or a factor with contrasts such as
@@ -167,6 +192,7 @@ discrete covariates in small samples.</p>
 gives the same product up to a linear function, so the label is not evaluated.</p>
 <p><code>.product_match()</code>: the index of the mediator whose product with the treatment <code>z</code> is, up to a
 linear function of <code>main</code>, or <code>NULL</code>.</p>
+<p><code>.and_names()</code>: the names in backquotes, as <code>`a`, `b` and `c`</code>.</p>
 <p><code>.takes_interaction()</code>: does the formula interface accept <code>X:M</code> for this model?</p>
     </div>
     <div class="section level2">

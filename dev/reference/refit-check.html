@@ -23,7 +23,9 @@ Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or fa
 looked up in the object, not in the installed medfit: an extract may have been saved under another
 version. The attribute probmed_equations replaces it when .xm_as_mediation() could not store it.
 What is not recorded is unknown, never &quot;plain&quot;. The record is not evaluated or checked against the
-data, and it does not see later edits, so the refit check stays."><meta property="og:description" content="An extract may be edited, and one from medfit before 0.27.0 has no
+data, and it does not see later edits, so the refit check stays.
+Without medfit's record of the mediator equation, only the refit tells M ~ X from log(M) ~ X. When
+that cannot run either, the note names each such mediator. An SEM names its response and needs no note."><meta property="og:description" content="An extract may be edited, and one from medfit before 0.27.0 has no
 record of weights or an offset (see .recorded_fit() for the record), so
 pmed() refits each equation without weights on extract@data, using the
 design that the computing methods use (the saved design of a
@@ -41,7 +43,9 @@ Only a plain logical column is recognized, not a term such as C &amp;gt; 0 or fa
 looked up in the object, not in the installed medfit: an extract may have been saved under another
 version. The attribute probmed_equations replaces it when .xm_as_mediation() could not store it.
 What is not recorded is unknown, never &quot;plain&quot;. The record is not evaluated or checked against the
-data, and it does not see later edits, so the refit check stays."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+data, and it does not see later edits, so the refit check stays.
+Without medfit's record of the mediator equation, only the refit tells M ~ X from log(M) ~ X. When
+that cannot run either, the note names each such mediator. An SEM names its response and needs no note."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -133,6 +137,8 @@ looked up in the object, not in the installed medfit: an extract may have been s
 version. The attribute <code>probmed_equations</code> replaces it when <code><a href="dot-xm_as_mediation.html">.xm_as_mediation()</a></code> could not store it.
 What is not recorded is unknown, never "plain". The record is not evaluated or checked against the
 data, and it does not see later edits, so the refit check stays.</p>
+<p>Without medfit's record of the mediator equation, only the refit tells <code>M ~ X</code> from <code>log(M) ~ X</code>. When
+that cannot run either, the note names each such mediator. An SEM names its response and needs no note.</p>
     </div>
 
     <div class="section level2">
@@ -155,7 +161,9 @@ data, and it does not see later edits, so the refit check stays.</p>
 <span></span>
 <span><span class="fu">.refit_stop</span><span class="op">(</span><span class="va">check</span>, <span class="va">extract</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">.refit_warn</span><span class="op">(</span><span class="va">check</span>, <span class="va">extract</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">.refit_warn</span><span class="op">(</span><span class="va">check</span>, <span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.response_note</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -225,6 +233,7 @@ count as none, because <code>n * w / sum(w)</code> rounds. An offset counts as n
 in every row, because it has the units of the response.</p>
 <p><code>.recorded_fit()</code>: a list with <code>found</code>, a phrase that names an equation with weights or an
 offset, or <code>NULL</code>; and <code>plain</code>, <code>TRUE</code> only when every equation is recorded without them.</p>
+<p><code>.response_note()</code>: a sentence that starts with a space, or <code>NULL</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

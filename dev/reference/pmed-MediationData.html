@@ -139,7 +139,8 @@ matrix passed to <code>lm(contrasts = )</code> can stop as well.</p>
 indicators, such as one with sum contrasts. Use the default contrasts or the formula
 interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.</p></li>
 <li><p>A mediator model fitted for a transformed mediator, such as <code>log(M) ~ X</code>. Only medfit
-0.27.0 or later records the response. Another spelling of <code>M</code>, such as <code>I(M)</code>, or <code>factor(M)</code> for a
+0.27.0 or later records the response. Without the record the refit finds such a model, and when
+the refit of the mediator model cannot run, a warning says that this was not checked. Another spelling of <code>M</code>, such as <code>I(M)</code>, or <code>factor(M)</code> for a
 binary mediator, is accepted when the refit confirms the model.</p></li>
 <li><p>An outcome model that uses a stored product of the treatment and the mediator inside another
 term, such as <code>poly(XM, 2)</code>; see <code><a href="pmed.html">pmed()</a></code> for a formula.</p></li>

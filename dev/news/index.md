@@ -2,7 +2,42 @@
 
 ## probmed (development version)
 
-- No user-visible changes since 0.11.0 yet.
+It finds more models for which
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+gave a wrong P_med. All other results stay the same.
+
+- **[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  stops when the covariates contain the product of treatment and
+  mediator only together,** such as `H <- X * M + C` in a model that
+  also has `C`. Before, P_med was wrong without a message: 0.537 instead
+  of 0.601 in our example. This applies to all methods, to the formula
+  interface and to extracts, to parallel models and to
+  [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/dev/reference/pmed_probability_sensitivity.md)
+  ([\#219](https://github.com/data-wise/probmed/issues/219)). **Rerun
+  results of models with a covariate that you built from the treatment
+  and a mediator,** with `X * M` in the outcome formula instead. The
+  check needs at least 10 more distinct rows of data than the model has
+  coefficients. Rarely, covariates match the product by chance, when
+  some combinations of their values are rare;
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  then stops too.
+  [`?"pmed-formula"`](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md)
+  lists the products that are still not found.
+- **`log(M)` as the mediator’s response:**
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  already stops for such an extract when medfit 0.27.0 or later made it.
+  With an earlier medfit, including the one on CRAN, and a mediator
+  model that
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  cannot refit, such as one with `poly(C, 2)`, the result can be wrong.
+  The warning now says so
+  ([\#247](https://github.com/data-wise/probmed/issues/247)).
+- **lavaan fits with sampling weights and
+  `method = "nonparametric_bootstrap"`:** the warning about the
+  unweighted refits now also appears when the weights change the
+  residual standard deviations and not the paths
+  ([\#219](https://github.com/data-wise/probmed/issues/219)). The
+  numbers do not change.
 
 ## probmed 0.11.0
 
@@ -71,8 +106,10 @@ compared with its spread, such as a time stamp or a Julian day.
 
 - **Several mediators with `method = "mbco"`:** the limits can still be
   too narrow or missing when paths are near zero
-  ([\#248](https://github.com/data-wise/probmed/issues/248)). Compare
-  them with `"parametric_bootstrap"`.
+  ([\#248](https://github.com/data-wise/probmed/issues/248)). In small
+  samples (about 10 to 50 rows) with strongly correlated mediators,
+  P_med limits can also be too narrow although their status is `"ok"`.
+  Compare them with `"parametric_bootstrap"`.
 
 ## probmed 0.10.1
 

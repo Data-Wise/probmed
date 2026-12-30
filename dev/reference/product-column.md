@@ -7,13 +7,19 @@ the interaction part of the mediated effect. `.product_column()` asks,
 for each mediator and for one outcome-model column at a time, whether
 the column equals `(X - mean(X)) * (M - mean(M))` up to a linear
 function of the treatment and the mediators, so a rescaled or centered
-product is found too. Testing one column at a time matters: a joint test
-flags additive models with a few discrete covariates in small samples.
+product is found too. Then `.product_together()` asks whether all
+covariates together contain the product, as `X * M + C` and `C` do. That
+joint test flags additive models with a few discrete covariates in small
+samples, so it needs at least 10 more distinct rows than coefficients.
 
 ## Usage
 
 ``` r
 .product_column(extract)
+
+.product_together(covariates, main)
+
+.center_scale(v)
 
 .product_design(extract)
 
@@ -24,6 +30,8 @@ flags additive models with a few discrete covariates in small samples.
 .product_column_text(extract, mediator, column, issue = TRUE)
 
 .product_column_advice(treatment, mediator, column)
+
+.and_names(names)
 
 .product_term(treatment, mediator)
 
@@ -41,17 +49,22 @@ flags additive models with a few discrete covariates in small samples.
   or
   [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html).
 
-- z:
+- covariates:
 
-  One column.
+  A matrix with the covariates' columns, named.
 
 - main:
 
   The columns of the treatment (first) and the mediators.
 
+- z:
+
+  One column.
+
 - mediator, column:
 
-  The mediator and the column found.
+  The mediator and the column found; more than one column when only
+  together they contain the product.
 
 - issue:
 
@@ -61,12 +74,22 @@ flags additive models with a few discrete covariates in small samples.
 
   The treatment name.
 
+- names:
+
+  Variable names.
+
 ## Value
 
 `.product_column()`: `NULL`, or a list with `mediator` and `column`.
 `.product_column_text()`: the first part of the message.
 `.product_column_advice()`: what to write instead, for a supported
 model. `.product_column_stop()`: `NULL`, invisibly, or an error.
+
+`.product_together()`: `NULL`, or a list with `index` (of the mediator)
+and `columns` (the names of the covariates that take part).
+
+`.center_scale()`: `v` centered, with largest absolute value 1, so that
+squares and products stay in the double range.
 
 `.product_design()`: `NULL` when the treatment or a mediator cannot be
 rebuilt, or a list with `main` (their columns), `mediators` and
@@ -79,6 +102,8 @@ to a linear function, so the label is not evaluated.
 
 `.product_match()`: the index of the mediator whose product with the
 treatment `z` is, up to a linear function of `main`, or `NULL`.
+
+`.and_names()`: the names in backquotes, as `` `a`, `b` and `c` ``.
 
 `.takes_interaction()`: does the formula interface accept `X:M` for this
 model?

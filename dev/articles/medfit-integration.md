@@ -262,6 +262,10 @@ res_poly <- pmed(ex_poly, method = "plugin", seed = 1)
 #> the model column `poly(C, 2)1` from the stored data. Refit with
 #> namespace-qualified transformations.). The estimate assumes unweighted fits
 #> without offsets; the formula interface of pmed() checks this (GitHub #209).
+#> pmed() also could not check that the mediator model was fitted for `M` itself
+#> and not for a transformed mediator such as log(M). If it was, P_med is wrong.
+#> Extract the models again with medfit 0.27.0 or later, which records this
+#> (GitHub #247).
 res_poly@diagnostics$refit_verified
 #> [1] NA
 pmed(ex_poly, method = "nonparametric_bootstrap", n_boot = 100, seed = 1)

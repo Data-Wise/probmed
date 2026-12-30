@@ -29,6 +29,10 @@ could not store it. What is not recorded is unknown, never "plain". The
 record is not evaluated or checked against the data, and it does not see
 later edits, so the refit check stays.
 
+Without medfit's record of the mediator equation, only the refit tells
+`M ~ X` from `log(M) ~ X`. When that cannot run either, the note names
+each such mediator. An SEM names its response and needs no note.
+
 ## Usage
 
 ``` r
@@ -51,6 +55,8 @@ later edits, so the refit check stays.
 .refit_stop(check, extract)
 
 .refit_warn(check, extract)
+
+.response_note(extract)
 ```
 
 ## Arguments
@@ -130,3 +136,5 @@ has the units of the response.
 `.recorded_fit()`: a list with `found`, a phrase that names an equation
 with weights or an offset, or `NULL`; and `plain`, `TRUE` only when
 every equation is recorded without them.
+
+`.response_note()`: a sentence that starts with a space, or `NULL`.

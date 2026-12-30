@@ -48,8 +48,10 @@ be wrong (GitHub \#247):
 
 - A mediator model fitted for a transformed mediator, such as
   `log(M) ~ X`. Only medfit 0.27.0 or later records the response.
-  Another spelling of `M`, such as `I(M)`, or `factor(M)` for a binary
-  mediator, is accepted when the refit confirms the model.
+  Without the record the refit finds such a model, and when the refit of
+  the mediator model cannot run, a warning says that this was not
+  checked. Another spelling of `M`, such as `I(M)`, or `factor(M)` for a
+  binary mediator, is accepted when the refit confirms the model.
 
 - An outcome model that uses a stored product of the treatment and the
   mediator inside another term, such as `poly(XM, 2)`; see
