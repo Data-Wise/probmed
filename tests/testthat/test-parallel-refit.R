@@ -240,6 +240,7 @@ test_that("hand-built extracts with missing pieces run unverified or verified, n
   ex <- p218_extract(stats::lm(M ~ X, d), stats::lm(M2 ~ X, d),
                      stats::lm(Y ~ X + M + M2, d), d)
   want <- p218_run(ex, "plugin")@estimate
+  independent <- p218_run(ex, "plugin")@diagnostics$parallel$estimate_independent_residuals
   # The sample size plays no part in the comparison.
   no_n <- ex
   S7::props(no_n) <- list(n_obs = NA_integer_, converged = logical(0))
@@ -266,7 +267,9 @@ test_that("hand-built extracts with missing pieces run unverified or verified, n
   no_rows@data <- d[0, ]
   for (bad in list(no_names, rows_only, na_cov, no_preds, no_source, odd_preds, no_rows)) {
     res <- p218_warnings(p218_run(bad, "plugin"))
-    expect_equal(res$value@estimate, want)
+    # Without usable data or predictors the residual correlation is unknown.
+    known <- identical(res$value@diagnostics$parallel$residual_covariance, "data")
+    expect_equal(res$value@estimate, if (known) want else independent)
     expect_true(is.na(res$value@diagnostics$refit_verified))
     expect_length(res$refit, 1L)
   }
@@ -382,7 +385,8 @@ test_that("terms that cancel or only resemble a transformation still run", {
   s <- c(stats::sigma(m1), stats::sigma(m2))
   sy <- stats::sigma(stats::lm(Y ~ X + I(X^2) + M + M2, d))
   expect_equal(p218_run(ex, "plugin")@estimate,
-               stats::pnorm(sum(a * b) / sqrt(2 * sum(b^2 * s^2) + 2 * sy^2)))
+               stats::pnorm(sum(a * b) / sqrt(2 * stats::var(drop(cbind(stats::resid(m1), stats::resid(m2)) %*% b)) *
+                                                (nrow(d) - 1) / (nrow(d) - 2) + 2 * sy^2)))
   # A factor level or a column name that contains a variable name is a covariate.
   ex <- p218_extract(stats::lm(M ~ X + G + `X-lag` + log(abs(C)), d), m2,
                      stats::lm(Y ~ X + M + M2 + G, d), d)
@@ -421,7 +425,8 @@ test_that("a factor level that names a variable is not a transformed term", {
     b <- stats::coef(y)[c("M", "M2")]
     s <- c(stats::sigma(fit), stats::sigma(m2))
     truth <- stats::pnorm(sum(a * b) / sqrt(2 * sum(b^2 * s^2) + 2 * stats::sigma(y)^2))
-    expect_equal(suppressWarnings(p218_run(ex, "plugin"))@estimate, truth, info = deparse1(f))
+    run <- suppressWarnings(p218_run(ex, "plugin"))
+    expect_equal(run@diagnostics$parallel$estimate_independent_residuals %||% run@estimate, truth, info = deparse1(f))
   }
   # Without stored data only the label is known.
   d$ph[d$ph == "w:X"] <- "post"
@@ -565,7 +570,7 @@ test_that("the other levels of a treatment factor made in the formula do not sto
     out
   }
   plug <- function(ex) suppressWarnings(pmed(ex, method = "plugin"))@estimate
-  closed <- function(ex) .pmed_parallel_closed(ex@a_paths, ex@b_paths, ex@sigma_mediators, ex@sigma_y, 1)
+  closed <- function(ex) .pmed_parallel_closed(ex@a_paths, ex@b_paths, ex@sigma_mediators, ex@sigma_y, 1, .parallel_covariance(ex)$r)
   for (data in c("given", "omitted", "null")) {
     for (main in c("relevel(lev, \"lo\")", "stats::relevel(lev, \"lo\")", "droplevels(lev)", "as.character(lev)",
                    "base::factor(lev)", "C(lev)", "I(lev == \"hi\") + I(lev == \"lo\")",

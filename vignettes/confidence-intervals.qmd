@@ -32,7 +32,7 @@ numbers for the natural indirect effect from [another one](#natural-indirect-eff
 | Quick look, no interval | `"plugin"` | Point estimate only |
 | Gaussian M and Y, default | `"parametric_bootstrap"` | Fast; samples from N(theta, Sigma) |
 | Normality questionable | `"nonparametric_bootstrap"` | Resamples rows and refits |
-| Gaussian with covariates, want a deterministic interval | `"mbco"` | Likelihood-ratio inversion; evaluated on a finite calibration design |
+| Gaussian with covariates, want a deterministic interval | `"mbco"` | Likelihood-ratio inversion; evaluated on a finite calibration design. Several mediators: assumes that their residuals are not correlated |
 | Binary M or Y with covariates | `"model_bootstrap"` | Re-estimates residual scales on simulated data |
 
 The nonparametric and model bootstraps require at least 99% valid draws for intervals.

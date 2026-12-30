@@ -4,7 +4,15 @@
 \alias{.pmed_parallel_closed}
 \title{Closed-form joint P_med for parallel mediators (Gaussian).}
 \usage{
-.pmed_parallel_closed(a_vec, b_vec, sigma_m_vec, sigma_y, delta)
+.pmed_parallel_closed(
+  a_vec,
+  b_vec,
+  sigma_m_vec,
+  sigma_y,
+  delta,
+  r = NULL,
+  scales = c(1, 1)
+)
 }
 \arguments{
 \item{a_vec, b_vec}{Length-k path vectors (X -> Mj, Mj -> Y).}
@@ -14,6 +22,11 @@
 \item{sigma_y}{Outcome residual SD (scalar).}
 
 \item{delta}{Treatment contrast \code{x_value - x_ref}.}
+
+\item{r}{Correlation matrix of the mediator residuals; \code{NULL} for independent ones.}
+
+\item{scales}{Factors for the mediators' part of the variance and for \code{sigma_y^2}: a draw of these variances
+relative to their estimates.}
 }
 \value{
 Scalar joint P_med in \verb{[0, 1]}.
@@ -21,7 +34,8 @@ Scalar joint P_med in \verb{[0, 1]}.
 \description{
 For k parallel mediators with treatment fixed at the treated level for both
 potential outcomes, \code{Y_t - Y_c ~ N(delta * sum(a*b), 2*sum(b^2*Vm) + 2*Vy)},
-so the joint P_med is \code{Phi(delta*sum(a*b) / sqrt(2*sum(b^2*Vm) + 2*Vy))}.
+so the joint P_med is \code{Phi(delta*sum(a*b) / sqrt(2*sum(b^2*Vm) + 2*Vy))}. That is for independent mediator
+residuals; with their correlation matrix \code{r}, \code{sum(b^2*Vm)} becomes \verb{v'rv} with \code{v = b*sigma_m}.
 Recovers the single-mediator formula at k = 1.
 }
 \keyword{internal}

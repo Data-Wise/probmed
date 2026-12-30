@@ -1,0 +1,161 @@
+#' Residuals of all mediators from one regression, and their correlation
+#'
+#' With the same covariates in every mediator model these are the usual residuals. With different ones the usual
+#' residuals of two models share only part of their degrees of freedom, and their correlation is too small. The
+#' regression on the treatment and all covariates of all models together does not have that problem.
+#' @param designs One list per mediator model, from `.fit_design()`: the design `X`, the mediator `y` and the names of
+#'   the `rows`.
+#' @return A list with the correlation matrix `r` (`NaN` where it is undefined) and the residual degrees of freedom
+#'   `nu`; `NULL` when the models use different rows.
+#' @keywords internal
+.common_residuals <- function(designs) {
+  rows <- lapply(designs, `[[`, "rows")
+  if (!all(vapply(rows[-1L], identical, NA, rows[[1L]]))) return(NULL)
+  columns <- lapply(designs, function(d) sort(colnames(d$X)))
+  same <- all(vapply(columns[-1L], identical, NA, columns[[1L]]))
+  q <- qr(if (same) designs[[1L]]$X else do.call(cbind, lapply(designs, `[[`, "X")))
+  E <- qr.resid(q, vapply(designs, `[[`, numeric(length(rows[[1L]])), "y"))
+  E <- sweep(E, 2L, apply(abs(E), 2L, max), "/")
+  r <- crossprod(sweep(E, 2L, sqrt(colSums(E^2)), "/"))
+  diag(r)[is.finite(diag(r))] <- 1
+  list(r = unname(r), nu = length(rows[[1L]]) - q$rank)
+}
+
+#' @rdname dot-common_residuals
+#' @param fm An `lm()` fit.
+#' @keywords internal
+.fit_design <- function(fm) {
+  list(X = stats::model.matrix(fm), y = as.numeric(stats::model.response(fm$model)), rows = rownames(fm$model))
+}
+
+#' Designs of the mediator models of an extract with factors
+#'
+#' `.label_formula()` needs predictors that are columns of the data. A factor, as treatment or covariate, is not: its
+#' coefficients are named after its levels. The refit check rebuilds such a design and compares every coefficient,
+#' standard error and residual SD with the extract, so a design that passes it is the fitted one, not a guess.
+#' @return As `designs` in `.common_residuals()`, or `NULL`.
+#' @keywords internal
+.checked_designs <- function(extract) {
+  if (!isTRUE(.parallel_refit_agreement(extract)$status)) return(NULL)
+  lapply(seq_along(extract@mediators), function(j) {
+    X <- .refit_design(.parallel_view(extract, j), "m")$m
+    y <- extract@data[[extract@mediators[j]]]
+    kept <- which(stats::complete.cases(X) & !is.na(y))
+    list(X = X[kept, , drop = FALSE], y = as.numeric(y)[kept], rows = as.character(kept))
+  })
+}
+
+#' Residual covariance of the mediators, and what the default method draws from
+#'
+#' Several mediators are one vector within a world, so P_med needs the covariance of their residuals, and the `a`
+#' paths of two mediators are correlated: `cor(a_i, a_j) = r_ij * w_i'w_j / (|w_i| |w_j|)`, where `a_j = w_j'M_j` is
+#' least squares. Derivation and evidence: tasks/SPEC-correlated-mediators-2026-12-30.md.
+#'
+#' The covariance matrix of an `lm()` extract gets those correlations. An SEM extract needs more care: its standard
+#' errors of the `b` paths are wrong when the model leaves `M1 ~~ M2` out or fixes it at another value, and a fixed
+#' value cannot be told from an estimated one. So when least squares reproduces the fit and its standard errors are
+#' ordinary, the matrix of least squares replaces it. Robust, clustered and bootstrap standard errors are kept.
+#' @param extract A `medfit::ParallelMediationData`.
+#' @param a_paths `FALSE` skips the comparison with the extract's `a` paths; for tests.
+#' @return A list. `ok` is `FALSE` when the covariance is not available, with the `reason`. `r` and `nu` as in `.common_residuals()`, `cos_w` the cosines between the `w`, `df_y` the residual degrees of freedom of the outcome
+#'   model, `V` the covariance matrix of the `a` and `b` paths to draw from (`NULL` when the extract has none), and
+#'   `draw_matrix` where it comes from. `NULL` with one mediator.
+#' @keywords internal
+.parallel_covariance <- function(extract, a_paths = TRUE) {
+  k <- length(extract@mediators)
+  if (k < 2L) return(NULL)
+  # With `r = NULL`: `$r` alone would find `reason`.
+  no <- function(reason) list(ok = FALSE, reason = reason, r = NULL)
+  if (is.null(extract@data)) return(no("no data in the extract"))
+  # Only the mediator models are rebuilt: a factor in the outcome model must not disable this.
+  fits <- tryCatch(suppressWarnings(lapply(seq_len(k), function(j) {
+    preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
+    stats::lm(.label_formula(preds, extract@mediators[j], extract@data), extract@data)
+  })), error = function(e) NULL)
+  if (is.null(fits)) {
+    designs <- tryCatch(suppressWarnings(.checked_designs(extract)), error = function(e) NULL)
+    if (is.null(designs)) return(no("the mediator models could not be rebuilt from the data"))
+  } else {
+    designs <- lapply(fits, .fit_design)
+  }
+  # They must be the fitted ones (GitHub #210: a function such as log() redefined when the model was fitted gives a
+  # different design). Compare the a paths with the tolerance of the reproducibility check.
+  tx <- extract@treatment
+  a_re <- vapply(designs, function(d) unname(qr.coef(qr(d$X), d$y)[tx]), numeric(1))
+  scale_a <- vapply(designs, function(d) stats::sd(d$y) / stats::sd(d$X[, tx]), numeric(1))
+  tol_a <- 1e-4 * pmax(abs(extract@a_paths), abs(a_re), 1e-3 * scale_a, na.rm = TRUE)
+  if (a_paths && (anyNA(a_re) || any(abs(a_re - extract@a_paths) > tol_a))) {
+    return(no("the mediator models rebuilt from the data do not reproduce the extract's a paths"))
+  }
+  common <- .common_residuals(designs)
+  if (is.null(common)) return(no("the mediator models use different rows of the data"))
+  if (common$nu < 3L) return(no("too few residual degrees of freedom to correlate the mediator residuals"))
+  if (!all(is.finite(common$r))) return(no("the mediator residual correlation is undefined"))
+
+  nm <- unlist(.pmed_parallel_coef_names(extract), use.names = FALSE)
+  a <- seq_len(k)
+  known <- all(nm %in% rownames(extract@vcov)) && all(nm %in% colnames(extract@vcov))
+  given <- if (known) extract@vcov[nm, nm, drop = FALSE]
+  out <- c(list(ok = TRUE, reason = NA_character_), common)
+  # The standard errors of the a paths and their correlation, by least squares.
+  w <- vapply(designs, function(d) {
+    D <- d$X
+    at <- match(tx, colnames(D))
+    x <- if (ncol(D) > 1L) qr.resid(qr(D[, -at, drop = FALSE]), D[, at]) else D[, at]
+    x <- x / max(abs(x))
+    unname(x / sqrt(sum(x^2)))
+  }, numeric(length(designs[[1L]]$y)))
+  out$cos_w <- crossprod(w)
+  R_a <- common$r * out$cos_w
+  diag(R_a) <- 1
+  joined <- function(se_a, V_b) {
+    V <- matrix(0, 2L * k, 2L * k, dimnames = list(nm, nm))
+    V[a, a] <- t(R_a * se_a) * se_a
+    V[-a, -a] <- V_b
+    V
+  }
+
+  if (startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE) {
+    fitted_y <- grep("^y_", names(extract@estimates), value = TRUE)
+    p <- if (length(fitted_y)) sum(!is.na(extract@estimates[fitted_y])) else 1L + length(extract@outcome_predictors)
+    n <- if (length(extract@n_obs) == 1L && is.finite(extract@n_obs)) extract@n_obs else length(designs[[1L]]$y)
+    out$df_y <- n - p
+    if (!is.null(given)) out$V <- joined(sqrt(diag(given)[a]), given[-a, -a])
+    out$draw_matrix <- "extract+correlation"
+    return(out)
+  }
+
+  if (is.null(fits)) return(no("the mediator models could not be rebuilt from the data"))
+  # An SEM extract: least squares must reproduce the paths and the residual SDs, these with a known divisor.
+  sem <- "least squares on the data does not reproduce this SEM fit"
+  if (inherits(try(.pmed_parallel_require_reproducible(extract, "nonparametric_bootstrap"), silent = TRUE), "try-error")) {
+    return(no(sem))
+  }
+  fits_y <- .pmed_parallel_refit(extract)$y
+  divided <- function(value, rss, fm, tolerance) {
+    n <- stats::nobs(fm)
+    any(abs(value * c(n, n - 1, fm$df.residual) / rss - 1) <= tolerance)
+  }
+  sds <- c(extract@sigma_mediators, extract@sigma_y)
+  divisor <- mapply(function(s, fm) divided(s^2, stats::deviance(fm), fm, 1e-3), sds, c(fits, list(fits_y)))
+  if (!all(divisor)) return(no(sem))
+  out$df_y <- fits_y$df.residual
+  if (is.null(given)) return(out)
+  # Ordinary standard errors follow from the residual SD of the fit as in least squares, apart from the divisor. A
+  # robust one can look the same in constructed data; then the matrix of least squares is used.
+  usual <- function(j) {
+    fm <- fits[[j]]
+    n <- stats::nobs(fm)
+    least <- extract@sigma_mediators[j]^2 * stats::vcov(fm)[tx, tx] / stats::sigma(fm)^2
+    any(abs(given[j, j] / least * c(1, n / (n - 1), (n - 1) / n, n / fm$df.residual, fm$df.residual / n) - 1) < 1e-4)
+  }
+  ordinary <- all(vapply(a, usual, NA)) &&
+    all(abs(.coef_correlation(given)$R[a, -a]) < 1e-6)
+  out$draw_matrix <- if (ordinary %in% TRUE) "least_squares" else "extract"
+  out$V <- if (ordinary %in% TRUE) {
+    joined(sqrt(diag(given)[a]), stats::vcov(fits_y)[extract@mediators, extract@mediators])
+  } else {
+    given
+  }
+  out
+}

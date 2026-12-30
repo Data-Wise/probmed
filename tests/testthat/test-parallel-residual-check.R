@@ -1,5 +1,6 @@
 # The correlated-residual check of parallel models must not be skipped in silence (#247). The check itself
-# is the one of 0.7.4: rebuilding more models went wrong in ways the extract cannot reveal.
+# is the one of 0.7.4: rebuilding more models went wrong in ways the extract cannot reveal. Since 0.13.0 only "mbco"
+# assumes independent residuals (tasks/SPEC-correlated-mediators-2026-12-30.md; test-parallel-covariance.R).
 # Codex review data: residual correlation about -0.94.
 
 residual_check_data <- function(n = 500) {
@@ -42,9 +43,7 @@ test_that("a check that cannot run says so once", {
   d <- residual_check_data()
   no_data <- residual_check_extract(d, "C")$ex
   no_data@data <- NULL
-  cases <- list(factor = residual_check_extract(d, "G")$ex, logical = residual_check_extract(d, "L")$ex,
-                treatment = residual_check_extract(d, "C", "arm", "arm1")$ex,
-                poly = residual_check_extract(d, "poly(C, 2)")$ex, no_data = no_data)
+  cases <- list(poly = residual_check_extract(d, "poly(C, 2)")$ex, no_data = no_data)
   for (nm in names(cases)) {
     for (method in c("plugin", "parametric_bootstrap")) {
       res <- count_warnings(pmed(cases[[nm]], method = method, n_boot = 20, seed = 1))
@@ -54,7 +53,16 @@ test_that("a check that cannot run says so once", {
   }
 })
 
-test_that("a dummy for every treatment level stops, and no intercept with a reference arm is not compared", {
+test_that("factors and logicals are checked, because the refit check confirms their designs", {
+  d <- residual_check_data()
+  for (case in list(residual_check_extract(d, "G"), residual_check_extract(d, "L"), residual_check_extract(d, "C", "arm", "arm1"))) {
+    res <- count_warnings(pmed(case$ex, method = "plugin"))
+    expect_equal(c(res$correlated, res$unchecked), c(0L, 0L))
+    expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-8)
+  }
+})
+
+test_that("a dummy for every treatment level stops, and no intercept with a reference arm is checked", {
   # Without an intercept the a path can be the mean of an arm, not a difference (#247).
   d <- residual_check_data()
   extract <- function(rhs) {
@@ -64,7 +72,9 @@ test_that("a dummy for every treatment level stops, and no intercept with a refe
   }
   expect_error(pmed(extract("0 + arm"), method = "plugin"), "a coefficient for every level of the treatment")
   res <- count_warnings(pmed(extract("0 + G + arm"), method = "plugin"))
-  expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+  expect_equal(c(res$correlated, res$unchecked), c(0L, 0L))
+  r <- stats::cor(stats::resid(stats::lm(cbind(M1, M2) ~ G + arm, d)))[1, 2]
+  expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -r, tolerance = 1e-8)
 })
 
 test_that("models that can be rebuilt keep the check", {
@@ -77,14 +87,15 @@ test_that("models that can be rebuilt keep the check", {
   for (cv in list("C", "I(C/sd(C))", "pnorm(C)", c("C", "D"), "A1", colnames(scores))) {
     case <- residual_check_extract(d, cv)
     res <- count_warnings(pmed(case$ex, method = "plugin"))
-    expect_equal(c(res$correlated, res$unchecked), c(1L, 0L), info = cv[1L])
+    expect_equal(c(res$correlated, res$unchecked), c(0L, 0L), info = cv[1L])
+    expect_identical(res$value@diagnostics$parallel$residual_covariance, "data", info = cv[1L])
     expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, -case$r, tolerance = 1e-10, info = cv[1L])
   }
   set.seed(4)
   expect_no_warning(pmed(extract_parallel(generate_parallel_data(n = 2000, seed = 4)), method = "plugin"))
 })
 
-test_that("a lavaan GLS fit keeps its correlation check", {
+test_that("a lavaan GLS fit without the residual covariance is not reproduced, and says so", {
   skip_if_not_installed("lavaan")
   # Its residual SDs differ from the refit's by about 13%, its coefficients do not.
   set.seed(232)
@@ -99,11 +110,11 @@ test_that("a lavaan GLS fit keeps its correlation check", {
   ex <- medfit::extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
                                   structure = "parallel")
   res <- count_warnings(pmed(ex, method = "plugin"))
-  expect_equal(res$correlated, 1L)
-  expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, 0.3802907, tolerance = 1e-6)
+  expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
+  expect_match(res$value@diagnostics$parallel$reason, "least squares")
 })
 
-# --- The interval, not only the estimate (tasks/SPEC-parallel-mbco-limits-2026-12-30.md) ---
+# --- The interval of "mbco" (tasks/SPEC-parallel-mbco-limits-2026-12-30.md) ---
 
 narrow_extract <- function(rho, a = 0, n = 200, k = 4, seed = 1, covariate = FALSE) {
   set.seed(seed)
@@ -117,48 +128,46 @@ narrow_extract <- function(rho, a = 0, n = 200, k = 4, seed = 1, covariate = FAL
   extract_parallel(d, covariates = if (covariate) "C" else character(0))
 }
 
+se_ratio <- function(ex) .parallel_se_ratio(ex, .parallel_covariance(ex))
+too_narrow <- function(ex) {
+  s <- se_ratio(ex)
+  s[["ratio"]] > 1.05 && s[["z"]] > 2.33
+}
+
 test_that("correlated residuals that widen the interval give a warning although P_med hardly moves", {
+  skip_if_not_installed("nloptr")
   ex <- narrow_extract(0.5, seed = 2)
-  d <- suppressWarnings(pmed(ex, method = "plugin"))@diagnostics$parallel
+  w <- testthat::capture_warnings(r <- pmed(ex, method = "mbco"))
+  d <- r@diagnostics$parallel
   expect_lt(abs(d$estimate_with_residual_correlation - d$estimate_independent_residuals), 0.01)
-  narrow <- "interval is probably too narrow.*nonparametric_bootstrap"
-  for (method in c("parametric_bootstrap", "mbco")) {
-    if (method == "mbco") skip_if_not_installed("nloptr")
-    w <- testthat::capture_warnings(r <- pmed(ex, method = method, n_boot = 20, seed = 1))
-    expect_length(w, 1L)
-    expect_match(w, narrow)
-    expect_no_match(w, "plugin P_med would be")
-    expect_true(r@diagnostics$parallel$interval_too_narrow)
-    expect_output(print(r), "interval is probably too narrow")
-  }
+  expect_length(w, 1L)
+  expect_match(w, "interval is probably too narrow.*parametric_bootstrap")
+  expect_no_match(w, "plugin P_med would be")
+  expect_true(d$interval_too_narrow)
+  expect_output(print(r), "interval is probably too narrow")
   expect_warning(pmed(ex, method = "mbco"), class = correlated)
-  # The nonparametric bootstrap resamples the mediators together; the plug-in has no interval.
-  for (method in c("plugin", "nonparametric_bootstrap")) {
+  # The other methods use the correlation.
+  for (method in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap")) {
     r <- expect_no_warning(pmed(ex, method = method, n_boot = 20, seed = 1))
-    expect_false(r@diagnostics$parallel$interval_too_narrow)
+    expect_null(r@diagnostics$parallel$interval_too_narrow)
     expect_no_match(paste(utils::capture.output(print(r)), collapse = " "), "too narrow")
   }
   # Both problems at once: one warning with both sentences.
-  w <- testthat::capture_warnings(pmed(narrow_extract(0.5, a = 0.5), method = "parametric_bootstrap", n_boot = 20, seed = 1))
+  w <- testthat::capture_warnings(pmed(narrow_extract(0.5, a = 0.5), method = "mbco"))
   expect_length(w, 1L)
   expect_match(w, "plugin P_med would be.*interval is probably too narrow")
 })
 
 test_that("independent or negatively correlated residuals give no such warning", {
-  hits <- vapply(1:40, function(s) {
-    r <- suppressWarnings(pmed(narrow_extract(0, n = 100, seed = s), method = "parametric_bootstrap", n_boot = 10, seed = 1))
-    r@diagnostics$parallel$interval_too_narrow
-  }, NA)
-  expect_lte(sum(hits), 3L)
-  r <- suppressWarnings(pmed(narrow_extract(-0.25), method = "parametric_bootstrap", n_boot = 10, seed = 1))
-  expect_false(r@diagnostics$parallel$interval_too_narrow)
-  expect_lt(r@diagnostics$parallel$se_ratio, 1)
+  expect_lte(sum(vapply(1:60, function(s) too_narrow(narrow_extract(0, n = 100, seed = s)), NA)), 4L)
+  expect_false(too_narrow(narrow_extract(-0.25)))
+  expect_lt(se_ratio(narrow_extract(-0.25))[["ratio"]], 1)
 })
 
 test_that("the standard error with correlated residuals is that of repeated data", {
   # 2,000 new samples with X and C fixed: the SD of the indirect effect against the delta method.
   ex <- narrow_extract(0.5, a = 0.3, n = 400, seed = 3, covariate = TRUE)
-  ratio <- suppressWarnings(pmed(ex, method = "plugin"))@diagnostics$parallel$se_ratio
+  ratio <- se_ratio(ex)[["ratio"]]
   d <- ex@data
   k <- 4
   D <- cbind(1, d$X, d$C)
@@ -178,29 +187,8 @@ test_that("the standard error with correlated residuals is that of repeated data
   se <- sqrt(sum(b^2 * ex@sigma_mediators^2) * solve(crossprod(D))[2, 2] + drop(a %*% ex@vcov[paste0("b", 1:k), paste0("b", 1:k)] %*% a))
   expect_equal(ratio, stats::sd(sim) / se, tolerance = 0.06)
   expect_gt(ratio, 1.3)
-})
-
-test_that("a lavaan fit that estimates the residual covariances gives no warning about its own draws", {
-  skip_if_not_installed("lavaan")
-  d <- narrow_extract(0.5, a = 0.2, k = 2, n = 300)@data
-  extract <- function(cov) {
-    fit <- lavaan::sem(paste("M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\n", cov), data = d)
-    medfit::extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y", structure = "parallel")
-  }
-  run <- function(ex, method) suppressWarnings(pmed(ex, method = method, n_boot = 4000, seed = 1))
-  with <- run(extract("M1 ~~ M2"), "parametric_bootstrap")
-  without <- run(extract("M1 ~~ 0*M2"), "parametric_bootstrap")
-  expect_false(with@diagnostics$parallel$interval_too_narrow)
-  expect_equal(with@diagnostics$parallel$se_ratio, 1, tolerance = 0.02)
-  expect_true(without@diagnostics$parallel$interval_too_narrow)
-  # The ratio is that of the two bootstraps' standard errors.
-  expect_equal(without@diagnostics$parallel$se_ratio, stats::sd(with@ie_boot_estimates) / stats::sd(without@ie_boot_estimates),
-               tolerance = 0.05)
-  # MBCO takes the residuals as independent whatever the fit says, and refits: the same check for every extract.
-  skip_if_not_installed("nloptr")
-  same <- lapply(list(extract("M1 ~~ M2"), extract_parallel(d[c("X", "M1", "M2", "Y")])), run, method = "mbco")
-  expect_true(same[[1]]@diagnostics$parallel$interval_too_narrow)
-  expect_equal(same[[1]]@diagnostics$parallel$se_ratio, same[[2]]@diagnostics$parallel$se_ratio, tolerance = 1e-6)
+  # The draws of the default method have it.
+  expect_equal(stats::sd(pmed(ex, n_boot = 20000, seed = 1)@ie_boot_estimates), stats::sd(sim), tolerance = 0.05)
 })
 
 test_that("chance correlations are judged by the residual degrees of freedom", {
@@ -210,106 +198,41 @@ test_that("chance correlations are judged by the residual degrees of freedom", {
     C <- matrix(stats::rnorm(60 * 45), 60, dimnames = list(NULL, paste0("C", 1:45)))
     d <- data.frame(X = rep(0:1, 30), C, M1 = stats::rnorm(60), M2 = stats::rnorm(60))
     d$Y <- 0.5 * d$M1 + 0.5 * d$M2 + stats::rnorm(60)
-    r <- suppressWarnings(pmed(extract_parallel(d, covariates = colnames(C)), method = "parametric_bootstrap", n_boot = 5, seed = 1))
-    r@diagnostics$parallel$interval_too_narrow
+    too_narrow(extract_parallel(d, covariates = colnames(C)))
   }, NA)
   expect_false(anyNA(few))
   expect_lte(sum(few), 4L)
 })
 
 test_that("the warning does not depend on units, and needs an interval and a contrast", {
+  skip_if_not_installed("nloptr")
   ex <- narrow_extract(0.5, seed = 2)
-  narrow <- function(ex, ...) suppressWarnings(pmed(ex, method = "parametric_bootstrap", n_boot = 20, seed = 1, ...))@diagnostics$parallel
-  base <- narrow(ex)
-  expect_true(base$interval_too_narrow)
+  base <- se_ratio(ex)
   for (u in c(1e-50, 1e50)) {
     d <- ex@data[c("X", paste0("M", 1:4), "Y")]
     d$X <- d$X * u
     d$Y <- d$Y / u
-    scaled <- narrow(extract_parallel(d), x_ref = 0, x_value = u)
-    expect_true(scaled$interval_too_narrow, info = u)
-    expect_equal(scaled$se_ratio, base$se_ratio, tolerance = 1e-6, info = u)
+    expect_equal(se_ratio(extract_parallel(d)), base, tolerance = 1e-6, info = u)
   }
-  expect_false(narrow(ex, x_ref = 0, x_value = 0)$interval_too_narrow)
-  skip_if_not_installed("nloptr")
   none <- with_mocked_bindings(suppressWarnings(pmed(ex, method = "mbco")), .pl_limits = function(...) .pl_result("search_limit"),
                                .package = "probmed")
   expect_false(none@diagnostics$parallel$interval_too_narrow)
   expect_no_match(paste(utils::capture.output(print(none)), collapse = " "), "too narrow")
 })
 
-test_that("residual covariances that lavaan estimates for some pairs only are left out of the check for those pairs", {
-  skip_if_not_installed("lavaan")
-  # M1 ~~ M2 is estimated, at -.6. The other pairs correlate at .25, which the draws leave out.
-  S <- matrix(c(1, -0.6, 0.25, -0.6, 1, 0.25, 0.25, 0.25, 1), 3)
-  set.seed(8)
-  n <- 2000
-  X <- rep(0:1, n / 2)
-  M <- 0.2 * X + matrix(stats::rnorm(3 * n), n) %*% chol(S)
-  d <- data.frame(X, M1 = M[, 1], M2 = M[, 2], M3 = M[, 3])
-  d$Y <- drop(M %*% rep(0.5, 3)) + stats::rnorm(n)
-  extract <- function(cov) {
-    fit <- lavaan::sem(paste("M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n", cov), data = d)
-    medfit::extract_mediation(fit, treatment = "X", mediator = paste0("M", 1:3), outcome = "Y", structure = "parallel")
-  }
-  boot <- function(cov) suppressWarnings(pmed(extract(cov), method = "parametric_bootstrap", n_boot = 4000, seed = 1))
-  part <- boot("M1 ~~ M2\nM1 ~~ 0*M3\nM2 ~~ 0*M3")
-  all <- boot("M1 ~~ M2\nM1 ~~ M3\nM2 ~~ M3")
-  expect_true(part@diagnostics$parallel$interval_too_narrow)
-  expect_equal(part@diagnostics$parallel$se_ratio, stats::sd(all@ie_boot_estimates) / stats::sd(part@ie_boot_estimates), tolerance = 0.06)
-  expect_false(all@diagnostics$parallel$interval_too_narrow)
-  # A covariance fixed far from that of the data is not taken as held.
-  fixed <- boot("M1 ~~ M2\nM1 ~~ 0.01*M3\nM2 ~~ 0.01*M3")
-  expect_true(fixed@diagnostics$parallel$interval_too_narrow)
-  expect_equal(fixed@diagnostics$parallel$se_ratio, stats::sd(all@ie_boot_estimates) / stats::sd(fixed@ie_boot_estimates), tolerance = 0.06)
-})
-
-test_that("the chance statistic has a standard deviation of 1, also beside an estimated covariance", {
-  # M1 and M2 correlate at -.6 and the matrix holds that; M3 is independent of both.
-  R <- chol(matrix(c(1, -0.6, 0, -0.6, 1, 0, 0, 0, 1), 3))
-  n <- 200
-  X <- rep(0:1, n / 2)
-  set.seed(10)
-  M0 <- matrix(stats::rnorm(3 * n), n) %*% R
-  d <- data.frame(X, M1 = M0[, 1], M2 = M0[, 2], M3 = M0[, 3], Y = rowSums(M0) + stats::rnorm(n))
-  ex <- extract_parallel(d)
-  ex@b_paths <- c(1, 1, 1)
-  z <- replicate(2000, {
-    e <- stats::lm(matrix(stats::rnorm(3 * n), n) %*% R ~ X)
-    fits <- lapply(1:3, function(j) stats::lm(stats::reformulate("X", paste0("M", j)), d))
-    r <- stats::cor(stats::resid(e))
-    v <- ex@vcov
-    v["a1", "a2"] <- v["a2", "a1"] <- r[1, 2] * sqrt(v["a1", "a1"] * v["a2", "a2"])
-    ex@vcov <- v
-    .parallel_se_ratio(ex, fits, rownames(stats::model.matrix(fits[[1]])), r, "parametric_bootstrap")[["z"]]
-  })
-  expect_equal(stats::sd(z), 1, tolerance = 0.06)
-  expect_equal(mean(z), 0, tolerance = 0.08)
-})
-
-test_that("equations with other covariates: the correlation of the errors is estimated, not that of the residuals", {
-  # 100 rows and 40 other covariates in each equation: the residuals share about 20 of their 58 degrees of freedom.
-  set.seed(9)
+test_that("the chance statistic has a standard deviation of 1, also with other covariates in each equation", {
   n <- 100
+  set.seed(10)
   X <- rep(0:1, n / 2)
-  C <- matrix(stats::rnorm(n * 80), n, dimnames = list(NULL, paste0("C", 1:80)))
-  sets <- list(paste0("C", 1:40), paste0("C", 41:80))
-  R <- chol(matrix(c(1, 0.8, 0.8, 1), 2))
-  one <- function() {
-    M <- matrix(stats::rnorm(2 * n), n) %*% R
-    d <- data.frame(X, C, M1 = M[, 1], M2 = M[, 2])
-    d$Y <- d$M1 + d$M2 + stats::rnorm(n)
-    fits <- lapply(1:2, function(j) stats::lm(stats::reformulate(c("X", sets[[j]]), paste0("M", j)), d))
-    ex <- medfit::extract_mediation(fits[[1]], mediator_models = fits[2], model_y = stats::lm(Y ~ X + M1 + M2, d), treatment = "X",
-                                    mediator = c("M1", "M2"), structure = "parallel", data = d)
-    c(sum(ex@a_paths), suppressWarnings(probmed:::.pmed_parallel_residual_check(.pmed_parallel_plugin(ex, 0, 1), ex, 0, 1))@diagnostics$parallel$se_ratio)
-  }
-  r <- replicate(150, one())
-  # With the same b paths of 1 the standard error is that of the sum of the a paths; the residual SDs are 1.
-  w <- vapply(1:2, function(j) {
-    x <- stats::lm.fit(cbind(1, C[, sets[[j]]]), X)$residuals
-    x / sum(x^2)
-  }, numeric(n))
-  right <- sqrt(1 + 2 * 0.8 * sum(w[, 1] * w[, 2]) / sum(w^2))
-  expect_equal(mean(r[2, ]), right, tolerance = 0.05)
+  C <- matrix(stats::rnorm(n * 60), n, dimnames = list(NULL, paste0("C", 1:60)))
+  sets <- split(paste0("C", 1:60), rep(1:3, each = 20))
+  z <- replicate(400, {
+    M <- matrix(stats::rnorm(3 * n), n, dimnames = list(NULL, paste0("M", 1:3)))
+    d <- data.frame(X, C, M, Y = 5 * rowSums(M) + stats::rnorm(n))
+    fits <- lapply(1:3, function(j) stats::lm(stats::reformulate(c("X", sets[[j]]), paste0("M", j)), d))
+    se_ratio(medfit::extract_mediation(fits[[1]], mediator_models = fits[-1], model_y = stats::lm(Y ~ X + M1 + M2 + M3, d),
+                                       treatment = "X", mediator = paste0("M", 1:3), structure = "parallel", data = d))[["z"]]
+  })
+  expect_equal(stats::sd(z), 1, tolerance = 0.12)
+  expect_equal(mean(z), 0, tolerance = 0.15)
 })

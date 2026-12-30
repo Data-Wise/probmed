@@ -13,7 +13,8 @@
   method,
   x_ref,
   x_value,
-  extract
+  extract,
+  covariance = NULL
 )
 }
 \description{

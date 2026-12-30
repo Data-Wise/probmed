@@ -563,10 +563,29 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' their control to their treated levels). Gaussian outcome and mediators only.
 #' See `vignette("parallel-mediation", package = "probmed")` for the estimand.
 #'
-#' The closed form assumes independent mediator residuals. When `extract@data` is present,
-#' the residual correlation is measured: a difference of more than 0.01 between the
-#' independent and the full-covariance plugin probability raises a warning, and both
-#' values are recorded in `@diagnostics$parallel`.
+#' **Correlated mediators.** The residuals of the mediators can be correlated, for example because of a common cause or
+#' because one mediator affects another. P_med uses the correlation in `extract@data`, except with `"mbco"`. The default
+#' method also uses it for its draws of the `a` paths, and draws the residual variances. With other covariates in each
+#' mediator model, the correlation is that of the residuals from one regression on all of them.
+#' `@diagnostics$parallel$residual_covariance` is `"data"` when it was used, and the diagnostics have P_med with and
+#' without it.
+#'
+#' `"mbco"` assumes independent residuals, for its estimate and its limits, so its P_med differs from that of the other
+#' methods when they are correlated. `pmed()` warns when P_med differs by more than 0.01, and when the interval is
+#' probably too narrow: when the correlation makes the standard error of the indirect effect more than 5% larger and
+#' chance is an unlikely reason for that. Without a warning the assumption is still there. In simulated data with four
+#' mediators, 100 rows and a correlation of .5, its 95% interval for the natural indirect effect held the true value in 81%
+#' of data sets, and that of the other two methods in 94% to 95%.
+#'
+#' `pmed()` cannot use the correlation when the extract has no data, a mediator model has a `poly()` term or a
+#' factor made in the formula (`factor(arm)`; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
+#' covariance fixed at a wrong value, or with `missing = "fiml"` and missing values). It then assumes independent residuals
+#' in every method, and warns.
+#'
+#' **lavaan fits:** the residual covariances (`M1 ~~ M2`) need not be in the model. With ordinary standard errors the default
+#' method draws from the covariance matrix of least squares, because without `M1 ~~ M2` those of the `b` paths are
+#' wrong. It keeps robust, clustered and bootstrap standard errors where it recognizes them, and warns that the model should then include the residual
+#' covariances.
 #'
 #' Every method stops for a term that carries part of the effect outside the `a` and `b` paths: a
 #' transformed treatment in a mediator model (`I(X^2)`, `cut(X, 3)`), a treatment-by-covariate
@@ -611,16 +630,6 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' search can take half a minute. P_med and the indirect effect are searched apart, so one can be missing alone. The
 #' estimate uses the residual variances of `lm()`, the limits those of maximum likelihood, so at very low confidence
 #' levels (1% in one example) the estimate can lie outside its interval.
-#'
-#' P_med is computed as if the residuals of different mediators were independent. `"mbco"` and, unless the fit estimates
-#' the residual covariances (`M1 ~~ M2` in lavaan), `"parametric_bootstrap"` also leave the correlation out of their
-#' intervals, which are then too narrow or too wide. With the same covariates in every mediator model they are too narrow when the
-#' correlation is positive and the paths to the outcome have the same sign. In
-#' simulated data with four mediators, 100 rows and a correlation of .5, their 95% intervals for the natural indirect
-#' effect held the true value in 81% to 83% of data sets, and those of `"nonparametric_bootstrap"` in 94% to 95%.
-#' `pmed()` warns when the correlation in the data would make the standard error of the indirect effect more than 5%
-#' larger and chance is an unlikely reason for that. All P_med intervals can also be off, because the estimate leaves
-#' the correlation out; `pmed()` warns when that changes P_med by more than 0.01.
 #'
 #' @param object A `medfit::ParallelMediationData` from
 #'   `medfit::extract_mediation(..., structure = "parallel")`.

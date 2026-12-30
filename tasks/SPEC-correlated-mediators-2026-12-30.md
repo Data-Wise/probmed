@@ -187,3 +187,10 @@ Tests use fixed seeds; a simulated value must be within 4 simulation errors of t
 - **Clustered standard errors** would have been replaced by ordinary ones without a warning. Now robust standard errors are recognized and kept.
 
 Major, accepted: SEM variances fixed inside today's band; mixed simulation runs and one rounding error in the tables; a table of fallback cases; the rounding tolerance; acceptance tests with expected values and wrong versions. Not done: mediator models that use different rows get the old numbers and a warning, not a repair.
+
+## Built (2026-12-30)
+
+- **Factors are included,** by the author's decision of 2026-12-30. The spec said that they cannot be rebuilt from the extract. A factor that is a column of the data can be: the refit check of `pmed()` rebuilds its design and compares coefficients, standard errors and residual SDs with the extract. A design that passes is used. A factor made in the formula (`factor(arm)`) and `poly()` cannot be rebuilt and fall under change 4. The nonparametric bootstrap and `"mbco"` still stop for factors.
+- **Change 3 needs no Wishart draw.** Each draw has its own `W`, independent of its `b`, so `b'Omega*b` is exactly `b'Omega b` times a chi-square variable over its degrees of freedom. Same distribution, no matrix, no lower limit from the number of mediators.
+- **Ordinary standard errors** are compared with the residual SD of the fit, not with that of the refit, so a covariance fixed by hand near its estimate counts as ordinary. The rule sorted 840 lavaan fits (7 kinds of standard error, 40 to 400 rows) without a fault. Codex built data in which a robust fit passes for an ordinary one; then the matrix of least squares is used.
+- **Coverage with the package** (acceptance 10; 2,000 data sets per row, no interval missing; NIE / P_med): rows 2, 3, 5, 13 and 15 of the table 94.9 / 94.9, 95.3 / 95.8, 95.6 / 95.6, 94.9 / 95.2, 96.9 / 96.9; 2 mediators with 40 rows and 10 covariates each 94.6 / 94.9; lavaan without `M1 ~~ M2`, opposite signs, r = .7: 93.8 / 93.6. All pass.

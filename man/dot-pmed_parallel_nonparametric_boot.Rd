@@ -11,7 +11,8 @@
   n_boot,
   ci_level,
   seed,
-  ...
+  ...,
+  covariance = NULL
 )
 }
 \description{
