@@ -481,6 +481,20 @@
          "treatment term (`", tx, "`), so it would refit a different model. Use another method.",
          call. = FALSE)
   }
+  # Both refit with an intercept. With centered variables the check below cannot see a fit without one, but the
+  # resamples and the limits would differ. SEM fits often have none on record.
+  known <- names(extract@estimates)
+  equations <- c(paste0("m", seq_along(extract@mediators), "_"), "y_")
+  has <- function(name) any(startsWith(known, name))
+  if (startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE && !is.null(known) &&
+        any(vapply(equations, has, NA) & !paste0(equations, "(Intercept)") %in% known)) {
+    stop("Method \"", method, "\" refits the models with an intercept, but a model was fitted without an intercept. Fit every ",
+         "model with one.",
+         # Only when they accept this fit (#218).
+         if (!isFALSE(.parallel_refit_agreement(extract)$status)) {
+           " Use method = \"plugin\" or \"parametric_bootstrap\" for this fit."
+         }, call. = FALSE)
+  }
   fits <- .pmed_parallel_refit(extract)
   if (is.character(fits)) {
     stop("Cannot rebuild the parallel models from `extract@data` for ", what, " (", fits,

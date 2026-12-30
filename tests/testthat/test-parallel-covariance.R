@@ -444,3 +444,34 @@ test_that("records that lack the treatment, or that the refit check cannot confi
   none@data <- NULL
   expect_identical(quiet(none, n_boot = 10, seed = 1)@diagnostics$parallel$draw_matrix, "extract")
 })
+
+test_that("the refitting methods stop for models without an intercept, also with centered variables", {
+  # Centering makes the slopes and residual SDs agree with those of a refit with an intercept, but not in a resample.
+  set.seed(27)
+  X <- rep(c(-0.5, 0.5), 20)
+  U <- stats::rnorm(40)
+  d <- data.frame(X, M1 = 0.5 * X + U, M2 = 0.5 * X + 0.7 * U + stats::rnorm(40))
+  d$Y <- d$M1 + d$M2 + stats::rnorm(40)
+  d[] <- lapply(d, function(v) v - mean(v))
+  extract <- function(m, y) {
+    f <- lapply(meds_of(2), function(v) stats::lm(stats::reformulate("X", v, intercept = m), d))
+    medfit::extract_mediation(f[[1]], model_y = stats::lm(stats::reformulate(c("X", meds_of(2)), "Y", intercept = y), d), treatment = "X",
+                              mediator = meds_of(2), mediator_models = f[2], structure = "parallel", data = d)
+  }
+  for (method in c("nonparametric_bootstrap", "mbco")) {
+    expect_error(pmed(extract(FALSE, TRUE), method = method, n_boot = 10, seed = 1), "without an intercept")
+    expect_error(pmed(extract(TRUE, FALSE), method = method, n_boot = 10, seed = 1), "without an intercept")
+  }
+  expect_no_error(pmed(extract(FALSE, FALSE), n_boot = 10, seed = 1))
+  expect_no_error(pmed(extract(TRUE, TRUE), method = "nonparametric_bootstrap", n_boot = 10, seed = 1))
+})
+
+test_that("residuals that are only rounding error have no correlation", {
+  set.seed(28)
+  d <- data.frame(X = rep(0:1, 30), B = 1e3 + stats::rnorm(60))
+  design <- function(y, cols) list(X = cbind(`(Intercept)` = 1, as.matrix(d[cols])), y = y, rows = as.character(1:60))
+  other <- d$B + stats::rnorm(60)
+  expect_true(all(is.nan(.common_residuals(list(design(d$B, "X"), design(other, c("X", "B"))))$r[1, 2])))
+  small <- d$B + 1e-6 * stats::rnorm(60)
+  expect_true(is.finite(.common_residuals(list(design(small, "X"), design(other, c("X", "B"))))$r[1, 2]))
+})

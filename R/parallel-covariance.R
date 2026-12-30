@@ -16,9 +16,13 @@
   columns <- lapply(designs, function(d) sort(colnames(d$X)))
   same <- all(vapply(columns[-1L], identical, NA, columns[[1L]]))
   q <- qr(if (same) designs[[1L]]$X else do.call(cbind, lapply(designs, `[[`, "X")))
-  E <- qr.resid(q, vapply(designs, `[[`, numeric(length(rows[[1L]])), "y"))
+  Y <- vapply(designs, `[[`, numeric(length(rows[[1L]])), "y")
+  E <- qr.resid(q, Y)
+  top <- apply(abs(E), 2L, max)
+  # Rounding error only: the covariates predict a mediator exactly.
+  E[, top <= 1e-12 * apply(abs(Y), 2L, max)] <- NaN
   if (distinct - q$rank < 3L) E[] <- NaN
-  E <- sweep(E, 2L, apply(abs(E), 2L, max), "/")
+  E <- sweep(E, 2L, top, "/")
   r <- crossprod(sweep(E, 2L, sqrt(colSums(E^2)), "/"))
   diag(r)[is.finite(diag(r))] <- 1
   list(r = unname(r), nu = length(rows[[1L]]) - q$rank)
