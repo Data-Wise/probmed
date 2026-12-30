@@ -34,9 +34,10 @@ result saved by a version before 0.8.0.
 
 ## Details
 
-A warning names MBCO limits that were not verified, and P_med limits
-from MBCO with several mediators, which can be too narrow (GitHub
-\#248), because the table has no status column.
+A warning names MBCO limits that are missing or were not verified,
+because the table has no status column. It also names P_med limits from
+MBCO with several mediators in results of versions before 0.12.0, which
+can be too narrow (GitHub \#248).
 
 ## See also
 
@@ -54,6 +55,6 @@ fit <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = 
             n_boot = 200, seed = 1)
 as.data.frame(fit)
 #>   effect  estimate     ci_lower  ci_upper ci_level               method n_boot
-#> 1  p_med 0.5344066  0.499249643 0.5811935     0.95 parametric_bootstrap    200
-#> 2    nie 0.1279999 -0.002658015 0.2962884     0.95 parametric_bootstrap    200
+#> 1  p_med 0.5340574  0.499156730 0.5804728     0.95 parametric_bootstrap    200
+#> 2    nie 0.1266917 -0.003014819 0.3078706     0.95 parametric_bootstrap    200
 ```

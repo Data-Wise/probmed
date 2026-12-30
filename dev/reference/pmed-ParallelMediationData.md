@@ -112,10 +112,38 @@ other methods then give a wrong interval or stop with another message.
 
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
-counts are in `@diagnostics`. MBCO returns missing bounds when a
-constrained fit fails. Its limits can be too narrow in small samples
-with strongly correlated mediators, also with status `"ok"`, so the
-natural indirect effect gets no MBCO interval (GitHub \#248).
+counts are in `@diagnostics`.
+
+MBCO reports a limit only when its search finds that no accepted value
+lies beyond it by more than 1e-4 of the interval width (GitHub \#248).
+That is proved in exact arithmetic; rounding is allowed for by
+estimates. Otherwise both limits of that interval are `NA`, and
+`diagnostics$pmed$reason` or `diagnostics$ie$reason` says why. The most
+common reason is the limit of 3,000 steps, mostly with 10 rows or fewer,
+and for P_med with nine or more mediators; such a search can take half a
+minute. P_med and the indirect effect are searched apart, so one can be
+missing alone. The estimate uses the residual variances of
+[`lm()`](https://rdrr.io/r/stats/lm.html), the limits those of maximum
+likelihood, so at very low confidence levels (1% in one example) the
+estimate can lie outside its interval.
+
+P_med is computed as if the residuals of different mediators were
+independent. `"mbco"` and, unless the fit estimates the residual
+covariances (`M1 ~~ M2` in lavaan), `"parametric_bootstrap"` also leave
+the correlation out of their intervals, which are then too narrow or too
+wide. With the same covariates in every mediator model they are too
+narrow when the correlation is positive and the paths to the outcome
+have the same sign. In simulated data with four mediators, 100 rows and
+a correlation of .5, their 95% intervals for the natural indirect effect
+held the true value in 81% to 83% of data sets, and those of
+`"nonparametric_bootstrap"` in 94% to 95%.
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+warns when the correlation in the data would make the standard error of
+the indirect effect more than 5% larger and chance is an unlikely reason
+for that. All P_med intervals can also be off, because the estimate
+leaves the correlation out;
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+warns when that changes P_med by more than 0.01.
 
 ## Examples
 
@@ -157,11 +185,11 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> ====================================
 #> 
 #> Estimate: 0.59 
-#> 95% CI: [ 0.563 ,  0.617 ]
+#> 95% CI: [ 0.563 ,  0.618 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.41 
-#> 95% CI: [ 0.283 ,  0.561 ]
+#> 95% CI: [ 0.287 ,  0.564 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

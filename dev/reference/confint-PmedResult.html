@@ -121,8 +121,8 @@ in columns named as <code><a href="https://rdrr.io/r/stats/confint.html" class="
 <code><a href="pmed.html">pmed()</a></code> with <code>ci_level</code>), after a failed draw, and for the natural indirect effect (NIE) of a
 result saved by a version before 0.8.0. The plug-in has no interval and always stops.</p>
 <p>A warning names a requested interval that is withheld, with the reason, MBCO limits that were
-not verified, and P_med limits from MBCO with several mediators, which can be too narrow
-(GitHub #248).</p>
+not verified, and P_med limits from MBCO with several mediators in results of versions before 0.12.0,
+which can be too narrow (GitHub #248).</p>
     </div>
 
     <div class="section level2">
@@ -135,11 +135,11 @@ not verified, and P_med limits from MBCO with several mediators, which can be to
 <span class="r-in"><span>            n_boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              2.5 %    97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> p_med  0.499249643 0.5811935</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nie   -0.002658015 0.2962884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> p_med  0.499156730 0.5804728</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nie   -0.003014819 0.3078706</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"nie"</span>, level <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             5 %      95 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nie 0.003379338 0.2565877</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nie 0.002779417 0.2606889</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

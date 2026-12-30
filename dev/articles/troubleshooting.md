@@ -306,9 +306,13 @@ explains.
 fewer valid draws return `converged = FALSE` and
 `interval_status = "bootstrap_incomplete"`. In the nonparametric
 bootstrap an aliased coefficient in a resample counts under `rank_loss`.
-Parallel MBCO returns missing bounds when a profile fails, with the
-reason per endpoint in `fit@diagnostics$pmed$endpoint_status`; it has no
-`near_double_null` flag. See [Parallel
+Parallel MBCO returns missing bounds when its search cannot rule out
+values beyond the limits, with the reason in
+`fit@diagnostics$pmed$reason`; it has no `near_double_null` flag. A
+warning that the interval is probably too narrow means that the
+mediators’ residuals are correlated: use
+`method = "nonparametric_bootstrap"` for the natural indirect effect.
+See [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
 
 ## `n_sim` is not used

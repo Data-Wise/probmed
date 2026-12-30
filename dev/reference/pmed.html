@@ -162,8 +162,7 @@ without simulation and averaged over the observed covariate rows. For a binary o
 \(NIE = 2 P_{med} - 1\). \(P_{med}\) is computed without simulation too, unless the call says
 <code>evaluator = "simulate"</code> (see <code><a href="pmed-formula.html">pmed-formula</a></code>). Reading either as causal needs no unmeasured confounding of the
 treatment-mediator, treatment-outcome and mediator-outcome relations, and no mediator-outcome
-confounder that the treatment affects. <code>method = "mbco"</code> with several mediators gives no
-NIE interval, because its limits can be too narrow (GitHub #248).</p>
+confounder that the treatment affects.</p>
 <p>With a Gaussian mediator and a logistic outcome model, the NIE of every bootstrap draw is integrated
 numerically for every row, so large data take longer: with 1,000 draws, about 40 seconds for 50,000
 rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
@@ -253,9 +252,9 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap Distribution:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5199  0.5434  0.5501  0.5506  0.5570  0.5847 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5197  0.5435  0.5499  0.5506  0.5569  0.5845 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.0106341 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01064123 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Source: stats::glm </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sample size: 200 </span>

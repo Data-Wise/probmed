@@ -78,7 +78,14 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<ul><li>No user-visible changes since 0.11.1 yet.</li>
+<ul><li>
+<strong>New limits for <code>method = "mbco"</code> with several mediators</strong> (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). The old search could miss, so an interval could be too narrow although its status was <code>"ok"</code>, or missing. The new one gives a limit only when it finds that no accepted value lies beyond it by more than 1e-4 of the interval width; this is proved in exact arithmetic, and rounding is allowed for by estimates. Otherwise the interval is missing and the result says why. <strong>Rerun such results.</strong> The limits change, in our 78 simulated data sets by up to 6% of the width; the estimates do not. In those data the new search took 0.25 seconds instead of 8. Very small samples (10 rows or fewer), and P_med with nine or more mediators, can take half a minute and still give no interval.</li>
+<li>
+<strong>The natural indirect effect now has an MBCO interval with several mediators.</strong> Results saved by earlier versions keep the note that their limits can be too narrow.</li>
+<li>
+<strong>New warning: intervals that are too narrow because the mediators’ residuals are correlated.</strong> P_med for several mediators is computed as if their residuals were independent, and so are the intervals of <code>"mbco"</code> and, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits, of the default method. With four mediators, 100 rows and a correlation of .5, 95% intervals of the default method and of <code>"mbco"</code> for the natural indirect effect held the true value in only 81% to 83% of simulated data sets, and in most of them without an effect earlier versions gave no warning. No number changes; the warning recommends <code>"nonparametric_bootstrap"</code> for the natural indirect effect, which held it in 94% to 95%.</li>
+<li>
+<code>diagnostics$pmed</code> and <code>diagnostics$ie</code> of parallel <code>"mbco"</code> results no longer have the statuses <code>"truncated"</code>, <code>"profile_failure"</code> and <code>"root_check_failed"</code>. A missing interval has the status <code>"failed"</code>, with a <code>reason</code> and a <code>code</code>.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.1" id="probmed-0111">probmed 0.11.1<a class="anchor" aria-label="anchor" href="#probmed-0111"></a></h2>
