@@ -74,7 +74,7 @@ For a marked extract passed again (\code{pmed(result@source_extract)}) an
 unsupplied \code{outcome_treatment} repeats the earlier rule and a supplied one replaces it.}
 
 \item{evaluator}{How the plug-in and the bootstraps compute P_med from a set of coefficients:
-\code{"exact"} (default) or \code{"simulate"}, which gives the results of probmed 0.8.0 and earlier. See
+\code{"exact"} (default) or \code{"simulate"}, which simulates as probmed 0.8.0 and earlier did. See
 the section "Exact or simulated P_med".}
 
 \item{...}{Additional arguments. \code{weights}, \code{offset} and \code{subset} are not accepted and
@@ -138,7 +138,8 @@ mediator, such as \code{M^2}; a product with a covariate, with another mediator 
 with a sum of mediators; a product combined with a variable that is not itself in
 the outcome model, such as \code{X * M + C} without \code{C}, \code{X * (M - C)} without \code{X * C},
 or a product centered at group means; a product combined with a covariate inside
-another term, such as \code{poly(H, 2)};
+another term, such as \code{poly(H, 2)}; such a combination when the mean of the
+mediator is a billion or more times its standard deviation;
 in a parallel model, a product with mediators that are almost never observed in
 the same rows;
 or a product entered as one of the parallel mediators. P_med

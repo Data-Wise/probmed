@@ -42,7 +42,7 @@ mediate_class <- S7::new_S3_class("mediate")
 #' @param ie_boot_estimates Numeric vector: bootstrap distribution of the coefficient product
 #' @param x_ref Numeric: reference treatment value
 #' @param x_value Numeric: treatment value for contrast
-#' @param source_extract medfit::MediationData object: source of the estimates
+#' @param source_extract medfit::MediationData or medfit::ParallelMediationData object: source of the estimates
 #' @param converged Logical: did computation converge
 #' @param diagnostics List: method-specific numerical interval diagnostics and
 #'   the outcome of the refit check of [pmed()]: `refit_verified` (`TRUE`, or

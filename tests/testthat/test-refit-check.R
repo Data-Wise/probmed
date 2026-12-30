@@ -702,6 +702,15 @@ test_that("without a record, an unverified lm() mediator model is said to be per
   if (S7::prop_exists(recorded, "equations") && inherits(recorded@equations$m$terms, "terms")) {
     expect_false(grepl(said, text(recorded), fixed = TRUE))
   }
+  # A record of the weights without the terms does not show the response.
+  if (S7::prop_exists(recorded, "equations") && is.list(recorded@equations$m)) {
+    part <- medfit::extract_mediation(stats::lm(M ~ X + poly(C, 2), d), model_y = fy, treatment = "X",
+                                      mediator = "M", data = d)
+    eqs <- part@equations
+    eqs$m["terms"] <- list(NULL)
+    part@equations <- eqs
+    expect_match(text(part), said, fixed = TRUE)
+  }
   skip_if_not_installed("lavaan")
   sem <- suppressWarnings(medfit::extract_mediation(lavaan::sem("M ~ X\nY ~ X + M", d, meanstructure = TRUE),
                                                     treatment = "X", mediator = "M"))
