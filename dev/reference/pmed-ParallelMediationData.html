@@ -17,7 +17,7 @@ See vignette(&quot;parallel-mediation&quot;, package = &quot;probmed&quot;) for 
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.12.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -193,7 +193,8 @@ correlation is positive and the paths to the outcome have the same sign. In
 simulated data with four mediators, 100 rows and a correlation of .5, their 95% intervals for the natural indirect
 effect held the true value in 81% to 83% of data sets, and those of <code>"nonparametric_bootstrap"</code> in 94% to 95%.
 <code><a href="pmed.html">pmed()</a></code> warns when the correlation in the data would make the standard error of the indirect effect more than 5%
-larger and chance is an unlikely reason for that. All P_med intervals can also be off, because the estimate leaves
+larger and chance is an unlikely reason for that (<code>@diagnostics$parallel$se_ratio</code> and <code>interval_too_narrow</code>; <code>NA</code> for the
+default method when it recognizes robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
 the correlation out; <code><a href="pmed.html">pmed()</a></code> warns when that changes P_med by more than 0.01.</p>
     </div>
 
@@ -236,11 +237,11 @@ the correlation out; <code><a href="pmed.html">pmed()</a></code> warns when that
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.59 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.563 ,  0.618 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.563 ,  0.617 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.41 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.287 ,  0.564 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.283 ,  0.561 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>

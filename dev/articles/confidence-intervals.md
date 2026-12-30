@@ -23,6 +23,7 @@ indirect effect from [another one](#natural-indirect-effect).
 |----|----|----|
 | Quick look, no interval | `"plugin"` | Point estimate only |
 | Gaussian M and Y, default | `"parametric_bootstrap"` | Fast; samples from N(theta, Sigma) |
+| Gaussian M and Y, \\P\_{med}\\ above about .8 or below about .2 | `"nonparametric_bootstrap"` or `"mbco"` | The default interval for \\P\_{med}\\ is too narrow there: it held a true .91 in 90% of 1,000 simulated data sets |
 | Normality questionable | `"nonparametric_bootstrap"` | Resamples rows and refits |
 | Gaussian with covariates, want a deterministic interval | `"mbco"` | Likelihood-ratio inversion; evaluated on a finite calibration design |
 | Binary M or Y with covariates | `"model_bootstrap"` | Re-estimates residual scales on simulated data |
@@ -69,8 +70,9 @@ the conservative region, not all of it.
   With one mediator, the interval for the indirect effect needs no such
   scan: the accepted values always form one interval, and each limit is
   computed in two ways. Parallel mediators use another search, which
-  reports an interval only when it has ruled out every accepted value
-  beyond the limits. See [Parallel
+  reports an interval only when it finds no accepted value beyond a
+  limit by more than a ten-thousandth of the interval width. See
+  [Parallel
   mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.html#mbco-deterministic).
 - **Null and residual variance.** The test of no mediation takes the
   better of the two reduced models, a = 0 and b = 0. For a single

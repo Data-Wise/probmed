@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.12.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -78,15 +78,30 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
+<ul><li>No user-visible changes since 0.12.0 yet.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.12.0" id="probmed-0120">probmed 0.12.0<a class="anchor" aria-label="anchor" href="#probmed-0120"></a></h2>
+<p>MBCO intervals for several mediators, and a warning for correlated mediators. No estimate changes, and with one mediator nothing changes.</p>
 <ul><li>
 <strong>New limits for <code>method = "mbco"</code> with several mediators</strong> (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). The old search could miss, so an interval could be too narrow although its status was <code>"ok"</code>, or missing. The new one gives a limit only when it finds that no accepted value lies beyond it by more than 1e-4 of the interval width; this is proved in exact arithmetic, and rounding is allowed for by estimates. Otherwise the interval is missing and the result says why. <strong>Rerun such results.</strong> The limits change, in our 78 simulated data sets by up to 6% of the width; the estimates do not. In those data the new search took 0.25 seconds instead of 8. Very small samples (10 rows or fewer), and P_med with nine or more mediators, can take half a minute and still give no interval.</li>
 <li>
 <strong>The natural indirect effect now has an MBCO interval with several mediators.</strong> Results saved by earlier versions keep the note that their limits can be too narrow.</li>
 <li>
-<strong>New warning: intervals that are too narrow because the mediators’ residuals are correlated.</strong> P_med for several mediators is computed as if their residuals were independent, and so are the intervals of <code>"mbco"</code> and, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits, of the default method. With four mediators, 100 rows and a correlation of .5, 95% intervals of the default method and of <code>"mbco"</code> for the natural indirect effect held the true value in only 81% to 83% of simulated data sets, and in most of them without an effect earlier versions gave no warning. No number changes; the warning recommends <code>"nonparametric_bootstrap"</code> for the natural indirect effect, which held it in 94% to 95%.</li>
+<strong>New warning: intervals that are too narrow because the mediators’ residuals are correlated.</strong> P_med for several mediators is computed as if their residuals were independent, and so are the intervals of <code>"mbco"</code> and, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits, of the default method. With four mediators, 100 rows and a correlation of .5, 95% intervals of the default method and of <code>"mbco"</code> for the natural indirect effect held the true value in only 81% to 83% of simulated data sets, and in most of them without an effect earlier versions gave no warning. No number changes; the warning recommends <code>"nonparametric_bootstrap"</code> for the natural indirect effect, which held it in 94% to 95%. It appears for the default method and <code>"mbco"</code>, when the correlation makes the standard error of the indirect effect more than 5% larger and chance is an unlikely reason; <code>diagnostics$parallel</code> has <code>se_ratio</code> and <code>interval_too_narrow</code>. For an SEM fit with robust, clustered or bootstrap standard errors the default method cannot tell, and both are <code>NA</code> when <code><a href="../reference/pmed.html">pmed()</a></code> recognizes such standard errors. The warning that P_med itself moves by more than 0.01 appears with every method, as before.</li>
 <li>
 <code>diagnostics$pmed</code> and <code>diagnostics$ie</code> of parallel <code>"mbco"</code> results no longer have the statuses <code>"truncated"</code>, <code>"profile_failure"</code> and <code>"root_check_failed"</code>. A missing interval has the status <code>"failed"</code>, with a <code>reason</code> and a <code>code</code>.</li>
+</ul><div class="section level3">
+<h3 id="known-problems-0-12-0">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-0-12-0"></a></h3>
+<p>A repair of all three is planned for the next version.</p>
+<ul><li>
+<strong>P_med intervals of the default method, <code>"parametric_bootstrap"</code>, are too narrow for strong effects,</strong> because it keeps the residual standard deviations fixed. With one mediator, 100 rows and a true P_med of .84 and .91, its 95% interval held the true value in 91% and 90% of simulated data sets, and more rows do not help. Up to about .75 it was 94% to 95%. Use <code>"nonparametric_bootstrap"</code> or <code>"mbco"</code> for strong effects. The interval for the natural indirect effect is not affected.</li>
+<li>
+<strong>Several mediators with correlated residuals: P_med itself is wrong,</strong> by up to 0.085 in our simulated data, with every method. With a strong effect the P_med interval of the default method then held the true value in only 23% to 27% of data sets. <code><a href="../reference/pmed.html">pmed()</a></code> warns, with every method, when the correlation changes P_med by more than 0.01, and gives the plug-in P_med with the correlation in <code>diagnostics$parallel$estimate_with_residual_correlation</code>.</li>
+<li>
+<strong>lavaan fits with several mediators and without <code>M1 ~~ M2</code>:</strong> the standard errors of the paths from the mediators to the outcome are wrong, and so are the default intervals. No warning says so; those about correlated residuals can appear, but they do not count this error. Include the residual covariances in the model.</li>
 </ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.1" id="probmed-0111">probmed 0.11.1<a class="anchor" aria-label="anchor" href="#probmed-0111"></a></h2>
 <p>A patch release. It finds more models for which <code><a href="../reference/pmed.html">pmed()</a></code> gave a wrong P_med. All other results stay the same.</p>

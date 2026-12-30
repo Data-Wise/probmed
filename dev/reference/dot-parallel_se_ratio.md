@@ -42,4 +42,5 @@ with `M1 ~~ M2` holds it already, so such a pair is left out here.
 its standard deviation when the errors are independent, so that chance
 correlations do not count. The paths count as fixed in it, so a cutoff
 for `z` is a rule of thumb. `NA` when they cannot be computed, also when
-two equations share too few degrees of freedom.
+two equations share too few degrees of freedom, and with robust standard
+errors of an SEM.

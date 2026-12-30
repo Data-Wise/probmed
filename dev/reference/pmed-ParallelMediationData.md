@@ -140,8 +140,10 @@ held the true value in 81% to 83% of data sets, and those of
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 warns when the correlation in the data would make the standard error of
 the indirect effect more than 5% larger and chance is an unlikely reason
-for that. All P_med intervals can also be off, because the estimate
-leaves the correlation out;
+for that (`@diagnostics$parallel$se_ratio` and `interval_too_narrow`;
+`NA` for the default method when it recognizes robust, clustered or
+bootstrap standard errors of an SEM). All P_med intervals can also be
+off, because the estimate leaves the correlation out;
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 warns when that changes P_med by more than 0.01.
 
@@ -185,11 +187,11 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> ====================================
 #> 
 #> Estimate: 0.59 
-#> 95% CI: [ 0.563 ,  0.618 ]
+#> 95% CI: [ 0.563 ,  0.617 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.41 
-#> 95% CI: [ 0.287 ,  0.564 ]
+#> 95% CI: [ 0.283 ,  0.561 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact
