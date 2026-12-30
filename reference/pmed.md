@@ -86,8 +86,6 @@ the call says `evaluator = "simulate"` (see
 Reading either as causal needs no unmeasured confounding of the
 treatment-mediator, treatment-outcome and mediator-outcome relations,
 and no mediator-outcome confounder that the treatment affects.
-`method = "mbco"` with several mediators gives no NIE interval, because
-its limits can be too narrow (GitHub \#248).
 
 With a Gaussian mediator and a logistic outcome model, the NIE of every
 bootstrap draw is integrated numerically for every row, so large data
@@ -188,9 +186,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5199  0.5434  0.5501  0.5506  0.5570  0.5847 
+#>  0.5197  0.5435  0.5499  0.5506  0.5569  0.5845 
 #> 
-#> Standard Error: 0.0106341 
+#> Standard Error: 0.01064123 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

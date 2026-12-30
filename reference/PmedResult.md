@@ -129,10 +129,10 @@ PmedResult(
   Numeric: bounds of its confidence interval; `NA` when no interval is
   reported. `diagnostics$nie` holds the `status` and, when a method that
   gives intervals reports none, the `reason`. The plug-in never has an
-  interval: its status is `"none"`, with no reason. Parallel MBCO never
-  reports one (GitHub \#248). The article "Choosing a confidence
-  interval" shows how often these intervals contain the true value in
-  simulated data.
+  interval: its status is `"none"`, with no reason. Parallel MBCO before
+  0.12.0 never reported one (GitHub \#248). The article "Choosing a
+  confidence interval" shows how often these intervals contain the true
+  value in simulated data.
 
 - nie_boot_estimates:
 

@@ -1,5 +1,75 @@
 # Changelog
 
+## probmed 0.12.0
+
+MBCO intervals for several mediators, and a warning for correlated
+mediators. No estimate changes, and with one mediator nothing changes.
+
+- **New limits for `method = "mbco"` with several mediators**
+  ([\#248](https://github.com/data-wise/probmed/issues/248)). The old
+  search could miss, so an interval could be too narrow although its
+  status was `"ok"`, or missing. The new one gives a limit only when it
+  finds that no accepted value lies beyond it by more than 1e-4 of the
+  interval width; this is proved in exact arithmetic, and rounding is
+  allowed for by estimates. Otherwise the interval is missing and the
+  result says why. **Rerun such results.** The limits change, in our 78
+  simulated data sets by up to 6% of the width; the estimates do not. In
+  those data the new search took 0.25 seconds instead of 8. Very small
+  samples (10 rows or fewer), and P_med with nine or more mediators, can
+  take half a minute and still give no interval.
+- **The natural indirect effect now has an MBCO interval with several
+  mediators.** Results saved by earlier versions keep the note that
+  their limits can be too narrow.
+- **New warning: intervals that are too narrow because the mediators’
+  residuals are correlated.** P_med for several mediators is computed as
+  if their residuals were independent, and so are the intervals of
+  `"mbco"` and, for [`lm()`](https://rdrr.io/r/stats/lm.html) fits, of
+  the default method. With four mediators, 100 rows and a correlation of
+  .5, 95% intervals of the default method and of `"mbco"` for the
+  natural indirect effect held the true value in only 81% to 83% of
+  simulated data sets, and in most of them without an effect earlier
+  versions gave no warning. No number changes; the warning recommends
+  `"nonparametric_bootstrap"` for the natural indirect effect, which
+  held it in 94% to 95%. It appears for the default method and `"mbco"`,
+  when the correlation makes the standard error of the indirect effect
+  more than 5% larger and chance is an unlikely reason;
+  `diagnostics$parallel` has `se_ratio` and `interval_too_narrow`. For
+  an SEM fit with robust, clustered or bootstrap standard errors the
+  default method cannot tell, and both are `NA` when
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  recognizes such standard errors. The warning that P_med itself moves
+  by more than 0.01 appears with every method, as before.
+- `diagnostics$pmed` and `diagnostics$ie` of parallel `"mbco"` results
+  no longer have the statuses `"truncated"`, `"profile_failure"` and
+  `"root_check_failed"`. A missing interval has the status `"failed"`,
+  with a `reason` and a `code`.
+
+### Known problems
+
+A repair of all three is planned for the next version.
+
+- **P_med intervals of the default method, `"parametric_bootstrap"`, are
+  too narrow for strong effects,** because it keeps the residual
+  standard deviations fixed. With one mediator, 100 rows and a true
+  P_med of .84 and .91, its 95% interval held the true value in 91% and
+  90% of simulated data sets, and more rows do not help. Up to about .75
+  it was 94% to 95%. Use `"nonparametric_bootstrap"` or `"mbco"` for
+  strong effects. The interval for the natural indirect effect is not
+  affected.
+- **Several mediators with correlated residuals: P_med itself is
+  wrong,** by up to 0.085 in our simulated data, with every method. With
+  a strong effect the P_med interval of the default method then held the
+  true value in only 23% to 27% of data sets.
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  warns, with every method, when the correlation changes P_med by more
+  than 0.01, and gives the plug-in P_med with the correlation in
+  `diagnostics$parallel$estimate_with_residual_correlation`.
+- **lavaan fits with several mediators and without `M1 ~~ M2`:** the
+  standard errors of the paths from the mediators to the outcome are
+  wrong, and so are the default intervals. No warning says so; those
+  about correlated residuals can appear, but they do not count this
+  error. Include the residual covariances in the model.
+
 ## probmed 0.11.1
 
 A patch release. It finds more models for which

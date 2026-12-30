@@ -17,7 +17,7 @@ See vignette(&quot;parallel-mediation&quot;, package = &quot;probmed&quot;) for 
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.12.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -178,9 +178,24 @@ methods stop (GitHub #241). The extract is not recognized when all its residual 
 labeled or fixed; the other methods then give a wrong interval or stop with another message.</p>
 <p>The bootstraps report an interval only when at least 99% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
-<code>@diagnostics</code>. MBCO returns missing bounds when a constrained fit fails. Its limits can be too narrow in
-small samples with strongly correlated mediators, also with status <code>"ok"</code>, so the natural indirect
-effect gets no MBCO interval (GitHub #248).</p>
+<code>@diagnostics</code>.</p>
+<p>MBCO reports a limit only when its search finds that no accepted value lies beyond it by more than 1e-4 of the
+interval width (GitHub #248). That is proved in exact arithmetic; rounding is allowed for by estimates. Otherwise both
+limits of that interval are <code>NA</code>, and <code>diagnostics$pmed$reason</code> or <code>diagnostics$ie$reason</code> says why. The most common
+reason is the limit of 3,000 steps, mostly with 10 rows or fewer, and for P_med with nine or more mediators; such a
+search can take half a minute. P_med and the indirect effect are searched apart, so one can be missing alone. The
+estimate uses the residual variances of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, the limits those of maximum likelihood, so at very low confidence
+levels (1% in one example) the estimate can lie outside its interval.</p>
+<p>P_med is computed as if the residuals of different mediators were independent. <code>"mbco"</code> and, unless the fit estimates
+the residual covariances (<code>M1 ~~ M2</code> in lavaan), <code>"parametric_bootstrap"</code> also leave the correlation out of their
+intervals, which are then too narrow or too wide. With the same covariates in every mediator model they are too narrow when the
+correlation is positive and the paths to the outcome have the same sign. In
+simulated data with four mediators, 100 rows and a correlation of .5, their 95% intervals for the natural indirect
+effect held the true value in 81% to 83% of data sets, and those of <code>"nonparametric_bootstrap"</code> in 94% to 95%.
+<code><a href="pmed.html">pmed()</a></code> warns when the correlation in the data would make the standard error of the indirect effect more than 5%
+larger and chance is an unlikely reason for that (<code>@diagnostics$parallel$se_ratio</code> and <code>interval_too_narrow</code>; <code>NA</code> for the
+default method when it recognizes robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
+the correlation out; <code><a href="pmed.html">pmed()</a></code> warns when that changes P_med by more than 0.01.</p>
     </div>
 
     <div class="section level2">
@@ -222,11 +237,11 @@ effect gets no MBCO interval (GitHub #248).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.59 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.563 ,  0.617 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.563 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.41 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.283 ,  0.561 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.287 ,  0.564 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>

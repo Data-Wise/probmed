@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.12.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -260,7 +260,7 @@
 </div>
 <p>A large count under <code>separated</code> or <code>nonconvergence</code> points to a small sample or a sparse category. Simplify the model, merge sparse categories or collect more data. If no draw is valid, <code><a href="../reference/pmed.html">pmed()</a></code> stops with “produced no valid draws”.</p>
 <p><strong>MBCO.</strong> Only verified endpoints set <code>converged = TRUE</code>. <code>method = "mbco"</code> returns missing bounds when a profile fails or the confidence set is disconnected. The interval status is in <code>fit@diagnostics$pmed$status</code>. When <code>fit@diagnostics$pmed$near_double_null</code> is <code>TRUE</code> the fit is near the double null, with both paths close to zero; the interval is then conservative, as the <a href="confidence-intervals.html">confidence-interval guide</a> explains.</p>
-<p><strong>Parallel mediation.</strong> The parallel bootstraps use the same 99% rule: fewer valid draws return <code>converged = FALSE</code> and <code>interval_status = "bootstrap_incomplete"</code>. In the nonparametric bootstrap an aliased coefficient in a resample counts under <code>rank_loss</code>. Parallel MBCO returns missing bounds when a profile fails, with the reason per endpoint in <code>fit@diagnostics$pmed$endpoint_status</code>; it has no <code>near_double_null</code> flag. See <a href="parallel-mediation.html">Parallel mediation</a>.</p>
+<p><strong>Parallel mediation.</strong> The parallel bootstraps use the same 99% rule: fewer valid draws return <code>converged = FALSE</code> and <code>interval_status = "bootstrap_incomplete"</code>. In the nonparametric bootstrap an aliased coefficient in a resample counts under <code>rank_loss</code>. Parallel MBCO returns missing bounds when its search cannot rule out values beyond the limits, with the reason in <code>fit@diagnostics$pmed$reason</code>; it has no <code>near_double_null</code> flag. A warning that the interval is probably too narrow means that the mediators’ residuals are correlated: use <code>method = "nonparametric_bootstrap"</code> for the natural indirect effect. See <a href="parallel-mediation.html">Parallel mediation</a>.</p>
 </section><section class="level2"><h2 id="n_sim-is-not-used">
 <code>n_sim</code> is not used<a class="anchor" aria-label="anchor" href="#n_sim-is-not-used"></a>
 </h2>
