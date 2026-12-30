@@ -179,3 +179,61 @@ test_that("the standard error with correlated residuals is that of repeated data
   expect_equal(ratio, stats::sd(sim) / se, tolerance = 0.06)
   expect_gt(ratio, 1.3)
 })
+
+test_that("a lavaan fit that estimates the residual covariances gives no warning about its own draws", {
+  skip_if_not_installed("lavaan")
+  d <- narrow_extract(0.5, a = 0.2, k = 2, n = 300)@data
+  extract <- function(cov) {
+    fit <- lavaan::sem(paste("M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\n", cov), data = d)
+    medfit::extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y", structure = "parallel")
+  }
+  run <- function(ex, method) suppressWarnings(pmed(ex, method = method, n_boot = 4000, seed = 1))
+  with <- run(extract("M1 ~~ M2"), "parametric_bootstrap")
+  without <- run(extract("M1 ~~ 0*M2"), "parametric_bootstrap")
+  expect_false(with@diagnostics$parallel$interval_too_narrow)
+  expect_equal(with@diagnostics$parallel$se_ratio, 1, tolerance = 0.02)
+  expect_true(without@diagnostics$parallel$interval_too_narrow)
+  # The ratio is that of the two bootstraps' standard errors.
+  expect_equal(without@diagnostics$parallel$se_ratio, stats::sd(with@ie_boot_estimates) / stats::sd(without@ie_boot_estimates),
+               tolerance = 0.05)
+  # MBCO takes the residuals as independent whatever the fit says, and refits: the same check for every extract.
+  skip_if_not_installed("nloptr")
+  same <- lapply(list(extract("M1 ~~ M2"), extract_parallel(d[c("X", "M1", "M2", "Y")])), run, method = "mbco")
+  expect_true(same[[1]]@diagnostics$parallel$interval_too_narrow)
+  expect_equal(same[[1]]@diagnostics$parallel$se_ratio, same[[2]]@diagnostics$parallel$se_ratio, tolerance = 1e-6)
+})
+
+test_that("chance correlations are judged by the residual degrees of freedom", {
+  # 45 covariates and 60 rows: chance correlations are about .27, not .13.
+  few <- vapply(1:60, function(s) {
+    set.seed(s)
+    C <- matrix(stats::rnorm(60 * 45), 60, dimnames = list(NULL, paste0("C", 1:45)))
+    d <- data.frame(X = rep(0:1, 30), C, M1 = stats::rnorm(60), M2 = stats::rnorm(60))
+    d$Y <- 0.5 * d$M1 + 0.5 * d$M2 + stats::rnorm(60)
+    r <- suppressWarnings(pmed(extract_parallel(d, covariates = colnames(C)), method = "parametric_bootstrap", n_boot = 5, seed = 1))
+    r@diagnostics$parallel$interval_too_narrow
+  }, NA)
+  expect_false(anyNA(few))
+  expect_lte(sum(few), 4L)
+})
+
+test_that("the warning does not depend on units, and needs an interval and a contrast", {
+  ex <- narrow_extract(0.5, seed = 2)
+  narrow <- function(ex, ...) suppressWarnings(pmed(ex, method = "parametric_bootstrap", n_boot = 20, seed = 1, ...))@diagnostics$parallel
+  base <- narrow(ex)
+  expect_true(base$interval_too_narrow)
+  for (u in c(1e-50, 1e50)) {
+    d <- ex@data[c("X", paste0("M", 1:4), "Y")]
+    d$X <- d$X * u
+    d$Y <- d$Y / u
+    scaled <- narrow(extract_parallel(d), x_ref = 0, x_value = u)
+    expect_true(scaled$interval_too_narrow, info = u)
+    expect_equal(scaled$se_ratio, base$se_ratio, tolerance = 1e-6, info = u)
+  }
+  expect_false(narrow(ex, x_ref = 0, x_value = 0)$interval_too_narrow)
+  skip_if_not_installed("nloptr")
+  none <- with_mocked_bindings(suppressWarnings(pmed(ex, method = "mbco")), .pl_limits = function(...) .pl_result("search_limit"),
+                               .package = "probmed")
+  expect_false(none@diagnostics$parallel$interval_too_narrow)
+  expect_no_match(paste(utils::capture.output(print(none)), collapse = " "), "too narrow")
+})

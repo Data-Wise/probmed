@@ -2,9 +2,9 @@
 % Please edit documentation in R/compute-parallel.R
 \name{.parallel_se_ratio}
 \alias{.parallel_se_ratio}
-\title{Standard error of the indirect effect with correlated mediator residuals, relative to independent ones}
+\title{Standard error of the indirect effect with correlated mediator residuals, relative to the one a method uses}
 \usage{
-.parallel_se_ratio(extract, fits, rows, r)
+.parallel_se_ratio(extract, fits, rows, r, method)
 }
 \arguments{
 \item{extract}{A \code{medfit::ParallelMediationData}.}
@@ -14,13 +14,17 @@
 \item{rows}{Names of the rows that all of them kept.}
 
 \item{r}{Correlation matrix of their residuals.}
+
+\item{method}{\code{"mbco"} uses the standard errors of its own refits, every other method those of the extract.}
 }
 \value{
-\code{ratio} of the standard errors, and \code{z}: the added variance divided by its standard deviation when the
-residuals are independent, so that chance correlations do not count. \code{NA} when it cannot be computed.
+\code{ratio} of the standard errors, and \code{z}: the part of the variance due to the correlations, divided by its
+standard deviation when the residuals are independent, so that chance correlations do not count. \code{NA} when they
+cannot be computed.
 }
 \description{
-Delta method. The parametric bootstrap and MBCO treat the \code{a} paths of different mediators as independent. Their
-covariance is that of the residuals times \verb{w_i' w_j}, where \verb{a_j = w_j' M_j}.
+Delta method. The covariance of the \code{a} paths of two mediators is that of their residuals times \verb{w_i' w_j}, where
+\verb{a_j = w_j' M_j}. MBCO takes it as 0, and so does the covariance matrix of an \code{lm()} extract. That of a lavaan fit
+with \code{M1 ~~ M2} holds it already, and then the ratio is about 1.
 }
 \keyword{internal}

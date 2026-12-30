@@ -43,7 +43,8 @@ test_that("the limits are those of independent methods, and a moved limit would 
       # Positive control: limits that are too narrow by 2e-4 of the width fail this check.
       moved <- r$bounds + c(2e-4, -2e-4) * width
       expect_gt(max(abs(moved - d[[q]])) / width, 1e-4, label = why)
-      expect_true(all(r$error <= 1e-4 * width), info = why)
+      expect_length(r$error, 2L)
+      expect_true(all(is.finite(r$error) & r$error >= 0 & r$error <= 1e-4 * width), info = why)
     }
   }
 })
@@ -161,8 +162,16 @@ test_that("each check withholds both limits with its own code and reason", {
   withheld(with(Y = drop(d$M %*% c(0.4, 0.4))), "no_residual")
   withheld(with(contrast = 60), "precision", "pmed")
   withheld(d, "search_limit", max_cells = 1L)
-  # A design in another order is not read as something else.
-  withheld(with(design_y = d$design_y[, c(1, 3, 2)]), "internal")
+  # A design in another order is a fault of the caller.
+  expect_error(pl_run(with(design_y = d$design_y[, c(1, 3, 2)]), "ie"), "must start with the intercept")
+  turned <- d
+  turned$designs_m[[2]] <- turned$designs_m[[2]][, 2:1]
+  expect_error(pl_run(turned, "ie"), "must start with the intercept")
+  local({
+    local_mocked_bindings(.pl_reduce = function(...) stop("overflow"))
+    withheld(d, "internal")
+    expect_match(pl_run(d, "ie")$reason, "internal error: overflow", fixed = TRUE)
+  })
   # The checks that ordinary data do not reach.
   local_mocked_bindings(.pl_certified_max = function(...) list(code = "no_proposal", cells = 0L))
   withheld(d, "no_proposal")
@@ -303,6 +312,14 @@ test_that("the search uses no random numbers", {
   expect_identical(.Random.seed, before)
   set.seed(99)
   expect_identical(pl_run(d, "pmed"), first)
+  # Not even with the state put back afterward: no function of the search names a generator.
+  ns <- asNamespace("probmed")
+  named <- unlist(lapply(ls(ns, all.names = TRUE, pattern = "^[.]pl_"), function(f) {
+    if (is.function(ns[[f]])) all.names(body(ns[[f]]))
+  }))
+  expect_true("nloptr" %in% named)
+  expect_length(intersect(named, c("set.seed", "sample", "sample.int", ".Random.seed", ".with_preserved_rng",
+                                   "runif", "rnorm", "rexp", "rbinom", "rchisq", "rt")), 0L)
 })
 
 test_that("pmed() passes each equation's own covariates to the search", {

@@ -604,12 +604,13 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' draws are valid, as the single-mediator bootstraps do; the counts are in
 #' `@diagnostics`.
 #'
-#' MBCO searches for each limit until it has ruled out every accepted value beyond it, up to 1e-4 of the interval width
-#' (GitHub #248). When it cannot, within 3,000 steps or because of the data, both limits of that interval are `NA` and
-#' `diagnostics$pmed$reason` or `diagnostics$ie$reason` says why. P_med and the indirect effect are searched apart, so
-#' one can be missing alone. This happens mostly with 10 rows or fewer, and for P_med with nine or more mediators; such
-#' a search can take half a minute. The estimate uses the residual variances of `lm()`, the limits
-#' those of maximum likelihood, so at very low confidence levels (1% in one example) the estimate can lie outside its interval.
+#' MBCO reports a limit only when its search finds that no accepted value lies beyond it by more than 1e-4 of the
+#' interval width (GitHub #248). That is proved in exact arithmetic; rounding is allowed for by estimates. Otherwise both
+#' limits of that interval are `NA`, and `diagnostics$pmed$reason` or `diagnostics$ie$reason` says why. The most common
+#' reason is the limit of 3,000 steps, mostly with 10 rows or fewer, and for P_med with nine or more mediators; such a
+#' search can take half a minute. P_med and the indirect effect are searched apart, so one can be missing alone. The
+#' estimate uses the residual variances of `lm()`, the limits those of maximum likelihood, so at very low confidence
+#' levels (1% in one example) the estimate can lie outside its interval.
 #'
 #' All methods assume that the residuals of different mediators are independent. When they are positively correlated and
 #' the paths to the outcome have the same sign, the intervals of `"parametric_bootstrap"` and `"mbco"` are too narrow. In

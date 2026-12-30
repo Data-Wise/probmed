@@ -711,6 +711,12 @@
 )
 
 .pl_limits <- function(X, M, Y, designs_m, design_y, contrast = NULL, level = 0.95, max_cells = 3000L) {
+  # The order of the columns that the search relies on. A violation is a fault of the caller, not of the data.
+  column <- function(D, i) if (ncol(D) >= i) as.numeric(D[, i])
+  ones <- rep(1, length(X))
+  ordered <- all(vapply(c(designs_m, list(design_y)), function(D) identical(column(D, 1L), ones), NA)) &&
+    identical(column(design_y, 2L), as.numeric(X))
+  if (!ordered) stop("The designs must start with the intercept and, for the outcome, the treatment.", call. = FALSE)
   tryCatch(
     .pl_limits_try(X, M, Y, designs_m, design_y, contrast, level, max_cells),
     error = function(e) .pl_result("internal", detail = conditionMessage(e))
@@ -744,10 +750,6 @@
   if (!all(is.finite(X), is.finite(M), is.finite(Y), is.finite(design_y), is.finite(unlist(designs_m)))) {
     return(.pl_result("data"))
   }
-  # The order of the columns that the search relies on.
-  ordered <- all(vapply(designs_m, function(D) nrow(D) == length(X) && all(D[, 1L] == 1), NA)) &&
-    nrow(design_y) == length(X) && ncol(design_y) > 1L && all(design_y[, 1L] == 1) && all(design_y[, 2L] == X)
-  if (!ordered) stop("the designs do not start with the intercept and, for the outcome, the treatment")
   pmed <- !is.null(contrast)
   if (!pmed) contrast <- 1
   # Outside this range products of the data can overflow or lose digits, here or in the caller's own fit.

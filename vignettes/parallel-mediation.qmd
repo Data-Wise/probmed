@@ -175,8 +175,9 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 ### MBCO (deterministic)
 
 Inverts a constrained likelihood-ratio test for both the joint $P_{med}$ and the
-total indirect effect. It does not resample, so it needs no seed. The search for each limit ends only when it has
-ruled out every accepted value beyond that limit, up to a ten-thousandth of the interval width. Otherwise the interval is missing, with the reason.
+total indirect effect. It does not resample, so it needs no seed. A limit is reported only when the search finds that no accepted
+value lies beyond it by more than a ten-thousandth of the interval width (proved in exact arithmetic, with rounding allowed for by estimates).
+Otherwise the interval is missing, with the reason.
 
 Results of versions before 0.12.0 came from a search that could miss, so their limits can be too narrow
 ([GitHub #248](https://github.com/Data-Wise/probmed/issues/248)). Rerun them; the estimates do not change.
@@ -208,7 +209,7 @@ fit_np@diagnostics[c("interval_status", "n_requested", "n_valid", "failures")]
 With the nonparametric bootstrap, a large count under `rank_loss` means resamples lost the variation the
 estimand needs, for example a treatment or covariate with very few non-zero rows. Simplify the model or collect more data.
 
-**MBCO.** An interval is reported only when both limits are certain up to rounding. Otherwise both are `NA`, and the
+**MBCO.** An interval is reported only when both limits pass these checks. Otherwise both are `NA`, and the
 printed result, `confint()` and `fit@diagnostics$pmed$reason` say why. The most common reason is that the search did not
 finish within its limit of 3,000 steps, mostly with 10 rows or fewer, or for $P_{med}$ with nine or more
 mediators. Such a search can take half a minute. $P_{med}$ and the indirect effect are searched apart
