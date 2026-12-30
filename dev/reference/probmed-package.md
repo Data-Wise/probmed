@@ -44,7 +44,8 @@ equally likely.
 
 - **lavaan**: Structural Equation Models with FIML and robust estimators
 
-- **mediation**: Direct integration with mediate() objects
+- **mediation**: Pass the models that you gave to mediate() to
+  extract_mediation()
 
 ## Getting Started
 
@@ -87,9 +88,8 @@ The basic workflow involves three steps:
 
 - [`vignette("introduction", package = "probmed")`](https://data-wise.github.io/probmed/dev/articles/introduction.md)
 
-- [`vignette("lavaan-integration", package = "probmed")`](https://data-wise.github.io/probmed/dev/articles/lavaan-integration.md)
-
-- [`vignette("mediation-integration", package = "probmed")`](https://data-wise.github.io/probmed/dev/articles/mediation-integration.md)
+- On the package website: "Working with lavaan models" and "Using the
+  mediation package"
 
 ## References
 

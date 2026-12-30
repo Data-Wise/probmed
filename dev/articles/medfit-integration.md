@@ -152,12 +152,12 @@ res_extract
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.564 
-#> 95% CI: [ 0.547 ,  0.582 ]
+#> Estimate: 0.563 
+#> 95% CI: [ 0.548 ,  0.581 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.269 
-#> 95% CI: [ 0.195 ,  0.353 ]
+#> Estimate: 0.265 
+#> 95% CI: [ 0.199 ,  0.343 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact
@@ -431,12 +431,13 @@ covers the extraction.
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   has no method for `SerialMediationData`, `JointMediationData`,
   `TwoLevelMediationData`, `ClusterMediationData` or a bare `SEMFit`.
-- medfit’s
+- With the medfit on CRAN (0.21.3),
   [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
   stops with “invalid ‘y’ type in ‘x && y’” for a
   [`glm()`](https://rdrr.io/r/stats/glm.html) mediator model paired with
-  an [`lm()`](https://rdrr.io/r/stats/lm.html) outcome model. Fit both
-  equations with [`glm()`](https://rdrr.io/r/stats/glm.html), using
+  an [`lm()`](https://rdrr.io/r/stats/lm.html) outcome model. medfit
+  0.30.0 accepts the pair. With an earlier version, fit both equations
+  with [`glm()`](https://rdrr.io/r/stats/glm.html), using
   `family = gaussian` for a continuous variable, or both with
   [`lm()`](https://rdrr.io/r/stats/lm.html).
 - A treatment-by-mediator interaction in a lavaan or
@@ -451,10 +452,12 @@ covers the extraction.
 - MBCO requires a Gaussian mediator and outcome.
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   stops for a factor covariate with contrasts other than treatment
-  contrasts when the mediator or the outcome is binary, a stored product
-  `XM <- X * M` inside a term such as `poly(XM, 2)`, a mediator model
-  for `log(M)` when the extract names `M`, and a parallel mediator model
-  whose treatment coefficient is not active minus reference. See
+  contrasts when the mediator or the outcome is binary, a product of the
+  treatment and the mediator that it finds among the covariates, such as
+  `XM <- X * M`, `H <- X * M + C` beside `C`, or `poly(XM, 2)`, a
+  mediator model for `log(M)` when the extract names `M`, and a parallel
+  mediator model whose treatment coefficient is not active minus
+  reference. See
   [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.md).
 
 ## Support summary

@@ -2,7 +2,11 @@
 
 ## probmed (development version)
 
-It finds more models for which
+- No user-visible changes since 0.11.1 yet.
+
+## probmed 0.11.1
+
+A patch release. It finds more models for which
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 gave a wrong P_med. All other results stay the same.
 
@@ -38,6 +42,10 @@ gave a wrong P_med. All other results stay the same.
   residual standard deviations and not the paths
   ([\#219](https://github.com/data-wise/probmed/issues/219)). The
   numbers do not change.
+- **Documentation.** The articles say that `evaluator = "simulate"`
+  gives results close to those of 0.8.0 and not equal ones, that a
+  product of treatment and mediator must not be entered as a covariate,
+  and what the warnings above mean.
 
 ## probmed 0.11.0
 

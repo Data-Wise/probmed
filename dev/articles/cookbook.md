@@ -36,17 +36,21 @@ the mean of their draws, so their estimates differ slightly from it.
 When too many nonparametric draws fail and the interval is withheld, the
 estimate is the plug-in value.
 
-## Reproduce a simulated result of an earlier version
+## Simulate P_med, as earlier versions did
 
 Exact values are new in version 0.9.0; earlier versions simulated
-\\P\_{med}\\. Ask for that with `evaluator = "simulate"`, with the same
-`seed` and `n_sim`:
+\\P\_{med}\\. Ask for that with `evaluator = "simulate"`:
 
 ``` r
 
 pmed(Y ~ X + M + C, formula_m = M ~ X + C, data = d, treatment = "X", mediator = "M",
      method = "parametric_bootstrap", n_boot = 500, n_sim = 10000, seed = 1, evaluator = "simulate")
 ```
+
+The result is close to the earlier one, not equal: since version 0.10.1
+the default bootstrap draws its coefficients in another way, so the same
+`seed` gives slightly different limits. To repeat a published result
+exactly, install the version that made it, with `@v0.8.0` for example.
 
 `"mbco"` and models with several mediators never simulated \\P\_{med}\\,
 so they need nothing and stop with `evaluator = "simulate"`.
@@ -108,13 +112,17 @@ as.data.frame(mbco)                            # one row for P_med, one for the 
 For `method = "mbco"`, check that the printed interval status reads
 `ok`. A missing bound means a verified likelihood-ratio endpoint was not
 found; the method reports that instead of a guess.
+[`confint()`](https://rdrr.io/r/stats/confint.html) with another `level`
+needs every bootstrap draw to be valid. For MBCO, call
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+again with `ci_level`.
 
 ## Binary mediator or outcome with covariates
 
 Set `family_y = binomial()` for a binary outcome or
 `family_m = binomial()` for a binary mediator. The model and
-nonparametric bootstraps need `lpSolve` to check binary fits for
-separation.
+nonparametric bootstraps need `lpSolve` 5.6.18 or later to check binary
+fits for separation.
 
 ``` r
 
@@ -144,11 +152,11 @@ slope at the outcome-model treatment level `h` is
 `a * theta_M(h)`; `nie_estimate` is that product times
 `x_value - x_ref`, the natural indirect effect of the contrast. The
 outcome model has one residual variance at both treatment levels. For
-MBCO, the interaction column is centered at `h`, and the test of
-`P_med = 0.5` uses the union null `a = 0` or `theta_M(h) = 0`. As a
-package restriction, a binary mediator or outcome, including a
-linear-probability fit of a 0/1 variable, stops with an error when the
-model has an interaction.
+MBCO, \\P\_{med} = 0.5\\ means that treatment does not change the
+mediator (`a = 0`), or that the mediator does not change the outcome at
+that treatment level (`theta_M(h) = 0`). As a package restriction, a
+binary mediator or outcome, including a linear-probability fit of a 0/1
+variable, stops with an error when the model has an interaction.
 
 ``` r
 
@@ -159,6 +167,12 @@ pmed(Y ~ X * M + C, formula_m = M ~ X + C, data = d,
 
 Add `outcome_treatment = "x_ref"` to fix treatment at the reference
 level instead.
+
+Write the interaction in the formula. Do not compute a column such as
+`XM <- X * M` or `H <- X * M + C` and enter it as a covariate:
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+stops when it finds one, and the result is wrong when it does not. See
+[Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#a-covariate-contains-the-product-of-treatment-and-mediator).
 
 ## From a fitted lavaan model, or models used with mediation
 

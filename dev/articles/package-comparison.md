@@ -31,11 +31,11 @@ package](https://data-wise.github.io/probmed/dev/articles/mediation-integration.
 | Feature | Formula interface | `lm` / `glm` extract | `lavaan` extract |
 |:---|:--:|:--:|:--:|
 | **Mediator and outcome** | Gaussian or binary | Gaussian or binary | Gaussian (observed or latent) |
-| **Treatment-by-mediator term `X:M`** | Yes | Yes | No |
+| **Treatment-by-mediator term `X:M`** | Gaussian mediator and outcome | Gaussian mediator and outcome | No |
 | **Parallel mediators** | No | Yes (`structure = "parallel"`) | Yes (`structure = "parallel"`) |
 | **Latent mediator** | No | No | Point estimate only; the bootstrap methods stop |
 | **Missing data** | Stops; drop incomplete rows first | Uses the complete rows if both models dropped the same ones; otherwise stops | FIML in the fit; [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md) still needs complete model variables |
-| **Weights, offsets, `subset`** | Not accepted | With `data =`, stops when they change a compared coefficient or residual SD beyond a relative tolerance | Not detected directly; the nonparametric bootstrap warns when the paths of its unweighted refit would move P_med by more than 0.01 (GitHub \#219) |
+| **Weights, offsets, `subset`** | Not accepted | Stops when medfit 0.27.0 or later recorded weights or an offset; otherwise, with `data =`, stops when an unweighted refit gives other coefficients or residual SDs | Not detected directly; the nonparametric bootstrap warns when its unweighted refit moves P_med by more than 0.01 (GitHub \#219) |
 | **Standardized estimates** | No | No | `standardized = TRUE`, plug-in only |
 
 ## Workflow 1: Base R (`lm`/`glm`)

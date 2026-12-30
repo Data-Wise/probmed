@@ -5,7 +5,8 @@ free intercept. Weights, a fixed intercept or path, or a residual
 covariance are not carried over. The refit is reported when its paths
 alone, at its own residual SDs, or its paths and residual SDs together
 move P_med by more than 0.01, the limit used for correlated parallel
-mediators.
+mediators. A difference in the SDs counts only when it stays above the
+limit with the variances of maximum likelihood, which divides by n.
 
 ## Usage
 

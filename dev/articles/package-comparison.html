@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.1.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -163,8 +163,8 @@
 </tr>
 <tr class="even">
 <td style="text-align: left;"><strong>Treatment-by-mediator term <code>X:M</code></strong></td>
-<td style="text-align: center;">Yes</td>
-<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">Gaussian mediator and outcome</td>
+<td style="text-align: center;">Gaussian mediator and outcome</td>
 <td style="text-align: center;">No</td>
 </tr>
 <tr class="odd">
@@ -188,8 +188,8 @@
 <tr class="even">
 <td style="text-align: left;"><strong>Weights, offsets, <code>subset</code></strong></td>
 <td style="text-align: center;">Not accepted</td>
-<td style="text-align: center;">With <code>data =</code>, stops when they change a compared coefficient or residual SD beyond a relative tolerance</td>
-<td style="text-align: center;">Not detected directly; the nonparametric bootstrap warns when the paths of its unweighted refit would move P_med by more than 0.01 (GitHub #219)</td>
+<td style="text-align: center;">Stops when medfit 0.27.0 or later recorded weights or an offset; otherwise, with <code>data =</code>, stops when an unweighted refit gives other coefficients or residual SDs</td>
+<td style="text-align: center;">Not detected directly; the nonparametric bootstrap warns when its unweighted refit moves P_med by more than 0.01 (GitHub #219)</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><strong>Standardized estimates</strong></td>

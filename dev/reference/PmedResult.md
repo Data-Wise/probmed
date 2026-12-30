@@ -90,7 +90,8 @@ PmedResult(
 
 - source_extract:
 
-  medfit::MediationData object: source of the estimates
+  medfit::MediationData or medfit::ParallelMediationData object: source
+  of the estimates
 
 - converged:
 

@@ -35,7 +35,7 @@ matrix passed to lm(contrasts = ) can stop as well."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.11.1.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -185,10 +185,10 @@ a non-Gaussian model or a check that cannot be run stops (GitHub #216).</p>
 <p>For an extract from lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>:</p><ul><li><p><code>"nonparametric_bootstrap"</code> and <code>"model_bootstrap"</code> refit both equations with an
 intercept, which these extracts do not carry (GitHub #243). An intercept that your
 model fixes at 0 is refitted as free; use <code>"parametric_bootstrap"</code> for such a model.</p></li>
-<li><p><code>"nonparametric_bootstrap"</code> warns and names both sets of paths when its refit has other
-paths than your model and changing them alone, at the residual
-SDs of the refit, would move P_med by more than 0.01, for example with sampling weights or fixed intercepts or paths. It does not find clusters or
-fixed residual variances (GitHub #219). For such a model use <code>"parametric_bootstrap"</code> with an
+<li><p><code>"nonparametric_bootstrap"</code> warns and names both sets of paths, or both sets of residual SDs, when the
+other paths of its unweighted refit alone move P_med by more than 0.01, or the other paths and residual SDs together
+do (beyond the usual difference between dividing by n and by the degrees of freedom), for example with sampling weights or with fixed intercepts, paths or
+residual variances. It does not find clusters (GitHub #219). For such a model use <code>"parametric_bootstrap"</code> with an
 unstandardized extract.</p></li>
 <li><p><code>"mbco"</code> stops when the model fixes one of the two paths, because it estimates both.</p></li>
 <li><p><code>"model_bootstrap"</code> stops when the model has covariates (GitHub #242).</p></li>

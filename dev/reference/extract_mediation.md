@@ -91,9 +91,8 @@ data$Y <- 0.4 * data$M + 0.2 * data$X + 0.2 * data$C + rnorm(n)
 
 fit_m <- lm(M ~ X + C, data = data)
 fit_y <- lm(Y ~ X + M + C, data = data)
-extract <- extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M")
+extract <- extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M", data = data)
 pmed(extract, method = "plugin")
-#> Warning: pmed() could not check this extract for weights or an offset: the stored data lack the outcome `Y`. The estimate assumes unweighted fits without offsets; the formula interface of pmed() checks this (GitHub #209).
 #> 
 #> P_med: Probability of Mediated Shift
 #> ====================================
@@ -105,7 +104,6 @@ pmed(extract, method = "plugin")
 #> 
 #> Inference: plugin 
 #> P_med: exact
-#> Refit check: not run (the stored data lack the outcome `Y`); weights and offsets were not checked.
 #> 
 #> Treatment contrast: X = 1 vs. X* = 0 
 #> 

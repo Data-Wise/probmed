@@ -125,12 +125,14 @@ For an extract from lavaan or
   \#243). An intercept that your model fixes at 0 is refitted as free;
   use `"parametric_bootstrap"` for such a model.
 
-- `"nonparametric_bootstrap"` warns and names both sets of paths when
-  its refit has other paths than your model and changing them alone, at
-  the residual SDs of the refit, would move P_med by more than 0.01, for
-  example with sampling weights or fixed intercepts or paths. It does
-  not find clusters or fixed residual variances (GitHub \#219). For such
-  a model use `"parametric_bootstrap"` with an unstandardized extract.
+- `"nonparametric_bootstrap"` warns and names both sets of paths, or
+  both sets of residual SDs, when the other paths of its unweighted
+  refit alone move P_med by more than 0.01, or the other paths and
+  residual SDs together do (beyond the usual difference between dividing
+  by n and by the degrees of freedom), for example with sampling weights
+  or with fixed intercepts, paths or residual variances. It does not
+  find clusters (GitHub \#219). For such a model use
+  `"parametric_bootstrap"` with an unstandardized extract.
 
 - `"mbco"` stops when the model fixes one of the two paths, because it
   estimates both.

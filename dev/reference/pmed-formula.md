@@ -113,9 +113,9 @@ pmed(
 - evaluator:
 
   How the plug-in and the bootstraps compute P_med from a set of
-  coefficients: `"exact"` (default) or `"simulate"`, which gives the
-  results of probmed 0.8.0 and earlier. See the section "Exact or
-  simulated P_med".
+  coefficients: `"exact"` (default) or `"simulate"`, which simulates as
+  probmed 0.8.0 and earlier did. See the section "Exact or simulated
+  P_med".
 
 - ...:
 
@@ -187,10 +187,12 @@ product with a covariate, with another mediator or with a sum of
 mediators; a product combined with a variable that is not itself in the
 outcome model, such as `X * M + C` without `C`, `X * (M - C)` without
 `X * C`, or a product centered at group means; a product combined with a
-covariate inside another term, such as `poly(H, 2)`; in a parallel
-model, a product with mediators that are almost never observed in the
-same rows; or a product entered as one of the parallel mediators. P_med
-is wrong for each of these for the same reason.
+covariate inside another term, such as `poly(H, 2)`; such a combination
+when the mean of the mediator is a billion or more times its standard
+deviation; in a parallel model, a product with mediators that are almost
+never observed in the same rows; or a product entered as one of the
+parallel mediators. P_med is wrong for each of these for the same
+reason.
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -378,11 +380,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.575 
-#> 95% CI: [ 0.528 ,  0.616 ]
+#> 95% CI: [ 0.529 ,  0.617 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.149 
-#> 95% CI: [ 0.052 ,  0.242 ]
+#> 95% CI: [ 0.0541 ,  0.25 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

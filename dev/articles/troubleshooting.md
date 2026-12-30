@@ -70,12 +70,13 @@ beside `poly(C, 2)`. Rename the level, or use the formula interface. If
 your own function makes the factor inside the formula, store it as a
 column of `data` first. Three kinds of term are not found, and can give
 a wrong \\P\_{med}\\: a column that you computed yourself, such as
-`XC <- X * C` (a stored product of `X` and `M` is found); a term that
-names the variable in a string, such as `I(get("M")^2)`; and, in an
-extract without stored data, a covariate interaction built from the
-factor behind the treatment, such as `I(arm == "B"):C` with treatment
-`armB` (extract with `data =`, and check that `armB` agrees with `arm`
-in every row).
+`XC <- X * C` (for a product of `X` and `M`, see the [next
+section](#a-covariate-contains-the-product-of-treatment-and-mediator));
+a term that names the variable in a string, such as `I(get("M")^2)`;
+and, in an extract without stored data, a covariate interaction built
+from the factor behind the treatment, such as `I(arm == "B"):C` with
+treatment `armB` (extract with `data =`, and check that `armB` agrees
+with `arm` in every row).
 
 An ordered treatment `ord` with three or more levels also stops, because
 its other contrasts, such as `ord.Q`, use the treatment. Store the
@@ -89,6 +90,38 @@ for a similar reason:
 > pmed() does not support
 > [`offset()`](https://rdrr.io/r/stats/offset.html) terms: the
 > calculation would ignore them.
+
+## A covariate contains the product of treatment and mediator
+
+> pmed() cannot use this model: in these data, the covariate `XM` equals
+> the product of `X` and `M` up to a linear function of them, so it
+> would be held fixed while `M` varies and the result would be wrong. …
+
+> pmed() cannot use this model: in these data, the covariates `H` and
+> `C` together contain the product of `X` and `M`, so they would be held
+> fixed while `M` varies and the result would be wrong. …
+
+**Cause:** you computed a column from the treatment and the mediator,
+such as `XM <- X * M` or `H <- X * M + C`, and entered it as a
+covariate. The model then has an interaction, but
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+cannot see it in the formula. **Fix:** for a continuous mediator and
+outcome, leave the column out and write the interaction in the formula:
+`Y ~ X * M + C`. For a binary or parallel model the interaction is not
+supported.
+
+The second message is new in version 0.11.1. **Rerun earlier results**
+of models with such a column: they were wrong without a message. Rarely,
+covariates match the product by chance, in a small sample or when some
+combinations of their values are rare.
+
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+does not find every such column. In particular, it does not find one
+that also contains a variable that is not in the outcome model, or one
+that needs other covariates to give the product, when the data have
+fewer than 10 more distinct rows than the model has coefficients.
+[`` ?`pmed-formula` ``](https://data-wise.github.io/probmed/dev/reference/pmed-formula.md)
+has the list.
 
 ## An interaction with a binary mediator or outcome
 
@@ -135,6 +168,7 @@ models:
 
 ``` r
 
+d$arm <- ifelse(d$X > 0, "treated", "control")   # a two-group label, for illustration
 d$X <- as.integer(d$arm == "treated")
 ```
 
@@ -152,6 +186,7 @@ recode it before fitting.
 
 ``` r
 
+d$Y_label <- ifelse(d$Y > 0, "yes", "no")        # a label, for illustration
 d$Y_bin <- as.integer(d$Y_label == "yes")
 ```
 
@@ -189,6 +224,17 @@ repeats another. The error has the class `probmed_error_inaccurate_fit`.
 cannot check a model whose variables the extract does not store. Use the
 formula interface, or pass `data =` to
 [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md).
+
+> pmed() stopped: the predictors of this model are so nearly dependent,
+> or so far from 0, that its covariance matrix is not accurate enough
+> for the parametric bootstrap, and pmed() cannot confirm that it is the
+> model’s own (…). …
+
+**Cause:** the same kind of predictor, in a binary model or a model with
+`X:M`. The default method then draws the coefficients from the data and
+not from the covariance matrix. It stops when the extract has a robust
+or edited covariance matrix, because that one would be ignored. **Fix:**
+as above, or use the formula interface.
 
 ## A binary model did not converge
 
@@ -271,7 +317,8 @@ mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.m
 
 **Cause:** the call sets `n_sim`, which matters only with
 `evaluator = "simulate"`. The result is exact. **Fix:** remove `n_sim`.
-To repeat an earlier analysis, add `evaluator = "simulate"`.
+`evaluator = "simulate"` simulates as versions before 0.9.0 did; see the
+[Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.html#simulate-p_med-as-earlier-versions-did).
 
 > evaluator = “simulate” does not apply: method = “mbco” and models with
 > several mediators compute P_med from a formula, so this call never
@@ -371,10 +418,13 @@ one it is. **Fix:**
 | the treatment coefficient of a parallel mediator model is not the difference between an active and a reference level | fit again with treatment contrasts (for an ordered factor, `factor(arm, ordered = FALSE)`), or with a numeric treatment coded 0 and 1 |
 | a parallel mediator model has no intercept and a coefficient for every arm | fit again with an intercept |
 
-The transformed mediator, and contrasts that came from
-`lm(contrasts = )`, `options(contrasts = )` or
-[`C()`](https://rdrr.io/r/stats/zC.html), are found only when medfit
-0.27.0 or later made the extract.
+Without that record, a warning says when
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+could not tell whether the mediator model was fitted for `M` itself; see
+[The check could not be run](#the-check-could-not-be-run). The
+transformed mediator, and contrasts that came from `lm(contrasts = )`,
+`options(contrasts = )` or [`C()`](https://rdrr.io/r/stats/zC.html), are
+found only when medfit 0.27.0 or later made the extract.
 
 ### The refit differs
 
@@ -412,11 +462,17 @@ cannot rebuild ([`poly()`](https://rdrr.io/r/stats/poly.html), an
 unqualified non-base function such as
 [`plogis()`](https://rdrr.io/r/stats/Logistic.html), or a coefficient
 name that matches two design columns). **Fix:** none is needed if the
-models were fitted without weights, an offset or a `subset`. The
-estimate assumes such fits, and the warning records that this assumption
-was not verified. To have the check run, extract with `data =` or use
-the formula interface. [`print()`](https://rdrr.io/r/base/print.html)
-repeats the reason on a line beginning “Refit check: not run”.
+models were fitted without weights, an offset or a `subset`, and for the
+mediator itself. The estimate assumes such fits, and the warning records
+that this assumption was not verified. To have the check run, extract
+with `data =` or use the formula interface.
+[`print()`](https://rdrr.io/r/base/print.html) repeats the reason on a
+line beginning “Refit check: not run”.
+
+If the warning includes “pmed() also could not check that the mediator
+model was fitted for `M` itself”, look at the response of your mediator
+model. For `lm(M ~ ...)` the result stands. For `lm(log(M) ~ ...)` it is
+wrong: store `log(M)` as a column, and use that column in both models.
 
 If medfit recorded no offset and no weights other than 1, the warning
 begins “pmed() could not check this extract against its stored data” and

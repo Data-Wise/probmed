@@ -120,9 +120,12 @@ data. This check does not refit lavaan models, so it cannot confirm that
 a lavaan fit used no sampling weights. The estimate assumes that the
 model was fitted without `sampling.weights`; such weights are not
 detected directly (GitHub \#219). `method = "nonparametric_bootstrap"`
-refits the model without weights, and warns when the changed paths alone
-would move P_med by more than 0.01. When the model is an ordinary pair
-of regressions, the formula interface,
+refits the model without weights, and warns when the other paths of the
+refit alone move P_med by more than 0.01, or the other paths and
+residual standard deviations together do (beyond the small difference
+that every maximum-likelihood fit has). The other methods use the
+weighted estimates and give only the general warning. When the model is
+an ordinary pair of regressions, the formula interface,
 `pmed(Y ~ X + M, formula_m = M ~ X, data = data, treatment = "X", mediator = "M")`,
 fits and checks both models itself. See
 [Troubleshooting](https://data-wise.github.io/probmed/dev/articles/troubleshooting.html#the-extract-does-not-match-its-data).
@@ -193,7 +196,7 @@ A treatment-by-mediator interaction is supported through the formula
 interface (`Y ~ X * M + C`; see the
 [Cookbook](https://data-wise.github.io/probmed/dev/articles/cookbook.md)),
 not through lavaan. Do not add a precomputed product column such as
-`XM = X * M` to a lavaan outcome model:
+`XM = X * M`, or `H = X * M + C`, to a lavaan outcome model:
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 stops when it finds one, but it does not find every form of a product
 (GitHub \#219; see
