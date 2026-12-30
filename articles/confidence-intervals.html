@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -168,7 +168,7 @@
 </tr>
 </tbody>
 </table>
-<p>The nonparametric and model bootstraps require at least 99% valid draws for intervals. For binary models install <code>lpSolve</code> to check separation. Separated or unchecked draws are excluded. Compare <code>result@diagnostics$n_valid</code> with <code>result@n_boot</code>.</p>
+<p>The nonparametric and model bootstraps require at least 99% valid draws for intervals. For binary models install <code>lpSolve</code> 5.6.18 or later to check separation. Separated or unchecked draws are excluded. Compare <code>result@diagnostics$n_valid</code> with <code>result@n_boot</code>.</p>
 </section><section class="level2"><h2 id="mbco">MBCO<a class="anchor" aria-label="anchor" href="#mbco"></a>
 </h2>
 <p>MBCO (model-based constrained optimization; Tofighi and Kelley, 2020) inverts a likelihood-ratio test for the product of the two paths. The result is deterministic.</p>
@@ -314,7 +314,7 @@
 <strong>N = 50:</strong> with a binary mediator the intervals are too wide, and the nonparametric and model bootstraps sometimes give none. With a Gaussian mediator coverage is .939 to .945; the nonparametric bootstrap is the low one (95% range .928 to .949).</li>
 </ul>
 <p>The <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-EXACT-2026-12-26.md" class="external-link">report</a> has every cell with its 95% range and what was not studied.</p>
-<p>Each draw’s <span class="math inline">\(P_{med}\)</span> is computed exactly from its coefficients. Versions that simulated it (before exact values became the default, new in version 0.9.0) used <code>n_sim</code> pairs of outcomes (10,000 by default), and that noise made these intervals too wide, most visibly in large samples: in the <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md" class="external-link">coverage study of 2026-12-26</a>, made with simulated values, they covered .969 to .999 at N = 1000 instead of .95. With an effect they were 1.2 to 1.6 times as wide as those of the model bootstrap. <code>evaluator = "simulate"</code> still gives those intervals.</p>
+<p>Each draw’s <span class="math inline">\(P_{med}\)</span> is computed exactly from its coefficients. Versions that simulated it (before exact values became the default, new in version 0.9.0) used <code>n_sim</code> pairs of outcomes (10,000 by default), and that noise made these intervals too wide, most visibly in large samples: in the <a href="https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md" class="external-link">coverage study of 2026-12-26</a>, made with simulated values, they covered .969 to .999 at N = 1000 instead of .95. With an effect they were 1.2 to 1.6 times as wide as those of the model bootstrap. <code>evaluator = "simulate"</code> still gives intervals of that kind.</p>
 <p>With a binary outcome the exact interval is the interval of the natural indirect effect on another scale, <span class="math inline">\(P_{med} = (\mathrm{NIE} + 1) / 2\)</span>. The table in the next section therefore implies its coverage.</p>
 </section><section class="level2"><h2 id="natural-indirect-effect">Natural indirect effect<a class="anchor" aria-label="anchor" href="#natural-indirect-effect"></a>
 </h2>

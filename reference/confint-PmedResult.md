@@ -62,9 +62,9 @@ fit <- pmed(Y ~ X + M, formula_m = M ~ X, data = d, treatment = "X", mediator = 
             n_boot = 200, seed = 1)
 confint(fit)
 #>              2.5 %    97.5 %
-#> p_med  0.499156730 0.5804728
-#> nie   -0.003014819 0.3078706
+#> p_med  0.499249643 0.5811935
+#> nie   -0.002658015 0.2962884
 confint(fit, "nie", level = 0.9)
 #>             5 %      95 %
-#> nie 0.002779417 0.2606889
+#> nie 0.003379338 0.2565877
 ```

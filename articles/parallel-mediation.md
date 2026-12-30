@@ -190,11 +190,13 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 ### MBCO (deterministic)
 
 Inverts a constrained likelihood-ratio test for both the joint
-\\P\_{med}\\ and the total indirect effect — no resampling, so it is
-seed-free and grid-resolution-independent.
+\\P\_{med}\\ and the total indirect effect. It does not resample, so it
+needs no seed. It searches for the limits in steps, and the search can
+miss.
 
 **These limits can be too narrow** in small samples with strongly
-correlated mediators, also when the status is `"ok"` ([GitHub
+correlated mediators, also when the status is `"ok"`, and too narrow or
+missing when paths are near zero ([GitHub
 \#248](https://github.com/Data-Wise/probmed/issues/248)). The printed
 result says so, and the natural indirect effect gets an estimate but no
 interval. Use a bootstrap when you need one.
@@ -310,7 +312,11 @@ but `converged` is `FALSE`.
   (`I(X^2)`), a treatment-by-covariate interaction there (`arm * age`),
   a transformed mediator in the outcome model, or one mediator in
   another mediator’s model stops, because the closed form would leave
-  out part of the effect. A transformed column that you add to the data
+  out part of the effect. A product of the treatment and a mediator
+  entered as a covariate also stops when
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  finds it, alone or together with other covariates; the interaction is
+  not supported here. A transformed column that you add to the data
   yourself is not found.
 - **Joint estimand only.** This release reports the single joint
   \\P\_{med}\\ for moving all mediators together. Path-specific

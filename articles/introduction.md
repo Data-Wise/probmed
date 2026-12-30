@@ -215,9 +215,9 @@ recomputes \\P\_{med}\\. Unlike the parametric bootstrap, it
 re-estimates the residual scales as well as the coefficients. The
 estimate is the fitted-model plug-in; the percentile interval is
 reported only when at least 99% of the draws are valid (see
-`result@diagnostics`). It is not the default. Its coverage was evaluated
-in a finite calibration design and varies by design; see [Choosing a
-confidence
+`result@diagnostics`). It is not the default. In our simulations, how
+often its interval contained the true value depended on the sample size
+and the model; see [Choosing a confidence
 interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md)
 before reporting it.
 

@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -145,14 +145,15 @@
 <span><span class="va">fit</span><span class="op">@</span><span class="va">estimate</span></span></code></pre></div>
 </div>
 <p><code>"plugin"</code> returns the point estimate with no interval. Use it for quick checks. It is computed from the fitted coefficients without simulation, so it needs no seed. The parametric and nonparametric bootstraps report the mean of their draws, so their estimates differ slightly from it. When too many nonparametric draws fail and the interval is withheld, the estimate is the plug-in value.</p>
-</section><section class="level2"><h2 id="reproduce-a-simulated-result-of-an-earlier-version">Reproduce a simulated result of an earlier version<a class="anchor" aria-label="anchor" href="#reproduce-a-simulated-result-of-an-earlier-version"></a>
+</section><section class="level2"><h2 id="simulate-p_med-as-earlier-versions-did">Simulate P_med, as earlier versions did<a class="anchor" aria-label="anchor" href="#simulate-p_med-as-earlier-versions-did"></a>
 </h2>
-<p>Exact values are new in version 0.9.0; earlier versions simulated <span class="math inline">\(P_{med}\)</span>. Ask for that with <code>evaluator = "simulate"</code>, with the same <code>seed</code> and <code>n_sim</code>:</p>
+<p>Exact values are new in version 0.9.0; earlier versions simulated <span class="math inline">\(P_{med}\)</span>. Ask for that with <code>evaluator = "simulate"</code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">d</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
 <span>     method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">500</span>, n_sim <span class="op">=</span> <span class="fl">10000</span>, seed <span class="op">=</span> <span class="fl">1</span>, evaluator <span class="op">=</span> <span class="st">"simulate"</span><span class="op">)</span></span></code></pre></div>
 </div>
+<p>The result is close to the earlier one, not equal: since version 0.10.1 the default bootstrap draws its coefficients in another way, so the same <code>seed</code> gives slightly different limits. To repeat a published result exactly, install the version that made it, with <code>@v0.8.0</code> for example.</p>
 <p><code>"mbco"</code> and models with several mediators never simulated <span class="math inline">\(P_{med}\)</span>, so they need nothing and stop with <code>evaluator = "simulate"</code>.</p>
 </section><section class="level2"><h2 id="choose-the-treatment-contrast">Choose the treatment contrast<a class="anchor" aria-label="anchor" href="#choose-the-treatment-contrast"></a>
 </h2>
@@ -194,10 +195,10 @@
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">pb</span>, level <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span>                       <span class="co"># both intervals; another level needs bootstrap draws</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">mbco</span><span class="op">)</span>                            <span class="co"># one row for P_med, one for the natural indirect effect</span></span></code></pre></div>
 </div>
-<p>For <code>method = "mbco"</code>, check that the printed interval status reads <code>ok</code>. A missing bound means a verified likelihood-ratio endpoint was not found; the method reports that instead of a guess.</p>
+<p>For <code>method = "mbco"</code>, check that the printed interval status reads <code>ok</code>. A missing bound means a verified likelihood-ratio endpoint was not found; the method reports that instead of a guess. <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> with another <code>level</code> needs every bootstrap draw to be valid. For MBCO, call <code><a href="../reference/pmed.html">pmed()</a></code> again with <code>ci_level</code>.</p>
 </section><section class="level2"><h2 id="binary-mediator-or-outcome-with-covariates">Binary mediator or outcome with covariates<a class="anchor" aria-label="anchor" href="#binary-mediator-or-outcome-with-covariates"></a>
 </h2>
-<p>Set <code>family_y = binomial()</code> for a binary outcome or <code>family_m = binomial()</code> for a binary mediator. The model and nonparametric bootstraps need <code>lpSolve</code> to check binary fits for separation.</p>
+<p>Set <code>family_y = binomial()</code> for a binary outcome or <code>family_m = binomial()</code> for a binary mediator. The model and nonparametric bootstraps need <code>lpSolve</code> 5.6.18 or later to check binary fits for separation.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
@@ -209,7 +210,7 @@
 <p>A rare outcome (about 5%) at small N often returns <code>bootstrap_incomplete</code> instead of an interval. That is the method declining to report, not an error. Poisson, ordinal and other families, interactions and transformed treatment or mediator terms are rejected; the exception is the treatment-by-mediator interaction described in the next section.</p>
 </section><section class="level2"><h2 id="gaussian-mediator-and-outcome-with-a-treatment-by-mediator-interaction">Gaussian mediator and outcome with a treatment-by-mediator interaction<a class="anchor" aria-label="anchor" href="#gaussian-mediator-and-outcome-with-a-treatment-by-mediator-interaction"></a>
 </h2>
-<p>For a Gaussian mediator and outcome, every method accepts a treatment-by-mediator interaction <code>X:M</code> in the outcome model. <code>outcome_treatment</code> chooses the outcome-model treatment level, at which treatment is fixed in both potential outcomes: the treated level <code>x_value</code> (the default) or the reference level <code>x_ref</code>. The mediator slope at the outcome-model treatment level <code>h</code> is <code>theta_M(h) = b + d * h</code>, and <code>ie_estimate</code> reports the per-unit product <code>a * theta_M(h)</code>; <code>nie_estimate</code> is that product times <code>x_value - x_ref</code>, the natural indirect effect of the contrast. The outcome model has one residual variance at both treatment levels. For MBCO, the interaction column is centered at <code>h</code>, and the test of <code>P_med = 0.5</code> uses the union null <code>a = 0</code> or <code>theta_M(h) = 0</code>. As a package restriction, a binary mediator or outcome, including a linear-probability fit of a 0/1 variable, stops with an error when the model has an interaction.</p>
+<p>For a Gaussian mediator and outcome, every method accepts a treatment-by-mediator interaction <code>X:M</code> in the outcome model. <code>outcome_treatment</code> chooses the outcome-model treatment level, at which treatment is fixed in both potential outcomes: the treated level <code>x_value</code> (the default) or the reference level <code>x_ref</code>. The mediator slope at the outcome-model treatment level <code>h</code> is <code>theta_M(h) = b + d * h</code>, and <code>ie_estimate</code> reports the per-unit product <code>a * theta_M(h)</code>; <code>nie_estimate</code> is that product times <code>x_value - x_ref</code>, the natural indirect effect of the contrast. The outcome model has one residual variance at both treatment levels. For MBCO, <span class="math inline">\(P_{med} = 0.5\)</span> means that treatment does not change the mediator (<code>a = 0</code>), or that the mediator does not change the outcome at that treatment level (<code>theta_M(h) = 0</code>). As a package restriction, a binary mediator or outcome, including a linear-probability fit of a 0/1 variable, stops with an error when the model has an interaction.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">*</span> <span class="va">M</span> <span class="op">+</span> <span class="va">C</span>, formula_m <span class="op">=</span> <span class="va">M</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">C</span>, data <span class="op">=</span> <span class="va">d</span>,</span>
@@ -217,6 +218,7 @@
 <span>     method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Add <code>outcome_treatment = "x_ref"</code> to fix treatment at the reference level instead.</p>
+<p>Write the interaction in the formula. Do not compute a column such as <code>XM &lt;- X * M</code> or <code>H &lt;- X * M + C</code> and enter it as a covariate: <code><a href="../reference/pmed.html">pmed()</a></code> stops when it finds one, and the result is wrong when it does not. See <a href="troubleshooting.html#a-covariate-contains-the-product-of-treatment-and-mediator">Troubleshooting</a>.</p>
 </section><section class="level2"><h2 id="from-a-fitted-lavaan-model-or-models-used-with-mediation">From a fitted lavaan model, or models used with mediation<a class="anchor" aria-label="anchor" href="#from-a-fitted-lavaan-model-or-models-used-with-mediation"></a>
 </h2>
 <p><code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returns a <code>MediationData</code> object, and <code><a href="../reference/pmed.html">pmed()</a></code> has a method for it. See <a href="lavaan-integration.html">lavaan integration</a> and <a href="mediation-integration.html">mediation integration</a>.</p>

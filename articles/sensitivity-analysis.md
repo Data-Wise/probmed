@@ -110,7 +110,8 @@ ggplot2::autoplot(s2, type = "contour")  # a ggplot; needs medfit 0.28.0 or late
 every medfit that probmed accepts. With medfit 0.28.0 or later, medfit
 draws the plots. CRAN does not have it yet; GitHub does. The help page
 [`?"plot-PmedProbabilitySensitivity"`](https://data-wise.github.io/probmed/reference/plot-PmedProbabilitySensitivity.md)
-has the install command and explains the words in the plots.
+has the install command and explains the words in the plots. If a plot
+stops because its notes do not fit, make the figure taller.
 
 You choose `rho` to explore possible confounding. The fitted residuals
 cannot estimate it. In this example the outcome model includes the

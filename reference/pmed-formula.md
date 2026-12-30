@@ -113,9 +113,9 @@ pmed(
 - evaluator:
 
   How the plug-in and the bootstraps compute P_med from a set of
-  coefficients: `"exact"` (default) or `"simulate"`, which gives the
-  results of probmed 0.8.0 and earlier. See the section "Exact or
-  simulated P_med".
+  coefficients: `"exact"` (default) or `"simulate"`, which simulates as
+  probmed 0.8.0 and earlier did. See the section "Exact or simulated
+  P_med".
 
 - ...:
 
@@ -174,19 +174,25 @@ a covariate.
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) would
 hold that column fixed while the mediator varies, so it stops when a
 covariate of the outcome model equals the product of the treatment and a
-mediator in the data, up to a linear function of them (GitHub \#219).
-When the sample or a treatment group is very small, a covariate can
-match the product by chance, and the call stops then too. It also stops
-when such a column is used inside another term, as in `poly(XM, 2)`,
-`I(XM^2)` or `C:XM` (GitHub \#247). The check needs the stored data and
-does not find a rounded or noisy product; a nonlinear function of the
-mediator, such as `M^2`; a product with a covariate, with another
-mediator or with a sum of mediators; `X * (M - C)` for a covariate `C`;
-a product centered at group means, adjusted for a covariate, or split
-over the levels of a factor or by sign into columns of its own; in a
-parallel model, a product with mediators that are almost never observed
-in the same rows; or a product entered as one of the parallel mediators.
-P_med is wrong for each of these for the same reason.
+mediator in the data, up to a linear function of them, or when the
+covariates contain that product together, as `H <- X * M + C` and `C` do
+(GitHub \#219). The second test needs at least 10 more distinct rows of
+data than the model has coefficients. When the sample or a treatment
+group is very small, a covariate can match the product by chance, and
+the call stops then too. It also stops when such a column is used inside
+another term, as in `poly(XM, 2)`, `I(XM^2)` or `C:XM` (GitHub \#247).
+The check needs the stored data and does not reliably find a rounded or
+noisy product; a nonlinear function of the mediator, such as `M^2`; a
+product with a covariate, with another mediator or with a sum of
+mediators; a product combined with a variable that is not itself in the
+outcome model, such as `X * M + C` without `C`, `X * (M - C)` without
+`X * C`, or a product centered at group means; a product combined with a
+covariate inside another term, such as `poly(H, 2)`; such a combination
+when the mean of the mediator is a billion or more times its standard
+deviation; in a parallel model, a product with mediators that are almost
+never observed in the same rows; or a product entered as one of the
+parallel mediators. P_med is wrong for each of these for the same
+reason.
 
 For single mediators the parametric bootstrap reports the draw mean and
 stops on non-finite draws. The nonparametric bootstrap reports the valid
@@ -374,11 +380,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.575 
-#> 95% CI: [ 0.528 ,  0.616 ]
+#> 95% CI: [ 0.529 ,  0.617 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.149 
-#> 95% CI: [ 0.052 ,  0.242 ]
+#> 95% CI: [ 0.0541 ,  0.25 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.11.1</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -77,6 +77,18 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.11.1" id="probmed-0111">probmed 0.11.1<a class="anchor" aria-label="anchor" href="#probmed-0111"></a></h2>
+<p>A patch release. It finds more models for which <code><a href="../reference/pmed.html">pmed()</a></code> gave a wrong P_med. All other results stay the same.</p>
+<ul><li>
+<strong><code><a href="../reference/pmed.html">pmed()</a></code> stops when the covariates contain the product of treatment and mediator only together,</strong> such as <code>H &lt;- X * M + C</code> in a model that also has <code>C</code>. Before, P_med was wrong without a message: 0.537 instead of 0.601 in our example. This applies to all methods, to the formula interface and to extracts, to parallel models and to <code><a href="../reference/pmed_probability_sensitivity.html">pmed_probability_sensitivity()</a></code> (<a href="https://github.com/data-wise/probmed/issues/219" class="external-link">#219</a>). <strong>Rerun results of models with a covariate that you built from the treatment and a mediator,</strong> with <code>X * M</code> in the outcome formula instead. The check needs at least 10 more distinct rows of data than the model has coefficients. Rarely, covariates match the product by chance, when some combinations of their values are rare; <code><a href="../reference/pmed.html">pmed()</a></code> then stops too. <code><a href="../reference/pmed-formula.html">?"pmed-formula"</a></code> lists the products that are still not found.</li>
+<li>
+<strong><code>log(M)</code> as the mediator’s response:</strong> <code><a href="../reference/pmed.html">pmed()</a></code> already stops for such an extract when medfit 0.27.0 or later made it. With an earlier medfit, including the one on CRAN, and a mediator model that <code><a href="../reference/pmed.html">pmed()</a></code> cannot refit, such as one with <code>poly(C, 2)</code>, the result can be wrong. The warning now says so (<a href="https://github.com/data-wise/probmed/issues/247" class="external-link">#247</a>).</li>
+<li>
+<strong>lavaan fits with sampling weights and <code>method = "nonparametric_bootstrap"</code>:</strong> the warning about the unweighted refits now also appears when the weights change the residual standard deviations and not the paths (<a href="https://github.com/data-wise/probmed/issues/219" class="external-link">#219</a>). The numbers do not change.</li>
+<li>
+<strong>Documentation.</strong> The articles say that <code>evaluator = "simulate"</code> gives results close to those of 0.8.0 and not equal ones, that a product of treatment and mediator must not be entered as a covariate, and what the warnings above mean.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.0" id="probmed-0110">probmed 0.11.0<a class="anchor" aria-label="anchor" href="#probmed-0110"></a></h2>
 <p>Models with nearly dependent predictors, or with a mean far from 0 compared with its spread, such as a time stamp or a Julian day.</p>
 <ul><li>
@@ -96,7 +108,7 @@
 </ul><div class="section level3">
 <h3 id="known-problems-0-11-0">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-0-11-0"></a></h3>
 <ul><li>
-<strong>Several mediators with <code>method = "mbco"</code>:</strong> the limits can still be too narrow or missing when paths are near zero (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). Compare them with <code>"parametric_bootstrap"</code>.</li>
+<strong>Several mediators with <code>method = "mbco"</code>:</strong> the limits can still be too narrow or missing when paths are near zero (<a href="https://github.com/data-wise/probmed/issues/248" class="external-link">#248</a>). In small samples (about 10 to 50 rows) with strongly correlated mediators, P_med limits can also be too narrow although their status is <code>"ok"</code>. Compare them with <code>"parametric_bootstrap"</code>.</li>
 </ul></div>
 </div>
     <div class="section level2">
