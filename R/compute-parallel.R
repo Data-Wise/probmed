@@ -638,7 +638,8 @@
 #' @param method `"mbco"` uses the standard errors of its own refits, every other method those of the extract.
 #' @return `ratio` of the standard errors, and `z`: the added variance divided by its standard deviation when the errors
 #'   are independent, so that chance correlations do not count. The paths count as fixed in it, so a cutoff for `z` is a
-#'   rule of thumb. `NA` when they cannot be computed, also when two equations share too few degrees of freedom.
+#'   rule of thumb. `NA` when they cannot be computed, also when two equations share too few degrees of freedom,
+#'   and with robust standard errors of an SEM.
 #' @keywords internal
 .parallel_se_ratio <- function(extract, fits, rows, r, method) {
   none <- c(ratio = NA_real_, z = NA_real_)
@@ -674,6 +675,17 @@
       R_a <- R[seq_len(k), seq_len(k), drop = FALSE]
       R_b <- R[k + seq_len(k), k + seq_len(k), drop = FALSE]
       R_ab <- R[seq_len(k), k + seq_len(k), drop = FALSE]
+      # The covariances of robust, clustered or bootstrap standard errors need not follow the residual correlation, so
+      # what they leave out cannot be told. Ordinary ones follow from the residual SD of the fit as in least squares,
+      # apart from the divisor (n, n - 1 or n - p), and do not correlate a and b paths. Robust ones can look the same in
+      # constructed data; the extract does not say which it has.
+      ordinary <- vapply(seq_len(k), function(j) {
+        fm <- fits[[j]]
+        n <- stats::nobs(fm)
+        least <- extract@sigma_mediators[j]^2 * stats::vcov(fm)[extract@treatment, extract@treatment] / stats::sigma(fm)^2
+        any(abs(se_a[j]^2 / least * c(1, n / (n - 1), (n - 1) / n, n / fm$df.residual, fm$df.residual / n) - 1) < 1e-4)
+      }, NA)
+      if (!startsWith(extract@source_package, "stats") && !all(ordinary, abs(R_ab) < 1e-6)) return(none)
     }
     # Shares of the standard error, on a scale where squares neither overflow nor vanish.
     from_a <- b * se_a
@@ -686,7 +698,10 @@
     # Two equations with other covariates have fewer residual degrees of freedom in common (the trace of the product of
     # their residual projections), and the correlation of their residuals is smaller than that of their errors. The
     # corrected one has the variance 1 / shared when the errors are independent.
-    q <- lapply(designs, function(D) qr.Q(qr(D)))
+    q <- lapply(designs, function(D) {
+      f <- qr(D)
+      qr.Q(f)[, seq_len(f$rank), drop = FALSE]
+    })
     df <- length(rows) - vapply(q, ncol, 0L)
     shared <- outer(seq_len(k), seq_len(k), Vectorize(function(i, j) {
       df[i] + df[j] - length(rows) + sum(crossprod(q[[i]], q[[j]])^2)

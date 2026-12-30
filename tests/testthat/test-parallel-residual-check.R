@@ -313,3 +313,52 @@ test_that("equations with other covariates: the correlation of the errors is est
   right <- sqrt(1 + 2 * 0.8 * sum(w[, 1] * w[, 2]) / sum(w^2))
   expect_equal(mean(r[2, ]), right, tolerance = 0.05)
 })
+
+test_that("an SEM fit with robust standard errors gets no verdict on its interval", {
+  skip_if_not_installed("lavaan")
+  # The residual correlation depends on the arm, and the arms differ in size: robust a paths correlate much less than
+  # the pooled residuals although the fit estimates M1 ~~ M2.
+  set.seed(31)
+  n <- 1000
+  X <- rep(c(1, 0, 0, 0, 0), n / 5)
+  U <- stats::rnorm(n)
+  M1 <- 0.5 * X + U
+  M2 <- 0.5 * X + ifelse(X == 1, -0.2, 0.95) * U + ifelse(X == 1, sqrt(0.96), sqrt(1 - 0.95^2)) * stats::rnorm(n)
+  d <- data.frame(X, M1, M2, Y = M1 + M2 + stats::rnorm(n))
+  model <- "M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ M2"
+  run <- function(..., data = d) {
+    ex <- medfit::extract_mediation(lavaan::sem(model, data, ...), treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
+                                    structure = "parallel")
+    count_warnings(pmed(ex, method = "parametric_bootstrap", n_boot = 20, seed = 1))$value@diagnostics$parallel
+  }
+  expect_false(run()$interval_too_narrow)
+  for (o in list(list(), list(information = "observed"), list(likelihood = "wishart"))) {
+    expect_equal(do.call(run, o)$se_ratio, 1, tolerance = 0.01)
+  }
+  # Each row twice, with opposite outcome residuals: the robust a and b paths are then uncorrelated, as ordinary ones are.
+  fit <- stats::lm(Y ~ X + M1 + M2, d)
+  pairs <- rbind(d, transform(d, Y = stats::fitted(fit) - stats::resid(fit)))
+  for (data in list(d, pairs)) {
+    robust <- run(estimator = "MLR", data = data)
+    expect_true(is.na(robust$se_ratio))
+    expect_false(isTRUE(robust$interval_too_narrow))
+  }
+})
+
+test_that("predictors that repeat others do not change the check", {
+  set.seed(32)
+  n <- 30
+  X <- rep(0:1, n / 2)
+  C <- stats::rnorm(n)
+  U <- stats::rnorm(n)
+  d <- data.frame(X, C, M1 = U + 0.6 * stats::rnorm(n), M2 = U + 0.6 * stats::rnorm(n))
+  d$Y <- d$M1 + d$M2 + stats::rnorm(n)
+  fits <- function(rhs) lapply(c("M1", "M2"), function(m) stats::lm(stats::as.formula(paste(m, "~", rhs)), d))
+  plain <- fits("X + C")
+  more <- fits(paste("X + C +", paste0("I(", 2:21, " * C)", collapse = " + ")))
+  ex <- extract_parallel(d, covariates = "C")
+  r <- stats::cor(vapply(plain, stats::resid, numeric(n)))
+  ratio <- function(f) .parallel_se_ratio(ex, f, rownames(stats::model.matrix(f[[1]])), r, "parametric_bootstrap")
+  expect_gt(ratio(plain)[["z"]], 2.33)
+  expect_equal(ratio(more), ratio(plain), tolerance = 1e-8)
+})
