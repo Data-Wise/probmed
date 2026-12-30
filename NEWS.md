@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.12.0 yet.
+
 # probmed 0.12.0
 
 MBCO intervals for several mediators, and a warning for correlated mediators. No estimate changes, and with one mediator nothing changes.
