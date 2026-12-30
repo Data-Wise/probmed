@@ -23,7 +23,7 @@ Start from version 3 and `tasks/NOTES-248-method-search-2026-12-27.md`. Of its t
   The rule stays: one limit off by more than 1e-4 of the width and marked `ok` rejects it.
   Done 2026-12-30: version 4 failed twice on extreme units, was repaired, and the author accepted the final version (see the notes).
 - [x] **M1. Spec. Stop for approval.** `tasks/SPEC-parallel-mbco-limits-2026-12-30.md`. Guarantee; reasons for withheld limits; the estimate outside its interval at low levels; whether the interval of the natural indirect effect returns; the #248 messages of `print()`, `confint()` and `as.data.frame()`, kept for older results.
-- [ ] **M2. Build, tests first.** Includes the tests that limits alone cannot replace: a known accepted point is never ruled out, a high-precision check of the bound with narrow ranges, one test per output guard. Linux and Windows. NEWS: rerun parallel `"mbco"` results.
+- [x] **M2. Build, tests first.** Done 2026-12-30 (PR 291). Includes the tests that limits alone cannot replace: a known accepted point is never ruled out, a high-precision check of the bound with narrow ranges, one test per output guard. Linux and Windows. NEWS: rerun parallel `"mbco"` results.
 
 **If M0 fails:** 0.11.0 ships without it, and #248 stays a known problem. No fifth version without a new idea.
 
