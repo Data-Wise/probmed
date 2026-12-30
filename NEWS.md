@@ -1,6 +1,9 @@
 # probmed (development version)
 
-* No user-visible changes since 0.11.1 yet.
+* **New limits for `method = "mbco"` with several mediators** (#248). The old search could miss, so an interval could be too narrow although its status was `"ok"`, or missing. The new one gives a limit only when it has ruled out every accepted value beyond it, up to 1e-4 of the interval width; otherwise the interval is missing and the result says why. **Rerun such results.** The limits change, in our 78 simulated data sets by up to 6% of the width; the estimates do not. In those data the new search took 0.25 seconds instead of 8. Very small samples (10 rows or fewer), and P_med with nine or more mediators, can take half a minute and still give no interval.
+* **The natural indirect effect now has an MBCO interval with several mediators.** Results saved by earlier versions keep the note that their limits can be too narrow.
+* **New warning: intervals that are too narrow because the mediators' residuals are correlated.** All parallel methods assume independent residuals. With four mediators, 100 rows and a correlation of .5, 95% intervals of the default method and of `"mbco"` for the natural indirect effect held the true value in only 81% to 83% of simulated data sets, and in most of them without an effect earlier versions gave no warning. No number changes; the warning recommends `"nonparametric_bootstrap"` for the natural indirect effect, which held it in 94% to 95%.
+* `diagnostics$pmed` and `diagnostics$ie` of parallel `"mbco"` results no longer have the statuses `"truncated"`, `"profile_failure"` and `"root_check_failed"`. A missing interval has the status `"failed"`, with a `reason` and a `code`.
 
 # probmed 0.11.1
 

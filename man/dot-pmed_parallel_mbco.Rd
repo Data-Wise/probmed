@@ -7,8 +7,9 @@
 .pmed_parallel_mbco(extract, x_ref, x_value, ci_level = 0.95, ...)
 }
 \description{
-Deterministic likelihood-ratio inversion (Tofighi & Kelley, 2020) for the
-joint parallel estimand and for the total indirect effect \code{sum(a*b)}, reusing
-the generic \code{.mbco_invert} engine. Gaussian outcome and mediators only.
+Likelihood-ratio inversion (Tofighi & Kelley, 2020) for the joint parallel estimand and for the total indirect
+effect \code{sum(a*b)}. Each limit comes from a search that rules out every accepted value beyond it, or is withheld
+(\code{.pl_limits()}, #248). The estimates use the residual variances of \code{lm()}, the limits those of maximum
+likelihood. Gaussian outcome and mediators only.
 }
 \keyword{internal}

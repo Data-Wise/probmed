@@ -90,12 +90,14 @@ One mediator, the other methods and all estimates keep their numbers; the other 
 
 | Mediators, correlation, true effect | Default bootstrap | Nonparametric bootstrap | MBCO | `pmed()` warned |
 |---|---:|---:|---:|---:|
-| 2, .3, none (a = 0) | 88 / 88 | 91 / 91 | 88 / 88 | 0% |
-| 4, .5, none (a = 0) | 80 / 80 | 92 / 92 | 78 / 78 | 34% |
-| 4, .5, yes | 84 / 74 | 95 / 87 | 84 / 66 | 99% |
-| 4, 0, none (a = 0) | 93 / 93 | 95 / 95 | 93 / 93 | 0% |
+| 2, .3, none (a = 0) | 92 / 92 | 94 / 94 | 91 / 91 | 0% |
+| 4, .5, none (a = 0) | 83 / 83 | 95 / 95 | 81 / 81 | 36% |
+| 4, .5, yes | 83 / 76 | 94 / 90 | 81 / 74 | 98% |
+| 4, 0, none (a = 0) | 96 / 96 | 96 / 96 | 96 / 96 | 0% |
 
-- With no true effect the default method finds one in 12% to 20% of these data sets instead of 5%, mostly without a warning. The present warning looks at the P_med estimate, which hardly moves in this case; the width of the interval does.
+(Corrected in the build. The table in rev 3 reused the same 77 data sets, because `pmed(seed = )` resets the random numbers; these are 1,001 different ones. The conclusions are the same.)
+
+- With no true effect the default method finds one in 8% to 17% of these data sets instead of 5%, mostly without a warning. The present warning looks at the P_med estimate, which hardly moves in this case; the width of the interval does.
 - Two causes: the `a` paths are treated as independent across mediators, and P_med leaves the correlation out of its variance. The nonparametric bootstrap avoids the first only.
 
 ## Evidence for the method
@@ -139,3 +141,11 @@ One builder, tests first; then Codex reviews the port against the prototype. Sui
 **Codex (astra 6.3, medium) on rev 1: NOT READY,** 3 blockers, 8 major, 1 minor. All accepted: the guarantee said more than the code does; the derivation has a section the code lacks; the independent check could not have caught a small error; the interface, the diagnostics, the NIE rules, saved results, the removals and several tests were not specified. Checked here: at level 1% the estimate can lie outside its interval; with a contrast of 40 the example's P_med interval is withheld because it is too close to 1. Revs 2 and 3 have not been reviewed again.
 
 Scripts and results: `_agents_workspace/mbco-parallel-248/m0/v4/` (not in git), with the measurements of this spec in `m1/`.
+
+## Built, 2026-12-30
+
+- **The port gives the prototype's limits bit for bit:** 4,466 searches, no difference.
+- **The computed bound was compared with its exact value** (400 bits) in 120 ranges from real searches: never above it, and short by at most 3e-11 of the cutoff.
+- **The new warning** needs both a standard error more than 5% larger and more added variance than chance gives (2.33 standard deviations), because chance correlations alone passed 5% in up to 20% of data sets with independent residuals. With both it warned in at most 1.7% of those, in 74% to 100% of data sets with correlation .3 to .5 and 100 or more rows, and in 20% to 93% with 30 rows (520 data sets each).
+- It appears for `"parametric_bootstrap"` and `"mbco"`, not for all methods as change 8 says: the nonparametric bootstrap resamples the mediators together, and the plug-in has no interval.
+- `code` has two more values than the messages of change 6 list: `no_residual` and `data`.

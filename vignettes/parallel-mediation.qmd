@@ -71,6 +71,21 @@ the probability it would report under the observed correlation if that differs f
 independent value by more than 0.01 (`@diagnostics$parallel`). When the check cannot run, for example without
 the data or with a factor or `poly()` covariate, `pmed()` warns that it could not check the assumption.
 
+**Correlated residuals also make intervals too narrow,** even when $P_{med}$ itself hardly changes. This holds for the
+default `"parametric_bootstrap"` and for `"mbco"` when the correlation is positive and the paths to the outcome have the same sign. The true value was in this
+share of the 95% intervals for the natural indirect effect (1,001 simulated data sets with 100 rows for each line):
+
+| Mediators | Correlation | True effect | `"parametric_bootstrap"` | `"nonparametric_bootstrap"` | `"mbco"` |
+|---:|---:|---|---:|---:|---:|
+| 4 | 0 | none | 96% | 96% | 96% |
+| 2 | .3 | none | 92% | 94% | 91% |
+| 4 | .5 | none | 83% | 95% | 81% |
+| 4 | .5 | yes | 83% | 94% | 81% |
+
+`pmed()` warns when the correlation in the data would make the standard error of the indirect effect more than 5% larger and
+chance is an unlikely reason for it. Then use `method = "nonparametric_bootstrap"` for the natural indirect effect. Its $P_{med}$ interval can still be off
+(90% in the last line), because every method leaves the correlation out of $P_{med}$.
+
 Each mediator difference is Gaussian and independent across $j$,
 
 $$
@@ -160,12 +175,11 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 ### MBCO (deterministic)
 
 Inverts a constrained likelihood-ratio test for both the joint $P_{med}$ and the
-total indirect effect. It does not resample, so it needs no seed. It searches for the limits in steps, and the search can miss.
+total indirect effect. It does not resample, so it needs no seed. The search for each limit ends only when it has
+ruled out every accepted value beyond that limit, up to a ten-thousandth of the interval width. Otherwise the interval is missing, with the reason.
 
-**These limits can be too narrow** in small samples with strongly correlated mediators, also when the status is `"ok"`, and too narrow or missing
-when paths are near zero
-([GitHub #248](https://github.com/Data-Wise/probmed/issues/248)). The printed result says so, and the natural indirect effect gets an
-estimate but no interval. Use a bootstrap when you need one.
+Results of versions before 0.12.0 came from a search that could miss, so their limits can be too narrow
+([GitHub #248](https://github.com/Data-Wise/probmed/issues/248)). Rerun them; the estimates do not change.
 
 ```{r}
 #| label: mbco
@@ -194,11 +208,11 @@ fit_np@diagnostics[c("interval_status", "n_requested", "n_valid", "failures")]
 With the nonparametric bootstrap, a large count under `rank_loss` means resamples lost the variation the
 estimand needs, for example a treatment or covariate with very few non-zero rows. Simplify the model or collect more data.
 
-**MBCO.** `converged` is `TRUE` only when both endpoints are sign changes of the likelihood-ratio
-statistic. A failed constrained fit is never read as a rejection: that endpoint, and with it the interval,
-is `NA`. The status is in `fit@diagnostics$pmed$status` (`"ok"`, `"truncated"` or `"failed"`) and the
-reason per endpoint is in `fit@diagnostics$pmed$endpoint_status`. With status `"truncated"` an endpoint sits at
-the edge of the search range: the bounds are reported, but `converged` is `FALSE`.
+**MBCO.** An interval is reported only when both limits are certain up to rounding. Otherwise both are `NA`, and the
+printed result, `confint()` and `fit@diagnostics$pmed$reason` say why. The most common reason is that the search did not
+finish within its limit of 3,000 steps, mostly with 10 rows or fewer, or for $P_{med}$ with nine or more
+mediators. Such a search can take half a minute. $P_{med}$ and the indirect effect are searched apart
+(`fit@diagnostics$ie`), so one can be missing alone. `converged` refers to $P_{med}$. A bootstrap can give an interval in these cases.
 
 ## Scope and limitations
 

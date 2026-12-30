@@ -179,21 +179,27 @@ test_that("a requested MBCO limit that was not verified gives one warning", {
   expect_match(warned(ci_of(both)), "P_med.*natural indirect effect")
 })
 
-test_that("every P_med limit of parallel MBCO gives a warning, also from older versions", {
+test_that("P_med limits of parallel MBCO warn when an older version made them, and only then", {
   skip_if_not_installed("nloptr")
-  r <- pmed(extract_parallel(generate_parallel_data(n = 100, seed = 8)), method = "mbco")
-  expect_true(r@diagnostics$pmed$verified)
-  for (x in list(r, rm_old("parallel_mbco"), rm_old("parallel_mbco", "0.7.1"))) {
+  for (version in c("0.7.1", "0.7.6", "0.8.0", "0.11.1")) {
+    x <- rm_old("parallel_mbco", version)
     for (w in list(warned(ci_of(x)), warned(ci_of(x, "p_med")), warned(df_of(x)))) {
       expect_length(w, 1L)
       expect_match(w, "too narrow.*#248")
     }
+    expect_no_match(warned(df_of(x)), "natural indirect effect")
   }
-  expect_match(warned(ci_of(r, "nie")), "natural indirect effect.*can be too narrow, GitHub #248")
-  expect_length(warned(ci_of(r, "nie")), 1L)
-  expect_no_match(warned(df_of(r)), "natural indirect effect")
-  boot <- pmed(extract_parallel(generate_parallel_data(n = 100, seed = 8)), method = "parametric_bootstrap", n_boot = 20L, seed = 1)
-  expect_no_warning(ci_of(boot))
+  for (version in c("0.8.0", "0.11.1")) {
+    x <- rm_old("parallel_mbco", version)
+    expect_match(warned(ci_of(x, "nie")), "natural indirect effect.*can be too narrow, GitHub #248")
+    expect_length(warned(ci_of(x, "nie")), 1L)
+  }
+  ex <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  r <- pmed(ex, method = "mbco")
+  expect_true(r@diagnostics$pmed$verified && r@diagnostics$ie$verified)
+  expect_identical(c(unname(expect_no_warning(ci_of(r)))), c(r@ci_lower, r@nie_ci_lower, r@ci_upper, r@nie_ci_upper))
+  expect_no_warning(df_of(r))
+  expect_no_warning(ci_of(pmed(ex, method = "parametric_bootstrap", n_boot = 20L, seed = 1)))
 })
 
 test_that("confint() warns with the reason for a bootstrap NIE interval that is withheld", {

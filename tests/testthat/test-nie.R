@@ -214,15 +214,16 @@ test_that("the NIE properties come last, with defaults, and are validated", {
 
 test_that("results saved by older versions still print, summarize and validate", {
   note <- "Note: with several mediators these limits can be too narrow in small samples with strongly correlated mediators (GitHub #248)."
-  for (version in c("0.7.1", "0.7.6", "0.8.0")) {
+  for (version in c("0.7.1", "0.7.6", "0.8.0", "0.11.1")) {
     old <- readRDS(test_path("fixtures", paste0("results-probmed-", version, ".rds")))
     expect_identical(old$version, version)
     for (case in names(old$results)) {
       r <- old$results[[case]]
-      # 0.8.0 introduced the NIE; none of the three records an evaluator.
-      expect_null(r@diagnostics$evaluator)
-      expect_identical(S7::prop_exists(r, "nie_estimate"), version == "0.8.0")
-      if (version != "0.8.0") {
+      # 0.8.0 introduced the NIE, and 0.9.0 the record of the evaluator.
+      has_nie <- version %in% c("0.8.0", "0.11.1")
+      expect_identical(is.null(r@diagnostics$evaluator), version != "0.11.1")
+      expect_identical(S7::prop_exists(r, "nie_estimate"), has_nie)
+      if (!has_nie) {
         expect_identical(probmed:::.nie(r, "nie_estimate"), NA_real_)
         expect_identical(probmed:::.nie(r, "nie_boot_estimates"), numeric(0))
       }
@@ -231,7 +232,7 @@ test_that("results saved by older versions still print, summarize and validate",
         # S7 1.0 keeps a placeholder that is not a function under these names in the namespace.
         out <- utils::capture.output(get(f, mode = "function")(r))
         want <- old[[f]][[case]]
-        if (case == "parallel_mbco" && version != "0.8.0") want <- append(want, note, grep("^Interval status", want))
+        if (case == "parallel_mbco" && !has_nie) want <- append(want, note, grep("^Interval status", want))
         expect_identical(out, want, label = paste(version, case, f))
       }
     }
@@ -364,7 +365,7 @@ test_that("one-mediator MBCO: the NIE interval follows the limits of the indirec
   }
 })
 
-test_that("parallel mediators: the NIE is the total indirect effect, without an interval for MBCO", {
+test_that("parallel mediators: the NIE is the total indirect effect, also for MBCO with its interval", {
   ex <- extract_parallel(generate_parallel_data(n = 120, seed = 8))
   total <- sum(ex@a_paths * ex@b_paths)
   for (x in list(c(0, 1), c(2, 0), c(1, 1))) {
@@ -377,20 +378,57 @@ test_that("parallel mediators: the NIE is the total indirect effect, without an 
     expect_equal(run_nie(ex, "plugin", x)@nie_estimate, total * D, tolerance = 1e-14)
   }
   expect_error(run_nie(ex, "mbco", c(1, 1)))
-  r <- run_nie(ex, "mbco", c(0, 1))
-  expect_identical(r@diagnostics$ie$status, "ok")
-  expect_true(is.finite(r@ie_ci_lower))
-  expect_equal(r@nie_estimate, total, tolerance = 1e-8)
-  expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), c(NA_real_, NA_real_))
-  reason <- "limits for several mediators can be too narrow, GitHub #248"
-  expect_identical(r@diagnostics$nie, list(status = "withheld", reason = reason))
-  out <- shown(r)
-  expect_true(paste0("95% CI: not reported (", reason, ")") %in% out)
-  # Its old limits stay visible, with a warning.
-  expect_true("Product of Coefficients (fitted scales):" %in% out)
-  expect_match(out[grep("^Interval status", out) + 1], "^Note: with several mediators these limits can be too narrow")
-  expect_false(has(shown(run_nie(ex, "parametric_bootstrap")), "too narrow"))
-  expect_false(has(shown(run_nie(nie_extract(), "mbco")), "too narrow"))
+  for (x in list(c(0, 1), c(0, 3), c(2, 0))) {
+    D <- x[2] - x[1]
+    r <- run_nie(ex, "mbco", x)
+    expect_identical(r@diagnostics$ie$status, "ok")
+    expect_equal(r@nie_estimate, total * D, tolerance = 1e-8)
+    limits <- D * c(r@ie_ci_lower, r@ie_ci_upper)
+    expect_true(all(is.finite(limits)))
+    expect_identical(c(r@nie_ci_lower, r@nie_ci_upper), sort(limits))
+    expect_identical(r@diagnostics$nie, list(status = "ok", reason = NA_character_))
+    out <- shown(r)
+    expect_false(has(out, "too narrow|not reported"))
+    # The product repeats the NIE for a contrast of 1.
+    expect_identical("Product of Coefficients (fitted scales):" %in% out, D != 1)
+  }
+})
+
+test_that("with parallel MBCO either interval can be missing alone, and every method says why", {
+  skip_if_not_installed("nloptr")
+  ex <- extract_parallel(generate_parallel_data(n = 120, seed = 8))
+  real <- .pl_limits
+  why <- .pl_reasons[["search_limit"]]
+  for (p_ok in c(TRUE, FALSE)) for (ie_ok in c(TRUE, FALSE)) {
+    info <- paste("P_med", p_ok, "indirect effect", ie_ok)
+    r <- with_mocked_bindings(run_nie(ex, "mbco"), .pl_limits = function(..., contrast = NULL) {
+      ok <- if (is.null(contrast)) ie_ok else p_ok
+      if (ok) real(..., contrast = contrast) else .pl_result("search_limit", cells = 3001L)
+    }, .package = "probmed")
+    expect_identical(r@converged, p_ok, info = info)
+    expect_identical(is.finite(c(r@ci_lower, r@ci_upper, r@ie_ci_lower, r@ie_ci_upper, r@nie_ci_lower, r@nie_ci_upper)),
+                     c(p_ok, p_ok, ie_ok, ie_ok, ie_ok, ie_ok), info = info)
+    # The estimates do not depend on the search.
+    expect_true(all(is.finite(c(r@estimate, r@ie_estimate, r@nie_estimate))), info = info)
+    expect_identical(r@diagnostics$nie, list(status = if (ie_ok) "ok" else "failed", reason = if (ie_ok) NA_character_ else why))
+    p_text <- paste0("P_med interval not reported: ", why)
+    nie_text <- paste0("95% CI: not reported (", why, ")")
+    for (f in c("print", "summary")) {
+      out <- utils::capture.output(get(f, mode = "function")(r))
+      expect_identical(any(startsWith(out, p_text)), !p_ok, info = info)
+      expect_identical(nie_text %in% out, !ie_ok, info = info)
+      expect_identical(sum(grepl("Product of Coefficients", out)), 0L, info = info)
+    }
+    said <- function(expr) {
+      w <- testthat::capture_warnings(expr)
+      expect_lte(length(w), 1L)
+      c(p = any(grepl("P_med interval is not reported: ", w)), nie = any(grepl("natural indirect effect is not reported: ", w)))
+    }
+    expect_identical(said(stats::confint(r)), c(p = !p_ok, nie = !ie_ok), info = info)
+    expect_identical(said(stats::confint(r, "p_med")), c(p = !p_ok, nie = FALSE), info = info)
+    expect_identical(said(stats::confint(r, "nie")), c(p = FALSE, nie = !ie_ok), info = info)
+    expect_identical(said(as.data.frame(r)), c(p = !p_ok, nie = !ie_ok), info = info)
+  }
 })
 
 test_that("an incomplete bootstrap gives the plug-in NIE, no interval and a reason", {

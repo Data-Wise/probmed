@@ -102,3 +102,80 @@ test_that("a lavaan GLS fit keeps its correlation check", {
   expect_equal(res$correlated, 1L)
   expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, 0.3802907, tolerance = 1e-6)
 })
+
+# --- The interval, not only the estimate (tasks/SPEC-parallel-mbco-limits-2026-12-30.md) ---
+
+narrow_extract <- function(rho, a = 0, n = 200, k = 4, seed = 1, covariate = FALSE) {
+  set.seed(seed)
+  X <- rep(0:1, length.out = n)
+  C <- 0.5 * X + stats::rnorm(n)
+  S <- matrix(rho, k, k)
+  diag(S) <- 1
+  M <- outer(X, rep(a, k)) + matrix(stats::rnorm(n * k), n) %*% chol(S) + if (covariate) 0.5 * C else 0
+  colnames(M) <- paste0("M", seq_len(k))
+  d <- data.frame(X, C, M, Y = drop(M %*% rep(0.4, k)) + 0.2 * X + stats::rnorm(n))
+  extract_parallel(d, covariates = if (covariate) "C" else character(0))
+}
+
+test_that("correlated residuals that widen the interval give a warning although P_med hardly moves", {
+  ex <- narrow_extract(0.5, seed = 2)
+  d <- suppressWarnings(pmed(ex, method = "plugin"))@diagnostics$parallel
+  expect_lt(abs(d$estimate_with_residual_correlation - d$estimate_independent_residuals), 0.01)
+  narrow <- "interval is probably too narrow.*nonparametric_bootstrap"
+  for (method in c("parametric_bootstrap", "mbco")) {
+    if (method == "mbco") skip_if_not_installed("nloptr")
+    w <- testthat::capture_warnings(r <- pmed(ex, method = method, n_boot = 20, seed = 1))
+    expect_length(w, 1L)
+    expect_match(w, narrow)
+    expect_no_match(w, "plugin P_med would be")
+    expect_true(r@diagnostics$parallel$interval_too_narrow)
+    expect_output(print(r), "interval is probably too narrow")
+  }
+  expect_warning(pmed(ex, method = "mbco"), class = correlated)
+  # The nonparametric bootstrap resamples the mediators together; the plug-in has no interval.
+  for (method in c("plugin", "nonparametric_bootstrap")) {
+    r <- expect_no_warning(pmed(ex, method = method, n_boot = 20, seed = 1))
+    expect_false(r@diagnostics$parallel$interval_too_narrow)
+    expect_no_match(paste(utils::capture.output(print(r)), collapse = " "), "too narrow")
+  }
+  # Both problems at once: one warning with both sentences.
+  w <- testthat::capture_warnings(pmed(narrow_extract(0.5, a = 0.5), method = "parametric_bootstrap", n_boot = 20, seed = 1))
+  expect_length(w, 1L)
+  expect_match(w, "plugin P_med would be.*interval is probably too narrow")
+})
+
+test_that("independent or negatively correlated residuals give no such warning", {
+  hits <- vapply(1:40, function(s) {
+    r <- suppressWarnings(pmed(narrow_extract(0, n = 100, seed = s), method = "parametric_bootstrap", n_boot = 10, seed = 1))
+    r@diagnostics$parallel$interval_too_narrow
+  }, NA)
+  expect_lte(sum(hits), 3L)
+  r <- suppressWarnings(pmed(narrow_extract(-0.25), method = "parametric_bootstrap", n_boot = 10, seed = 1))
+  expect_false(r@diagnostics$parallel$interval_too_narrow)
+  expect_lt(r@diagnostics$parallel$se_ratio, 1)
+})
+
+test_that("the standard error with correlated residuals is that of repeated data", {
+  # 2,000 new samples with X and C fixed: the SD of the indirect effect against the delta method.
+  ex <- narrow_extract(0.5, a = 0.3, n = 400, seed = 3, covariate = TRUE)
+  ratio <- suppressWarnings(pmed(ex, method = "plugin"))@diagnostics$parallel$se_ratio
+  d <- ex@data
+  k <- 4
+  D <- cbind(1, d$X, d$C)
+  a <- ex@a_paths
+  b <- ex@b_paths
+  M <- as.matrix(d[paste0("M", 1:k)])
+  fm <- stats::lm.fit(D, M)
+  R <- chol(crossprod(fm$residuals) / fm$df.residual)
+  fy <- stats::lm.fit(cbind(D, M), d$Y)
+  sy <- sqrt(sum(fy$residuals^2) / fy$df.residual)
+  set.seed(4)
+  sim <- replicate(2000, {
+    m <- fm$fitted.values + matrix(stats::rnorm(400 * k), 400) %*% R
+    y <- cbind(D, m) %*% fy$coefficients + sy * stats::rnorm(400)
+    sum(stats::lm.fit(D, m)$coefficients[2, ] * stats::lm.fit(cbind(D, m), y)$coefficients[3 + 1:k])
+  })
+  se <- sqrt(sum(b^2 * ex@sigma_mediators^2) * solve(crossprod(D))[2, 2] + drop(a %*% ex@vcov[paste0("b", 1:k), paste0("b", 1:k)] %*% a))
+  expect_equal(ratio, stats::sd(sim) / se, tolerance = 0.06)
+  expect_gt(ratio, 1.3)
+})

@@ -585,27 +585,74 @@
     delta * sum(a * b) / sqrt(2 * as.numeric(t(b) %*% sigma %*% b) + 2 * extract@sigma_y^2)
   ))
   p_indep <- .pmed_parallel_closed(a, b, sm, extract@sigma_y, delta)
+  se <- .parallel_se_ratio(extract, fits, rows, r)
+  # The nonparametric bootstrap resamples the mediators together, and the plug-in has no interval.
+  narrow <- res@method %in% c("parametric_bootstrap", "mbco") && isTRUE(se[["ratio"]] > 1.05 && se[["z"]] > 2.33)
   res@diagnostics <- c(res@diagnostics, list(parallel = list(
     residual_correlation_checked = TRUE,
     max_abs_residual_correlation = max_r,
     estimate_with_residual_correlation = p_full,
-    estimate_independent_residuals = p_indep
+    estimate_independent_residuals = p_indep,
+    se_ratio = se[["ratio"]],
+    interval_too_narrow = narrow
   )))
-  if (is.finite(p_full) && abs(p_full - p_indep) > 0.01) {
+  moved <- is.finite(p_full) && abs(p_full - p_indep) > 0.01
+  if (moved || narrow) {
+    text <- sprintf("Mediator residuals are correlated (largest |r| = %.2f).", max_r)
+    if (moved) {
+      text <- c(text, sprintf(paste0(
+        "The parallel estimate assumes independent mediator residuals; with the observed correlation the plugin ",
+        "P_med would be %.3f instead of %.3f."
+      ), p_full, p_indep))
+    }
+    if (narrow) {
+      text <- c(text, sprintf(paste0(
+        "The interval is probably too narrow: with the correlation the standard error of the indirect effect would ",
+        "be %.0f%% larger. For the natural indirect effect use method = \"nonparametric_bootstrap\"."
+      ), 100 * (se[["ratio"]] - 1)))
+    }
     cond <- structure(
       class = c("probmed_parallel_correlated_residuals", "warning", "condition"),
       list(
-        message = sprintf(paste0(
-          "Mediator residuals are correlated (largest |r| = %.2f). The parallel estimate ",
-          "assumes independent mediator residuals; with the observed correlation the plugin ",
-          "P_med would be %.3f instead of %.3f. See `@diagnostics$parallel`."
-        ), max_r, p_full, p_indep),
+        message = paste(c(text, "See `@diagnostics$parallel`."), collapse = " "),
         call = NULL
       )
     )
     warning(cond)
   }
   res
+}
+
+#' Standard error of the indirect effect with correlated mediator residuals, relative to independent ones
+#'
+#' Delta method. The parametric bootstrap and MBCO treat the `a` paths of different mediators as independent. Their
+#' covariance is that of the residuals times `w_i' w_j`, where `a_j = w_j' M_j`.
+#' @param extract A `medfit::ParallelMediationData`.
+#' @param fits The refitted mediator models.
+#' @param rows Names of the rows that all of them kept.
+#' @param r Correlation matrix of their residuals.
+#' @return `ratio` of the standard errors, and `z`: the added variance divided by its standard deviation when the
+#'   residuals are independent, so that chance correlations do not count. `NA` when it cannot be computed.
+#' @keywords internal
+.parallel_se_ratio <- function(extract, fits, rows, r) {
+  none <- c(ratio = NA_real_, z = NA_real_)
+  tryCatch({
+    tx <- extract@treatment
+    w <- vapply(fits, function(fm) {
+      D <- stats::model.matrix(fm)[rows, , drop = FALSE]
+      at <- match(tx, colnames(D))
+      x <- if (ncol(D) > 1L) qr.resid(qr(D[, -at, drop = FALSE]), D[, at]) else D[, at]
+      x / sum(x^2)
+    }, numeric(length(rows)))
+    nm <- .pmed_parallel_coef_names(extract)
+    a <- extract@a_paths
+    V <- crossprod(w) * outer(extract@sigma_mediators, extract@sigma_mediators) * outer(extract@b_paths, extract@b_paths)
+    separate <- sum(diag(V)) + drop(crossprod(a, extract@vcov[nm$b, nm$b, drop = FALSE] %*% a))
+    pairs <- 2 * V[upper.tri(V)]
+    added <- sum(pairs * r[upper.tri(r)])
+    out <- c(ratio = sqrt((separate + added) / separate), z = added / sqrt(sum(pairs^2) / length(rows)))
+    if (all(is.finite(out))) out else none
+  }, error = function(e) none, warning = function(e) none)
 }
 
 #' Plugin (point estimate only) for parallel joint P_med.
