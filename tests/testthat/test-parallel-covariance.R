@@ -379,3 +379,68 @@ test_that("the rounding safeguard sees outcome contributions that cancel", {
   spread <- .equation_designs(ex, r = cv$r)[[1]]$spread
   expect_lt(spread, 0.01 * .equation_designs(ex)[[1]]$spread)
 })
+
+# --- Review of the build by Codex ---
+
+test_that("resamples that the common regression fits exactly are failed draws", {
+  # 40 rows and 22 columns: some resamples have too few distinct rows, and their residuals are rounding noise.
+  ex <- cov_extract(cov_data(40, compound(2, 0.8), c(0.5, 0.5), c(0.4, 0.4), own = 10, seed = 15), 2, own = TRUE)
+  r <- quiet(ex, method = "nonparametric_bootstrap", n_boot = 200, seed = 23)
+  set.seed(23)
+  few <- replicate(200, length(unique(sample.int(40, 40, TRUE)))) - 22 < 3
+  expect_gt(sum(few), 2)
+  expect_identical(is.na(r@boot_estimates), few)
+  expect_identical(is.na(r@ie_boot_estimates), few)
+  expect_equal(r@diagnostics$failures[["nonfinite"]], sum(few))
+  expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
+  expect_true(all(is.na(c(r@ci_lower, r@nie_ci_lower))))
+  # The default method has its interval.
+  expect_true(all(is.finite(c(quiet(ex, n_boot = 50, seed = 1)@ci_lower))))
+})
+
+test_that("mediator models without an intercept keep their own residuals", {
+  set.seed(24)
+  X <- rep(c(-0.5, 0.5), 20)
+  U <- stats::rnorm(40)
+  d <- data.frame(X, M1 = 3 + 0.5 * X + U, M2 = -2 + 0.5 * X + 0.7 * U + stats::rnorm(40))
+  d$Y <- d$M1 + d$M2 + stats::rnorm(40)
+  f1 <- stats::lm(M1 ~ 0 + X, d)
+  f2 <- stats::lm(M2 ~ 0 + X, d)
+  ex <- medfit::extract_mediation(f1, model_y = stats::lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = meds_of(2),
+                                  mediator_models = list(f2), structure = "parallel", data = d)
+  E <- cbind(stats::resid(f1), stats::resid(f2))
+  r <- sum(E[, 1] * E[, 2]) / sqrt(prod(colSums(E^2)))
+  cv <- .parallel_covariance(ex)
+  expect_equal(c(cv$r[1, 2], cv$nu), c(r, 39), tolerance = 1e-10)
+  # The record of the coefficients is what tells it; without it the residual SDs do.
+  bare <- ex
+  bare@estimates <- unname(ex@estimates)
+  expect_false(.parallel_covariance(bare)$ok)
+})
+
+test_that("a predictor that lm() left out does not change the draws", {
+  d <- cov_data(80, compound(2, 0.6), c(0.5, 0.5), c(0.4, 0.4), seed = 25)
+  d$control <- 1 - d$X
+  # In one model only: the treatment is then projected out of itself there.
+  f <- list(stats::lm(M1 ~ X + control, d), stats::lm(M2 ~ X, d))
+  ex <- medfit::extract_mediation(f[[1]], model_y = stats::lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = meds_of(2),
+                                  mediator_models = f[2], structure = "parallel", data = d)
+  expect_equal(.parallel_covariance(ex)$V, .parallel_covariance(cov_extract(d, 2))$V, tolerance = 1e-8)
+})
+
+test_that("records that lack the treatment, or that the refit check cannot confirm, fall back", {
+  d <- cov_data(60, compound(2, 0.6), c(0.5, 0.5), c(0.4, 0.4), seed = 26)
+  bad <- cov_extract(d, 2)
+  bad@mediator_predictors <- list(character(0), character(0))
+  bad@estimates <- unname(bad@estimates)
+  expect_no_error(r <- quiet(bad, method = "plugin"))
+  expect_equal(r@estimate, .pmed_parallel_closed(bad@a_paths, bad@b_paths, bad@sigma_mediators, bad@sigma_y, 1))
+  d$G <- factor(rep(c("a", "b", "c"), 20))
+  odd <- extract_parallel(d, covariates = "G")
+  expect_length(.checked_designs(odd), 2L)
+  odd@source_package <- NA_character_
+  expect_null(.checked_designs(odd))
+  none <- cov_extract(d, 2)
+  none@data <- NULL
+  expect_identical(quiet(none, n_boot = 10, seed = 1)@diagnostics$parallel$draw_matrix, "extract")
+})

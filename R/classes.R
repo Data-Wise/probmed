@@ -51,7 +51,9 @@ mediate_class <- S7::new_S3_class("mediate")
 #'   `evaluator` says how P_med was computed, `"exact"` or `"simulate"`, and, except for `"mbco"`
 #'   and several mediators, `n_sim` is the number of simulated pairs (`NA` when exact).
 #'   Results saved by versions before 0.9.0 have no `evaluator`; theirs were simulated, except for
-#'   `"mbco"` and several mediators
+#'   `"mbco"` and several mediators. With several mediators,
+#'   `diagnostics$parallel` says how the residual correlation of the mediators was used: `residual_covariance` is `"data"`
+#'   or `"independent"` (with the `reason`), and `draw_matrix` names the covariance matrix the default method drew from.
 #' @param call Call object: original function call
 #' @param nie_estimate Numeric: natural indirect effect on the response scale,
 #'   `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the contrast `x_value` against `x_ref`: a risk

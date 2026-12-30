@@ -113,9 +113,10 @@ This matters. The true value was in this share of the 95% intervals of the defau
 | 4 | .5 | strong | 80% | 95% | 23% | 94% |
 
 - **`"mbco"` still assumes independent residuals,** so its $P_{med}$ differs from that of the other methods when they are
-  correlated. `pmed()` warns when that matters: $P_{med}$ would change by more than 0.01, or the interval is probably too narrow.
+  correlated. `pmed()` warns when $P_{med}$ would change by more than 0.01, or when the interval is probably too narrow; smaller differences get no warning.
   Then use another method.
-- **When the correlation is not available,** `pmed()` assumes independent residuals and warns. This happens without data in
+- **When the correlation is not available,** the plug-in and the default method assume independent residuals and warn; the other two
+  methods stop for most of these models, because they refit them. This happens without data in
   the extract, with `poly()` or a factor made in the formula, such as `factor(arm)`, in a mediator model (make it a column of the data), and for a lavaan fit
   that least squares does not reproduce.
 - **lavaan:** you can leave `M1 ~~ M2` out of the model. With robust or clustered standard errors, include it; `pmed()` keeps those
@@ -204,7 +205,7 @@ The parallel methods follow the same completeness rule as the single-mediator bo
 records what happened in `@diagnostics`.
 
 **Bootstraps.** The nonparametric bootstrap counts a draw as valid when every refit succeeds, no treatment,
-mediator or covariate coefficient is aliased, and the residual SDs are positive; the parametric bootstrap
+mediator or covariate coefficient is aliased, the residual SDs are positive, and enough distinct rows are left to correlate the residuals; the parametric bootstrap
 refits nothing and counts a draw as valid when its estimates are finite. The percentile interval is reported
 only when at least 99% of the requested draws are valid. Otherwise the bounds are `NA`, `converged` is `FALSE`, and the point
 estimate is the plug-in value, because failed resamples can select a biased subset of draws. If no draw is

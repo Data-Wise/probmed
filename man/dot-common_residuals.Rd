@@ -5,13 +5,16 @@
 \alias{.fit_design}
 \title{Residuals of all mediators from one regression, and their correlation}
 \usage{
-.common_residuals(designs)
+.common_residuals(designs, distinct = length(designs[[1L]]$rows))
 
 .fit_design(fm)
 }
 \arguments{
 \item{designs}{One list per mediator model, from \code{.fit_design()}: the design \code{X}, the mediator \code{y} and the names of
 the \code{rows}.}
+
+\item{distinct}{Number of distinct rows in a resample. With fewer than 3 more of them than the design has rank, the
+residuals are rounding noise or determine the correlation by themselves, and it counts as undefined.}
 
 \item{fm}{An \code{lm()} fit.}
 }

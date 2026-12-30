@@ -5,16 +5,19 @@
 #' regression on the treatment and all covariates of all models together does not have that problem.
 #' @param designs One list per mediator model, from `.fit_design()`: the design `X`, the mediator `y` and the names of
 #'   the `rows`.
+#' @param distinct Number of distinct rows in a resample. With fewer than 3 more of them than the design has rank, the
+#'   residuals are rounding noise or determine the correlation by themselves, and it counts as undefined.
 #' @return A list with the correlation matrix `r` (`NaN` where it is undefined) and the residual degrees of freedom
 #'   `nu`; `NULL` when the models use different rows.
 #' @keywords internal
-.common_residuals <- function(designs) {
+.common_residuals <- function(designs, distinct = length(designs[[1L]]$rows)) {
   rows <- lapply(designs, `[[`, "rows")
   if (!all(vapply(rows[-1L], identical, NA, rows[[1L]]))) return(NULL)
   columns <- lapply(designs, function(d) sort(colnames(d$X)))
   same <- all(vapply(columns[-1L], identical, NA, columns[[1L]]))
   q <- qr(if (same) designs[[1L]]$X else do.call(cbind, lapply(designs, `[[`, "X")))
   E <- qr.resid(q, vapply(designs, `[[`, numeric(length(rows[[1L]])), "y"))
+  if (distinct - q$rank < 3L) E[] <- NaN
   E <- sweep(E, 2L, apply(abs(E), 2L, max), "/")
   r <- crossprod(sweep(E, 2L, sqrt(colSums(E^2)), "/"))
   diag(r)[is.finite(diag(r))] <- 1
@@ -67,25 +70,34 @@
   # With `r = NULL`: `$r` alone would find `reason`.
   no <- function(reason) list(ok = FALSE, reason = reason, r = NULL)
   if (is.null(extract@data)) return(no("no data in the extract"))
-  # Only the mediator models are rebuilt: a factor in the outcome model must not disable this.
-  fits <- tryCatch(suppressWarnings(lapply(seq_len(k), function(j) {
+  # Only the mediator models are rebuilt: a factor in the outcome model must not disable this. The designs that the
+  # refit check confirms come first: they have the factors, and leave the intercept out where the fit does.
+  designs <- tryCatch(suppressWarnings(.checked_designs(extract)), error = function(e) NULL)
+  fits <- if (is.null(designs)) tryCatch(suppressWarnings(lapply(seq_len(k), function(j) {
     preds <- setdiff(extract@mediator_predictors[[j]], "(Intercept)")
     stats::lm(.label_formula(preds, extract@mediators[j], extract@data), extract@data)
   })), error = function(e) NULL)
-  if (is.null(fits)) {
-    designs <- tryCatch(suppressWarnings(.checked_designs(extract)), error = function(e) NULL)
-    if (is.null(designs)) return(no("the mediator models could not be rebuilt from the data"))
-  } else {
+  if (is.null(designs)) {
+    if (is.null(fits)) return(no("the mediator models could not be rebuilt from the data"))
     designs <- lapply(fits, .fit_design)
   }
   # They must be the fitted ones (GitHub #210: a function such as log() redefined when the model was fitted gives a
   # different design). Compare the a paths with the tolerance of the reproducibility check.
   tx <- extract@treatment
+  if (!all(vapply(designs, function(d) tx %in% colnames(d$X), NA))) {
+    return(no("the extract does not record the treatment among the mediators' predictors"))
+  }
   a_re <- vapply(designs, function(d) unname(qr.coef(qr(d$X), d$y)[tx]), numeric(1))
   scale_a <- vapply(designs, function(d) stats::sd(d$y) / stats::sd(d$X[, tx]), numeric(1))
   tol_a <- 1e-4 * pmax(abs(extract@a_paths), abs(a_re), 1e-3 * scale_a, na.rm = TRUE)
   if (a_paths && (anyNA(a_re) || any(abs(a_re - extract@a_paths) > tol_a))) {
     return(no("the mediator models rebuilt from the data do not reproduce the extract's a paths"))
+  }
+  sem_fit <- !startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE
+  if (!sem_fit && !is.null(fits)) {
+    # An extract without names for its coefficients: the residual SDs show a fit without an intercept.
+    same <- mapply(function(s, fm) .resid_sd_in_band(s, stats::deviance(fm), stats::nobs(fm), fm$rank), extract@sigma_mediators, fits)
+    if (!all(same)) return(no("the mediator models rebuilt from the data do not reproduce the extract's residual SDs"))
   }
   common <- .common_residuals(designs)
   if (is.null(common)) return(no("the mediator models use different rows of the data"))
@@ -99,7 +111,9 @@
   out <- c(list(ok = TRUE, reason = NA_character_), common)
   # The standard errors of the a paths and their correlation, by least squares.
   w <- vapply(designs, function(d) {
-    D <- d$X
+    q <- qr(d$X)
+    # Without the columns that lm() left out: one of them could stand for the treatment.
+    D <- d$X[, sort(q$pivot[seq_len(q$rank)]), drop = FALSE]
     at <- match(tx, colnames(D))
     x <- if (ncol(D) > 1L) qr.resid(qr(D[, -at, drop = FALSE]), D[, at]) else D[, at]
     x <- x / max(abs(x))
@@ -115,7 +129,7 @@
     V
   }
 
-  if (startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE) {
+  if (!sem_fit) {
     fitted_y <- grep("^y_", names(extract@estimates), value = TRUE)
     p <- if (length(fitted_y)) sum(!is.na(extract@estimates[fitted_y])) else 1L + length(extract@outcome_predictors)
     n <- if (length(extract@n_obs) == 1L && is.finite(extract@n_obs)) extract@n_obs else length(designs[[1L]]$y)

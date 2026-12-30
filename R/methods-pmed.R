@@ -579,8 +579,10 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #'
 #' `pmed()` cannot use the correlation when the extract has no data, a mediator model has a `poly()` term or a
 #' factor made in the formula (`factor(arm)`; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
-#' covariance fixed at a wrong value, or with `missing = "fiml"` and missing values). It then assumes independent residuals
-#' in every method, and warns.
+#' covariance fixed at a wrong value, or with `missing = "fiml"` and missing values). `"plugin"` and the default method then
+#' assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
+#' In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than the common
+#' regression has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
 #'
 #' **lavaan fits:** the residual covariances (`M1 ~~ M2`) need not be in the model. With ordinary standard errors the default
 #' method draws from the covariance matrix of least squares, because without `M1 ~~ M2` those of the `b` paths are

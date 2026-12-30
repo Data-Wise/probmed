@@ -550,7 +550,8 @@
     warning("pmed() could not check whether the mediator residuals are correlated (", covariance$reason,
             "). It assumes that they are independent; if they are not, P_med and its interval can be wrong. Include the ",
             "data in the extract, enter transformed covariates as columns of the data, or fit the equations with lm() (GitHub #247).", call. = FALSE)
-    return(record(residual_correlation_checked = FALSE, reason = covariance$reason, residual_covariance = "independent"))
+    fallback <- list(residual_correlation_checked = FALSE, reason = covariance$reason, residual_covariance = "independent")
+    return(do.call(record, c(fallback, if (res@method == "parametric_bootstrap") list(draw_matrix = "extract"))))
   }
   r <- covariance$r
   max_r <- max(abs(r[upper.tri(r)]))
@@ -812,7 +813,10 @@
     }
     sm_vec <- vapply(fits$m, function(fm) stats::sigma(fm), numeric(1))
     sy_b <- stats::sigma(fits$y)
-    r_b <- if (isTRUE(covariance$ok)) .common_residuals(lapply(fits$m, .fit_design))$r
+    r_b <- if (isTRUE(covariance$ok)) {
+      designs <- lapply(fits$m, .fit_design)
+      .common_residuals(designs, length(unique(idx[match(designs[[1L]]$rows, rownames(bd))])))$r
+    }
     est <- if (anyNA(r_b)) NA_real_ else .pmed_parallel_closed(a_vec, b_vec, sm_vec, sy_b, delta, r_b)
     ie <- sum(a_vec * b_vec)
     if (!is.finite(est) || !is.finite(ie) || any(sm_vec <= 0) || sy_b <= 0) {
