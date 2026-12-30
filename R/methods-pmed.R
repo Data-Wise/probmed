@@ -612,8 +612,10 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' estimate uses the residual variances of `lm()`, the limits those of maximum likelihood, so at very low confidence
 #' levels (1% in one example) the estimate can lie outside its interval.
 #'
-#' All methods assume that the residuals of different mediators are independent. When they are positively correlated and
-#' the paths to the outcome have the same sign, the intervals of `"parametric_bootstrap"` and `"mbco"` are too narrow. In
+#' P_med is computed as if the residuals of different mediators were independent. `"mbco"` and, unless the fit estimates
+#' the residual covariances (`M1 ~~ M2` in lavaan), `"parametric_bootstrap"` also leave the correlation out of their
+#' intervals, which are then too narrow or too wide. With the same covariates in every mediator model they are too narrow when the
+#' correlation is positive and the paths to the outcome have the same sign. In
 #' simulated data with four mediators, 100 rows and a correlation of .5, their 95% intervals for the natural indirect
 #' effect held the true value in 81% to 83% of data sets, and those of `"nonparametric_bootstrap"` in 94% to 95%.
 #' `pmed()` warns when the correlation in the data would make the standard error of the indirect effect more than 5%

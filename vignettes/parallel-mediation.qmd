@@ -71,8 +71,10 @@ the probability it would report under the observed correlation if that differs f
 independent value by more than 0.01 (`@diagnostics$parallel`). When the check cannot run, for example without
 the data or with a factor or `poly()` covariate, `pmed()` warns that it could not check the assumption.
 
-**Correlated residuals also make intervals too narrow,** even when $P_{med}$ itself hardly changes. This holds for the
-default `"parametric_bootstrap"` and for `"mbco"` when the correlation is positive and the paths to the outcome have the same sign. The true value was in this
+**Correlated residuals also make intervals too narrow,** even when $P_{med}$ itself hardly changes. This holds for
+`"mbco"` and for the default `"parametric_bootstrap"` (unless a lavaan fit estimates the residual covariances), typically when the
+correlation is positive and the paths to the outcome have the same sign. With other signs, or other covariates in each
+mediator model, the intervals can be too wide instead. The true value was in this
 share of the 95% intervals for the natural indirect effect (1,001 simulated data sets with 100 rows for each line):
 
 | Mediators | Correlation | True effect | `"parametric_bootstrap"` | `"nonparametric_bootstrap"` | `"mbco"` |

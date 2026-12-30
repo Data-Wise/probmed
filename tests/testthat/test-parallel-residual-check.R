@@ -237,3 +237,52 @@ test_that("the warning does not depend on units, and needs an interval and a con
   expect_false(none@diagnostics$parallel$interval_too_narrow)
   expect_no_match(paste(utils::capture.output(print(none)), collapse = " "), "too narrow")
 })
+
+test_that("residual covariances that lavaan estimates for some pairs only are left out of the check for those pairs", {
+  skip_if_not_installed("lavaan")
+  # M1 ~~ M2 is estimated, at -.6. The other pairs correlate at .25, which the draws leave out.
+  S <- matrix(c(1, -0.6, 0.25, -0.6, 1, 0.25, 0.25, 0.25, 1), 3)
+  set.seed(8)
+  n <- 2000
+  X <- rep(0:1, n / 2)
+  M <- 0.2 * X + matrix(stats::rnorm(3 * n), n) %*% chol(S)
+  d <- data.frame(X, M1 = M[, 1], M2 = M[, 2], M3 = M[, 3])
+  d$Y <- drop(M %*% rep(0.5, 3)) + stats::rnorm(n)
+  extract <- function(cov) {
+    fit <- lavaan::sem(paste("M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n", cov), data = d)
+    medfit::extract_mediation(fit, treatment = "X", mediator = paste0("M", 1:3), outcome = "Y", structure = "parallel")
+  }
+  boot <- function(cov) suppressWarnings(pmed(extract(cov), method = "parametric_bootstrap", n_boot = 4000, seed = 1))
+  part <- boot("M1 ~~ M2\nM1 ~~ 0*M3\nM2 ~~ 0*M3")
+  all <- boot("M1 ~~ M2\nM1 ~~ M3\nM2 ~~ M3")
+  expect_true(part@diagnostics$parallel$interval_too_narrow)
+  expect_equal(part@diagnostics$parallel$se_ratio, stats::sd(all@ie_boot_estimates) / stats::sd(part@ie_boot_estimates), tolerance = 0.06)
+  expect_false(all@diagnostics$parallel$interval_too_narrow)
+})
+
+test_that("equations with other covariates: the correlation of the errors is estimated, not that of the residuals", {
+  # 100 rows and 40 other covariates in each equation: the residuals share about 20 of their 58 degrees of freedom.
+  set.seed(9)
+  n <- 100
+  X <- rep(0:1, n / 2)
+  C <- matrix(stats::rnorm(n * 80), n, dimnames = list(NULL, paste0("C", 1:80)))
+  sets <- list(paste0("C", 1:40), paste0("C", 41:80))
+  R <- chol(matrix(c(1, 0.8, 0.8, 1), 2))
+  one <- function() {
+    M <- matrix(stats::rnorm(2 * n), n) %*% R
+    d <- data.frame(X, C, M1 = M[, 1], M2 = M[, 2])
+    d$Y <- d$M1 + d$M2 + stats::rnorm(n)
+    fits <- lapply(1:2, function(j) stats::lm(stats::reformulate(c("X", sets[[j]]), paste0("M", j)), d))
+    ex <- medfit::extract_mediation(fits[[1]], mediator_models = fits[2], model_y = stats::lm(Y ~ X + M1 + M2, d), treatment = "X",
+                                    mediator = c("M1", "M2"), structure = "parallel", data = d)
+    c(sum(ex@a_paths), suppressWarnings(probmed:::.pmed_parallel_residual_check(.pmed_parallel_plugin(ex, 0, 1), ex, 0, 1))@diagnostics$parallel$se_ratio)
+  }
+  r <- replicate(150, one())
+  # With the same b paths of 1 the standard error is that of the sum of the a paths; the residual SDs are 1.
+  w <- vapply(1:2, function(j) {
+    x <- stats::lm.fit(cbind(1, C[, sets[[j]]]), X)$residuals
+    x / sum(x^2)
+  }, numeric(n))
+  right <- sqrt(1 + 2 * 0.8 * sum(w[, 1] * w[, 2]) / sum(w^2))
+  expect_equal(mean(r[2, ]), right, tolerance = 0.05)
+})

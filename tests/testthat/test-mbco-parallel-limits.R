@@ -312,9 +312,10 @@ test_that("the search uses no random numbers", {
   expect_identical(.Random.seed, before)
   set.seed(99)
   expect_identical(pl_run(d, "pmed"), first)
-  # Not even with the state put back afterward: no function of the search names a generator.
+  # Not even with the state put back afterward: no function on the way names a generator.
   ns <- asNamespace("probmed")
-  named <- unlist(lapply(ls(ns, all.names = TRUE, pattern = "^[.]pl_"), function(f) {
+  named <- unlist(lapply(c(ls(ns, all.names = TRUE, pattern = "^[.]pl_"), ".pmed_parallel_mbco", ".mbco_prep_parallel",
+                           ".mbco_parallel_ll", ".qr_sse", ".mbco_gll"), function(f) {
     if (is.function(ns[[f]])) all.names(body(ns[[f]]))
   }))
   expect_true("nloptr" %in% named)

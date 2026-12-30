@@ -18,13 +18,13 @@
 \item{method}{\code{"mbco"} uses the standard errors of its own refits, every other method those of the extract.}
 }
 \value{
-\code{ratio} of the standard errors, and \code{z}: the part of the variance due to the correlations, divided by its
-standard deviation when the residuals are independent, so that chance correlations do not count. \code{NA} when they
-cannot be computed.
+\code{ratio} of the standard errors, and \code{z}: the added variance divided by its standard deviation when the errors
+are independent, so that chance correlations do not count. The paths count as fixed in it, so a cutoff for \code{z} is a
+rule of thumb. \code{NA} when they cannot be computed, also when two equations share too few degrees of freedom.
 }
 \description{
-Delta method. The covariance of the \code{a} paths of two mediators is that of their residuals times \verb{w_i' w_j}, where
+Delta method. The covariance of the \code{a} paths of two mediators is that of their errors times \verb{w_i' w_j}, where
 \verb{a_j = w_j' M_j}. MBCO takes it as 0, and so does the covariance matrix of an \code{lm()} extract. That of a lavaan fit
-with \code{M1 ~~ M2} holds it already, and then the ratio is about 1.
+with \code{M1 ~~ M2} holds it already, so such a pair is left out here.
 }
 \keyword{internal}
