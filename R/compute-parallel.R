@@ -11,13 +11,13 @@
 #' @param sigma_y Outcome residual SD (scalar).
 #' @param delta Treatment contrast `x_value - x_ref`.
 #' @param r Correlation matrix of the mediator residuals; `NULL` for independent ones.
-#' @param scales Factors for the mediators' part of the variance and for `sigma_y^2`: a draw of these variances
-#'   relative to their estimates.
+#' @param through Variance of the outcome through the mediators' residuals, when it is drawn and not computed.
 #' @return Scalar joint P_med in `[0, 1]`.
 #' @keywords internal
-.pmed_parallel_closed <- function(a_vec, b_vec, sigma_m_vec, sigma_y, delta, r = NULL, scales = c(1, 1)) {
+.pmed_parallel_closed <- function(a_vec, b_vec, sigma_m_vec, sigma_y, delta, r = NULL,
+                                  through = .mediator_variance(b_vec, sigma_m_vec, r)) {
   num <- delta * sum(a_vec * b_vec)
-  den <- sqrt(2 * scales[1L] * .mediator_variance(b_vec, sigma_m_vec, r) + 2 * scales[2L] * sigma_y^2)
+  den <- sqrt(2 * through + 2 * sigma_y^2)
   as.numeric(stats::pnorm(num / den))
 }
 
@@ -705,9 +705,8 @@
 #'
 #' Draws the structural coefficient block `(a_1..a_k, b_1..b_k)` from
 #' `N(estimates, V)` and evaluates the closed-form kernel per draw. `V` comes from
-#' `.parallel_covariance()`. The residual variances are drawn too, because P_med of a strong effect depends on them
-#' about as much as on the paths. The mediators' part would be `b' W b` with a Wishart `W`; each draw has its own `W`,
-#' independent of its `b`, so that is its estimate times a chi-square variable over its degrees of freedom. Without a
+#' `.parallel_covariance()`. The residual variances are drawn too (`.draw_mediator_variance()`), because P_med of a strong
+#' effect depends on them about as much as on the paths. Without a
 #' covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0.
 #'
 #' @keywords internal
@@ -738,14 +737,13 @@
   if (is.null(Sigma)) Sigma <- extract@vcov[all_nm, all_nm, drop = FALSE]
 
   theta <- .draw_coefs(n_boot, mu, Sigma)
-  scales <- matrix(1, n_boot, 2L)
-  if (known) {
-    scales[, 1L] <- stats::rchisq(n_boot, covariance$nu) / covariance$nu
-    scales[, 2L] <- stats::rchisq(n_boot, covariance$df_y) / covariance$df_y
-  }
 
   sm <- extract@sigma_mediators
-  sy <- extract@sigma_y
+  sy <- rep(extract@sigma_y, n_boot)
+  if (known) {
+    through <- .draw_mediator_variance(theta[, nm$b, drop = FALSE], sm, covariance)
+    sy <- sy * sqrt(stats::rchisq(n_boot, covariance$df_y) / covariance$df_y)
+  }
   delta <- .contrast(x_ref, x_value)
 
   boot_estimates <- rep(NA_real_, n_boot)
@@ -754,7 +752,11 @@
   for (i in seq_len(n_boot)) {
     a_vec <- theta[i, nm$a]
     b_vec <- theta[i, nm$b]
-    est <- .pmed_parallel_closed(a_vec, b_vec, sm, sy, delta, covariance$r, scales[i, ])
+    est <- if (known) {
+      .pmed_parallel_closed(a_vec, b_vec, sm, sy[i], delta, through = through[i])
+    } else {
+      .pmed_parallel_closed(a_vec, b_vec, sm, sy[i], delta)
+    }
     ie <- sum(a_vec * b_vec)
     if (!is.finite(est) || !is.finite(ie)) {
       reasons[i] <- "nonfinite"

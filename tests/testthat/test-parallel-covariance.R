@@ -120,7 +120,17 @@ test_that("the residual scales are drawn with their degrees of freedom", {
     (sum(ex@a_paths * ex@b_paths) / stats::qnorm(r@boot_estimates))^2 / 2
   }
   v <- ex@b_paths * ex@sigma_mediators
-  for (case in list(list(sy = 1e-8, size = drop(v %*% cv$r %*% v), df = cv$nu), list(sy = 50, size = 2500, df = 24 - 5))) {
+  # With other covariates in each model the mediators' part is no chi-square; that has a test of its own.
+  same <- cov_extract(d, 3)
+  same_cv <- .parallel_covariance(same)
+  same_cv$V <- same_cv$V * 1e-24
+  same@sigma_y <- 1e-8
+  r <- .pmed_parallel_parametric_boot(same, 0, 1, 40000, 0.95, 1, covariance = same_cv)
+  v <- same@b_paths * same@sigma_mediators
+  q <- 22 * (sum(same@a_paths * same@b_paths) / stats::qnorm(r@boot_estimates))^2 / 2 / drop(v %*% same_cv$r %*% v)
+  expect_equal(c(mean(q), stats::var(q) / 2), c(22, 22), tolerance = 0.04)
+  expect_equal(stats::quantile(q, c(0.05, 0.95), names = FALSE), stats::qchisq(c(0.05, 0.95), 22), tolerance = 0.03)
+  for (case in list( list(sy = 50, size = 2500, df = 24 - 5))) {
     q <- case$df * scale_of(case$sy) / case$size
     expect_equal(mean(q), case$df, tolerance = 0.02)
     expect_equal(stats::var(q), 2 * case$df, tolerance = 0.06)
@@ -539,4 +549,39 @@ test_that("a covariance between the a paths that medfit already stores is replac
   expect_no_warning(r <- pmed(filled, n_boot = 100, seed = 1))
   expect_identical(r@boot_estimates, pmed(ex, n_boot = 100, seed = 1)@boot_estimates)
   expect_equal(r@diagnostics$refit_verified, TRUE)
+})
+
+test_that("with other covariates in each model the variance draws are those of repeated data", {
+  # Paths of opposite sign and a correlation of .9: the covariances that nearly cancel are the least certain part.
+  d <- cov_data(60, compound(3, 0.9), c(0.8, 0.2, 0.1), c(1, -1, 0.3), own = 5, seed = 31)
+  ex <- cov_extract(d, 3, own = TRUE)
+  cv <- .parallel_covariance(ex)
+  b <- c(1, -1, 0.3)
+  drawn <- .draw_mediator_variance(matrix(b, 20000, 3, byrow = TRUE), ex@sigma_mediators, cv)
+  # New errors with the estimated covariance, and the package's estimate from their residuals.
+  Om <- cv$r * tcrossprod(ex@sigma_mediators)
+  root <- chol(Om)
+  designs <- lapply(.pmed_parallel_refit(ex)$m, .fit_design)
+  set.seed(1)
+  again <- replicate(4000, {
+    E <- matrix(stats::rnorm(180), 60) %*% root
+    est <- .mediator_correlation(lapply(1:3, function(j) list(X = designs[[j]]$X, y = E[, j], rows = designs[[j]]$rows)))$r
+    s <- vapply(1:3, function(j) sqrt(sum(stats::lm.fit(designs[[j]]$X, E[, j])$residuals^2) / 53), 0)
+    .mediator_variance(b, s, est)
+  })
+  expect_equal(mean(drawn), mean(again), tolerance = 0.05)
+  expect_equal(stats::sd(drawn), stats::sd(again), tolerance = 0.05)
+  expect_equal(stats::quantile(drawn, c(0.05, 0.5, 0.95), names = FALSE), stats::quantile(again, c(0.05, 0.5, 0.95), names = FALSE),
+               tolerance = 0.08)
+  # One chi-square with the smallest trace is too certain.
+  expect_gt(stats::sd(drawn), 1.25 * drop((b * ex@sigma_mediators) %*% cv$r %*% (b * ex@sigma_mediators)) * sqrt(2 / cv$nu))
+})
+
+test_that("three residual degrees of freedom count as three", {
+  hits <- vapply(1:30, function(s) {
+    set.seed(s)
+    X <- cbind(1, matrix(stats::rnorm(32), 8))
+    is.finite(.mediator_correlation(lapply(1:2, function(j) list(X = X, y = stats::rnorm(8), rows = as.character(1:8))))$r[1, 2])
+  }, NA)
+  expect_true(all(hits))
 })

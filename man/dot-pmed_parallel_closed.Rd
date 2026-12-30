@@ -11,7 +11,7 @@
   sigma_y,
   delta,
   r = NULL,
-  scales = c(1, 1)
+  through = .mediator_variance(b_vec, sigma_m_vec, r)
 )
 }
 \arguments{
@@ -25,8 +25,7 @@
 
 \item{r}{Correlation matrix of the mediator residuals; \code{NULL} for independent ones.}
 
-\item{scales}{Factors for the mediators' part of the variance and for \code{sigma_y^2}: a draw of these variances
-relative to their estimates.}
+\item{through}{Variance of the outcome through the mediators' residuals, when it is drawn and not computed.}
 }
 \value{
 Scalar joint P_med in \verb{[0, 1]}.

@@ -19,8 +19,8 @@ otherwise its residuals can be rounding noise.}
 \item{fm}{An \code{lm()} fit.}
 }
 \value{
-A list with the correlation matrix \code{r} (\code{NaN} where it is undefined), the matrix \code{shared} of the traces and
-its smallest entry \code{nu}, the degrees of freedom; \code{NULL} when the models use different rows.
+A list with the correlation matrix \code{r} (\code{NaN} where it is undefined), the matrix \code{shared} of the traces, its
+smallest entry \code{nu}, and an orthonormal basis of each design in \code{bases}; \code{NULL} when the models use different rows.
 }
 \description{
 The covariance of the errors of models \code{i} and \code{j} is estimated by \verb{e_i'e_j / tr(P_i P_j)}, with the residuals and the

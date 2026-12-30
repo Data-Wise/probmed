@@ -28,7 +28,7 @@ With several mediators, probmed treats the mediators' residuals as independent. 
 
 `P_med = Phi( delta * a'b / sqrt(2 b' Omega b + 2 sigma_y^2) )`, with `Omega_ij = sigma_i * sigma_j * r_ij`.
 
-`sigma` comes from the extract, as today. **`r` is the correlation of the residuals when every mediator is regressed on the treatment and all covariates of all mediator models together.** With the same covariates in each model these are the usual residuals. With different ones the usual residuals give a correlation that is too small (.58 for a true .8 with 10 covariates per model and 40 rows); these do not. The nonparametric bootstrap computes `Omega` again in every resample. A resample whose correlation is undefined counts as failed (`"nonfinite"`) for P_med and the indirect effect together, under the 99% rule of today.
+`sigma` comes from the extract, as today. *(Replaced on 2026-12-30: each model's own residuals with trace divisors, see the end.)* **`r` is the correlation of the residuals when every mediator is regressed on the treatment and all covariates of all mediator models together.** With the same covariates in each model these are the usual residuals. With different ones the usual residuals give a correlation that is too small (.58 for a true .8 with 10 covariates per model and 40 rows); these do not. The nonparametric bootstrap computes `Omega` again in every resample. A resample whose correlation is undefined counts as failed (`"nonfinite"`) for P_med and the indirect effect together, under the 99% rule of today.
 
 **2. The default method draws from this matrix:**
 
@@ -47,7 +47,7 @@ With several mediators, probmed treats the mediators' residuals as independent. 
 
 **3. The default method also draws the residual scales,** after the coefficients:
 
-- `Omega* = D W D / nu`, with `W ~ Wishart(nu, r)`, `D` the mediator SDs, and `nu` the number of rows minus the rank of the common regression of change 1. When `nu` is less than the number of mediators, `W` is a sum of `nu` products of normal draws; below 3, change 4 applies.
+- *(Replaced for different covariates per model, see the end; `nu` there is not a rank.)* `Omega* = D W D / nu`, with `W ~ Wishart(nu, r)`, `D` the mediator SDs, and `nu` the number of rows minus the rank of the common regression of change 1. When `nu` is less than the number of mediators, `W` is a sum of `nu` products of normal draws; below 3, change 4 applies.
 - `sigma_y*^2 = sigma_y^2 * chi^2(n - p) / (n - p)`, with the rows and the rank of the outcome model.
 
 The scales are drawn independently of the coefficients. For the `a` paths this is exact when the mediator models have the same covariates; otherwise, and for the `b` paths, it is an approximation, which the simulations support.
@@ -183,7 +183,7 @@ Tests use fixed seeds; a simulated value must be within 4 simulation errors of t
 
 **Rev 2, Codex: NOT READY.** The fixes for rev 1 hold in the cases it named. Two new critical findings, both confirmed and repaired in rev 3:
 
-- **Different covariates per mediator** made the estimated correlation too small. Now it comes from a common regression, which also settles the degrees of freedom of change 3.
+- **Different covariates per mediator** made the estimated correlation too small. The build first took it from a common regression (replaced, see the end), which also settled the degrees of freedom of change 3.
 - **Clustered standard errors** would have been replaced by ordinary ones without a warning. Now robust standard errors are recognized and kept.
 
 Major, accepted: SEM variances fixed inside today's band; mixed simulation runs and one rounding error in the tables; a table of fallback cases; the rounding tolerance; acceptance tests with expected values and wrong versions. Not done: mediator models that use different rows get the old numbers and a warning, not a repair.
@@ -191,7 +191,7 @@ Major, accepted: SEM variances fixed inside today's band; mixed simulation runs 
 ## Built (2026-12-30)
 
 - **Factors are included,** by the author's decision of 2026-12-30. The spec said that they cannot be rebuilt from the extract. A factor that is a column of the data can be: the refit check of `pmed()` rebuilds its design and compares coefficients, standard errors and residual SDs with the extract. A design that passes is used. A factor made in the formula (`factor(arm)`) and `poly()` cannot be rebuilt and fall under change 4. The nonparametric bootstrap and `"mbco"` still stop for factors.
-- **Change 3 needs no Wishart draw.** Each draw has its own `W`, independent of its `b`, so `b'Omega*b` is exactly `b'Omega b` times a chi-square variable over its degrees of freedom. Same distribution, no matrix, no lower limit from the number of mediators.
+- **Change 3 needs no Wishart draw.** Each draw has its own `W`, independent of its `b`, so `b'Omega*b` is exactly `b'Omega b` times a chi-square variable over its degrees of freedom (with the same covariates in each model; see the end for the others). Same distribution, no matrix, no lower limit from the number of mediators.
 - **Ordinary standard errors** are compared with the residual SD of the fit, not with that of the refit, so a covariance fixed by hand near its estimate counts as ordinary. The rule sorted 840 lavaan fits (7 kinds of standard error, 40 to 400 rows) without a fault. Codex built data in which a robust fit passes for an ordinary one; then the matrix of least squares is used.
 - **Coverage with the package** (acceptance 10; 2,000 data sets per row, no interval missing; NIE / P_med): rows 2, 3, 5, 13 and 15 of the table 94.9 / 94.9, 95.3 / 95.8, 95.6 / 95.6, 94.9 / 95.2, 96.9 / 96.9; 2 mediators with 40 rows and 10 covariates each 94.6 / 94.9; lavaan without `M1 ~~ M2`, opposite signs, r = .7: 93.8 / 93.6. All pass.
 - **Review of the build by Codex: FAIL, 2 major and 4 minor, all fixed with tests.** Resamples that the common regression fits exactly gave a correlation of rounding noise: a resample now needs 3 more distinct rows than the rank of that regression, or it fails. Models without an intercept were refitted with one: the designs that the refit check confirms now come first. Minor: a predictor that `lm()` left out, extracts without predictor names, a missing `draw_matrix`, and texts.
@@ -213,3 +213,12 @@ Major, accepted: SEM variances fixed inside today's band; mixed simulation runs 
 
 The matrix had to be corrected in 5% and 19% of the data sets with 40 and 24 rows, never in the others. The reviews of rev 2 and of the build did not find this fault.
 
+**Change 3 corrected as well (2026-12-30), found by Codex in its review of that correction.** With different covariates per model the estimate of `Omega` is not a Wishart matrix, and one chi-square with the smallest trace is too certain when paths of opposite sign cancel most of the variance. The draws now come from the distribution of the estimate itself: new Gaussian errors with the estimated covariance, projected as the residuals were, with the same trace divisors and the same correction to a positive semidefinite matrix (`.draw_mediator_variance()`). With the same covariates everywhere it stays the chi-square of before. Two mediators, 60 rows, 5 covariates each, `a = (.8, .2)`, `b = (1, -1)`, outcome SD .3; coverage of P_med by the 95% interval of the package, 2,000 data sets per row; Codex's numbers for the smallest trace:
+
+| True r | Smallest trace | Now | Now, same covariates |
+|---:|---:|---:|---:|
+| .80 | 93.5 | 94.7 | 95.0 |
+| .90 | **90.8** | 95.7 | 94.8 |
+| .95 | **86.5** | 96.6 | 95.1 |
+
+Traces within rounding of a whole number are now rounded, because three degrees of freedom could count as fewer than three.

@@ -12,7 +12,7 @@
 \item{a_paths}{\code{FALSE} skips the comparison with the extract's \code{a} paths; for tests.}
 }
 \value{
-A list. \code{ok} is \code{FALSE} when the covariance is not available, with the \code{reason}. \code{r}, \code{shared} and \code{nu} as in \code{.mediator_correlation()}, \code{cos_w} the cosines between the \code{w}, \code{df_y} the residual degrees of freedom of the outcome
+A list. \code{ok} is \code{FALSE} when the covariance is not available, with the \code{reason}. \code{r}, \code{shared}, \code{nu} and \code{bases} as in \code{.mediator_correlation()}, \code{cos_w} the cosines between the \code{w}, \code{df_y} the residual degrees of freedom of the outcome
 model, \code{V} the covariance matrix of the \code{a} and \code{b} paths to draw from (\code{NULL} when the extract has none), and
 \code{draw_matrix} where it comes from. \code{NULL} with one mediator.
 }

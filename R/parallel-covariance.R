@@ -10,8 +10,8 @@
 #'   the `rows`.
 #' @param distinct Number of distinct rows in a resample. A model needs at least 3 more of them than its rank;
 #'   otherwise its residuals can be rounding noise.
-#' @return A list with the correlation matrix `r` (`NaN` where it is undefined), the matrix `shared` of the traces and
-#'   its smallest entry `nu`, the degrees of freedom; `NULL` when the models use different rows.
+#' @return A list with the correlation matrix `r` (`NaN` where it is undefined), the matrix `shared` of the traces, its
+#'   smallest entry `nu`, and an orthonormal basis of each design in `bases`; `NULL` when the models use different rows.
 #' @keywords internal
 .mediator_correlation <- function(designs, distinct = length(designs[[1L]]$rows)) {
   rows <- lapply(designs, `[[`, "rows")
@@ -31,17 +31,66 @@
   shared <- diag(df, k)
   r <- diag(k)
   for (i in seq_len(k - 1L)) for (j in (i + 1L):k) {
-    shared[i, j] <- shared[j, i] <- df[i] + df[j] - n + sum(crossprod(parts[[i]]$Q, parts[[j]]$Q)^2)
+    # Rounded where it is a whole number, as with equal designs, so that 3 is not below 3.
+    trace <- df[i] + df[j] - n + sum(crossprod(parts[[i]]$Q, parts[[j]]$Q)^2)
+    shared[i, j] <- shared[j, i] <- if (abs(trace - round(trace)) < 1e-9 * n) round(trace) else trace
     r[i, j] <- r[j, i] <- if (shared[i, j] < 3) NaN else sum(parts[[i]]$e * parts[[j]]$e) * sqrt(df[i]) * sqrt(df[j]) / shared[i, j]
   }
-  if (all(is.finite(r))) {
-    ev <- eigen(r, symmetric = TRUE)
-    if (min(ev$values) < 0) {
-      r <- stats::cov2cor(ev$vectors %*% (pmax(ev$values, 0) * t(ev$vectors)))
-      diag(r) <- 1
-    }
+  list(r = .nearest_correlation(r), shared = shared, nu = min(shared), bases = lapply(parts, `[[`, "Q"))
+}
+
+#' A correlation matrix without negative eigenvalues
+#' @param r A symmetric matrix with ones on its diagonal, or with missing values, which stay.
+#' @keywords internal
+.nearest_correlation <- function(r) {
+  if (!all(is.finite(r))) return(r)
+  ev <- eigen(r, symmetric = TRUE)
+  if (min(ev$values) >= 0) return(r)
+  r <- stats::cov2cor(ev$vectors %*% (pmax(ev$values, 0) * t(ev$vectors)))
+  diag(r) <- 1
+  r
+}
+
+#' Draw the outcome's variance through the mediators' residuals, `b' Omega b`
+#'
+#' `Omega` is drawn from the distribution of its own estimate, for Gaussian errors with the estimated covariance. With
+#' the same covariates in every model that is a Wishart matrix over its degrees of freedom `nu`. Each draw has its own,
+#' independent of its `b`, so `b' Omega b` is its estimate times a chi-square variable over `nu`.
+#'
+#' With different covariates the entries of `Omega` have different divisors, and no single number of degrees of freedom
+#' fits: when paths of opposite sign cancel most of the variance, the uncertainty is much larger. Then new errors are
+#' drawn and projected as the residuals were. Only the space that the designs span needs that; outside it all
+#' projections agree, and the cross products are a Wishart matrix.
+#' @param b Matrix of drawn `b` paths, one row for each draw.
+#' @param sigma_m Residual SDs of the mediators.
+#' @param covariance From `.parallel_covariance()`.
+#' @return A vector, one value for each row of `b`.
+#' @keywords internal
+.draw_mediator_variance <- function(b, sigma_m, covariance) {
+  n_draws <- nrow(b)
+  k <- ncol(b)
+  v <- sweep(b, 2L, sigma_m, "*")
+  r <- covariance$r
+  if (all(covariance$shared == covariance$shared[1L])) {
+    fitted <- pmax(0, rowSums((v %*% r) * v))
+    return(fitted * stats::rchisq(n_draws, covariance$nu) / covariance$nu)
   }
-  list(r = r, shared = shared, nu = min(shared))
+  ev <- eigen(r, symmetric = TRUE)
+  root <- sqrt(pmax(ev$values, 0)) * t(ev$vectors)
+  q <- qr(do.call(cbind, covariance$bases))
+  U <- qr.Q(q)[, seq_len(q$rank), drop = FALSE]
+  inside <- lapply(covariance$bases, function(Q) crossprod(U, Q))
+  outside <- nrow(U) - ncol(U)
+  if (outside >= k) W <- stats::rWishart(n_draws, outside, diag(k))
+  # `shared` has the traces, so its diagonal has each model's own degrees of freedom.
+  vapply(seq_len(n_draws), function(i) {
+    E <- matrix(stats::rnorm(ncol(U) * k), ncol(U)) %*% root
+    for (j in seq_len(k)) E[, j] <- E[, j] - inside[[j]] %*% crossprod(inside[[j]], E[, j])
+    beyond <- if (outside >= k) W[, , i] else crossprod(matrix(stats::rnorm(outside * k), outside, k))
+    S <- (crossprod(E) + crossprod(root, beyond %*% root)) / covariance$shared
+    s <- sqrt(diag(S))
+    .mediator_variance(v[i, ], s, .nearest_correlation(S / s / rep(s, each = k)))
+  }, 0)
 }
 
 #' @rdname dot-mediator_correlation
@@ -80,7 +129,7 @@
 #' ordinary, the matrix of least squares replaces it. Robust, clustered and bootstrap standard errors are kept.
 #' @param extract A `medfit::ParallelMediationData`.
 #' @param a_paths `FALSE` skips the comparison with the extract's `a` paths; for tests.
-#' @return A list. `ok` is `FALSE` when the covariance is not available, with the `reason`. `r`, `shared` and `nu` as in `.mediator_correlation()`, `cos_w` the cosines between the `w`, `df_y` the residual degrees of freedom of the outcome
+#' @return A list. `ok` is `FALSE` when the covariance is not available, with the `reason`. `r`, `shared`, `nu` and `bases` as in `.mediator_correlation()`, `cos_w` the cosines between the `w`, `df_y` the residual degrees of freedom of the outcome
 #'   model, `V` the covariance matrix of the `a` and `b` paths to draw from (`NULL` when the extract has none), and
 #'   `draw_matrix` where it comes from. `NULL` with one mediator.
 #' @keywords internal
