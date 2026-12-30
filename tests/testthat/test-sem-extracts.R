@@ -358,3 +358,43 @@ test_that("the refit note of an SEM accepts integer treatment levels far apart",
   expect_match(note(c(-1.5e9, 1.5e9)), "moves|refit")
   expect_identical(note(c(-1500000000L, 1500000000L)), note(c(-1.5e9, 1.5e9)))
 })
+
+test_that("weights that change the residual SDs and not the paths are reported", {
+  skip_if_not_installed("lavaan")
+  set.seed(1)
+  n <- 1000
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5), z = stats::rbinom(n, 1, 0.5))
+  d$M <- d$X + stats::rnorm(n)
+  d$Y <- d$M + stats::rnorm(n, sd = ifelse(d$z == 1, 4, 0.1))
+  d$w <- 1 + 99 * d$z
+  ext <- function(...) {
+    suppressWarnings(medfit::extract_mediation(lavaan::sem("M ~ X\nY ~ X + M", d, meanstructure = TRUE, ...),
+                                               treatment = "X", mediator = "M"))
+  }
+  weighted <- ext(sampling.weights = "w")
+  out <- path_warnings(weighted)
+  expect_length(out$note, 1L)
+  g <- function(v) format(v, digits = 4)
+  sds <- c(stats::sigma(stats::lm(M ~ X, d)), stats::sigma(stats::lm(Y ~ X + M, d)))
+  expect_match(out$note, paste0("residual SDs of ", g(sds[1]), " and ", g(sds[2])), fixed = TRUE)
+  expect_match(out$note, paste0("residual SDs of ", g(weighted@sigma_m), " and ", g(weighted@sigma_y)), fixed = TRUE)
+  expect_match(out$note, "sampling weights")
+  for (method in c("plugin", "parametric_bootstrap")) expect_length(path_warnings(weighted, method)$note, 0L)
+  expect_length(path_warnings(ext())$note, 0L)
+  # Maximum likelihood divides by n: in a small sample that alone gives no warning.
+  set.seed(1)
+  for (i in 1:20) {
+    s <- data.frame(X = rep(0:1, 10))
+    s$M <- s$X + stats::rnorm(20)
+    s$Y <- s$M + stats::rnorm(20)
+    small <- suppressWarnings(medfit::extract_mediation(
+      lavaan::sem("M ~ X\nY ~ X + M", s, meanstructure = TRUE), treatment = "X", mediator = "M"
+    ))
+    expect_null(.sem_refit_note(small, list(m = cbind(1, X = s$X), y = cbind(1, X = s$X, M = s$M)), 0, 1))
+  }
+  # Other paths alone are reported as before.
+  design <- list(m = cbind(1, X = d$X), y = cbind(1, X = d$X, M = d$M))
+  edited <- ext()
+  edited@a_path <- edited@a_path + 0.5
+  expect_match(.sem_refit_note(edited, design, 0, 1), "refit gives a = ")
+})

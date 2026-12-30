@@ -12,6 +12,7 @@
 \alias{.recorded_fit_stop}
 \alias{.refit_stop}
 \alias{.refit_warn}
+\alias{.response_note}
 \title{Refit agreement check for bare additive extracts (#209)}
 \usage{
 .refit_agreement(extract, strict = FALSE)
@@ -33,6 +34,8 @@
 .refit_stop(check, extract)
 
 .refit_warn(check, extract)
+
+.response_note(extract)
 }
 \arguments{
 \item{extract}{A \code{medfit::MediationData} (an \code{X:M} extract with the
@@ -79,6 +82,8 @@ in every row, because it has the units of the response.
 
 \code{.recorded_fit()}: a list with \code{found}, a phrase that names an equation with weights or an
 offset, or \code{NULL}; and \code{plain}, \code{TRUE} only when every equation is recorded without them.
+
+\code{.response_note()}: a sentence that starts with a space, or \code{NULL}.
 }
 \description{
 An extract may be edited, and one from medfit before 0.27.0 has no
@@ -102,5 +107,8 @@ looked up in the object, not in the installed medfit: an extract may have been s
 version. The attribute \code{probmed_equations} replaces it when \code{.xm_as_mediation()} could not store it.
 What is not recorded is unknown, never "plain". The record is not evaluated or checked against the
 data, and it does not see later edits, so the refit check stays.
+
+Without medfit's record of the mediator equation, only the refit tells \code{M ~ X} from \code{log(M) ~ X}. When
+that cannot run either, the note names each such mediator. An SEM names its response and needs no note.
 }
 \keyword{internal}

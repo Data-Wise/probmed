@@ -107,16 +107,19 @@
 #' formula; do not build a column such as `XM <- X * M` and enter it as a
 #' covariate. `pmed()` would hold that column fixed while the mediator varies, so
 #' it stops when a covariate of the outcome model equals the product of the
-#' treatment and a mediator in the data, up to a linear function of them (GitHub
-#' #219). When the sample or a treatment group is very small, a covariate can match
+#' treatment and a mediator in the data, up to a linear function of them, or when
+#' the covariates contain that product together, as `H <- X * M + C` and `C` do
+#' (GitHub #219). The second test needs at least 10 more distinct rows of data
+#' than the model has coefficients. When the sample or a treatment group is very small, a covariate can match
 #' the product by chance, and the call stops then too. It also stops when such a
 #' column is used inside another term, as in `poly(XM, 2)`, `I(XM^2)` or `C:XM`
 #' (GitHub #247). The check needs the stored
-#' data and does not find a rounded or noisy product; a nonlinear function of the
+#' data and does not reliably find a rounded or noisy product; a nonlinear function of the
 #' mediator, such as `M^2`; a product with a covariate, with another mediator or
-#' with a sum of mediators; `X * (M - C)` for a covariate `C`; a product
-#' centered at group means, adjusted for a covariate, or split over the levels of a
-#' factor or by sign into columns of its own;
+#' with a sum of mediators; a product combined with a variable that is not itself in
+#' the outcome model, such as `X * M + C` without `C`, `X * (M - C)` without `X * C`,
+#' or a product centered at group means; a product combined with a covariate inside
+#' another term, such as `poly(H, 2)`;
 #' in a parallel model, a product with mediators that are almost never observed in
 #' the same rows;
 #' or a product entered as one of the parallel mediators. P_med
@@ -368,7 +371,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   indicators, such as one with sum contrasts. Use the default contrasts or the formula
 #'   interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
 #' * A mediator model fitted for a transformed mediator, such as `log(M) ~ X`. Only medfit
-#'   0.27.0 or later records the response. Another spelling of `M`, such as `I(M)`, or `factor(M)` for a
+#'   0.27.0 or later records the response. Without the record the refit finds such a model, and when
+#'   the refit of the mediator model cannot run, a warning says that this was not checked. Another spelling of `M`, such as `I(M)`, or `factor(M)` for a
 #'   binary mediator, is accepted when the refit confirms the model.
 #' * An outcome model that uses a stored product of the treatment and the mediator inside another
 #'   term, such as `poly(XM, 2)`; see [pmed()] for a formula.

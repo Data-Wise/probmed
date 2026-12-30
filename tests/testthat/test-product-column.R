@@ -472,3 +472,110 @@ test_that("a lavaan X:M extract says that it is not supported and what to use", 
   names(other@estimates)[names(other@estimates) == "m_X"] <- "zz"
   expect_match(pc_text(pmed(other, method = "plugin")), "could not read the model coefficients")
 })
+
+# ---- a product spread over several covariates (0.11.1) -----------------------
+
+pc_spread <- function(n = 400L) {
+  d <- pc_data(n)
+  d$C2 <- as.numeric(seq_len(n) %% 3L == 0L)
+  d$H <- d$XM + d$C
+  d$H2 <- 2 * d$XM - 0.5 * d$C + 3 * d$C2 + 7
+  d$LO <- d$XM * (d$C2 == 0)
+  d$HI <- d$XM * (d$C2 == 1)
+  d$XMC <- d$X * (d$M - d$C)
+  d$HM2 <- d$XM2 + d$C
+  d
+}
+
+test_that("covariates that contain the product only together are found and named", {
+  d <- pc_spread()
+  d$G <- stats::rnorm(nrow(d))
+  cases <- list(c("H", "C"), c("C", "C2", "H2"), c("LO", "HI"), c("XC", "XMC"))
+  for (covs in cases) {
+    found <- .product_column(pc_single(d, c("G", covs)))
+    expect_identical(found$mediator, "M", info = paste(covs, collapse = "+"))
+    expect_setequal(found$column, covs)
+  }
+  found <- .product_column(pc_parallel(d, c("C", "HM2")))
+  expect_identical(found$mediator, "M2")
+  expect_setequal(found$column, c("C", "HM2"))
+  # A name that is also an argument of cbind().
+  d$deparse.level <- d$H
+  expect_setequal(.product_column(pc_single(d, c("C", "deparse.level")))$column, c("C", "deparse.level"))
+  # A large offset has cost digits of the column.
+  for (off in c(1e8, 1e10)) {
+    d$BIG <- d$H + off
+    expect_setequal(.product_column(pc_single(d, c("C", "BIG")))$column, c("C", "BIG"))
+    d$BIG <- d$XC + off
+    expect_null(.product_column(pc_single(d, c("C", "BIG"))))
+  }
+  # The scale of the columns does not matter.
+  d$C <- 1e6 * d$C + 1e8
+  d$H <- 1e-4 * (d$XM + d$C)
+  expect_setequal(.product_column(pc_single(d, c("H", "C")))$column, c("H", "C"))
+})
+
+test_that("covariates that do not contain the product are accepted", {
+  d <- pc_spread()
+  set.seed(9)
+  z <- stats::rnorm(nrow(d), 0, 0.02)
+  d$NEAR <- d$XM + d$C + z
+  expect_gt(stats::cor(d$NEAR - d$C, d$XM), 0.999)
+  d$MC <- d$M * d$C
+  for (covs in list(c("C", "NEAR"), c("C", "C2"), c("C", "XC", "MC"), "H", c("C2", "H"))) {
+    expect_null(.product_column(pc_single(d, covs)), info = paste(covs, collapse = "+"))
+  }
+})
+
+test_that("a few distinct rows are not enough to find a spread product", {
+  d <- pc_spread()
+  few <- c(which(d$X == 0)[1:7], which(d$X == 1)[1:7])
+  # 14 rows and 5 coefficients leave 9 spare rows; 15 rows leave 10.
+  expect_null(.product_column(pc_single(d[few, ], c("H", "C"))))
+  few <- c(few, which(d$X == 1)[8])
+  expect_setequal(.product_column(pc_single(d[few, ], c("H", "C")))$column, c("H", "C"))
+  # Repeated rows add nothing.
+  expect_null(.product_column(pc_single(d[rep(few[1:14], 10), ], c("H", "C"))))
+})
+
+test_that("random additive models with discrete columns are not stopped by the joint check", {
+  set.seed(31)
+  stopped <- 0L
+  checked <- 0L
+  for (i in 1:300) {
+    n <- sample(c(12L, 20L, 40L), 1L)
+    d <- data.frame(X = stats::rbinom(n, 1, 0.5), A = stats::rbinom(n, 1, 0.4), B = stats::rbinom(n, 1, 0.5),
+                    F = sample(3, n, TRUE))
+    d$F2 <- as.numeric(d$F == 2)
+    d$F3 <- as.numeric(d$F == 3)
+    d$M <- if (i %% 2L) stats::rbinom(n, 1, 0.5) else pmin(5, pmax(1, round(3 + d$X + stats::rnorm(n))))
+    covs <- as.matrix(d[c("A", "B", "F2", "F3")])
+    main <- as.matrix(d[c("X", "M")])
+    if (qr(cbind(1, main, covs))$rank < 7L) next
+    checked <- checked + 1L
+    stopped <- stopped + !is.null(.product_together(covs, main))
+  }
+  expect_gt(checked, 150L)
+  expect_identical(stopped, 0L)
+})
+
+test_that("a spread product stops every method and interface, and the message says what to write", {
+  d <- pc_spread()
+  for (method in pc_methods) {
+    text <- pc_text(pmed(pc_single(d, c("C", "H")), method = method, n_boot = 20, seed = 1))
+    expect_match(text, "the covariates `C` and `H` together contain the product of `X` and `M`", fixed = TRUE, info = method)
+    expect_match(pc_text(pc_formula(d, c("C", "H"), method, n_boot = 20, seed = 1)), "together contain the product",
+                 fixed = TRUE, info = method)
+  }
+  expect_match(text, "leave it out and put `X * M` in the outcome formula of the formula interface.", fixed = TRUE)
+  expect_match(pc_text(pc_formula(d, c("C", "C2", "H2"))), "the covariates `C`, `C2` and `H2` together", fixed = TRUE)
+  expect_match(pc_text(pmed(pc_parallel(d, c("C", "HM2")), method = "plugin")),
+               "`C` and `HM2` together contain the product of `X` and `M2`.*not supported for this model")
+  expect_match(pc_text(pmed(pc_single(d, c("C", "H"), "YB"), method = "plugin")), "together contain the product", fixed = TRUE)
+  expect_match(pc_text(pmed_probability_sensitivity(pc_single(d, c("C", "H")))), "together contain the product", fixed = TRUE)
+  skip_if_not_installed("lavaan")
+  ex <- suppressWarnings(medfit::extract_mediation(
+    lavaan::sem("M ~ X + C\nY ~ X + M + C + H", d, meanstructure = TRUE), treatment = "X", mediator = "M"
+  ))
+  expect_match(pc_text(pmed(ex, method = "plugin")), "together contain the product", fixed = TRUE)
+})

@@ -41,7 +41,8 @@ Three kinds of model stop before the refit, because P_med would usually be wrong
 indicators, such as one with sum contrasts. Use the default contrasts or the formula
 interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
 \item A mediator model fitted for a transformed mediator, such as \code{log(M) ~ X}. Only medfit
-0.27.0 or later records the response. Another spelling of \code{M}, such as \code{I(M)}, or \code{factor(M)} for a
+0.27.0 or later records the response. Without the record the refit finds such a model, and when
+the refit of the mediator model cannot run, a warning says that this was not checked. Another spelling of \code{M}, such as \code{I(M)}, or \code{factor(M)} for a
 binary mediator, is accepted when the refit confirms the model.
 \item An outcome model that uses a stored product of the treatment and the mediator inside another
 term, such as \code{poly(XM, 2)}; see \code{\link[=pmed]{pmed()}} for a formula.

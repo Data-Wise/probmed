@@ -376,7 +376,7 @@ NULL
       warning("pmed() could not check this extract for weights or an offset: ",
               check$reason, ". The estimate assumes unweighted fits without offsets; ",
               "the formula interface of pmed() checks this (GitHub #209).",
-              call. = FALSE)
+              .response_note(extract), call. = FALSE)
     }
   } else if (isFALSE(check$vcov_agrees)) {
     warning("The covariance matrix of a binary equation differs from its model-based ",
@@ -387,12 +387,38 @@ NULL
   invisible(check)
 }
 
-#' Say when the nonparametric bootstrap's refit has other paths than the SEM extract (#219, #243)
+#' Say that a transformed mediator could not be excluded (#247)
+#'
+#' Without medfit's record of the mediator equation, only the refit tells `M ~ X` from `log(M) ~ X`. When
+#' that cannot run either, the note names each such mediator. An SEM names its response and needs no note.
+#' @rdname refit-check
+#' @return `.response_note()`: a sentence that starts with a space, or `NULL`.
+#' @keywords internal
+.response_note <- function(extract) {
+  if (any(extract@source_package %in% c("lavaan", "medfit"))) return(NULL)
+  parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
+  mediators <- if (parallel) extract@mediators else extract@mediator
+  eqs <- .equation_record(extract)
+  open <- mediators[vapply(seq_along(mediators), function(j) {
+    if (eqs[[j]]$design) return(FALSE)
+    refit <- tryCatch(.refit_equation(if (parallel) .parallel_view(extract, j) else extract, "m")$status,
+                      error = function(e) NA)
+    !isTRUE(refit)
+  }, logical(1))]
+  if (!length(open)) return(NULL)
+  one <- length(open) == 1L
+  paste0(" pmed() also could not check that the mediator model", if (one) " was" else "s were",
+         " fitted for ", .and_names(open), if (one) " itself" else " themselves", " and not for a transformed mediator such as log(",
+         open[1L], "). If it was, P_med is wrong. Extract the models again with medfit 0.27.0 or later, which records this ",
+         "(GitHub #247).")
+}
+
+#' Say when the nonparametric bootstrap's refit gives another P_med than the SEM extract (#219, #243)
 #'
 #' The bootstrap refits each equation by unweighted least squares with a free intercept. Weights, a
-#' fixed intercept or path, or a residual covariance are not carried over. The paths are reported
-#' when changing them alone, at the refit's residual SDs, moves P_med by more than 0.01, the limit
-#' used for correlated parallel mediators.
+#' fixed intercept or path, or a residual covariance are not carried over. The refit is reported
+#' when its paths alone, at its own residual SDs, or its paths and residual SDs together move P_med by
+#' more than 0.01, the limit used for correlated parallel mediators.
 #' @keywords internal
 .sem_refit_note <- function(extract, design, x_ref, x_value) {
   if (!.is_gaussian_sem(extract)) return(NULL)
@@ -404,13 +430,26 @@ NULL
   m <- part(design$m, as.numeric(extract@data[[extract@mediator]]), extract@treatment)
   y <- part(design$y, as.numeric(extract@data[[extract@outcome]]), extract@mediator)
   if (is.null(m) || is.null(y)) return(NULL)
-  p <- function(a, b) stats::pnorm(a * b * .contrast(x_ref, x_value) / sqrt(2 * (b^2 * m$v + y$v)))
-  moved <- abs(p(extract@a_path, extract@b_path) - p(m$est, y$est))
-  if (!is.finite(moved) || moved <= 0.01) return(NULL)
+  p <- function(a, b, vm = m$v, vy = y$v) {
+    stats::pnorm(a * b * .contrast(x_ref, x_value) / sqrt(2 * (b^2 * vm + vy)))
+  }
+  far <- function(own) is.finite(own) && abs(own - p(m$est, y$est)) > 0.01
+  sds <- c(extract@sigma_m, extract@sigma_y)
+  known <- length(sds) == 2L && all(is.finite(sds))
+  by_paths <- far(p(extract@a_path, extract@b_path))
+  # The SDs are named when the paths alone do not explain the difference. Maximum likelihood divides by n
+  # and not by the residual degrees of freedom, which alone is not a reason to warn.
+  own <- if (known) p(extract@a_path, extract@b_path, sds[1L]^2, sds[2L]^2) else NA_real_
+  n <- nrow(design$m)
+  ml <- p(m$est, y$est, m$v * (n - ncol(design$m)) / n, y$v * (n - ncol(design$y)) / n)
+  by_sds <- !by_paths && far(own) && abs(own - ml) > 0.01
+  if (!by_paths && !by_sds) return(NULL)
   g <- function(v) format(v, digits = 4)
+  sd_text <- function(v) if (by_sds) paste0(", with residual SDs of ", g(v[1L]), " and ", g(v[2L]))
   paste0("The nonparametric bootstrap refits both equations by unweighted least squares with free intercepts, and its ",
          "draws use those refits. On the full data the refit gives a = ", g(m$est), " and b = ", g(y$est),
-         "; the extract has a = ", g(extract@a_path), " and b = ", g(extract@b_path), ". Check whether the paths are in ",
+         sd_text(sqrt(c(m$v, y$v))), "; the extract has a = ", g(extract@a_path), " and b = ", g(extract@b_path),
+         sd_text(sds), ". Check whether the paths are in ",
          "the same units (standardized = TRUE gives other units) and whether the SEM used sampling weights, fixed terms ",
          "or residual covariances (GitHub #219, #243).")
 }
