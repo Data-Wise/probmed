@@ -9,5 +9,7 @@ Spec: `tasks/SPEC-parallel-mbco-limits-2026-12-30.md` (approved and built, PR 29
 - [x] Parity: 0 accuracy FAIL, 2 DRIFT (both limits of the parametric bootstrap, as in 0.11.1).
 - [x] `compare-builds.R` against 0.11.1: 332 calls, 142 differences in 19 calls, all expected: parallel `"mbco"` (limits, bounds, NIE interval, new fields) and the new fields `se_ratio` and `interval_too_narrow` of the other parallel methods. No estimate changed.
 - [x] Review by Codex: FAIL (2 major, both in the warning about correlated residuals: a false warning for robust SEM fits, and a missing one with repeated predictors), fixed with tests; recheck FAIL (1 major, constructed data), fixed; last recheck: no major, 2 minor (a robust fit in constructed data can still get the warning; the wording is corrected).
-- [ ] Release pull request into `main` and its hosted checks.
-- [ ] On the author's word: merge commit, tag, GitHub release, live site, clean install, r-universe; close #248; merge `main` back into `dev` with 0.12.0.9000.
+- [x] Release pull request into `main` (PR 292); all eight hosted checks green on 29a45066.
+- [x] Released 2026-12-30 on the author's word: merged as 5bfbbb95, tag and GitHub release v0.12.0, clean install from the tag gives the numbers of the release pull request. This branch merges `main` back into `dev`. #248 closed.
+
+**Found after the release branch was cut, repaired in 0.13.0:** with several mediators, centered variables and models without an intercept, `"nonparametric_bootstrap"` and `"mbco"` refit with an intercept instead of stopping.
