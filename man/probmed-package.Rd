@@ -47,7 +47,7 @@ extensibility
 \itemize{
 \item \strong{lm/glm}: Native support for linear and generalized linear models
 \item \strong{lavaan}: Structural Equation Models with FIML and robust estimators
-\item \strong{mediation}: Direct integration with mediate() objects
+\item \strong{mediation}: Pass the models that you gave to mediate() to extract_mediation()
 }
 }
 
@@ -91,8 +91,7 @@ print(result)
 \itemize{
 \item \href{https://data-wise.github.io/probmed/}{Package Website}
 \item \code{vignette("introduction", package = "probmed")}
-\item \code{vignette("lavaan-integration", package = "probmed")}
-\item \code{vignette("mediation-integration", package = "probmed")}
+\item On the package website: "Working with lavaan models" and "Using the mediation package"
 }
 }
 

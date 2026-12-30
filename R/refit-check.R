@@ -371,7 +371,7 @@ NULL
     if (plain) {
       warning("pmed() could not check this extract against its stored data: ", check$reason,
               ". medfit recorded no offset and no weights other than 1. The formula interface of pmed() ",
-              "checks this (GitHub #209).", call. = FALSE)
+              "checks this (GitHub #209).", .response_note(extract), call. = FALSE)
     } else {
       warning("pmed() could not check this extract for weights or an offset: ",
               check$reason, ". The estimate assumes unweighted fits without offsets; ",
@@ -418,7 +418,8 @@ NULL
 #' The bootstrap refits each equation by unweighted least squares with a free intercept. Weights, a
 #' fixed intercept or path, or a residual covariance are not carried over. The refit is reported
 #' when its paths alone, at its own residual SDs, or its paths and residual SDs together move P_med by
-#' more than 0.01, the limit used for correlated parallel mediators.
+#' more than 0.01, the limit used for correlated parallel mediators. A difference in the SDs counts only when
+#' it stays above the limit with the variances of maximum likelihood, which divides by n.
 #' @keywords internal
 .sem_refit_note <- function(extract, design, x_ref, x_value) {
   if (!.is_gaussian_sem(extract)) return(NULL)
@@ -434,18 +435,20 @@ NULL
     stats::pnorm(a * b * .contrast(x_ref, x_value) / sqrt(2 * (b^2 * vm + vy)))
   }
   far <- function(own) is.finite(own) && abs(own - p(m$est, y$est)) > 0.01
-  sds <- c(extract@sigma_m, extract@sigma_y)
-  known <- length(sds) == 2L && all(is.finite(sds))
+  number <- function(v) if (length(v) == 1L && is.finite(v)) as.numeric(v) else NA_real_
+  sds <- c(number(extract@sigma_m), number(extract@sigma_y))
+  # An SD that the extract lacks is taken from the refit.
+  vars <- ifelse(is.na(sds), c(m$v, y$v), sds^2)
   by_paths <- far(p(extract@a_path, extract@b_path))
   # The SDs are named when the paths alone do not explain the difference. Maximum likelihood divides by n
   # and not by the residual degrees of freedom, which alone is not a reason to warn.
-  own <- if (known) p(extract@a_path, extract@b_path, sds[1L]^2, sds[2L]^2) else NA_real_
+  own <- p(extract@a_path, extract@b_path, vars[1L], vars[2L])
   n <- nrow(design$m)
   ml <- p(m$est, y$est, m$v * (n - ncol(design$m)) / n, y$v * (n - ncol(design$y)) / n)
   by_sds <- !by_paths && far(own) && abs(own - ml) > 0.01
   if (!by_paths && !by_sds) return(NULL)
   g <- function(v) format(v, digits = 4)
-  sd_text <- function(v) if (by_sds) paste0(", with residual SDs of ", g(v[1L]), " and ", g(v[2L]))
+  sd_text <- function(v) if (by_sds) paste0(", with residual SDs of ", paste(ifelse(is.na(v), "unknown", vapply(v, g, "")), collapse = " and "))
   paste0("The nonparametric bootstrap refits both equations by unweighted least squares with free intercepts, and its ",
          "draws use those refits. On the full data the refit gives a = ", g(m$est), " and b = ", g(y$est),
          sd_text(sqrt(c(m$v, y$v))), "; the extract has a = ", g(extract@a_path), " and b = ", g(extract@b_path),

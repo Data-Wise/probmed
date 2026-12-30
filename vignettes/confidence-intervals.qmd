@@ -36,7 +36,7 @@ numbers for the natural indirect effect from [another one](#natural-indirect-eff
 | Binary M or Y with covariates | `"model_bootstrap"` | Re-estimates residual scales on simulated data |
 
 The nonparametric and model bootstraps require at least 99% valid draws for intervals.
-For binary models install `lpSolve` to check separation. Separated or unchecked draws
+For binary models install `lpSolve` 5.6.18 or later to check separation. Separated or unchecked draws
 are excluded. Compare `result@diagnostics$n_valid` with `result@n_boot`.
 
 ## MBCO
@@ -120,7 +120,7 @@ default, new in version 0.9.0) used
 `n_sim` pairs of outcomes (10,000 by default), and that noise made these intervals too wide, most visibly in large samples: in the
 [coverage study of 2026-12-26](https://github.com/Data-Wise/probmed/blob/main/docs/reports/COVERAGE-NIE-2026-12-26.md), made with
 simulated values, they covered .969 to .999 at N = 1000 instead of .95. With an effect they were 1.2 to 1.6 times as wide as
-those of the model bootstrap. `evaluator = "simulate"` still gives those intervals.
+those of the model bootstrap. `evaluator = "simulate"` still gives intervals of that kind.
 
 With a binary outcome the exact interval is the interval of the natural indirect effect on another scale,
 $P_{med} = (\mathrm{NIE} + 1) / 2$. The table in the next section therefore implies its coverage.

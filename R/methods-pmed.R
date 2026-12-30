@@ -24,7 +24,7 @@
 #'   estimate. Distinct from `n_boot`. When you set `n_sim` without `evaluator`, the result is exact and a
 #'   message says that `n_sim` is not used.
 #' @param evaluator How the plug-in and the bootstraps compute P_med from a set of coefficients:
-#'   `"exact"` (default) or `"simulate"`, which gives the results of probmed 0.8.0 and earlier. See
+#'   `"exact"` (default) or `"simulate"`, which simulates as probmed 0.8.0 and earlier did. See
 #'   the section "Exact or simulated P_med".
 #' @param outcome_treatment Which contrast level serves as the outcome-model
 #'   treatment level, at which treatment is fixed in both potential outcomes when
@@ -119,7 +119,8 @@
 #' with a sum of mediators; a product combined with a variable that is not itself in
 #' the outcome model, such as `X * M + C` without `C`, `X * (M - C)` without `X * C`,
 #' or a product centered at group means; a product combined with a covariate inside
-#' another term, such as `poly(H, 2)`;
+#' another term, such as `poly(H, 2)`; such a combination when the mean of the
+#' mediator is a billion or more times its standard deviation;
 #' in a parallel model, a product with mediators that are almost never observed in
 #' the same rows;
 #' or a product entered as one of the parallel mediators. P_med
@@ -427,10 +428,10 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #' * `"nonparametric_bootstrap"` and `"model_bootstrap"` refit both equations with an
 #'   intercept, which these extracts do not carry (GitHub #243). An intercept that your
 #'   model fixes at 0 is refitted as free; use `"parametric_bootstrap"` for such a model.
-#' * `"nonparametric_bootstrap"` warns and names both sets of paths when its refit has other
-#'   paths than your model and changing them alone, at the residual
-#'   SDs of the refit, would move P_med by more than 0.01, for example with sampling weights or fixed intercepts or paths. It does not find clusters or
-#'   fixed residual variances (GitHub #219). For such a model use `"parametric_bootstrap"` with an
+#' * `"nonparametric_bootstrap"` warns and names both sets of paths, or both sets of residual SDs, when the
+#'   other paths of its unweighted refit alone move P_med by more than 0.01, or the other paths and residual SDs together
+#'   do (beyond the usual difference between dividing by n and by the degrees of freedom), for example with sampling weights or with fixed intercepts, paths or
+#'   residual variances. It does not find clusters (GitHub #219). For such a model use `"parametric_bootstrap"` with an
 #'   unstandardized extract.
 #' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).

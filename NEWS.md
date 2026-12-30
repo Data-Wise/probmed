@@ -1,10 +1,15 @@
 # probmed (development version)
 
-It finds more models for which `pmed()` gave a wrong P_med. All other results stay the same.
+* No user-visible changes since 0.11.1 yet.
+
+# probmed 0.11.1
+
+A patch release. It finds more models for which `pmed()` gave a wrong P_med. All other results stay the same.
 
 * **`pmed()` stops when the covariates contain the product of treatment and mediator only together,** such as `H <- X * M + C` in a model that also has `C`. Before, P_med was wrong without a message: 0.537 instead of 0.601 in our example. This applies to all methods, to the formula interface and to extracts, to parallel models and to `pmed_probability_sensitivity()` (#219). **Rerun results of models with a covariate that you built from the treatment and a mediator,** with `X * M` in the outcome formula instead. The check needs at least 10 more distinct rows of data than the model has coefficients. Rarely, covariates match the product by chance, when some combinations of their values are rare; `pmed()` then stops too. `?"pmed-formula"` lists the products that are still not found.
 * **`log(M)` as the mediator's response:** `pmed()` already stops for such an extract when medfit 0.27.0 or later made it. With an earlier medfit, including the one on CRAN, and a mediator model that `pmed()` cannot refit, such as one with `poly(C, 2)`, the result can be wrong. The warning now says so (#247).
 * **lavaan fits with sampling weights and `method = "nonparametric_bootstrap"`:** the warning about the unweighted refits now also appears when the weights change the residual standard deviations and not the paths (#219). The numbers do not change.
+* **Documentation.** The articles say that `evaluator = "simulate"` gives results close to those of 0.8.0 and not equal ones, that a product of treatment and mediator must not be entered as a covariate, and what the warnings above mean.
 
 # probmed 0.11.0
 

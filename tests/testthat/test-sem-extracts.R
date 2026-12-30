@@ -381,6 +381,10 @@ test_that("weights that change the residual SDs and not the paths are reported",
   expect_match(out$note, "sampling weights")
   for (method in c("plugin", "parametric_bootstrap")) expect_length(path_warnings(weighted, method)$note, 0L)
   expect_length(path_warnings(ext())$note, 0L)
+  # One SD is enough; the other comes from the refit.
+  half <- weighted
+  half@sigma_m <- NULL
+  expect_match(path_warnings(half)$note, paste0("residual SDs of unknown and ", g(weighted@sigma_y)), fixed = TRUE)
   # Maximum likelihood divides by n: in a small sample that alone gives no warning.
   set.seed(1)
   for (i in 1:20) {

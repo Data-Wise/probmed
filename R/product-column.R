@@ -38,16 +38,18 @@ NULL
   design <- .product_design(extract)
   if (is.null(design)) return(NULL)
   labels <- setdiff(extract@outcome_predictors, c("(Intercept)", extract@treatment, design$mediators))
-  columns <- matrix(numeric(0), 0L, 0L)
+  columns <- list()
   for (label in labels) {
     z <- design$column(label)
     if (is.null(z)) next
     j <- .product_match(z, design$main)
     if (!is.null(j)) return(list(mediator = design$mediators[j], column = label))
-    # Not cbind() with names: a covariate may be called `deparse.level`.
-    columns <- matrix(c(columns, as.numeric(z)), nrow = length(z), dimnames = list(NULL, c(colnames(columns), label)))
+    columns[[label]] <- as.numeric(z)
   }
-  found <- if (ncol(columns) > 1L) .product_together(columns, design$main)
+  found <- if (length(columns) > 1L) {
+    # Named afterward: a covariate may be called `deparse.level`, an argument of cbind().
+    .product_together(`colnames<-`(do.call(cbind, unname(columns)), names(columns)), design$main)
+  }
   if (!is.null(found)) list(mediator = design$mediators[found$index], column = found$columns)
 }
 
@@ -59,17 +61,26 @@ NULL
 .product_together <- function(covariates, main) {
   keep <- rowSums(!is.finite(cbind(main, covariates))) == 0
   if (!any(keep)) return(NULL)
+  covariates <- covariates[keep, , drop = FALSE]
   x <- apply(main[keep, , drop = FALSE], 2L, .center_scale)
-  z <- apply(covariates[keep, , drop = FALSE], 2L, .center_scale)
+  z <- apply(covariates, 2L, .center_scale)
   if (!is.matrix(x) || !is.matrix(z)) return(NULL)
   size <- function(v) sqrt(sum(v^2))
-  lost <- .Machine$double.eps * apply(covariates[keep, , drop = FALSE], 2L, function(v) {
-    s <- stats::sd(v)
-    if (s > 0) max(abs(v)) / s else 0
-  })
+  distinct <- nrow(unique(cbind(x, z)))
   base <- qr(cbind(1, x), tol = 1e-11)
-  full <- qr(cbind(1, x, z), tol = 1e-9)
-  if (nrow(unique(cbind(x, z))) - full$rank < 10L) return(NULL)
+  # Without the treatment and the mediators, which are most of `X * M` when M is far from 0.
+  half <- apply(covariates, 2L, function(v) max(abs(v - mean(v))))
+  before <- apply(z, 2L, size)
+  z <- qr.resid(base, z)
+  after <- apply(z, 2L, size)
+  used <- which(after > 1e-11 * before)
+  if (length(used) < 2L) return(NULL)
+  z <- sweep(z[, used, drop = FALSE], 2L, after[used], "/")
+  # The rounding error of a stored column, relative to what is left of it.
+  lost <- .Machine$double.eps * sqrt(nrow(z)) * apply(abs(covariates[, used, drop = FALSE]), 2L, max) /
+    (half[used] * after[used])
+  span <- qr(z, tol = 1e-9)
+  if (distinct - base$rank - span$rank < 10L) return(NULL)
   for (j in seq_len(ncol(x) - 1L)) {
     product <- x[, 1L] * x[, j + 1L]
     r <- qr.resid(base, product)
@@ -77,10 +88,10 @@ NULL
     if (size(r) <= 1e-8 * size(product)) next
     r <- r / size(r)
     # A column that the others already give has no coefficient.
-    share <- abs(qr.coef(full, r)[-seq_len(ncol(x) + 1L)]) * apply(z, 2L, size)
-    # `H + 1e10` has lost digits of `H` before it is centered.
-    if (size(qr.resid(full, r)) > min(1e-3, 1e-6 + 4 * sum(share * lost, na.rm = TRUE))) next
-    return(list(index = j, columns = colnames(covariates)[which(share > 1e-6)]))
+    share <- abs(qr.coef(span, r))
+    # `H + 1e10` has lost digits of `H`. The limit keeps an additive model that is only close to a product.
+    if (size(qr.resid(span, r)) > min(1e-5, 1e-6 + sum(share * lost, na.rm = TRUE))) next
+    return(list(index = j, columns = colnames(covariates)[used[which(share > 1e-6)]]))
   }
   NULL
 }

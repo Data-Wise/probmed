@@ -278,9 +278,9 @@ res_sem@diagnostics$refit_reason
   yourself, such as `XC <- X * C`, is not found and can give a wrong $P_{med}$.
 - `pmed()` has no method for `SerialMediationData`, `JointMediationData`, `TwoLevelMediationData`,
   `ClusterMediationData` or a bare `SEMFit`.
-- medfit's `extract_mediation()` stops with "invalid 'y' type in 'x && y'" for a `glm()` mediator model
-  paired with an `lm()` outcome model. Fit both equations with `glm()`, using `family = gaussian` for a
-  continuous variable, or both with `lm()`.
+- With the medfit on CRAN (0.21.3), `extract_mediation()` stops with "invalid 'y' type in 'x && y'" for a `glm()` mediator model
+  paired with an `lm()` outcome model. medfit 0.30.0 accepts the pair. With an earlier version, fit both equations with `glm()`,
+  using `family = gaussian` for a continuous variable, or both with `lm()`.
 - A treatment-by-mediator interaction in a lavaan or `medfit::fit_sem()` model is not supported.
 - Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract
   stops. So does one with a transformed treatment or a treatment interaction in a mediator model, a transformed
@@ -288,7 +288,7 @@ res_sem@diagnostics$refit_reason
   data yourself, such as `X2 <- X^2`, is not found and gives a wrong P_med.
 - MBCO requires a Gaussian mediator and outcome.
 - `pmed()` stops for a factor covariate with contrasts other than treatment contrasts when the mediator or the outcome is binary,
-  a stored product `XM <- X * M` inside a term such as `poly(XM, 2)`, a mediator model for `log(M)` when the extract names
+  a product of the treatment and the mediator that it finds among the covariates, such as `XM <- X * M`, `H <- X * M + C` beside `C`, or `poly(XM, 2)`, a mediator model for `log(M)` when the extract names
   `M`, and a parallel mediator model whose treatment coefficient is not active minus reference. See
   [Troubleshooting](troubleshooting.html).
 

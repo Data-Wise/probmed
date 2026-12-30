@@ -509,6 +509,11 @@ test_that("covariates that contain the product only together are found and named
     d$BIG <- d$XC + off
     expect_null(.product_column(pc_single(d, c("C", "BIG"))))
   }
+  # A mediator far from 0: the product is nearly a multiple of the treatment.
+  far <- pc_data()
+  far$M <- far$M + 1e8
+  far$H <- far$X * far$M + far$C
+  expect_setequal(.product_column(pc_single(far, c("C", "H")))$column, c("C", "H"))
   # The scale of the columns does not matter.
   d$C <- 1e6 * d$C + 1e8
   d$H <- 1e-4 * (d$XM + d$C)
@@ -524,6 +529,15 @@ test_that("covariates that do not contain the product are accepted", {
   d$MC <- d$M * d$C
   for (covs in list(c("C", "NEAR"), c("C", "C2"), c("C", "XC", "MC"), "H", c("C2", "H"))) {
     expect_null(.product_column(pc_single(d, covs)), info = paste(covs, collapse = "+"))
+  }
+})
+
+test_that("an offset does not turn a near match into a product", {
+  d <- pc_spread()
+  set.seed(33)
+  for (case in list(c(1e10, 1e-5), c(1e12, 5e-4), c(0, 1e-5))) {
+    d$BIG <- d$XM + d$C + stats::rnorm(nrow(d), 0, case[2]) + case[1]
+    expect_null(.product_together(as.matrix(d[c("C", "BIG")]), as.matrix(d[c("X", "M")])), info = case[1])
   }
 })
 

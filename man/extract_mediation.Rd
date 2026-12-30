@@ -39,7 +39,7 @@ data$Y <- 0.4 * data$M + 0.2 * data$X + 0.2 * data$C + rnorm(n)
 
 fit_m <- lm(M ~ X + C, data = data)
 fit_y <- lm(Y ~ X + M + C, data = data)
-extract <- extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M")
+extract <- extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M", data = data)
 pmed(extract, method = "plugin")
 
 }

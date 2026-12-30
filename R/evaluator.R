@@ -9,8 +9,8 @@
 .check_evaluator <- function(evaluator, supplied, n_sim_supplied = FALSE, simulates = TRUE) {
   if (!supplied) {
     if (n_sim_supplied && simulates) {
-      message("`n_sim` is not used: P_med is now computed without simulation. Use evaluator = \"simulate\" for the ",
-              "results of probmed 0.8.0 and earlier.")
+      message("`n_sim` is not used: P_med is now computed without simulation. Use evaluator = \"simulate\" to ",
+              "simulate it as probmed 0.8.0 and earlier did.")
     }
     return("exact")
   }
