@@ -4,10 +4,12 @@
 \alias{.equation_designs}
 \title{The design of every equation of an extract, without columns that have no coefficient}
 \usage{
-.equation_designs(extract, contrast = 1)
+.equation_designs(extract, contrast = 1, r = NULL)
 }
 \arguments{
 \item{contrast}{Distance between the two treatment levels.}
+
+\item{r}{Correlation matrix of the residuals of several mediators, or \code{NULL}.}
 }
 \value{
 A list named by equation, as a message calls it, of lists with the design \code{X}, its coefficients \code{beta},

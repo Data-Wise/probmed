@@ -4,10 +4,12 @@
 \alias{.outcome_spread}
 \title{Standard deviation of the outcome given treatment, the scale on which P_med compares \code{a * b}}
 \usage{
-.outcome_spread(views)
+.outcome_spread(views, r = NULL)
 }
 \arguments{
 \item{views}{The extract, or one view per mediator.}
+
+\item{r}{Correlation matrix of the mediator residuals: with paths that cancel, the spread is smaller than without.}
 }
 \value{
 \code{NA} where it is not worked out: binary models, \code{X:M}, or a missing coefficient.

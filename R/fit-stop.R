@@ -22,11 +22,12 @@
 #' The design of every equation of an extract, without columns that have no coefficient
 #'
 #' @param contrast Distance between the two treatment levels.
+#' @param r Correlation matrix of the residuals of several mediators, or `NULL`.
 #' @return A list named by equation, as a message calls it, of lists with the design `X`, its coefficients `beta`,
 #'   the residual standard deviation `sigma` (1 for a binary equation), and what
 #'   `.rounding_harmless()` needs; empty when the designs cannot be rebuilt.
 #' @keywords internal
-.equation_designs <- function(extract, contrast = 1) {
+.equation_designs <- function(extract, contrast = 1, r = NULL) {
   if (!is.data.frame(extract@data)) return(list())
   parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
   # A parallel lavaan extract names its coefficients in lavaan's way and has no views; lavaan fits covariances.
@@ -39,7 +40,7 @@
   }
   out <- list()
   views <- Filter(Negate(is.null), views)
-  spread <- .outcome_spread(views)
+  spread <- .outcome_spread(views, r)
   for (view in views) {
     of <- list(m = list(family = view@family_m, sigma = view@sigma_m,
                         label = if (parallel) paste0("model of mediator `", view@mediator, "`") else "mediator model"),
@@ -89,15 +90,18 @@
 
 #' Standard deviation of the outcome given treatment, the scale on which P_med compares `a * b`
 #' @param views The extract, or one view per mediator.
+#' @param r Correlation matrix of the mediator residuals: with paths that cancel, the spread is smaller than without.
 #' @return `NA` where it is not worked out: binary models, `X:M`, or a missing coefficient.
 #' @keywords internal
-.outcome_spread <- function(views) {
+.outcome_spread <- function(views, r = NULL) {
   plain <- vapply(views, function(v) {
     .is_gaussian(v@family_m) && .is_gaussian(v@family_y) && is.null(attr(v, "probmed_xm", exact = TRUE)) &&
       length(v@sigma_m) == 1L && length(v@sigma_y) == 1L
   }, NA)
   if (!length(views) || !all(plain)) return(NA_real_)
-  sqrt(sum(vapply(views, function(v) (v@b_path * v@sigma_m)^2, 0)) + views[[1L]]@sigma_y^2)
+  through <- vapply(views, function(v) v@b_path * v@sigma_m, 0)
+  if (length(through) != NROW(r)) r <- diag(length(through))
+  sqrt(min(sum(through^2), max(0, sum(through * (r %*% through)))) + views[[1L]]@sigma_y^2)
 }
 
 #' Rounding error of the fitted values, relative to the standard error of their mean
@@ -138,9 +142,10 @@
 #' errors of the exact solution; beyond, they can be off by one or more
 #' (tasks/SPEC-dependent-predictors-2026-12-29.md).
 #' @param x_ref,x_value The treatment levels that are compared.
+#' @param r Correlation matrix of the residuals of several mediators, or `NULL`.
 #' @keywords internal
-.inaccurate_fit_stop <- function(extract, x_ref = 0, x_value = 1) {
-  equations <- .equation_designs(extract, abs(.contrast(x_ref, x_value)))
+.inaccurate_fit_stop <- function(extract, x_ref = 0, x_value = 1, r = NULL) {
+  equations <- .equation_designs(extract, abs(.contrast(x_ref, x_value)), r)
   for (label in names(equations)) {
     eq <- equations[[label]]
     if (!ncol(eq$X) || !nrow(eq$X)) next

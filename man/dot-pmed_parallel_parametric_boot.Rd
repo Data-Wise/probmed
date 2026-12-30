@@ -11,12 +11,15 @@
   n_boot,
   ci_level,
   seed,
-  ...
+  ...,
+  covariance = NULL
 )
 }
 \description{
 Draws the structural coefficient block \verb{(a_1..a_k, b_1..b_k)} from
-\code{N(estimates, vcov)} (residual SDs held fixed, as in the single-mediator
-parametric bootstrap) and evaluates the closed-form kernel per draw.
+\code{N(estimates, V)} and evaluates the closed-form kernel per draw. \code{V} comes from
+\code{.parallel_covariance()}. The residual variances are drawn too (\code{.draw_mediator_variance()}), because P_med of a strong
+effect depends on them about as much as on the paths. Without a
+covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0.
 }
 \keyword{internal}

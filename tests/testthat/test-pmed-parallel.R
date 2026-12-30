@@ -131,12 +131,12 @@ test_that("nonparametric bootstrap CI brackets the estimate and is seeded", {
 
 # ---- MBCO ----
 
-test_that("mbco point estimate matches the plugin/closed-form joint P_med", {
+test_that("mbco point estimate matches the closed-form joint P_med for independent residuals", {
   data <- generate_parallel_data(n = 2000, seed = 112)
   ex <- extract_parallel(data)
   m <- pmed(ex, method = "mbco")
   p <- pmed(ex, method = "plugin")
-  expect_equal(m@estimate, p@estimate, tolerance = 1e-8)
+  expect_equal(m@estimate, p@diagnostics$parallel$estimate_independent_residuals, tolerance = 1e-8)
   expect_equal(m@ie_estimate, p@ie_estimate, tolerance = 1e-8)
 })
 
@@ -387,7 +387,7 @@ test_that("parallel inference refuses a fit that the refit cannot reproduce", {
   expect_no_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 20, seed = 1))
 })
 
-test_that("correlated mediator residuals warn and record both probabilities", {
+test_that("correlated mediator residuals enter P_med, and both probabilities are recorded", {
   set.seed(1)
   n <- 3000
   rho <- 0.8
@@ -397,12 +397,13 @@ test_that("correlated mediator residuals warn and record both probabilities", {
   d <- data.frame(X = X, M1 = 0.5 * X + e[, 1], M2 = 0.4 * X + e[, 2])
   d$Y <- 0.3 * X + d$M1 + d$M2 + stats::rnorm(n)
   ex <- extract_parallel(d)
-  expect_warning(res <- pmed(ex, method = "plugin"), class = "probmed_parallel_correlated_residuals")
+  expect_no_warning(res <- pmed(ex, method = "plugin"))
   diag <- res@diagnostics$parallel
   expect_gt(diag$max_abs_residual_correlation, 0.7)
   # The full-covariance probability is the simulated truth (0.617), not the independent kernel's.
   expect_equal(diag$estimate_with_residual_correlation, 0.617, tolerance = 0.01)
-  expect_gt(res@estimate - diag$estimate_with_residual_correlation, 0.02)
+  expect_identical(res@estimate, diag$estimate_with_residual_correlation)
+  expect_gt(diag$estimate_independent_residuals - res@estimate, 0.02)
   # Independent residuals stay silent and record the diagnostic.
   ex0 <- extract_parallel(generate_parallel_data(n = 3000, seed = 2))
   expect_no_warning(res0 <- pmed(ex0, method = "plugin"))
@@ -616,7 +617,7 @@ test_that("parallel inference still stops on weights that leave the slopes uncha
 test_that("an unchecked residual correlation is recorded, not silent", {
   d <- generate_parallel_data(n = 400, seed = 7)
   d$G <- factor(sample(c("a", "b", "c"), nrow(d), replace = TRUE))
-  ex <- extract_parallel(d, covariates = "G")
+  ex <- extract_parallel(d, covariates = "factor(G)")
   res <- suppressWarnings(pmed(ex, method = "plugin"))
   expect_false(res@diagnostics$parallel$residual_correlation_checked)
   expect_match(res@diagnostics$parallel$reason, "rebuilt")
@@ -649,7 +650,7 @@ test_that("print and summary show the parallel diagnostics only when they matter
   expect_false(grepl("residual correlation", out))
   # A check that could not run says so.
   d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
-  un <- suppressWarnings(pmed(extract_parallel(d, covariates = "G"), method = "plugin"))
+  un <- suppressWarnings(pmed(extract_parallel(d, covariates = "factor(G)"), method = "plugin"))
   expect_output(print(un), "residual correlation not checked")
 })
 

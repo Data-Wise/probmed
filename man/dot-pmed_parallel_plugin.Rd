@@ -4,7 +4,7 @@
 \alias{.pmed_parallel_plugin}
 \title{Plugin (point estimate only) for parallel joint P_med.}
 \usage{
-.pmed_parallel_plugin(extract, x_ref, x_value, ...)
+.pmed_parallel_plugin(extract, x_ref, x_value, ..., covariance = NULL)
 }
 \description{
 Plugin (point estimate only) for parallel joint P_med.

@@ -4,10 +4,12 @@
 \alias{.inaccurate_fit_stop}
 \title{Stop when an equation's coefficients are not accurate}
 \usage{
-.inaccurate_fit_stop(extract, x_ref = 0, x_value = 1)
+.inaccurate_fit_stop(extract, x_ref = 0, x_value = 1, r = NULL)
 }
 \arguments{
 \item{x_ref, x_value}{The treatment levels that are compared.}
+
+\item{r}{Correlation matrix of the residuals of several mediators, or \code{NULL}.}
 }
 \description{
 With a condition number up to 1e14 and a rounding error up to 0.1, converged fits were within 0.015 standard
