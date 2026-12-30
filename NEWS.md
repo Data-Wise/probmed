@@ -1,3 +1,7 @@
+# probmed (development version)
+
+* No user-visible changes since 0.11.1 yet.
+
 # probmed 0.11.1
 
 A patch release. It finds more models for which `pmed()` gave a wrong P_med. All other results stay the same.
