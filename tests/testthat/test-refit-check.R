@@ -675,3 +675,60 @@ test_that("the treatment-by-mediator marker must name that interaction", {
     expect_true(rc_plugin(rc_xm(fy))@diagnostics$refit_verified)
   }
 })
+
+test_that("without a record, an unverified lm() mediator model is said to be perhaps one for log(M)", {
+  said <- "could not check that the mediator model was fitted for `M` itself"
+  text <- function(ex) paste(testthat::capture_warnings(rc_plugin(ex)), collapse = " ")
+  d <- rc_data()
+  d$M <- exp(d$M / 4)
+  fy <- stats::lm(Y ~ X + M + C, d)
+  ex <- rc_extract(stats::lm(log(M) ~ X + poly(C, 2), d), fy, d)
+  expect_match(text(ex), said, fixed = TRUE)
+  expect_match(text(ex), "medfit 0.27.0 or later", fixed = TRUE)
+  # A right model gets the same text, because nothing tells the two apart.
+  expect_match(text(rc_extract(stats::lm(M ~ X + poly(C, 2), d), fy, d)), said, fixed = TRUE)
+  # Not when the refit agrees.
+  expect_no_warning(rc_plugin(rc_extract(stats::lm(M ~ X + C, d), fy, d)))
+  # Not when only the outcome model cannot be refitted; the other text stays.
+  only_y <- text(rc_extract(stats::lm(M ~ X + C, d), stats::lm(Y ~ X + M + poly(C, 2), d), d))
+  expect_match(only_y, "could not check this extract")
+  expect_false(grepl(said, only_y, fixed = TRUE))
+  # An extract built by hand names another source.
+  ex@source_package <- "manual"
+  expect_match(text(ex), said, fixed = TRUE)
+  # Not when medfit recorded the response.
+  recorded <- medfit::extract_mediation(stats::lm(M ~ X + poly(C, 2), d), model_y = fy, treatment = "X",
+                                        mediator = "M", data = d)
+  if (S7::prop_exists(recorded, "equations") && inherits(recorded@equations$m$terms, "terms")) {
+    expect_false(grepl(said, text(recorded), fixed = TRUE))
+  }
+  # A record of the weights without the terms does not show the response.
+  if (S7::prop_exists(recorded, "equations") && is.list(recorded@equations$m)) {
+    part <- medfit::extract_mediation(stats::lm(M ~ X + poly(C, 2), d), model_y = fy, treatment = "X",
+                                      mediator = "M", data = d)
+    eqs <- part@equations
+    eqs$m["terms"] <- list(NULL)
+    part@equations <- eqs
+    expect_match(text(part), said, fixed = TRUE)
+  }
+  skip_if_not_installed("lavaan")
+  sem <- suppressWarnings(medfit::extract_mediation(lavaan::sem("M ~ X\nY ~ X + M", d, meanstructure = TRUE),
+                                                    treatment = "X", mediator = "M"))
+  expect_match(text(sem), "could not check this extract")
+  expect_false(grepl(said, text(sem), fixed = TRUE))
+})
+
+test_that("without a record, an unverified parallel extract names the mediators that were not checked", {
+  d <- rc_data()
+  d$M <- exp(d$M / 4)
+  d$M2 <- 0.3 * d$X + stats::rnorm(nrow(d))
+  text <- function(m2) {
+    ex <- extract_unrecorded(stats::lm(log(M) ~ X + poly(C, 2), d), model_y = stats::lm(Y ~ X + M + M2 + C, d),
+                             treatment = "X", mediator = c("M", "M2"), mediator_models = list(stats::lm(m2, d)),
+                             structure = "parallel", data = d)
+    paste(testthat::capture_warnings(pmed(ex, method = "plugin")), collapse = " ")
+  }
+  expect_match(text(M2 ~ X + C), "could not check that the mediator model was fitted for `M` itself", fixed = TRUE)
+  expect_match(text(M2 ~ X + poly(C, 2)), "could not check that the mediator models were fitted for `M` and `M2` themselves",
+               fixed = TRUE)
+})

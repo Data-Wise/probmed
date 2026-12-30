@@ -421,11 +421,11 @@
   if (is.na(check$status) && .recorded_fit(extract)$plain) {
     warning("pmed() could not check this parallel extract against its stored data: ",
             check$reason, ". medfit recorded no offset and no weights other than 1 (GitHub #218).",
-            call. = FALSE)
+            .response_note(extract), call. = FALSE)
   } else if (is.na(check$status)) {
     warning("pmed() could not check this parallel extract for weights or an offset: ",
             check$reason, ". The estimate assumes unweighted fits without offsets (GitHub #218).",
-            call. = FALSE)
+            .response_note(extract), call. = FALSE)
   }
   invisible(check)
 }

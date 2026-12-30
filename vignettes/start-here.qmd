@@ -27,7 +27,7 @@ Find the question closest to yours. Each row names one place to start.
 | Treatment acts through several mediators at once | [Parallel mediation](parallel-mediation.html) |
 | Where is the definition? | [the estimand](technical-note-estimand.html) |
 
-For what the package does not support, and what its confidence intervals do and do not guarantee, read [Status and known limitations](https://data-wise.github.io/probmed/#status-and-known-limitations) on the home page.
+For what the package does not support, read [Status and known limitations](https://data-wise.github.io/probmed/#status-and-known-limitations) on the home page. For what its confidence intervals do and do not guarantee, read [Choosing a confidence interval](confidence-intervals.html).
 
 ## Related packages
 

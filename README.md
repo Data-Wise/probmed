@@ -30,11 +30,11 @@ a tie as 0.5 and a lower outcome as 0.
 
 ## Which function do I need?
 
-`pmed()` computes $P_{med}$ from model formulas, from a `MediationData` object returned by `extract_mediation()`, or from a medfit `InteractionMediationData` object. The result is a `PmedResult`, with `print()`, `summary()` and `plot()` methods.
+`pmed()` computes $P_{med}$. Give it two model formulas and your data, or models that you already fitted, through `extract_mediation()`. The result has the estimate and, when the method can give one, a confidence interval. Use `print()`, `summary()`, `confint()` and `as.data.frame()` on it, and `plot()` after a bootstrap.
 
 ## Status and known limitations
 
-`pmed()` supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction `X:M`, with the outcome-model treatment level set by `outcome_treatment`. Check for missing values before fitting either model. For models fitted outside `pmed()`, pass `data =` to `extract_mediation()` so that `pmed()` can check them against an unweighted refit. A `lavaan` extract is not checked for sampling weights. The package requires `medfit` 0.21.3 or later.
+`pmed()` supports Gaussian and binary models. For a Gaussian mediator and outcome it also accepts a treatment-by-mediator interaction `X:M`, with the outcome-model treatment level set by `outcome_treatment`. Check for missing values before fitting either model. For models fitted outside `pmed()`, pass `data =` to `extract_mediation()` so that `pmed()` can check them against an unweighted refit. Write an interaction in the formula: a product column such as `X * M` entered as a covariate gives a wrong result, and `pmed()` does not find every such column. A `lavaan` extract is not checked for sampling weights. The package requires `medfit` 0.21.3 or later.
 
 ## What is $P_{med}$?
 

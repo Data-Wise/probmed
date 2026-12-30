@@ -58,7 +58,7 @@ differs from the natural indirect effect on the response scale.}
 
 \item{x_value}{Numeric: treatment value for contrast}
 
-\item{source_extract}{medfit::MediationData object: source of the estimates}
+\item{source_extract}{medfit::MediationData or medfit::ParallelMediationData object: source of the estimates}
 
 \item{converged}{Logical: did computation converge}
 

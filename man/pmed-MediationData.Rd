@@ -41,7 +41,8 @@ Three kinds of model stop before the refit, because P_med would usually be wrong
 indicators, such as one with sum contrasts. Use the default contrasts or the formula
 interface. A sum-coded covariate in a Gaussian model is accepted, because it cancels.
 \item A mediator model fitted for a transformed mediator, such as \code{log(M) ~ X}. Only medfit
-0.27.0 or later records the response. Another spelling of \code{M}, such as \code{I(M)}, or \code{factor(M)} for a
+0.27.0 or later records the response. Without the record the refit finds such a model, and when
+the refit of the mediator model cannot run, a warning says that this was not checked. Another spelling of \code{M}, such as \code{I(M)}, or \code{factor(M)} for a
 binary mediator, is accepted when the refit confirms the model.
 \item An outcome model that uses a stored product of the treatment and the mediator inside another
 term, such as \code{poly(XM, 2)}; see \code{\link[=pmed]{pmed()}} for a formula.
@@ -98,10 +99,10 @@ For an extract from lavaan or \code{medfit::fit_sem()}:
 \item \code{"nonparametric_bootstrap"} and \code{"model_bootstrap"} refit both equations with an
 intercept, which these extracts do not carry (GitHub #243). An intercept that your
 model fixes at 0 is refitted as free; use \code{"parametric_bootstrap"} for such a model.
-\item \code{"nonparametric_bootstrap"} warns and names both sets of paths when its refit has other
-paths than your model and changing them alone, at the residual
-SDs of the refit, would move P_med by more than 0.01, for example with sampling weights or fixed intercepts or paths. It does not find clusters or
-fixed residual variances (GitHub #219). For such a model use \code{"parametric_bootstrap"} with an
+\item \code{"nonparametric_bootstrap"} warns and names both sets of paths, or both sets of residual SDs, when the
+other paths of its unweighted refit alone move P_med by more than 0.01, or the other paths and residual SDs together
+do (beyond the usual difference between dividing by n and by the degrees of freedom), for example with sampling weights or with fixed intercepts, paths or
+residual variances. It does not find clusters (GitHub #219). For such a model use \code{"parametric_bootstrap"} with an
 unstandardized extract.
 \item \code{"mbco"} stops when the model fixes one of the two paths, because it estimates both.
 \item \code{"model_bootstrap"} stops when the model has covariates (GitHub #242).
