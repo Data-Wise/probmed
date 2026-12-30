@@ -650,7 +650,7 @@
     diag(pairs) <- 0
     if (all(pairs == 0)) return(c(ratio = 1, z = 0))
     added <- 2 * sum((pairs * covariance$r)[up])
-    out <- c(ratio = sqrt((used + added) / used), z = added / sqrt(2 * sum(pairs^2) / covariance$nu))
+    out <- c(ratio = sqrt((used + added) / used), z = added / sqrt(2 * sum(pairs^2 / covariance$shared)))
     if (all(is.finite(out))) out else none
   }, error = function(e) none, warning = function(e) none)
 }
@@ -829,7 +829,7 @@
     sy_b <- stats::sigma(fits$y)
     r_b <- if (isTRUE(covariance$ok)) {
       designs <- lapply(fits$m, .fit_design)
-      .common_residuals(designs, length(unique(idx[match(designs[[1L]]$rows, rownames(bd))])))$r
+      .mediator_correlation(designs, length(unique(idx[match(designs[[1L]]$rows, rownames(bd))])))$r
     }
     est <- if (anyNA(r_b)) NA_real_ else .pmed_parallel_closed(a_vec, b_vec, sm_vec, sy_b, delta, r_b)
     ie <- sum(a_vec * b_vec)

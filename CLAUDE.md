@@ -48,7 +48,7 @@ R/
 ├── sensitivity-catalog.R                              # sensitivity_catalog(), sensitivity_info()
 ├── compute-model-bootstrap.R                          # method = "model_bootstrap"
 ├── compute-mbco.R, compute-mbco-verified.R            # MBCO intervals (designs from `.design_matrices()`, not coefficient names; `.mbco_center_xm()` centers `X:M` at `h`)
-├── parallel-covariance.R                             # several mediators: residual correlation from one regression on all covariates, `.parallel_covariance()` gives the matrix the default method draws from (`lm()`, SEM, robust SEM); not used by `"mbco"` (tasks/SPEC-correlated-mediators-2026-12-30.md)
+├── parallel-covariance.R                             # several mediators: residual correlation with the trace of the product of the residual projections (own residuals; never one regression on all covariates), `.parallel_covariance()` gives the matrix the default method draws from (`lm()`, SEM, robust SEM); not used by `"mbco"` (tasks/SPEC-correlated-mediators-2026-12-30.md)
 ├── mbco-parallel-limits.R                             # parallel MBCO limits (#248): `.pl_limits()`, branch and bound with a lower bound of the LR; derivation in `tasks/DERIVATION-parallel-mbco.md`; limits only withheld or certified
 ├── mbco-ie-limits.R                                   # one-mediator MBCO limits of a*b: quartic root, checked against the accepted region (#248)
 ├── xm-interaction.R                                   # X:M support (#192): `.b_eff()`, `.xm_hold()`, `.xm_as_mediation()`, marker `probmed_xm`

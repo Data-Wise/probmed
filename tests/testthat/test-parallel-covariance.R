@@ -85,17 +85,19 @@ test_that("the draws use the covariance of the a paths across mediators", {
   d <- cov_data(80, compound(3, 0.6), c(0.5, 0.2, 0), c(0.4, 0.4, 0.4), own = 2, seed = 3)
   ex <- cov_extract(d, 3, own = TRUE)
   cv <- .parallel_covariance(ex)
-  # Computed apart: a_j = w_j' M_j, residuals from the regression on all covariates together.
+  # Computed apart: a_j = w_j' M_j, and the residual covariance with the trace of the product of the projections.
   designs <- lapply(1:3, function(j) cbind(1, d$X, as.matrix(d[grep(paste0("^C", j, "_"), names(d))])))
   W <- vapply(designs, function(D) D %*% solve(crossprod(D))[, 2], numeric(80))
-  E <- stats::lm.fit(do.call(cbind, c(list(1, d$X), lapply(designs, function(D) D[, -(1:2)]))), as.matrix(d[meds_of(3)]))$residuals
-  S <- tcrossprod(ex@sigma_mediators) * stats::cov2cor(crossprod(E))
+  P <- lapply(designs, function(D) diag(80) - D %*% solve(crossprod(D), t(D)))
+  E <- vapply(1:3, function(j) drop(P[[j]] %*% d[[meds_of(3)[j]]]), numeric(80))
+  shared <- outer(1:3, 1:3, Vectorize(function(i, j) sum(P[[i]] * P[[j]])))
+  S <- crossprod(E) / shared
   V <- cv$V
   expect_equal(unname(V[1:3, 1:3]), unname(S * crossprod(W)), tolerance = 1e-8)
   expect_gt(stats::cov2cor(V)[1, 2], 0.3)
   expect_equal(V[4:6, 4:6], ex@vcov[ab(ex)[4:6], ab(ex)[4:6]])
   expect_true(all(V[1:3, 4:6] == 0))
-  expect_equal(cv$nu, 80 - 8)
+  expect_equal(cv$nu, min(shared), tolerance = 1e-10)
   # The draws have it.
   r <- pmed(cov_extract(cov_data(100, compound(4, 0.5), rep(0, 4), rep(0.4, 4), seed = 4), 4), n_boot = 20000, seed = 1)
   e <- r@source_extract
@@ -118,13 +120,14 @@ test_that("the residual scales are drawn with their degrees of freedom", {
     (sum(ex@a_paths * ex@b_paths) / stats::qnorm(r@boot_estimates))^2 / 2
   }
   v <- ex@b_paths * ex@sigma_mediators
-  for (case in list(list(sy = 1e-8, size = drop(v %*% cv$r %*% v), df = 24 - 5), list(sy = 50, size = 2500, df = 24 - 5))) {
+  for (case in list(list(sy = 1e-8, size = drop(v %*% cv$r %*% v), df = cv$nu), list(sy = 50, size = 2500, df = 24 - 5))) {
     q <- case$df * scale_of(case$sy) / case$size
     expect_equal(mean(q), case$df, tolerance = 0.02)
     expect_equal(stats::var(q), 2 * case$df, tolerance = 0.06)
     expect_equal(stats::quantile(q, c(0.05, 0.95), names = FALSE), stats::qchisq(c(0.05, 0.95), case$df), tolerance = 0.03)
   }
-  expect_equal(c(cv$nu, cv$df_y), c(19, 19))
+  expect_true(cv$nu > 19 && cv$nu < 21)
+  expect_equal(cv$df_y, 19)
 })
 
 test_that("the nonparametric bootstrap computes the covariance again in every resample", {
@@ -136,10 +139,13 @@ test_that("the nonparametric bootstrap computes the covariance again in every re
     b <- d[sample.int(60, 60, TRUE), ]
     f <- lapply(1:3, function(j) stats::lm(stats::reformulate(c("X", paste0("C", j, "_1")), meds_of(3)[j]), b))
     y <- stats::lm(Y ~ X + M1 + M2 + M3, b)
-    E <- stats::resid(stats::lm(cbind(M1, M2, M3) ~ X + C1_1 + C2_1 + C3_1, b))
+    P <- lapply(f, function(m) diag(60) - tcrossprod(qr.Q(m$qr)))
+    s <- vapply(f, stats::sigma, 0)
+    R <- outer(1:3, 1:3, Vectorize(function(i, j) sum(stats::resid(f[[i]]) * stats::resid(f[[j]])) / sum(P[[i]] * P[[j]]) / s[i] / s[j]))
+    expect_gt(min(eigen(R, TRUE, TRUE)$values), 0)
     a <- vapply(f, function(m) stats::coef(m)[["X"]], 0)
     v <- stats::coef(y)[meds_of(3)] * vapply(f, stats::sigma, 0)
-    stats::pnorm(sum(a * stats::coef(y)[meds_of(3)]) / sqrt(2 * drop(v %*% stats::cor(E) %*% v) + 2 * stats::sigma(y)^2))
+    stats::pnorm(sum(a * stats::coef(y)[meds_of(3)]) / sqrt(2 * drop(v %*% R %*% v) + 2 * stats::sigma(y)^2))
   })
   expect_equal(r@boot_estimates, oracle, tolerance = 1e-10)
   expect_identical(r@diagnostics$parallel$residual_covariance, "data")
@@ -318,8 +324,8 @@ test_that("extreme correlations, paths that cancel, units, order and contrast", 
 })
 
 test_that("small samples: fewer degrees of freedom than mediators, too few, and resamples without a correlation", {
-  # 10 rows, and 2 + 6 columns in the common regression.
-  d <- cov_data(10, compound(2, 0.5), c(0.5, 0.5), c(0.4, 0.4), own = 3, seed = 15)
+  # 8 rows and 5 columns in each model leave 3 degrees of freedom each, and fewer in common.
+  d <- cov_data(8, compound(2, 0.5), c(0.5, 0.5), c(0.4, 0.4), own = 3, seed = 15)
   ex <- cov_extract(d, 2, own = TRUE)
   cv <- .parallel_covariance(ex)
   expect_false(cv$ok)
@@ -338,10 +344,10 @@ test_that("small samples: fewer degrees of freedom than mediators, too few, and 
   # A resample whose correlation is undefined fails as a whole.
   ok <- cov_extract(cov_data(50, compound(2, 0.5), c(0.5, 0.5), c(0.4, 0.4), seed = 17), 2)
   calls <- 0
-  real <- .common_residuals
+  real <- .mediator_correlation
   bad <- with_mocked_bindings(
     quiet(ok, method = "nonparametric_bootstrap", n_boot = 20, seed = 1),
-    .common_residuals = function(...) {
+    .mediator_correlation = function(...) {
       calls <<- calls + 1
       out <- real(...)
       if (calls == 5) out$r[] <- NaN
@@ -382,16 +388,17 @@ test_that("the rounding safeguard sees outcome contributions that cancel", {
 
 # --- Review of the build by Codex ---
 
-test_that("resamples that the common regression fits exactly are failed draws", {
-  # 40 rows and 22 columns: some resamples have too few distinct rows, and their residuals are rounding noise.
-  ex <- cov_extract(cov_data(40, compound(2, 0.8), c(0.5, 0.5), c(0.4, 0.4), own = 10, seed = 15), 2, own = TRUE)
+test_that("resamples that a mediator model fits exactly are failed draws", {
+  # 40 rows and 22 columns in each model: some resamples have too few distinct rows; their residuals are rounding noise.
+  ex <- cov_extract(cov_data(40, compound(2, 0.8), c(0.5, 0.5), c(0.4, 0.4), own = 20, seed = 15), 2, own = TRUE)
   r <- quiet(ex, method = "nonparametric_bootstrap", n_boot = 200, seed = 23)
   set.seed(23)
   few <- replicate(200, length(unique(sample.int(40, 40, TRUE)))) - 22 < 3
   expect_gt(sum(few), 2)
   expect_identical(is.na(r@boot_estimates), few)
   expect_identical(is.na(r@ie_boot_estimates), few)
-  expect_equal(r@diagnostics$failures[["nonfinite"]], sum(few))
+  # A few of them lose rank as well.
+  expect_equal(sum(r@diagnostics$failures), sum(few))
   expect_identical(r@diagnostics$interval_status, "bootstrap_incomplete")
   expect_true(all(is.na(c(r@ci_lower, r@nie_ci_lower))))
   # The default method has its interval.
@@ -468,10 +475,68 @@ test_that("the refitting methods stop for models without an intercept, also with
 
 test_that("residuals that are only rounding error have no correlation", {
   set.seed(28)
-  d <- data.frame(X = rep(0:1, 30), B = 1e3 + stats::rnorm(60))
-  design <- function(y, cols) list(X = cbind(`(Intercept)` = 1, as.matrix(d[cols])), y = y, rows = as.character(1:60))
-  other <- d$B + stats::rnorm(60)
-  expect_true(all(is.nan(.common_residuals(list(design(d$B, "X"), design(other, c("X", "B"))))$r[1, 2])))
-  small <- d$B + 1e-6 * stats::rnorm(60)
-  expect_true(is.finite(.common_residuals(list(design(small, "X"), design(other, c("X", "B"))))$r[1, 2]))
+  B <- 1e3 + stats::rnorm(60)
+  X <- cbind(`(Intercept)` = 1, X = rep(0:1, 30), B = B)
+  design <- function(y) list(X = X, y = y, rows = as.character(1:60))
+  other <- B + stats::rnorm(60)
+  expect_true(is.nan(.mediator_correlation(list(design(B + 2), design(other)))$r[1, 2]))
+  expect_true(is.finite(.mediator_correlation(list(design(B + 1e-6 * stats::rnorm(60)), design(other)))$r[1, 2]))
+})
+
+test_that("a covariate that one mediator model leaves out does not distort the covariance", {
+  # medfit's case: A affects M2, and only the model of M1 has it; and one that two models leave out.
+  n <- 4000
+  set.seed(30)
+  X <- rep(0:1, n / 2)
+  A <- stats::rnorm(n)
+  B <- stats::rnorm(n)
+  U <- matrix(stats::rnorm(3 * n), n) %*% chol(compound(3, 0.8))
+  d <- data.frame(X, A, B, M1 = X + A + B + U[, 1], M2 = X + A + B + U[, 2], M3 = X + A + B + U[, 3])
+  d$Y <- d$M1 + d$M2 + d$M3 + stats::rnorm(n)
+  extract <- function(meds, covariates) {
+    f <- lapply(seq_along(meds), function(j) stats::lm(stats::reformulate(c("X", covariates[[j]]), meds[j]), d))
+    medfit::extract_mediation(f[[1]], model_y = stats::lm(stats::reformulate(c("X", meds), "Y"), d), treatment = "X", mediator = meds,
+                              mediator_models = f[-1], structure = "parallel", data = d)
+  }
+  value <- function(ex, i, j) .parallel_covariance(ex)$r[i, j] * prod(ex@sigma_mediators[c(i, j)])
+  expect_equal(value(extract(c("M1", "M2"), list("A", "B")), 1, 2), 0.8, tolerance = 0.08)
+  # M1 and M2 leave both out: their residuals share the variance 2 of A + B.
+  three <- extract(c("M1", "M2", "M3"), list(NULL, NULL, c("A", "B")))
+  expect_equal(value(three, 1, 2), 2.8, tolerance = 0.08)
+  expect_equal(value(three, 1, 3), 0.8, tolerance = 0.08)
+})
+
+test_that("a correlation matrix that is not positive semidefinite becomes one", {
+  found <- 0
+  for (s in 1:40) {
+    ex <- cov_extract(cov_data(24, compound(2, 0.9), c(0.5, 0.5), c(0.4, 0.4), own = 8, seed = s), 2, own = TRUE)
+    f <- .pmed_parallel_refit(ex)$m
+    P <- lapply(f, function(m) diag(24) - tcrossprod(qr.Q(m$qr)))
+    raw <- sum(stats::resid(f[[1]]) * stats::resid(f[[2]])) / sum(P[[1]] * P[[2]]) / prod(ex@sigma_mediators)
+    r <- .parallel_covariance(ex)$r
+    if (abs(raw) > 1) {
+      found <- found + 1
+      expect_equal(r[1, 2], sign(raw), tolerance = 1e-8)
+      expect_true(all(is.finite(quiet(ex, n_boot = 20, seed = 1)@boot_estimates)))
+    } else {
+      expect_equal(r[1, 2], raw, tolerance = 1e-10)
+    }
+    expect_equal(diag(r), c(1, 1))
+  }
+  expect_gt(found, 3)
+})
+
+test_that("a covariance between the a paths that medfit already stores is replaced, not counted twice", {
+  # medfit plans to fill this block for lm() fits.
+  ex <- cov_extract(cov_data(80, compound(2, 0.6), c(0.5, 0.5), c(0.4, 0.4), own = 2, seed = 29), 2, own = TRUE)
+  filled <- ex
+  v <- filled@vcov
+  for (nm in list(c("a1", "a2"), c("m1_X", "m2_X"), c("a1", "m2_X"), c("m1_X", "a2"))) {
+    v[nm[1], nm[2]] <- v[nm[2], nm[1]] <- 0.5 * sqrt(v["a1", "a1"] * v["a2", "a2"])
+  }
+  filled@vcov <- v
+  expect_identical(.parallel_covariance(filled)$V, .parallel_covariance(ex)$V)
+  expect_no_warning(r <- pmed(filled, n_boot = 100, seed = 1))
+  expect_identical(r@boot_estimates, pmed(ex, n_boot = 100, seed = 1)@boot_estimates)
+  expect_equal(r@diagnostics$refit_verified, TRUE)
 })

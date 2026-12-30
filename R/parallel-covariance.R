@@ -1,34 +1,50 @@
-#' Residuals of all mediators from one regression, and their correlation
+#' Correlation of the mediators' residuals
 #'
-#' With the same covariates in every mediator model these are the usual residuals. With different ones the usual
-#' residuals of two models share only part of their degrees of freedom, and their correlation is too small. The
-#' regression on the treatment and all covariates of all models together does not have that problem.
+#' The covariance of the errors of models `i` and `j` is estimated by `e_i'e_j / tr(P_i P_j)`, with the residuals and the
+#' residual projection of each model. With the same covariates the divisor is the residual degrees of freedom. With
+#' different ones it is smaller, because two sets of residuals share only a part of them. A covariate that one model
+#' leaves out stays in the residuals of that model, where it belongs. (One regression of all mediators on all covariates
+#' together would take it out.) The matrix need not be positive semidefinite in small samples; then the negative
+#' eigenvalues become 0.
 #' @param designs One list per mediator model, from `.fit_design()`: the design `X`, the mediator `y` and the names of
 #'   the `rows`.
-#' @param distinct Number of distinct rows in a resample. With fewer than 3 more of them than the design has rank, the
-#'   residuals are rounding noise or determine the correlation by themselves, and it counts as undefined.
-#' @return A list with the correlation matrix `r` (`NaN` where it is undefined) and the residual degrees of freedom
-#'   `nu`; `NULL` when the models use different rows.
+#' @param distinct Number of distinct rows in a resample. A model needs at least 3 more of them than its rank;
+#'   otherwise its residuals can be rounding noise.
+#' @return A list with the correlation matrix `r` (`NaN` where it is undefined), the matrix `shared` of the traces and
+#'   its smallest entry `nu`, the degrees of freedom; `NULL` when the models use different rows.
 #' @keywords internal
-.common_residuals <- function(designs, distinct = length(designs[[1L]]$rows)) {
+.mediator_correlation <- function(designs, distinct = length(designs[[1L]]$rows)) {
   rows <- lapply(designs, `[[`, "rows")
   if (!all(vapply(rows[-1L], identical, NA, rows[[1L]]))) return(NULL)
-  columns <- lapply(designs, function(d) sort(colnames(d$X)))
-  same <- all(vapply(columns[-1L], identical, NA, columns[[1L]]))
-  q <- qr(if (same) designs[[1L]]$X else do.call(cbind, lapply(designs, `[[`, "X")))
-  Y <- vapply(designs, `[[`, numeric(length(rows[[1L]])), "y")
-  E <- qr.resid(q, Y)
-  top <- apply(abs(E), 2L, max)
-  # Rounding error only: the covariates predict a mediator exactly.
-  E[, top <= 1e-12 * apply(abs(Y), 2L, max)] <- NaN
-  if (distinct - q$rank < 3L) E[] <- NaN
-  E <- sweep(E, 2L, top, "/")
-  r <- crossprod(sweep(E, 2L, sqrt(colSums(E^2)), "/"))
-  diag(r)[is.finite(diag(r))] <- 1
-  list(r = unname(r), nu = length(rows[[1L]]) - q$rank)
+  n <- length(rows[[1L]])
+  k <- length(designs)
+  parts <- lapply(designs, function(d) {
+    q <- qr(d$X)
+    e <- qr.resid(q, d$y)
+    top <- max(abs(e))
+    # Rounding error only: the covariates predict the mediator exactly.
+    if (distinct - q$rank < 3L || top <= 1e-12 * max(abs(d$y))) e[] <- NaN
+    e <- e / top
+    list(Q = qr.Q(q)[, seq_len(q$rank), drop = FALSE], e = e / sqrt(sum(e^2)), df = n - q$rank)
+  })
+  df <- vapply(parts, `[[`, 0, "df")
+  shared <- diag(df, k)
+  r <- diag(k)
+  for (i in seq_len(k - 1L)) for (j in (i + 1L):k) {
+    shared[i, j] <- shared[j, i] <- df[i] + df[j] - n + sum(crossprod(parts[[i]]$Q, parts[[j]]$Q)^2)
+    r[i, j] <- r[j, i] <- if (shared[i, j] < 3) NaN else sum(parts[[i]]$e * parts[[j]]$e) * sqrt(df[i]) * sqrt(df[j]) / shared[i, j]
+  }
+  if (all(is.finite(r))) {
+    ev <- eigen(r, symmetric = TRUE)
+    if (min(ev$values) < 0) {
+      r <- stats::cov2cor(ev$vectors %*% (pmax(ev$values, 0) * t(ev$vectors)))
+      diag(r) <- 1
+    }
+  }
+  list(r = r, shared = shared, nu = min(shared))
 }
 
-#' @rdname dot-common_residuals
+#' @rdname dot-mediator_correlation
 #' @param fm An `lm()` fit.
 #' @keywords internal
 .fit_design <- function(fm) {
@@ -40,7 +56,7 @@
 #' `.label_formula()` needs predictors that are columns of the data. A factor, as treatment or covariate, is not: its
 #' coefficients are named after its levels. The refit check rebuilds such a design and compares every coefficient,
 #' standard error and residual SD with the extract, so a design that passes it is the fitted one, not a guess.
-#' @return As `designs` in `.common_residuals()`, or `NULL`.
+#' @return As `designs` in `.mediator_correlation()`, or `NULL`.
 #' @keywords internal
 .checked_designs <- function(extract) {
   if (!isTRUE(.parallel_refit_agreement(extract)$status)) return(NULL)
@@ -64,7 +80,7 @@
 #' ordinary, the matrix of least squares replaces it. Robust, clustered and bootstrap standard errors are kept.
 #' @param extract A `medfit::ParallelMediationData`.
 #' @param a_paths `FALSE` skips the comparison with the extract's `a` paths; for tests.
-#' @return A list. `ok` is `FALSE` when the covariance is not available, with the `reason`. `r` and `nu` as in `.common_residuals()`, `cos_w` the cosines between the `w`, `df_y` the residual degrees of freedom of the outcome
+#' @return A list. `ok` is `FALSE` when the covariance is not available, with the `reason`. `r`, `shared` and `nu` as in `.mediator_correlation()`, `cos_w` the cosines between the `w`, `df_y` the residual degrees of freedom of the outcome
 #'   model, `V` the covariance matrix of the `a` and `b` paths to draw from (`NULL` when the extract has none), and
 #'   `draw_matrix` where it comes from. `NULL` with one mediator.
 #' @keywords internal
@@ -103,9 +119,9 @@
     same <- mapply(function(s, fm) .resid_sd_in_band(s, stats::deviance(fm), stats::nobs(fm), fm$rank), extract@sigma_mediators, fits)
     if (!all(same)) return(no("the mediator models rebuilt from the data do not reproduce the extract's residual SDs"))
   }
-  common <- .common_residuals(designs)
+  common <- .mediator_correlation(designs)
   if (is.null(common)) return(no("the mediator models use different rows of the data"))
-  if (common$nu < 3L) return(no("too few residual degrees of freedom to correlate the mediator residuals"))
+  if (common$nu < 3) return(no("too few residual degrees of freedom to correlate the mediator residuals"))
   if (!all(is.finite(common$r))) return(no("the mediator residual correlation is undefined"))
 
   nm <- unlist(.pmed_parallel_coef_names(extract), use.names = FALSE)

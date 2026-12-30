@@ -7,7 +7,7 @@
 .checked_designs(extract)
 }
 \value{
-As \code{designs} in \code{.common_residuals()}, or \code{NULL}.
+As \code{designs} in \code{.mediator_correlation()}, or \code{NULL}.
 }
 \description{
 \code{.label_formula()} needs predictors that are columns of the data. A factor, as treatment or covariate, is not: its

@@ -199,3 +199,17 @@ Major, accepted: SEM variances fixed inside today's band; mixed simulation runs 
 - **Coverage of the nonparametric bootstrap with the package** (1,000 data sets per row, 300 draws; NIE / P_med): row 3 95.4 / 95.5, row 4 94.9 / 95.3, row 7 (3 mediators, b = 1.5) 92.5 / 93.2, 2 mediators with 100 rows and 5 covariates each 94.5 / 93.7. Simulation error 0.7 to 0.8 points.
 - **Recheck by Codex: FAIL, 1 major and 1 minor, both fixed with tests.** Models without an intercept and with centered variables passed the check of the refitting methods, which then added an intercept; `"nonparametric_bootstrap"` and `"mbco"` now stop for them, as the help says. That fault is older than this work. Minor: a mediator that the covariates of another model predict exactly has no residual correlation. Not reviewed again.
 
+**Change 1 corrected before the merge (2026-12-30): the correlation no longer comes from one regression on all covariates together.** medfit's session found that this is wrong when a covariate affects a mediator whose model leaves it out. That model is still valid for the indirect effect, but the covariate then belongs to its residual, and the common regression takes it out. The error does not go away with more rows. Now `Omega_ij = e_i'e_j / tr(P_i P_j)`, with the residuals and the residual projection of each model (medfit's proposal). With the same covariates everywhere nothing changes. `nu` is the smallest trace; a matrix that is not positive semidefinite gets its negative eigenvalues set to 0. 1,600 data sets per row, NIE / P_med coverage:
+
+| Mediators, rows | Covariates | True covariance | Common regression: covariance, coverage | Traces: covariance, coverage |
+|---|---|---:|---:|---:|
+| 2, 100 | each model leaves out 2 that matter | .8 | 2.39, 97 / 97 | .80, 95 / 95 |
+| 2, 1000 | the same | .8 | 2.40, 98 / 95 | .80, 94 / 94 |
+| 2, 100, strong | each leaves out 3 that matter, r = -.6 | -.6 | -1.47, **86 / 59** | -.60, 95 / 95 |
+| 3, 1000 | two models leave out the same one | 1.3 | .60, 94 / 93 | 1.30, 95 / 95 |
+| 2, 40 | 10 each, none left out | .8 | .79, 94 / 94 | .79, 94 / 94 |
+| 2, 24 | 8 each, none left out | .8 | .77, 95 / 95 | .77, 95 / 95 |
+| 6, 60 | 6 each, none left out | .5 | .49, 95 / 95 | .50, 95 / 95 |
+
+The matrix had to be corrected in 5% and 19% of the data sets with 40 and 24 rows, never in the others. The reviews of rev 2 and of the build did not find this fault.
+

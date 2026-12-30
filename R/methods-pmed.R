@@ -566,7 +566,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' **Correlated mediators.** The residuals of the mediators can be correlated, for example because of a common cause or
 #' because one mediator affects another. P_med uses the correlation in `extract@data`, except with `"mbco"`. The default
 #' method also uses it for its draws of the `a` paths, and draws the residual variances. With other covariates in each
-#' mediator model, the correlation is that of the residuals from one regression on all of them.
+#' mediator model, the residuals share only a part of their degrees of freedom, and the correlation is corrected for that.
 #' `@diagnostics$parallel$residual_covariance` is `"data"` when it was used, and the diagnostics have P_med with and
 #' without it.
 #'
@@ -581,8 +581,8 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' factor made in the formula (`factor(arm)`; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
 #' covariance fixed at a wrong value, or with `missing = "fiml"` and missing values). `"plugin"` and the default method then
 #' assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
-#' In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than the common
-#' regression has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
+#' In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than each mediator
+#' model has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
 #'
 #' **lavaan fits:** the residual covariances (`M1 ~~ M2`) need not be in the model. With ordinary standard errors the default
 #' method draws from the covariance matrix of least squares, because without `M1 ~~ M2` those of the `b` paths are

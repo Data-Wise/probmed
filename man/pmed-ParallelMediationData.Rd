@@ -46,7 +46,7 @@ See \code{vignette("parallel-mediation", package = "probmed")} for the estimand.
 \strong{Correlated mediators.} The residuals of the mediators can be correlated, for example because of a common cause or
 because one mediator affects another. P_med uses the correlation in \code{extract@data}, except with \code{"mbco"}. The default
 method also uses it for its draws of the \code{a} paths, and draws the residual variances. With other covariates in each
-mediator model, the correlation is that of the residuals from one regression on all of them.
+mediator model, the residuals share only a part of their degrees of freedom, and the correlation is corrected for that.
 \verb{@diagnostics$parallel$residual_covariance} is \code{"data"} when it was used, and the diagnostics have P_med with and
 without it.
 
@@ -61,8 +61,8 @@ of data sets, and that of the other two methods in 94\% to 95\%.
 factor made in the formula (\code{factor(arm)}; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
 covariance fixed at a wrong value, or with \code{missing = "fiml"} and missing values). \code{"plugin"} and the default method then
 assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
-In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than the common
-regression has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
+In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than each mediator
+model has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
 
 \strong{lavaan fits:} the residual covariances (\code{M1 ~~ M2}) need not be in the model. With ordinary standard errors the default
 method draws from the covariance matrix of least squares, because without \code{M1 ~~ M2} those of the \code{b} paths are
