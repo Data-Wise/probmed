@@ -20,7 +20,8 @@
 \value{
 \code{ratio} of the standard errors, and \code{z}: the added variance divided by its standard deviation when the errors
 are independent, so that chance correlations do not count. The paths count as fixed in it, so a cutoff for \code{z} is a
-rule of thumb. \code{NA} when they cannot be computed, also when two equations share too few degrees of freedom.
+rule of thumb. \code{NA} when they cannot be computed, also when two equations share too few degrees of freedom,
+and with robust standard errors of an SEM.
 }
 \description{
 Delta method. The covariance of the \code{a} paths of two mediators is that of their errors times \verb{w_i' w_j}, where
