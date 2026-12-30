@@ -30,8 +30,8 @@ Another level needs all \code{n_boot} draws of every requested effect, so it sto
 result saved by a version before 0.8.0. The plug-in has no interval and always stops.
 
 A warning names a requested interval that is withheld, with the reason, MBCO limits that were
-not verified, and P_med limits from MBCO with several mediators, which can be too narrow
-(GitHub #248).
+not verified, and P_med limits from MBCO with several mediators in results of versions before 0.12.0,
+which can be too narrow (GitHub #248).
 }
 \examples{
 set.seed(1)

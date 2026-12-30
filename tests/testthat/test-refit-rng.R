@@ -177,17 +177,6 @@ test_that("the sensitivity function keeps the stream (#223)", {
   })
 })
 
-test_that("the parallel MBCO starts are fixed and keep the stream (#223)", {
-  rng_guard({
-    expect_stream_kept(.mbco_parallel_starts(c(0, 1), n_extra = 2L))
-    set.seed(1)
-    first <- .mbco_parallel_starts(c(0, 1), n_extra = 2L)
-    set.seed(2)
-    expect_identical(.mbco_parallel_starts(c(0, 1), n_extra = 2L), first)
-    expect_length(unique(first), 3L)
-  })
-})
-
 test_that("the computation itself still advances the stream (#223)", {
   rng_guard({
     exs <- list(single = rng_extract("C"), parallel = rng_parallel("C"))

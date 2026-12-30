@@ -116,6 +116,11 @@
 #' @keywords internal
 .is_parallel_result <- function(x) S7::S7_inherits(x@source_extract, medfit::ParallelMediationData)
 
+# Parallel MBCO results of 0.11.1 and earlier: their search could miss, so their limits can be too narrow (#248).
+.unsearched_limits <- function(x) {
+  x@method == "mbco" && .is_parallel_result(x) && !isTRUE(x@diagnostics$pmed$certified)
+}
+
 #' @rdname dot-nie
 #' @param which `"family_m"` or `"family_y"`; a parallel extract has neither and is Gaussian.
 #' @keywords internal
@@ -163,10 +168,7 @@
   }
 
   # The first case that applies counts.
-  info <- if (res@method == "mbco" && .is_parallel_result(res)) {
-    ci <- none
-    c("withheld", "limits for several mediators can be too narrow, GitHub #248")
-  } else if (incomplete) {
+  info <- if (incomplete) {
     c("bootstrap_incomplete", "fewer than 99% valid draws")
   } else if (bad_draw || bad_value) {
     ci <- none
