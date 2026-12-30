@@ -5,8 +5,9 @@ Spec: `tasks/SPEC-parallel-mbco-limits-2026-12-30.md` (approved and built, PR 29
 **Not authorized:** the merge into `main`, the tag, the GitHub release and CRAN without the author's word.
 
 - [x] Version, NEWS with three known problems, the interval article.
-- [ ] Suite with medfit 0.29.0, 0.30.0 and CRAN's 0.21.3 (S7 from CRAN); `rcmdcheck --as-cran`; release gate; both sites.
-- [ ] `Rscript scripts/parity-manuscript.R`; report every DRIFT row.
-- [ ] `scripts/compare-builds.R` against 0.11.1. Expected: differences only in parallel `"mbco"` (limits, their diagnostics, the interval of the natural indirect effect) and new fields in `diagnostics$parallel` of the other parallel methods. Any other is a fault.
-- [ ] Release pull request into `main`, hosted checks, adversarial review by Codex.
+- [x] Checks on macOS, 2026-12-30, R 4.6.2, S7 1.0.1 (code of ee54039; after it only comments, help text and NEWS changed). Suite with medfit 0.29.0 and 0.30.0: 15,151 passed, 0 failed, 1 skipped each; with 0.21.3 from CRAN: 14,047 passed, 0 failed, 24 skipped. `rcmdcheck --as-cran`, tests run separately: 0 errors, 0 warnings, 1 note (new submission).
+- [x] Parity: 0 accuracy FAIL, 2 DRIFT (both limits of the parametric bootstrap, as in 0.11.1).
+- [x] `compare-builds.R` against 0.11.1: 332 calls, 142 differences in 19 calls, all expected: parallel `"mbco"` (limits, bounds, NIE interval, new fields) and the new fields `se_ratio` and `interval_too_narrow` of the other parallel methods. No estimate changed.
+- [x] Review by Codex: FAIL (2 major, both in the warning about correlated residuals: a false warning for robust SEM fits, and a missing one with repeated predictors), fixed with tests; recheck FAIL (1 major, constructed data), fixed; last recheck: no major, 2 minor (a robust fit in constructed data can still get the warning; the wording is corrected).
+- [ ] Release pull request into `main` and its hosted checks.
 - [ ] On the author's word: merge commit, tag, GitHub release, live site, clean install, r-universe; close #248; merge `main` back into `dev` with 0.12.0.9000.

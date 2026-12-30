@@ -100,7 +100,7 @@ simulated data with four mediators, 100 rows and a correlation of .5, their 95\%
 effect held the true value in 81\% to 83\% of data sets, and those of \code{"nonparametric_bootstrap"} in 94\% to 95\%.
 \code{pmed()} warns when the correlation in the data would make the standard error of the indirect effect more than 5\%
 larger and chance is an unlikely reason for that (\verb{@diagnostics$parallel$se_ratio} and \code{interval_too_narrow}; \code{NA} for the
-default method with robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
+default method when it recognizes robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
 the correlation out; \code{pmed()} warns when that changes P_med by more than 0.01.
 }
 \examples{

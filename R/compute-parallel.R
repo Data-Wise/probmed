@@ -677,7 +677,8 @@
       R_ab <- R[seq_len(k), k + seq_len(k), drop = FALSE]
       # The covariances of robust, clustered or bootstrap standard errors need not follow the residual correlation, so
       # what they leave out cannot be told. Ordinary ones follow from the residual SD of the fit as in least squares,
-      # apart from the divisor (n, n - 1 or n - p), and do not correlate a and b paths.
+      # apart from the divisor (n, n - 1 or n - p), and do not correlate a and b paths. Robust ones can look the same in
+      # constructed data; the extract does not say which it has.
       ordinary <- vapply(seq_len(k), function(j) {
         fm <- fits[[j]]
         n <- stats::nobs(fm)

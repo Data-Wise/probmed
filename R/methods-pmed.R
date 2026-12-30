@@ -620,7 +620,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' effect held the true value in 81% to 83% of data sets, and those of `"nonparametric_bootstrap"` in 94% to 95%.
 #' `pmed()` warns when the correlation in the data would make the standard error of the indirect effect more than 5%
 #' larger and chance is an unlikely reason for that (`@diagnostics$parallel$se_ratio` and `interval_too_narrow`; `NA` for the
-#' default method with robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
+#' default method when it recognizes robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
 #' the correlation out; `pmed()` warns when that changes P_med by more than 0.01.
 #'
 #' @param object A `medfit::ParallelMediationData` from
