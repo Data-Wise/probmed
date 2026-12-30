@@ -61,8 +61,7 @@ without simulation and averaged over the observed covariate rows. For a binary o
 \eqn{NIE = 2 P_{med} - 1}. \eqn{P_{med}} is computed without simulation too, unless the call says
 \code{evaluator = "simulate"} (see \code{\link{pmed-formula}}). Reading either as causal needs no unmeasured confounding of the
 treatment-mediator, treatment-outcome and mediator-outcome relations, and no mediator-outcome
-confounder that the treatment affects. \code{method = "mbco"} with several mediators gives no
-NIE interval, because its limits can be too narrow (GitHub #248).
+confounder that the treatment affects.
 
 With a Gaussian mediator and a logistic outcome model, the NIE of every bootstrap draw is integrated
 numerically for every row, so large data take longer: with 1,000 draws, about 40 seconds for 50,000

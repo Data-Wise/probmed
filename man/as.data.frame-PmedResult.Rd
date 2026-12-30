@@ -23,8 +23,9 @@ A data frame with the rows \code{"p_med"} and \code{"nie"} in the column \code{e
 One row for P_med and one for the natural indirect effect (NIE), for use with other packages.
 }
 \details{
-A warning names MBCO limits that were not verified, and P_med limits from MBCO with several
-mediators, which can be too narrow (GitHub #248), because the table has no status column.
+A warning names MBCO limits that are missing or were not verified, because the table has no status column. It also
+names P_med limits from MBCO with several mediators in results of versions before 0.12.0, which can be too
+narrow (GitHub #248).
 }
 \examples{
 set.seed(1)

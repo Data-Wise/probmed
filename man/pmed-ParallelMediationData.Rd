@@ -82,9 +82,25 @@ labeled or fixed; the other methods then give a wrong interval or stop with anot
 
 The bootstraps report an interval only when at least 99\% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
-\verb{@diagnostics}. MBCO returns missing bounds when a constrained fit fails. Its limits can be too narrow in
-small samples with strongly correlated mediators, also with status \code{"ok"}, so the natural indirect
-effect gets no MBCO interval (GitHub #248).
+\verb{@diagnostics}.
+
+MBCO reports a limit only when its search finds that no accepted value lies beyond it by more than 1e-4 of the
+interval width (GitHub #248). That is proved in exact arithmetic; rounding is allowed for by estimates. Otherwise both
+limits of that interval are \code{NA}, and \code{diagnostics$pmed$reason} or \code{diagnostics$ie$reason} says why. The most common
+reason is the limit of 3,000 steps, mostly with 10 rows or fewer, and for P_med with nine or more mediators; such a
+search can take half a minute. P_med and the indirect effect are searched apart, so one can be missing alone. The
+estimate uses the residual variances of \code{lm()}, the limits those of maximum likelihood, so at very low confidence
+levels (1\% in one example) the estimate can lie outside its interval.
+
+P_med is computed as if the residuals of different mediators were independent. \code{"mbco"} and, unless the fit estimates
+the residual covariances (\code{M1 ~~ M2} in lavaan), \code{"parametric_bootstrap"} also leave the correlation out of their
+intervals, which are then too narrow or too wide. With the same covariates in every mediator model they are too narrow when the
+correlation is positive and the paths to the outcome have the same sign. In
+simulated data with four mediators, 100 rows and a correlation of .5, their 95\% intervals for the natural indirect
+effect held the true value in 81\% to 83\% of data sets, and those of \code{"nonparametric_bootstrap"} in 94\% to 95\%.
+\code{pmed()} warns when the correlation in the data would make the standard error of the indirect effect more than 5\%
+larger and chance is an unlikely reason for that. All P_med intervals can also be off, because the estimate leaves
+the correlation out; \code{pmed()} warns when that changes P_med by more than 0.01.
 }
 \examples{
 set.seed(1)

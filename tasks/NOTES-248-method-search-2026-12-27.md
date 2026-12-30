@@ -35,3 +35,9 @@ Version 3 withheld 0 (indirect effect) and 2 (P_med) of 2,000 limits on new ordi
 - The next review should start from fresh data checks on the arithmetic, not on the search.
 
 Code, references, review reports and scripts are in `_agents_workspace/mbco-parallel-248/` (not in git): `m0/v3/method3.R`, `m0/v3/attack-data/repro_wrong.R`, `m0/reference/`.
+
+## Version 4 (2026-12-29 and 30): accepted by the author after repairs
+
+By the strict rule version 4 failed: Codex found six wrong `ok` limits (outcome in units near 1e-162), and Neon a gap in the rounding allowance of the bound. The first repair failed too, with seven (treatment in units near 1e±308). The final version, `m0/v4/method4e.R`, gives no limit when a variable or the contrast is outside 1e-60 to 1e60.
+Codex passed it (516 limits, largest error 4e-6 of the width). The judge found 0 wrong among 71,798 limits of the version without that last rule, which can only withhold and touches none of the judge's data.
+Both open faults of version 3 are closed: about 10,000 near-copy chains gave no `ok` limit, and tiny P_med values none that was wrong. The author accepted it on 2026-12-30. Next: `tasks/SPEC-parallel-mbco-limits-2026-12-30.md`.

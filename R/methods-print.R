@@ -10,6 +10,10 @@
                 pd$max_abs_residual_correlation, pd$estimate_with_residual_correlation,
                 pd$estimate_independent_residuals))
   }
+  if (isTRUE(pd$interval_too_narrow)) {
+    cat(sprintf(paste0("Mediator residual correlation: the interval is probably too narrow (standard error of the ",
+                       "indirect effect %.0f%% larger with it).\n"), 100 * (pd$se_ratio - 1)))
+  }
   invisible(NULL)
 }
 
@@ -33,11 +37,11 @@
 }
 
 # TRUE where the coefficient product is the NIE by construction. A rule on the model, not a
-# comparison of numbers. Parallel MBCO keeps the product, because only the product has limits there.
+# comparison of numbers. Parallel MBCO before 0.12.0 keeps the product, because only the product has limits there.
 .product_repeats_nie <- function(x) {
   is.finite(.nie(x, "nie_estimate")) && isTRUE(.contrast(x@x_ref, x@x_value) == 1) &&
     .result_gaussian(x, "family_m") && .result_gaussian(x, "family_y") &&
-    !(x@method == "mbco" && .is_parallel_result(x))
+    !.unsearched_limits(x)
 }
 
 # How P_med was computed; nothing for a result saved before 0.9.0, which does not say.
@@ -96,7 +100,10 @@ S7::method(print, PmedResult) <- function(x, digits = 3, ...) {
   if (length(x@diagnostics$pmed)) {
     cat("Interval status (P_med / IE):", x@diagnostics$pmed$status,
         "/", x@diagnostics$ie$status, "\n")
-    if (.is_parallel_result(x)) {
+    if (isTRUE(x@diagnostics$pmed$certified) && !isTRUE(x@diagnostics$pmed$verified)) {
+      cat("P_med interval not reported: ", x@diagnostics$pmed$reason, ". A bootstrap method can give one.\n", sep = "")
+    }
+    if (.unsearched_limits(x)) {
       cat("Note: with several mediators these limits can be too narrow in small samples with",
           "strongly correlated mediators (GitHub #248).\n")
     }

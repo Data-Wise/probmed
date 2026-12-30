@@ -5,8 +5,9 @@
 #'
 #' One row for P_med and one for the natural indirect effect (NIE), for use with other packages.
 #'
-#' A warning names MBCO limits that were not verified, and P_med limits from MBCO with several
-#' mediators, which can be too narrow (GitHub #248), because the table has no status column.
+#' A warning names MBCO limits that are missing or were not verified, because the table has no status column. It also
+#' names P_med limits from MBCO with several mediators in results of versions before 0.12.0, which can be too
+#' narrow (GitHub #248).
 #'
 #' @param x A [PmedResult].
 #' @param row.names,optional Ignored; part of the generic.
@@ -44,8 +45,8 @@ S7::method(as.data.frame, PmedResult) <- function(x, row.names = NULL, optional 
 #' result saved by a version before 0.8.0. The plug-in has no interval and always stops.
 #'
 #' A warning names a requested interval that is withheld, with the reason, MBCO limits that were
-#' not verified, and P_med limits from MBCO with several mediators, which can be too narrow
-#' (GitHub #248).
+#' not verified, and P_med limits from MBCO with several mediators in results of versions before 0.12.0,
+#' which can be too narrow (GitHub #248).
 #'
 #' @param object A [PmedResult].
 #' @param parm Effects to return, `"p_med"` and `"nie"` or the numbers 1 and 2. Default: both.
@@ -133,15 +134,18 @@ S7::method(confint, PmedResult) <- function(object, parm, level = object@ci_leve
     text <- "The P_med interval is not reported: fewer than 99% valid draws."
   }
   if (mbco && "p_med" %in% effects) {
-    if (!isTRUE(dg$pmed$verified)) {
+    if (isTRUE(dg$pmed$certified) && !isTRUE(dg$pmed$verified)) {
+      text <- paste0("The P_med interval is not reported: ", dg$pmed$reason, ". A bootstrap method can give one.")
+    } else if (!isTRUE(dg$pmed$verified)) {
       text <- paste0("The P_med limits were not verified (status \"", dg$pmed$status, "\").")
     }
-    if (.is_parallel_result(x)) {
+    if (.unsearched_limits(x)) {
       text <- c(text, paste("With several mediators the P_med limits of MBCO can be too narrow in small samples with",
                             "strongly correlated mediators (GitHub #248)."))
     }
   }
-  # In a table the NA itself shows that the NIE of parallel MBCO, or an interval of a bootstrap, is withheld.
+  # In a table the NA itself shows that the interval of a bootstrap, or the NIE of parallel MBCO before 0.12.0, is
+  # withheld.
   reason <- dg$nie$reason
   if ("nie" %in% effects && !is.null(reason) && !is.na(reason) &&
       (withheld || mbco && dg$nie$status != "withheld")) {
