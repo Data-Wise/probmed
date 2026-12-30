@@ -6,9 +6,11 @@
 #' of the mediated effect. `.product_column()` asks, for each mediator and for
 #' one outcome-model column at a time, whether the column equals
 #' `(X - mean(X)) * (M - mean(M))` up to a linear function of the treatment and
-#' the mediators, so a rescaled or centered product is found too. Testing one
-#' column at a time matters: a joint test flags additive models with a few
-#' discrete covariates in small samples.
+#' the mediators, so a rescaled or centered product is found too. Then
+#' `.product_together()` asks whether all covariates together contain the product,
+#' as `X * M + C` and `C` do. That joint test flags additive models with a few
+#' discrete covariates in small samples, so it needs at least 10 more distinct
+#' rows than coefficients.
 #'
 #' The columns are those the computing methods use: the saved design of a
 #' formula-interface extract, otherwise columns rebuilt by `.design_column()`. A
@@ -18,7 +20,8 @@
 #' cases listed under `?"pmed-formula"`.
 #' @param extract A `medfit::MediationData` or `medfit::ParallelMediationData`.
 #' @param treatment The treatment name.
-#' @param mediator,column The mediator and the column found.
+#' @param mediator,column The mediator and the column found; more than one column when only together
+#'   they contain the product.
 #' @return `.product_column()`: `NULL`, or a list with `mediator` and `column`.
 #'   `.product_column_text()`: the first part of the message.
 #'   `.product_column_advice()`: what to write instead, for a supported model.
@@ -34,12 +37,61 @@ NULL
   if (!is.null(attr(extract, "probmed_xm", exact = TRUE))) return(NULL)
   design <- .product_design(extract)
   if (is.null(design)) return(NULL)
-  for (label in setdiff(extract@outcome_predictors, c("(Intercept)", extract@treatment, design$mediators))) {
+  labels <- setdiff(extract@outcome_predictors, c("(Intercept)", extract@treatment, design$mediators))
+  columns <- matrix(numeric(0), 0L, 0L)
+  for (label in labels) {
     z <- design$column(label)
-    j <- if (!is.null(z)) .product_match(z, design$main)
+    if (is.null(z)) next
+    j <- .product_match(z, design$main)
     if (!is.null(j)) return(list(mediator = design$mediators[j], column = label))
+    # Not cbind() with names: a covariate may be called `deparse.level`.
+    columns <- matrix(c(columns, as.numeric(z)), nrow = length(z), dimnames = list(NULL, c(colnames(columns), label)))
+  }
+  found <- if (ncol(columns) > 1L) .product_together(columns, design$main)
+  if (!is.null(found)) list(mediator = design$mediators[found$index], column = found$columns)
+}
+
+#' @rdname product-column
+#' @param covariates A matrix with the covariates' columns, named.
+#' @return `.product_together()`: `NULL`, or a list with `index` (of the mediator) and `columns` (the names
+#'   of the covariates that take part).
+#' @keywords internal
+.product_together <- function(covariates, main) {
+  keep <- rowSums(!is.finite(cbind(main, covariates))) == 0
+  if (!any(keep)) return(NULL)
+  x <- apply(main[keep, , drop = FALSE], 2L, .center_scale)
+  z <- apply(covariates[keep, , drop = FALSE], 2L, .center_scale)
+  if (!is.matrix(x) || !is.matrix(z)) return(NULL)
+  size <- function(v) sqrt(sum(v^2))
+  lost <- .Machine$double.eps * apply(covariates[keep, , drop = FALSE], 2L, function(v) {
+    s <- stats::sd(v)
+    if (s > 0) max(abs(v)) / s else 0
+  })
+  base <- qr(cbind(1, x), tol = 1e-11)
+  full <- qr(cbind(1, x, z), tol = 1e-9)
+  if (nrow(unique(cbind(x, z))) - full$rank < 10L) return(NULL)
+  for (j in seq_len(ncol(x) - 1L)) {
+    product <- x[, 1L] * x[, j + 1L]
+    r <- qr.resid(base, product)
+    # The product is itself linear in the treatment and the mediators.
+    if (size(r) <= 1e-8 * size(product)) next
+    r <- r / size(r)
+    # A column that the others already give has no coefficient.
+    share <- abs(qr.coef(full, r)[-seq_len(ncol(x) + 1L)]) * apply(z, 2L, size)
+    # `H + 1e10` has lost digits of `H` before it is centered.
+    if (size(qr.resid(full, r)) > min(1e-3, 1e-6 + 4 * sum(share * lost, na.rm = TRUE))) next
+    return(list(index = j, columns = colnames(covariates)[which(share > 1e-6)]))
   }
   NULL
+}
+
+#' @rdname product-column
+#' @return `.center_scale()`: `v` centered, with largest absolute value 1, so that squares and products stay
+#'   in the double range.
+#' @keywords internal
+.center_scale <- function(v) {
+  v <- v - mean(v)
+  if (any(v != 0)) v / max(abs(v)) else v
 }
 
 #' @rdname product-column
@@ -112,18 +164,13 @@ NULL
 #'   linear function of `main`, or `NULL`.
 #' @keywords internal
 .product_match <- function(z, main) {
-  # Largest absolute value 1, so that squares and products stay in the double range.
-  center <- function(v) {
-    v <- v - mean(v)
-    if (any(v != 0)) v / max(abs(v)) else v
-  }
   size <- function(v) sqrt(sum(v^2))
   # Rows are chosen for this column alone: a missing value in another covariate says nothing.
   keep <- rowSums(!is.finite(cbind(main, z))) == 0
   if (sum(keep) <= ncol(main) + 2L) return(NULL)
-  x <- apply(main[keep, , drop = FALSE], 2L, center)
+  x <- apply(main[keep, , drop = FALSE], 2L, .center_scale)
   base <- qr(cbind(1, x), tol = 1e-11)
-  z <- center(z[keep])
+  z <- .center_scale(z[keep])
   u <- qr.resid(base, z)
   if (size(u) <= 1e-11 * size(z)) return(NULL)
   u <- u / size(u)
@@ -141,6 +188,13 @@ NULL
 #' @param issue Name the GitHub issue?
 #' @keywords internal
 .product_column_text <- function(extract, mediator, column, issue = TRUE) {
+  if (length(column) > 1L) {
+    return(paste0("in these data, the covariates ", .and_names(column), " together contain the product of `",
+                  extract@treatment, "` and `", mediator, "`, so they would be held fixed while `", mediator,
+                  "` varies and the result would be wrong. Covariates can also match the product by chance, ",
+                  "when some combinations of their values are rare; the two models cannot then be told apart",
+                  if (issue) " (GitHub #219)"))
+  }
   paste0("in these data, the covariate `", column, "` equals the product of `", extract@treatment,
          "` and `", mediator, "` up to a linear function of them, so it would be held fixed while `",
          mediator, "` varies and the result would be wrong. A covariate can also match the product ",
@@ -151,9 +205,23 @@ NULL
 #' @rdname product-column
 #' @keywords internal
 .product_column_advice <- function(treatment, mediator, column) {
+  if (length(column) > 1L) {
+    return(paste0("If one of them was built from the product, leave it out and put `", .product_term(treatment, mediator),
+                  "` in the outcome formula of the formula interface."))
+  }
   # The extract stores `YP` for an outcome `log(YP)`, so the advice does not repeat the outcome.
   paste0("If the interaction is intended, leave `", column, "` out and put `",
          .product_term(treatment, mediator), "` in the outcome formula of the formula interface.")
+}
+
+#' @rdname product-column
+#' @param names Variable names.
+#' @return `.and_names()`: the names in backquotes, as `` `a`, `b` and `c` ``.
+#' @keywords internal
+.and_names <- function(names) {
+  names <- paste0("`", names, "`")
+  k <- length(names)
+  if (k < 2L) names else paste(paste(names[-k], collapse = ", "), "and", names[k])
 }
 
 #' @rdname product-column

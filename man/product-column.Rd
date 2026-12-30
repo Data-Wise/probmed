@@ -3,17 +3,24 @@
 \name{product-column}
 \alias{product-column}
 \alias{.product_column}
+\alias{.product_together}
+\alias{.center_scale}
 \alias{.product_design}
 \alias{.two_arms}
 \alias{.product_match}
 \alias{.product_column_text}
 \alias{.product_column_advice}
+\alias{.and_names}
 \alias{.product_term}
 \alias{.takes_interaction}
 \alias{.product_column_stop}
 \title{Find a hand-built \code{X * M} column entered as a covariate (#219)}
 \usage{
 .product_column(extract)
+
+.product_together(covariates, main)
+
+.center_scale(v)
 
 .product_design(extract)
 
@@ -25,6 +32,8 @@
 
 .product_column_advice(treatment, mediator, column)
 
+.and_names(names)
+
 .product_term(treatment, mediator)
 
 .takes_interaction(extract)
@@ -34,21 +43,32 @@
 \arguments{
 \item{extract}{A \code{medfit::MediationData} or \code{medfit::ParallelMediationData}.}
 
-\item{z}{One column.}
+\item{covariates}{A matrix with the covariates' columns, named.}
 
 \item{main}{The columns of the treatment (first) and the mediators.}
 
-\item{mediator, column}{The mediator and the column found.}
+\item{z}{One column.}
+
+\item{mediator, column}{The mediator and the column found; more than one column when only together
+they contain the product.}
 
 \item{issue}{Name the GitHub issue?}
 
 \item{treatment}{The treatment name.}
+
+\item{names}{Variable names.}
 }
 \value{
 \code{.product_column()}: \code{NULL}, or a list with \code{mediator} and \code{column}.
 \code{.product_column_text()}: the first part of the message.
 \code{.product_column_advice()}: what to write instead, for a supported model.
 \code{.product_column_stop()}: \code{NULL}, invisibly, or an error.
+
+\code{.product_together()}: \code{NULL}, or a list with \code{index} (of the mediator) and \code{columns} (the names
+of the covariates that take part).
+
+\code{.center_scale()}: \code{v} centered, with largest absolute value 1, so that squares and products stay
+in the double range.
 
 \code{.product_design()}: \code{NULL} when the treatment or a mediator cannot be rebuilt, or a list with
 \code{main} (their columns), \code{mediators} and \code{column()}, which returns the column behind a label.
@@ -60,6 +80,8 @@ gives the same product up to a linear function, so the label is not evaluated.
 \code{.product_match()}: the index of the mediator whose product with the treatment \code{z} is, up to a
 linear function of \code{main}, or \code{NULL}.
 
+\code{.and_names()}: the names in backquotes, as \verb{`a`, `b` and `c`}.
+
 \code{.takes_interaction()}: does the formula interface accept \code{X:M} for this model?
 }
 \description{
@@ -69,9 +91,11 @@ hold the column fixed while the mediator varies and lose the interaction part
 of the mediated effect. \code{.product_column()} asks, for each mediator and for
 one outcome-model column at a time, whether the column equals
 \code{(X - mean(X)) * (M - mean(M))} up to a linear function of the treatment and
-the mediators, so a rescaled or centered product is found too. Testing one
-column at a time matters: a joint test flags additive models with a few
-discrete covariates in small samples.
+the mediators, so a rescaled or centered product is found too. Then
+\code{.product_together()} asks whether all covariates together contain the product,
+as \code{X * M + C} and \code{C} do. That joint test flags additive models with a few
+discrete covariates in small samples, so it needs at least 10 more distinct
+rows than coefficients.
 }
 \details{
 The columns are those the computing methods use: the saved design of a

@@ -425,7 +425,7 @@
   } else if (is.na(check$status)) {
     warning("pmed() could not check this parallel extract for weights or an offset: ",
             check$reason, ". The estimate assumes unweighted fits without offsets (GitHub #218).",
-            call. = FALSE)
+            .response_note(extract), call. = FALSE)
   }
   invisible(check)
 }
