@@ -1,22 +1,30 @@
-# Check the independence of the mediator residuals that the parallel kernel assumes.
+# Record how the mediator residuals were treated, and warn where they were taken as independent
 
-The closed form uses only the marginal mediator SDs, so correlated
-mediator residuals make it describe a different joint distribution. When
-`extract@data` can be refit, the residual correlation is measured, the
-full-covariance plugin probability is computed, and a warning is raised
-if the two differ by more than 0.01. The result is recorded in
-`@diagnostics$parallel`. Without data, or when the mediator models
-cannot be rebuilt from the data (a factor covariate,
-[`poly()`](https://rdrr.io/r/stats/poly.html)), the check cannot run:
-the diagnostics then say `residual_correlation_checked = FALSE` with the
-reason, and a warning says so (GitHub \#247). The same holds when the
-rebuilt mediator models do not reproduce the extract's a paths (GitHub
-\#210). The extract does not say enough to rebuild factors safely: `G1`
-can be a dummy, another contrast or a column, and an a path can be the
-mean of a group. Do not guess here.
+`"mbco"` assumes independent residuals. It warns when P_med with the
+observed correlation differs by more than 0.01, and when its interval is
+probably too narrow. Every method warns when the covariance is not
+available
+([`.parallel_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-parallel_covariance.md)):
+then all assume independence (GitHub \#247). The default method warns
+when it keeps the robust standard errors of an SEM.
 
 ## Usage
 
 ``` r
-.pmed_parallel_residual_check(res, extract, x_ref, x_value)
+.pmed_parallel_residual_check(
+  res,
+  extract,
+  x_ref,
+  x_value,
+  covariance = .parallel_covariance(extract)
+)
+
+.robust_se_warning()
 ```
+
+## Arguments
+
+- covariance:
+
+  From
+  [`.parallel_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-parallel_covariance.md).

@@ -2,7 +2,54 @@
 
 ## probmed (development version)
 
-- No user-visible changes since 0.12.0 yet.
+- **Several mediators: P_med and the default intervals now use the
+  correlation of the mediators’ residuals. Rerun such results.** Before,
+  the residuals were treated as independent. In our simulated data P_med
+  was then wrong by up to 0.085. With four mediators, 100 rows and a
+  correlation of .5, the default 95% interval held the true indirect
+  effect in 80% to 84% of data sets, and the true P_med in 23% (strong
+  effect) to 83% (no effect). Now it is 94% to 96%. Some intervals
+  become narrower, for example with negative correlations; that is
+  right. `"mbco"` still assumes independent residuals, so its P_med can
+  differ from that of the other methods. It warns when P_med would move
+  by more than 0.01 or its interval is probably too narrow.
+- **The default method with several mediators also draws the residual
+  variances.** It kept them fixed, which made P_med intervals too narrow
+  for strong effects. Results change also when the mediators are not
+  correlated: P_med intervals were 1% to 4% wider there in our
+  simulations. **With one mediator the default method still keeps them
+  fixed:** in simulated data with a true P_med of .91, its 95% interval
+  held it in 90% of data sets. Use `"nonparametric_bootstrap"` or
+  `"mbco"` for strong effects.
+- **lavaan fits with several mediators need no `M1 ~~ M2`.** Without it,
+  lavaan’s standard errors of the paths from the mediators to the
+  outcome are wrong. The default method now uses those of least squares
+  when it can reproduce the fit. It keeps robust, clustered and
+  bootstrap standard errors, with a new warning (class
+  `probmed_parallel_robust_se`) that the model should then include the
+  residual covariances. For clustered data the draws of the residual
+  variances still assume independent rows.
+- When the correlation is not available, `"plugin"` and the default
+  method give the numbers of before and warn;
+  `"nonparametric_bootstrap"` and `"mbco"` stop for most of these
+  models, as before. This happens without data in the extract, with
+  [`poly()`](https://rdrr.io/r/stats/poly.html) or a factor made in the
+  formula, such as `factor(arm)`, in a mediator model (make it a column
+  of the data), and for a lavaan fit that least squares does not
+  reproduce. The last case also gives this warning for
+  `estimator = "GLS"` without `M1 ~~ M2`.
+- `"nonparametric_bootstrap"` with several mediators needs the
+  correlation in every resample. With few rows and many covariates, some
+  resamples have too few distinct rows for that and count as failed, and
+  with more than 1% of them the interval is missing. Use the default
+  method there.
+- `"nonparametric_bootstrap"` and `"mbco"` with several mediators stop
+  for every [`lm()`](https://rdrr.io/r/stats/lm.html) model without an
+  intercept, as the help says. With centered variables they ran, with an
+  intercept added.
+- `diagnostics$parallel` has the new `residual_covariance` (`"data"` or
+  `"independent"`) and, for the default method, `draw_matrix`.
+  `se_ratio` and `interval_too_narrow` are there only with `"mbco"`.
 
 ## probmed 0.12.0
 

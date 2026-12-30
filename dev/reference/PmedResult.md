@@ -109,7 +109,10 @@ PmedResult(
   for `"mbco"` and several mediators, `n_sim` is the number of simulated
   pairs (`NA` when exact). Results saved by versions before 0.9.0 have
   no `evaluator`; theirs were simulated, except for `"mbco"` and several
-  mediators
+  mediators. With several mediators, `diagnostics$parallel` says how the
+  residual correlation of the mediators was used: `residual_covariance`
+  is `"data"` or `"independent"` (with the `reason`), and `draw_matrix`
+  names the covariance matrix the default method drew from.
 
 - call:
 

@@ -20,6 +20,7 @@ draws. `reasons` holds one of `"ok"`, `"fit_error"`, `"rank_loss"` or
   method,
   x_ref,
   x_value,
-  extract
+  extract,
+  covariance = NULL
 )
 ```

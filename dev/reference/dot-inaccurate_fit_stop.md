@@ -8,7 +8,7 @@ beyond, they can be off by one or more
 ## Usage
 
 ``` r
-.inaccurate_fit_stop(extract, x_ref = 0, x_value = 1)
+.inaccurate_fit_stop(extract, x_ref = 0, x_value = 1, r = NULL)
 ```
 
 ## Arguments
@@ -16,3 +16,7 @@ beyond, they can be off by one or more
 - x_ref, x_value:
 
   The treatment levels that are compared.
+
+- r:
+
+  Correlation matrix of the residuals of several mediators, or `NULL`.

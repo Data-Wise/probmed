@@ -13,6 +13,7 @@ evaluates the closed-form kernel per resample.
   n_boot,
   ci_level,
   seed,
-  ...
+  ...,
+  covariance = NULL
 )
 ```

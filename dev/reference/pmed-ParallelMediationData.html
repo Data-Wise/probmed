@@ -144,10 +144,28 @@ Give it by name.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The closed form assumes independent mediator residuals. When <code>extract@data</code> is present,
-the residual correlation is measured: a difference of more than 0.01 between the
-independent and the full-covariance plugin probability raises a warning, and both
-values are recorded in <code>@diagnostics$parallel</code>.</p>
+    <p><strong>Correlated mediators.</strong> The residuals of the mediators can be correlated, for example because of a common cause or
+because one mediator affects another. P_med uses the correlation in <code>extract@data</code>, except with <code>"mbco"</code>. The default
+method also uses it for its draws of the <code>a</code> paths, and draws the residual variances. With other covariates in each
+mediator model, the residuals share only a part of their degrees of freedom, and the correlation is corrected for that.
+<code>@diagnostics$parallel$residual_covariance</code> is <code>"data"</code> when it was used, and the diagnostics have P_med with and
+without it.</p>
+<p><code>"mbco"</code> assumes independent residuals, for its estimate and its limits, so its P_med differs from that of the other
+methods when they are correlated. <code><a href="pmed.html">pmed()</a></code> warns when P_med differs by more than 0.01, and when the interval is
+probably too narrow: when the correlation makes the standard error of the indirect effect more than 5% larger and
+chance is an unlikely reason for that. Without a warning the assumption is still there. In simulated data with four
+mediators, 100 rows and a correlation of .5, its 95% interval for the natural indirect effect held the true value in 81%
+of data sets, and that of the other two methods in 94% to 95%.</p>
+<p><code><a href="pmed.html">pmed()</a></code> cannot use the correlation when the extract has no data, a mediator model has a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term or a
+factor made in the formula (<code>factor(arm)</code>; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
+covariance fixed at a wrong value, or with <code>missing = "fiml"</code> and missing values). <code>"plugin"</code> and the default method then
+assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
+In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than each mediator
+model has coefficients; otherwise that draw fails, for P_med and for the indirect effect.</p>
+<p><strong>lavaan fits:</strong> the residual covariances (<code>M1 ~~ M2</code>) need not be in the model. With ordinary standard errors the default
+method draws from the covariance matrix of least squares, because without <code>M1 ~~ M2</code> those of the <code>b</code> paths are
+wrong. It keeps robust, clustered and bootstrap standard errors where it recognizes them, and warns that the model should then include the residual
+covariances.</p>
 <p>Every method stops for a term that carries part of the effect outside the <code>a</code> and <code>b</code> paths: a
 transformed treatment in a mediator model (<code>I(X^2)</code>, <code>cut(X, 3)</code>), a treatment-by-covariate
 interaction there (<code>arm * age</code>), a transformed mediator in the outcome model (<code>I(M1^2)</code>), or one
@@ -186,16 +204,6 @@ reason is the limit of 3,000 steps, mostly with 10 rows or fewer, and for P_med 
 search can take half a minute. P_med and the indirect effect are searched apart, so one can be missing alone. The
 estimate uses the residual variances of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, the limits those of maximum likelihood, so at very low confidence
 levels (1% in one example) the estimate can lie outside its interval.</p>
-<p>P_med is computed as if the residuals of different mediators were independent. <code>"mbco"</code> and, unless the fit estimates
-the residual covariances (<code>M1 ~~ M2</code> in lavaan), <code>"parametric_bootstrap"</code> also leave the correlation out of their
-intervals, which are then too narrow or too wide. With the same covariates in every mediator model they are too narrow when the
-correlation is positive and the paths to the outcome have the same sign. In
-simulated data with four mediators, 100 rows and a correlation of .5, their 95% intervals for the natural indirect
-effect held the true value in 81% to 83% of data sets, and those of <code>"nonparametric_bootstrap"</code> in 94% to 95%.
-<code><a href="pmed.html">pmed()</a></code> warns when the correlation in the data would make the standard error of the indirect effect more than 5%
-larger and chance is an unlikely reason for that (<code>@diagnostics$parallel$se_ratio</code> and <code>interval_too_narrow</code>; <code>NA</code> for the
-default method when it recognizes robust, clustered or bootstrap standard errors of an SEM). All P_med intervals can also be off, because the estimate leaves
-the correlation out; <code><a href="pmed.html">pmed()</a></code> warns when that changes P_med by more than 0.01.</p>
     </div>
 
     <div class="section level2">
@@ -236,12 +244,12 @@ the correlation out; <code><a href="pmed.html">pmed()</a></code> warns when that
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: Probability of Mediated Shift</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.59 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.563 ,  0.617 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.589 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.562 ,  0.615 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.41 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.283 ,  0.561 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.404 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.273 ,  0.568 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>

@@ -35,6 +35,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_supported_extract.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_supported_formulas.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-check_xm_families.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-checked_designs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-clock.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-coef_correlation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-coef_label_vars.html</loc></url>
@@ -53,6 +54,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-direction_separates.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-draw_coefs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-draw_from_design.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-draw_mediator_variance.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-equation_designs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-extract_separation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-factor_dummy_sources.html</loc></url>
@@ -89,8 +91,11 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_sse.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_unresolved.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mbco_with_intercept.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mediator_correlation.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-mediator_variance.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-model_boot_coefs.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-named_or.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-nearest_correlation.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-needs_standardization.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-nie.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-nie_risk.html</loc></url>
@@ -102,6 +107,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-outcome_spread.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-own_label_vars.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-pair_count_stop.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-parallel_covariance.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-parallel_se_ratio.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-parallel_terms_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-path_size.html</loc></url>

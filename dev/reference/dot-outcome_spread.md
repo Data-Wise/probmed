@@ -6,7 +6,7 @@ P_med compares `a * b`
 ## Usage
 
 ``` r
-.outcome_spread(views)
+.outcome_spread(views, r = NULL)
 ```
 
 ## Arguments
@@ -14,6 +14,11 @@ P_med compares `a * b`
 - views:
 
   The extract, or one view per mediator.
+
+- r:
+
+  Correlation matrix of the mediator residuals: with paths that cancel,
+  the spread is smaller than without.
 
 ## Value
 

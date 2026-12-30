@@ -152,12 +152,12 @@ res_extract
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.563 
-#> 95% CI: [ 0.548 ,  0.581 ]
+#> Estimate: 0.564 
+#> 95% CI: [ 0.547 ,  0.582 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.265 
-#> 95% CI: [ 0.199 ,  0.343 ]
+#> Estimate: 0.269 
+#> 95% CI: [ 0.195 ,  0.353 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact
@@ -368,7 +368,7 @@ ex_par <- extract_mediation(fit_m, model_y = fit_y2, treatment = "X",
                             mediator = c("M", "M2"), mediator_models = list(m2),
                             structure = "parallel", data = d)
 pmed(ex_par, method = "plugin", seed = 1)@estimate
-#> [1] 0.5837573
+#> [1] 0.5836854
 ```
 
 The refit check above also runs for a parallel extract, under every

@@ -89,7 +89,7 @@ errors of the exact solution; beyond, they can be off by one or more
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.inaccurate_fit_stop</span><span class="op">(</span><span class="va">extract</span>, x_ref <span class="op">=</span> <span class="fl">0</span>, x_value <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.inaccurate_fit_stop</span><span class="op">(</span><span class="va">extract</span>, x_ref <span class="op">=</span> <span class="fl">0</span>, x_value <span class="op">=</span> <span class="fl">1</span>, r <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -98,6 +98,10 @@ errors of the exact solution; beyond, they can be off by one or more
 
 <dl><dt id="arg-x-ref-x-value">x_ref, x_value<a class="anchor" aria-label="anchor" href="#arg-x-ref-x-value"></a></dt>
 <dd><p>The treatment levels that are compared.</p></dd>
+
+
+<dt id="arg-r">r<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
+<dd><p>Correlation matrix of the residuals of several mediators, or <code>NULL</code>.</p></dd>
 
 </dl></div>
 

@@ -309,11 +309,14 @@ bootstrap an aliased coefficient in a resample counts under `rank_loss`.
 Parallel MBCO returns missing bounds when its search cannot rule out
 values beyond the limits, with the reason in
 `fit@diagnostics$pmed$reason`; it has no `near_double_null` flag. A
-warning that the interval is probably too narrow means that the
-mediators’ residuals are correlated: use
-`method = "nonparametric_bootstrap"` for the natural indirect effect.
-See [Parallel
-mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.md).
+warning from `"mbco"` that the mediators’ residuals are correlated means
+that its assumption does not hold: use another method. A warning that
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+could not check the correlation applies to every method: include the
+data in the extract, enter transformed covariates as columns of the
+data, or fit the equations with
+[`lm()`](https://rdrr.io/r/stats/lm.html). See [Parallel
+mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.html#correlated-mediators).
 
 ## `n_sim` is not used
 

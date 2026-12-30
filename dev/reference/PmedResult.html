@@ -183,7 +183,9 @@ the outcome of the refit check of <code><a href="pmed.html">pmed()</a></code>: <
 <code>evaluator</code> says how P_med was computed, <code>"exact"</code> or <code>"simulate"</code>, and, except for <code>"mbco"</code>
 and several mediators, <code>n_sim</code> is the number of simulated pairs (<code>NA</code> when exact).
 Results saved by versions before 0.9.0 have no <code>evaluator</code>; theirs were simulated, except for
-<code>"mbco"</code> and several mediators</p></dd>
+<code>"mbco"</code> and several mediators. With several mediators,
+<code>diagnostics$parallel</code> says how the residual correlation of the mediators was used: <code>residual_covariance</code> is <code>"data"</code>
+or <code>"independent"</code> (with the <code>reason</code>), and <code>draw_matrix</code> names the covariance matrix the default method drew from.</p></dd>
 
 
 <dt id="arg-call">call<a class="anchor" aria-label="anchor" href="#arg-call"></a></dt>
