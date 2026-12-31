@@ -74,7 +74,7 @@ checked), \code{reason} (why not, for \code{FALSE} or \code{NA}) and \code{vcov_
 
 \code{.equation_record()}: a list with one entry per equation, named \code{m} (or \code{m1}, \code{m2}, ... for
 parallel mediators) and \code{y}. Each entry holds \code{label} (a phrase that names the equation), \code{weighted}
-and \code{offset} (\code{TRUE}, \code{FALSE}, or \code{NA} when unknown), \code{design} (\code{TRUE} when the design is recorded),
+and \code{offset} (\code{TRUE}, \code{FALSE}, or \code{NA} when unknown), \code{rows} (the number of fitted rows, or \code{NA}), \code{design} (\code{TRUE} when the design is recorded),
 and \code{terms}, \code{contrasts} and \code{xlevels}. With \code{design = TRUE}, \code{contrasts = NULL} means that the
 equation has no factor; with \code{design = FALSE} all three are \code{NULL} and unknown. Weights within 1e-8 of 1
 count as none, because \code{n * w / sum(w)} rounds. An offset counts as none only when it is exactly 0

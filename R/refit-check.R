@@ -270,7 +270,7 @@ NULL
 #' @rdname refit-check
 #' @return `.equation_record()`: a list with one entry per equation, named `m` (or `m1`, `m2`, ... for
 #'   parallel mediators) and `y`. Each entry holds `label` (a phrase that names the equation), `weighted`
-#'   and `offset` (`TRUE`, `FALSE`, or `NA` when unknown), `design` (`TRUE` when the design is recorded),
+#'   and `offset` (`TRUE`, `FALSE`, or `NA` when unknown), `rows` (the number of fitted rows, or `NA`), `design` (`TRUE` when the design is recorded),
 #'   and `terms`, `contrasts` and `xlevels`. With `design = TRUE`, `contrasts = NULL` means that the
 #'   equation has no factor; with `design = FALSE` all three are `NULL` and unknown. Weights within 1e-8 of 1
 #'   count as none, because `n * w / sum(w)` rounds. An offset counts as none only when it is exactly 0
@@ -296,6 +296,8 @@ NULL
       label = label,
       weighted = present(eq[["weighted"]], eq[["weights"]], 1, 1e-8),
       offset = present(eq[["has_offset"]], eq[["offset"]], 0, 0),
+      # medfit's `data_rows` can be missing; the names of the fitted rows are not.
+      rows = if (length(eq[["row_names"]])) length(eq[["row_names"]]) else NA_integer_,
       design = design,
       terms = if (design) eq[["terms"]],
       contrasts = if (design) eq[["contrasts"]],

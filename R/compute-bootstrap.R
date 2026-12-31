@@ -184,9 +184,12 @@
   iy_s <- if ("y_(Intercept)" %in% cn) theta_star[, "y_(Intercept)"] else rep(0, n_boot)
   im_s <- if ("m_(Intercept)" %in% cn) theta_star[, "m_(Intercept)"] else rep(0, n_boot)
 
-  # Extract sigma + family (held fixed across parametric replicates)
+  # The residual SDs are drawn too, after the coefficients. The simulated P_med keeps them fixed: it is there to
+  # repeat the results of 0.8.0.
   sigma_y <- extract@sigma_y
   sigma_m <- extract@sigma_m
+  plan <- if (evaluator == "exact") .residual_sd_plan(extract)
+  sds <- .draw_residual_sds(plan, n_boot)
   family_y <- extract@family_y
   family_m <- extract@family_m
 
@@ -208,8 +211,8 @@
       c_prime = c_s[i],
       x_ref = x_ref,
       x_value = x_value,
-      sigma_y = sigma_y,
-      sigma_m = sigma_m,
+      sigma_y = if (is.null(sds$y)) sigma_y else sds$y[i],
+      sigma_m = if (is.null(sds$m)) sigma_m else sds$m[i],
       family_y = family_y,
       family_m = family_m,
       i_y = iy_s[i],
@@ -235,6 +238,7 @@
   if (any(!is.finite(boot_estimates)) || any(!is.finite(a_s * b_s))) {
     stop("Parametric bootstrap produced a non-finite draw.", call. = FALSE)
   }
+  .fixed_residual_sd_warning(plan)
   # Compute confidence interval
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2), na.rm = TRUE)
@@ -259,6 +263,7 @@
     x_value = x_value,
     source_extract = extract,
     converged = TRUE,
+    diagnostics = if (length(plan)) list(residual_sd = vapply(plan, function(p) p$status, "")) else list(),
     nie_boot_estimates = nie_boot
   )
 }
