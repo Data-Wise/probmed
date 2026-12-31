@@ -370,8 +370,13 @@ test_that("a transformed treatment or mediator term stops a parallel extract", {
 test_that("a mediator in another mediator's model stops a parallel extract", {
   d <- p218_terms_data()
   y <- stats::lm(Y ~ X + M + M2, d)
-  ex <- p218_extract(stats::lm(M ~ X + M2, d), stats::lm(M2 ~ X, d), y, d)
-  for (m in p218_methods) expect_error(p218_run(ex, m), "`M2` in the model of `M`", fixed = TRUE)
+  chain <- function() p218_extract(stats::lm(M ~ X + M2, d), stats::lm(M2 ~ X, d), y, d)
+  if (medfit_stops_first()) {
+    expect_error(chain(), "The mediators are not parallel")
+  } else {
+    ex <- chain()
+    for (m in p218_methods) expect_error(p218_run(ex, m), "`M2` in the model of `M`", fixed = TRUE)
+  }
 })
 
 test_that("terms that cancel or only resemble a transformation still run", {

@@ -182,7 +182,7 @@ test_that("an SEM-sourced extract with a numeric covariate is unchanged from v0.
   d <- parity_generate_covariates()
   fit <- lavaan::sem("m ~ x + z\n y ~ x + m + z", data = d)
   ex <- extract_unrecorded(fit,
-    treatment = "x", mediator = "m", outcome = "y", data = d
+    treatment = "x", mediator = "m", outcome = "y"
   )
   # lavaan extracts are not refit-checked (#209); pmed() says so once.
   expect_warning(res <- pmed(ex, method = "mbco"), "could not check this extract")
@@ -256,7 +256,7 @@ test_that("the residual SD check accepts the ML and OLS conventions and shifted 
       sprintf("%s ~ x + z\n %s ~ x + %s + z", v[1], v[2], v[1]), data = d
     )
     ex <- extract_unrecorded(fit,
-      treatment = "x", mediator = v[1], outcome = v[2], data = d
+      treatment = "x", mediator = v[1], outcome = v[2]
     )
     expect_no_error(probmed:::.mbco_prep(ex, 0, 1))
   }
@@ -294,7 +294,7 @@ test_that("lavaan fits reporting the n - 1 residual SD are accepted and match v0
   )
   for (nm in names(fits)) {
     ex <- extract_unrecorded(fits[[nm]],
-      treatment = "x", mediator = "m", outcome = "y", data = d
+      treatment = "x", mediator = "m", outcome = "y"
     )
     expect_warning(res <- pmed(ex, method = "mbco"), "could not check this extract")
     expect_equal(c(res@estimate, res@ci_lower, res@ci_upper),

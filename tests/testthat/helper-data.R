@@ -186,3 +186,8 @@ extract_unrecorded <- function(...) {
   if (S7::prop_exists(ex, "equations")) ex@equations <- NULL
   ex
 }
+
+# medfit 0.31.0 stops for some models itself, before pmed() sees an extract: a mediator model for a transformed
+# mediator, and a mediator in another mediator's model of a parallel extract. It also stores the rows of a `subset` fit.
+medfit_stops_first <- function() utils::packageVersion("medfit") >= "0.31.0"
+medfit_response_stop <- "The mediator model has the response"

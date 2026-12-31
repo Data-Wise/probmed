@@ -627,7 +627,8 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' has no treatment term.
 #'
 #' A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, and the other
-#' methods stop (GitHub #241).
+#' methods stop (GitHub #241). With medfit 0.31.0 or later the default method works too, because the extract then has the
+#' covariance matrix of the standardized estimates. `x_ref` and `x_value` count standard deviations of the treatment.
 #'
 #' The bootstraps report an interval only when at least 99% of the requested
 #' draws are valid, as the single-mediator bootstraps do; the counts are in

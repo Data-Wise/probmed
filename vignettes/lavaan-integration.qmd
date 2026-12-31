@@ -192,6 +192,10 @@ You can set `standardized = TRUE` in `extract_mediation()`. The default contrast
 standard deviation of the treatment. Such an extract works with `method = "plugin"` only. Its data and covariance
 matrix are not standardized, so `pmed()` stops for every other method (GitHub #241).
 
+With medfit 0.31.0 or later and several mediators, the default method works too, because the extract then has the covariance matrix of the
+standardized estimates. `x_ref` and `x_value` count standard deviations of the treatment there; `pmed()` cannot remind you, because the extract does not
+say that it is standardized.
+
 ```{r}
 extract_std <- extract_mediation(
   fit, 

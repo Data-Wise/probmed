@@ -1,6 +1,6 @@
 # SPEC: probmed respects a residual covariance of 0 that the user states in medfit
 
-Status: rev 1, 2026-12-31, waits for the author. Not built. It carries out decision 8 of `docs/decisions/ADR-006-sem-residual-variances.md`: part of 0.13.0, and built when medfit's reviewed code is on its `dev`. Not reviewed.
+Status: rev 1, 2026-12-31, **approved by the author on 2026-12-31 with both recommended decisions.** Not built. It carries out decision 8 of `docs/decisions/ADR-006-sem-residual-variances.md`: part of 0.13.0, and built when medfit's reviewed code is on its `dev`. Not reviewed.
 
 ## Problem
 
@@ -78,5 +78,5 @@ One factor for each mediator, and not one for all, because `Omega` is now known 
 
 ## Decisions for the author
 
-1. **Warn when the data contradict a stated 0** (recommended), or stay silent because the user stated it on purpose. A silent wrong 0 gave 80% coverage in the table. The cost is a warning for users who know what they do.
-2. **lavaan and `fit_sem()` fits come later** (recommended), when medfit records them. The alternative is that 0.13.0 waits for medfit's second pull request too.
+1. **Warn when the data contradict a stated 0** (recommended, approved), or stay silent because the user stated it on purpose. A silent wrong 0 gave 80% coverage in the table. The cost is a warning for users who know what they do.
+2. **lavaan and `fit_sem()` fits come later** (recommended, approved), when medfit records them. The alternative is that 0.13.0 waits for medfit's second pull request too.
