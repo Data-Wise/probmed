@@ -8,6 +8,10 @@
 * `"nonparametric_bootstrap"` and `"mbco"` with several mediators stop for every `lm()` model without an intercept, as the help says. With centered variables they ran, with an intercept added.
 * `diagnostics$parallel` has the new `residual_covariance` (`"data"` or `"independent"`) and, for the default method, `draw_matrix`. `se_ratio` and `interval_too_narrow` are there only with `"mbco"`.
 
+## Known problems
+
+* **Standardized lavaan extracts can give a wrong P_med with the default method.** It normally stops for `extract_mediation(standardized = TRUE)`, but not when the lavaan model labels its paths `m_X`, `y_M` and `y_X` (for a treatment `X` and a mediator `M`) and also labels both residual variances. P_med was then 0.987 instead of 0.773 in our example. Extract without `standardized = TRUE`. Earlier versions have the same problem.
+
 # probmed 0.12.0
 
 MBCO intervals for several mediators, and a warning for correlated mediators. No estimate changes, and with one mediator nothing changes.
