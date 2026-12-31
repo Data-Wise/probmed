@@ -30,8 +30,8 @@ numbers for the natural indirect effect from [another one](#natural-indirect-eff
 | Situation | Use | Why |
 |-----------|-----|-----|
 | Quick look, no interval | `"plugin"` | Point estimate only |
-| Gaussian M and Y, default | `"parametric_bootstrap"` | Fast; samples from N(theta, Sigma) |
-| Gaussian M and Y, $P_{med}$ above about .8 or below about .2 | `"nonparametric_bootstrap"` or `"mbco"` | The default interval for $P_{med}$ is too narrow there: it held a true .91 in 90% of 1,000 simulated data sets |
+| Gaussian M and Y, default | `"parametric_bootstrap"` | Fast; samples the coefficients from N(theta, Sigma) and the residual variances |
+| lavaan fit with few rows for its covariates | `lm()` fits with the default | The default intervals of an SEM fit are too narrow there: 82% coverage with 20 rows, three covariates and a strong effect |
 | Normality questionable | `"nonparametric_bootstrap"` | Resamples rows and refits |
 | Gaussian with covariates, want a deterministic interval | `"mbco"` | Likelihood-ratio inversion; evaluated on a finite calibration design. Several mediators: assumes that their residuals are not correlated |
 | Binary M or Y with covariates | `"model_bootstrap"` | Re-estimates residual scales on simulated data |
@@ -88,7 +88,8 @@ The parametric and nonparametric bootstraps report percentiles of their draws. U
 and the seed.
 
 The table shows how often the 95% $P_{med}$ intervals of the three bootstraps contained the true value: 2,000 datasets per cell, a Gaussian
-outcome, standard error about .005. A percentage in parentheses is the share of datasets that gave an interval, when it was not all of them.
+outcome, standard error about .005. For the parametric column the residual SDs were kept
+fixed, as the default method did then; now it draws them, and the intervals for a Gaussian variable are a little wider. A percentage in parentheses is the share of datasets that gave an interval, when it was not all of them.
 
 | Design | N | Parametric | Nonparametric | Model |
 | --- | --- | --- | --- | --- |

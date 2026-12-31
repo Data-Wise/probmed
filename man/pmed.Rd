@@ -71,7 +71,7 @@ rows on a laptop. Fewer draws (\code{n_boot}) shorten it.
 
 Available inference methods via \code{method} argument:
 \itemize{
-\item \code{"parametric_bootstrap"} (default): Draw coefficients from a fitted normal approximation
+\item \code{"parametric_bootstrap"} (default): Draw coefficients from a fitted normal approximation, and the residual variances
 \item \code{"nonparametric_bootstrap"}: Resample rows and refit both equations
 \item \code{"model_bootstrap"}: Simulate responses and refit both equations
 \item \code{"mbco"}: Invert a likelihood-ratio test for Gaussian models

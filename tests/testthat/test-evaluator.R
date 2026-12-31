@@ -332,8 +332,15 @@ test_that("each parametric draw is the exact value at its own coefficients", {
     v <- ex@vcov
     if (!is.null(rownames(v))) v <- v[names(ex@estimates), names(ex@estimates)]
     draws <- .draw_coefs(4, ex@estimates, v)
+    # The residual SDs of the Gaussian equations follow, the mediator's first (0.13.0).
+    sds <- lapply(ev_models(case, d), function(f) {
+      s <- ev_sd(f)
+      if (is.na(s)) rep(NA_real_, 4) else s * sqrt(stats::rchisq(4, stats::df.residual(f)) / stats::df.residual(f))
+    })
     after <- .Random.seed
-    want <- apply(draws, 1, function(th) or_pmed(split_names(th, "m_"), split_names(th, "y_"), ex@sigma_m %||% NA_real_, ex@sigma_y %||% NA_real_, d, x))
+    want <- vapply(1:4, function(i) {
+      or_pmed(split_names(draws[i, ], "m_"), split_names(draws[i, ], "y_"), sds$m[i], sds$y[i], d, x)
+    }, 0)
     expect_equal(r@boot_estimates, unname(want), tolerance = 1e-8)
     expect_equal(r@estimate, mean(want), tolerance = 1e-8)
     expect_equal(unname(c(r@ci_lower, r@ci_upper)), stats::quantile(want, c(0.025, 0.975), names = FALSE), tolerance = 1e-8)
@@ -432,7 +439,11 @@ test_that("simulate really simulates, and leaves the indirect effect of the para
       expect_identical(e@diagnostics$n_sim, NA_integer_)
       expect_false(isTRUE(all.equal(s@estimate, e@estimate)))
       if (method == "parametric_bootstrap") {
-        for (p in c("ie_estimate", "ie_ci_lower", "ie_ci_upper", "ie_boot_estimates", "nie_estimate", "nie_ci_lower", "nie_ci_upper", "nie_boot_estimates")) {
+        # With a Gaussian mediator and a binary outcome the NIE depends on the mediator's SD, which only the exact
+        # calculation draws.
+        same <- c("ie_estimate", "ie_ci_lower", "ie_ci_upper", "ie_boot_estimates")
+        if (!(case$m == "M" && case$y == "Yb")) same <- c(same, "nie_estimate", "nie_ci_lower", "nie_ci_upper", "nie_boot_estimates")
+        for (p in same) {
           expect_identical(S7::prop(s, p), S7::prop(e, p))
         }
       }

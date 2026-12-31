@@ -281,9 +281,9 @@
   } else {
     require_text(lines[fences[1]:fences[2]], c("library(probmed)", "set.seed(123)", "pmed(", "print(result)"))
   }
-  values <- c("0.550", "0.534 to 0.568")
+  values <- c("0.550", "0.533 to 0.569")
   require_text(lines[startsWith(lines, "<p><strong>")], values)
-  require_text(grep('class="pm-scale"', lines, value = TRUE), c(values, "--point:55%;--low:53.4%;--high:56.8%"))
+  require_text(grep('class="pm-scale"', lines, value = TRUE), c(values, "--point:55%;--low:53.3%;--high:56.9%"))
   blanket <- paste0(
     "lifecycle-stable|probmed is stable|(always|guaranteed|fully) (stable|validated)|",
     "all (methods|estimands) (are )?stable"

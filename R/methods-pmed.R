@@ -58,9 +58,15 @@
 #' draws of the nonparametric and model bootstraps use the corrected SDs of their own refits, also for a lavaan
 #' extract. `"mbco"` uses maximum-likelihood variances, so its estimate can differ slightly from the plug-in.
 #'
+#' The parametric bootstrap also draws the residual variance of each Gaussian equation: `sigma^2` times a chi-square
+#' divided by its degrees of freedom. `diagnostics$residual_sd` says which SDs were drawn. This assumes the same residual
+#' variance at all treatment levels. When an SD cannot be drawn it stays fixed, with a warning, and the P_med interval can be
+#' too narrow.
+#'
 #' With `evaluator = "simulate"` each value of P_med comes from `n_sim` simulated pairs of outcomes, as in earlier
 #' versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
-#' most of all in large samples. Use it to reproduce earlier results. `"mbco"` and models with several mediators
+#' most of all in large samples. The parametric bootstrap then also keeps the residual SDs fixed, which makes its
+#' intervals too narrow for strong effects. Use it to reproduce earlier results. `"mbco"` and models with several mediators
 #' always compute P_med from a formula, so `"simulate"` stops there.
 #'
 #' If a coefficient product is too large to be represented, P_med cannot be computed. The plug-in, the parametric
@@ -433,13 +439,16 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   do (beyond the usual difference between dividing by n and by the degrees of freedom), for example with sampling weights or with fixed intercepts, paths or
 #'   residual variances. It does not find clusters (GitHub #219). For such a model use `"parametric_bootstrap"` with an
 #'   unstandardized extract.
+#' * `"parametric_bootstrap"` draws a residual variance with the standard error of the fit, when the extract has it under
+#'   its own name, such as `M~~M`. A variance with a label, or one that the model fixes, stays fixed, with a warning; for a
+#'   fixed one that is right. The draws do not respect bounds, and other constraints on a variance only approximately. In
+#'   small samples the intervals stay too narrow, because lavaan's variances and standard errors do not count the estimated
+#'   coefficients; use `lm()` fits there.
 #' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).
 #' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, because its
 #'   data and covariance matrix are not standardized; every other method stops
-#'   (GitHub #241). An extract is not recognized as standardized when its paths are labeled
-#'   `m_X` and `y_M` (treatment `X`, mediator `M`) and its residual variances are labeled.
-#'   For an interval, standardize the columns before fitting the model.
+#'   (GitHub #241). For an interval, standardize the columns before fitting the model.
 #'
 #' @name pmed-MediationData
 S7::method(pmed, medfit::MediationData) <- function(object,
@@ -618,8 +627,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' has no treatment term.
 #'
 #' A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, and the other
-#' methods stop (GitHub #241). The extract is not recognized when all its residual variances are
-#' labeled or fixed; the other methods then give a wrong interval or stop with another message.
+#' methods stop (GitHub #241).
 #'
 #' The bootstraps report an interval only when at least 99% of the requested
 #' draws are valid, as the single-mediator bootstraps do; the counts are in

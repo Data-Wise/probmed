@@ -83,6 +83,124 @@ test_that("each residual SD of a parallel extract is compared with its variance 
   }
 })
 
+# Labels hide the raw variances and paths by which a standardized extract is recognized. medfit after 0.30.0 also
+# standardizes the estimates and the covariance matrix; the default method is right there and need not stop.
+sem_labeled <- list(
+  "path and variance labels" = list("M ~ m_X*X\nY ~ y_M*M + y_X*X\nM ~~ v*M\nY ~~ w*Y", "M"),
+  "variance labels" = list("M ~ X\nM2 ~ X\nY ~ M + M2 + X\nM ~~ v*M\nM2 ~~ u*M2\nY ~~ w*Y", c("M", "M2")),
+  "labels everywhere" = list(paste0("M ~ a1*X\nM2 ~ a2*X\nY ~ b1*M + b2*M2 + X\n",
+                                    "M ~~ v*M\nM2 ~~ u*M2\nY ~~ w*Y"), c("M", "M2"))
+)
+
+test_that("labels do not hide a standardized extract", {
+  skip_if_not_installed("lavaan")
+  # Far from unit variance, so that the two scales differ.
+  d <- sem_data()
+  d$M <- 3 * d$M
+  d$Y <- 5 * d$Y
+  for (k in names(sem_labeled)) {
+    model <- sem_labeled[[k]][[1L]]
+    meds <- sem_labeled[[k]][[2L]]
+    raw <- sem_extract(model, d, mediator = meds)
+    expect_no_error(.sem_standardized_stop(raw, "parametric_bootstrap"))
+    res <- sem_pmed(raw, method = "parametric_bootstrap", n_boot = 200, seed = 1)
+    expect_equal(res@estimate, sem_closed_lm(d, meds), tolerance = 0.02, info = k)
+
+    std <- sem_extract(model, d, standardized = TRUE, mediator = meds)
+    skip_if(isTRUE(all.equal(std@estimates[["v"]], (if (length(meds) > 1L) std@sigma_mediators[1L] else std@sigma_m)^2)),
+            "this medfit standardizes the estimates too")
+    expect_error(sem_pmed(std, method = "parametric_bootstrap", n_boot = 5, seed = 1),
+                 "standardized coefficients", info = k)
+  }
+})
+
+test_that("named raw paths show a standardized extract without data", {
+  skip_if_not_installed("lavaan")
+  for (k in c("path and variance labels", "variance labels")) {
+    meds <- sem_labeled[[k]][[2L]]
+    std <- sem_extract(sem_labeled[[k]][[1L]], sem_data(), standardized = TRUE, mediator = meds)
+    sigma_m <- if (length(meds) > 1L) std@sigma_mediators[1L] else std@sigma_m
+    skip_if(isTRUE(all.equal(std@estimates[["v"]], sigma_m^2)), "this medfit standardizes the estimates too")
+    std@data <- NULL
+    expect_error(.sem_standardized_stop(std, "parametric_bootstrap"), "standardized coefficients", info = k)
+  }
+})
+
+test_that("labels do not hide a standardized extract of another estimator, or without a direct path", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  d$M <- 3 * d$M
+  d$Y <- 5 * d$Y
+  d$w <- rep(1:2, 200)
+  meds <- c("M", "M2")
+  every <- sem_labeled[["labels everywhere"]][[1L]]
+  direct <- sub("b2*M2 + X", "b2*M2 + cc*X", every, fixed = TRUE)
+  none <- sub("b2*M2 + X", "b2*M2", every, fixed = TRUE)
+  runs <- list(
+    wishart = function(s) sem_extract(every, d, standardized = s, mediator = meds, likelihood = "wishart"),
+    weights = function(s) sem_extract(every, d, standardized = s, mediator = meds, sampling.weights = "w"),
+    "labeled direct path" = function(s) sem_extract(direct, d, standardized = s, mediator = meds, likelihood = "wishart"),
+    "no direct path" = function(s) sem_extract(none, d, standardized = s, mediator = meds, likelihood = "wishart")
+  )
+  for (k in names(runs)) {
+    raw <- suppressWarnings(runs[[k]](FALSE))
+    expect_no_error(.sem_standardized_stop(raw, "parametric_bootstrap"))
+    std <- suppressWarnings(runs[[k]](TRUE))
+    skip_if(isTRUE(all.equal(std@estimates[["v"]], std@sigma_mediators[1L]^2)), "this medfit standardizes the estimates too")
+    expect_error(.sem_standardized_stop(std, "parametric_bootstrap"), "standardized coefficients", info = k)
+  }
+})
+
+test_that("the covariance row finds a path that a label hides", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  d$Y <- 5 * d$Y
+  # One labeled and one fixed variance: too few labels for the other sign.
+  model <- "M ~ m_X*X\nY ~ y_M*M + y_X*X\nM ~~ v*M\nY ~~ 25*Y"
+  expect_no_error(.sem_standardized_stop(sem_extract(model, d), "parametric_bootstrap"))
+  std <- sem_extract(model, d, standardized = TRUE)
+  skip_if(isTRUE(all.equal(std@estimates[["v"]], std@sigma_m^2)), "this medfit standardizes the estimates too")
+  expect_error(.sem_standardized_stop(std, "parametric_bootstrap"), "standardized coefficients")
+
+  # Parameters that share a row, by a constraint or because both are fixed, are not another scale.
+  raw <- sem_extract(sem_single, d)
+  sds <- c(raw@sigma_m, raw@sigma_y)
+  own <- match(c("a", "M~X"), names(raw@estimates))
+  other <- match("Y~X", names(raw@estimates))
+  tied <- raw
+  tied@vcov[other, ] <- raw@vcov[own[1L], ]
+  tied@vcov[, other] <- tied@vcov[other, ]
+  tied@vcov[c(own, other), c(own, other)] <- raw@vcov[own[1L], own[1L]]
+  expect_identical(unname(tied@vcov[other, ]), unname(tied@vcov[own[1L], ]))
+  expect_false(.hidden_standardized(tied, sds))
+  fixed <- raw
+  zero <- match(c("a", "M~~M"), names(raw@estimates))
+  fixed@vcov[zero, ] <- fixed@vcov[, zero] <- 0
+  expect_false(.hidden_standardized(fixed, sds))
+})
+
+test_that("a raw fit with standardized columns, a constraint or a fixed parameter is not stopped", {
+  skip_if_not_installed("lavaan")
+  z <- as.data.frame(scale(sem_data()))
+  ok <- function(...) expect_no_error(.sem_standardized_stop(suppressWarnings(sem_extract(...)), "parametric_bootstrap"))
+  # X~~X is the variance with divisor n, and so is the scale of the columns.
+  ok("M ~ X\nY ~ X + M\nY ~~ 1*Y", z, fixed.x = FALSE)
+  # Two parameters with the same covariance row and other values.
+  ok("M ~ a*X\nY ~ b*M + cc*X\nb == a + 0.5", sem_data())
+  # Rows of zeros.
+  ok("M ~ X\nY ~ M + 0*X\nM ~~ v*M\nv == 1", sem_data())
+  ok("M ~ X\nY ~ M + X\nM ~~ 1*M\nY ~~ 1*Y", sem_data())
+})
+
+test_that("a fixed or labeled residual variance is not taken for a standardized one", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  for (extra in c("Y ~~ 1*Y", "M ~~ 1*M", "M ~~ v*M", "M ~~ v*M\nY ~~ w*Y\nv == 2*w", "Y ~~ w*Y\nw == 1")) {
+    ext <- suppressWarnings(sem_extract(paste0("M ~ a*X + g*C\nY ~ b*M + X + C\n", extra), d))
+    expect_no_error(.sem_standardized_stop(ext, "parametric_bootstrap"))
+  }
+})
+
 test_that("the plug-in estimate of a standardized extract is that of standardized columns", {
   skip_if_not_installed("lavaan")
   d <- sem_data()
@@ -129,8 +247,12 @@ test_that("a standardized extract with a labeled residual variance stops (#241)"
   expect_false(any(c("M~~M", "Y~~Y") %in% names(ext@estimates)))
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
     expect_error(sem_pmed(ext, method = m, n_boot = 5, seed = 1),
-                 "no coefficient named `m_X`", info = m)
+                 "standardized coefficients", info = m)
   }
+  # Without the raw paths and the labels, the missing `m_X` still shows it.
+  keep <- !grepl("~|^v[my]$", names(ext@estimates))
+  S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep], data = NULL)
+  expect_error(.sem_standardized_stop(ext, "parametric_bootstrap"), "no coefficient named `m_X`")
 })
 
 test_that("a raw extract with a labeled residual variance runs", {
@@ -162,9 +284,10 @@ test_that("a covariate in one equation only is named too (#242)", {
 
 test_that("a missing path is not blamed on covariates (#242)", {
   skip_if_not_installed("lavaan")
-  # Labels hide this standardized extract from the #241 stop (a documented limit).
-  ext <- sem_extract("M ~ m_X * X\nY ~ y_M * M + X\nM ~~ vm * M\nY ~~ vy * Y", sem_data(),
-                     standardized = TRUE)
+  # An extract that lost its direct effect.
+  ext <- sem_extract(sem_single, sem_data())
+  keep <- names(ext@estimates) != "y_X"
+  S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep])
   err <- expect_error(sem_pmed(ext, method = "model_bootstrap", n_boot = 5, seed = 1),
                       "no coefficient for `X`")
   expect_match(conditionMessage(err), "standardized = FALSE", fixed = TRUE)

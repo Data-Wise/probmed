@@ -69,7 +69,8 @@ the outcome of the refit check of \code{\link[=pmed]{pmed()}}: \code{refit_verif
 \code{evaluator} says how P_med was computed, \code{"exact"} or \code{"simulate"}, and, except for \code{"mbco"}
 and several mediators, \code{n_sim} is the number of simulated pairs (\code{NA} when exact).
 Results saved by versions before 0.9.0 have no \code{evaluator}; theirs were simulated, except for
-\code{"mbco"} and several mediators. With several mediators,
+\code{"mbco"} and several mediators. For the parametric bootstrap with one mediator, \code{residual_sd} says for each Gaussian
+equation, \code{m} and \code{y}, whether its residual SD was \code{"drawn"} or \code{"fixed"} (since 0.13.0). With several mediators,
 \code{diagnostics$parallel} says how the residual correlation of the mediators was used: \code{residual_covariance} is \code{"data"}
 or \code{"independent"} (with the \code{reason}), and \code{draw_matrix} names the covariance matrix the default method drew from.}
 
