@@ -385,6 +385,11 @@ test_that("A3: a mediator model for a transformed mediator stops when the record
   d <- es_data()
   d$M <- exp(d$M / 2)
   fy <- stats::lm(Y ~ X + M + C, d)
+  if (medfit_stops_first()) {
+    expect_error(es_single(stats::lm(log(M) ~ X + C, d), fy, d), medfit_response_stop)
+    expect_error(es_parallel("X + poly(C, 2)", "X", d, resp = "log(M)"), medfit_response_stop)
+    skip("this medfit stops first; an extract saved by an earlier one still needs the stop of pmed()")
+  }
   for (rhs in c("X + C", "X + poly(C, 2)")) {
     ex <- es_single(stats::lm(stats::as.formula(paste("log(M) ~", rhs)), d), fy, d)
     expect_all_stop(ex, a3, rhs)
@@ -414,7 +419,8 @@ test_that("A3: another spelling of the mediator runs when the refit gives the ex
   }
   # The other outcome is another mediator.
   fm <- stats::glm(1 - Mb ~ X, stats::binomial(), d)
-  expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))), a3, fixed = TRUE)
+  expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))),
+               if (medfit_stops_first()) medfit_response_stop else a3, fixed = TRUE)
   # A refit that cannot run shows nothing, so the model stops.
   fm <- stats::glm(factor(Mb) ~ X + poly(C, 2), stats::binomial(), d)
   expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))),
@@ -753,9 +759,10 @@ test_that("the record of the installed medfit is read in the same way", {
   ))), a1, fixed = TRUE)
   expect_match(es_message(es_plug(single(stats::lm(M ~ X, d), stats::lm(Y ~ X + M + poly(XM, 2), d)))), a2,
                fixed = TRUE)
-  expect_match(es_message(es_plug(single(stats::lm(exp(M) ~ X + poly(C, 2), d), stats::lm(Y ~ X + M, d)))), a3,
-               fixed = TRUE)
-  expect_match(es_message(es_plug(par("X + poly(C, 2)", "X", "exp(M)"))), a3, fixed = TRUE)
+  expect_match(es_message(es_plug(single(stats::lm(exp(M) ~ X + poly(C, 2), d), stats::lm(Y ~ X + M, d)))),
+               if (medfit_stops_first()) medfit_response_stop else a3, fixed = TRUE)
+  expect_match(es_message(es_plug(par("X + poly(C, 2)", "X", "exp(M)"))),
+               if (medfit_stops_first()) medfit_response_stop else a3, fixed = TRUE)
   for (k in list("contr.sum", stats::contr.sum)) {
     expect_match(es_message(es_plug(par("num + poly(C, 2)", "num1", contrasts = list(num = k)))), a4, fixed = TRUE)
   }

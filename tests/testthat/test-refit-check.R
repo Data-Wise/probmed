@@ -51,11 +51,19 @@ test_that("constant Gaussian weights keep the coefficients and stop on the resid
   expect_error(rc_plugin(ex), "mediator model's refitted residual SD")
 })
 
-test_that("a subset fit stops: the stored data are not the fitted rows", {
+test_that("a subset fit stops when the stored data are not the fitted rows", {
   d <- rc_data()
   ex <- rc_extract(stats::lm(M ~ X + C, d, subset = C > -1),
                    stats::lm(Y ~ X + M + C, d, subset = C > -1), d)
-  expect_error(rc_plugin(ex), "`subset`")
+  if (medfit_stops_first()) {
+    # The extract has the rows of the fit, so the result is that of these rows.
+    rows <- d[d$C > -1, ]
+    expect_identical(nrow(ex@data), nrow(rows))
+    expect_equal(rc_plugin(ex)@estimate,
+                 rc_plugin(rc_extract(stats::lm(M ~ X + C, rows), stats::lm(Y ~ X + M + C, rows), rows))@estimate)
+  } else {
+    expect_error(rc_plugin(ex), "`subset`")
+  }
 })
 
 test_that("a predictor named `(weights)` stops", {
@@ -682,7 +690,8 @@ test_that("without a record, an unverified lm() mediator model is said to be per
   d <- rc_data()
   d$M <- exp(d$M / 4)
   fy <- stats::lm(Y ~ X + M + C, d)
-  ex <- rc_extract(stats::lm(log(M) ~ X + poly(C, 2), d), fy, d)
+  fm <- if (medfit_stops_first()) stats::lm(M ~ X + poly(C, 2), d) else stats::lm(log(M) ~ X + poly(C, 2), d)
+  ex <- rc_extract(fm, fy, d)
   expect_match(text(ex), said, fixed = TRUE)
   expect_match(text(ex), "medfit 0.27.0 or later", fixed = TRUE)
   # A right model gets the same text, because nothing tells the two apart.
@@ -722,8 +731,9 @@ test_that("without a record, an unverified parallel extract names the mediators 
   d <- rc_data()
   d$M <- exp(d$M / 4)
   d$M2 <- 0.3 * d$X + stats::rnorm(nrow(d))
+  fm <- if (medfit_stops_first()) stats::lm(M ~ X + poly(C, 2), d) else stats::lm(log(M) ~ X + poly(C, 2), d)
   text <- function(m2) {
-    ex <- extract_unrecorded(stats::lm(log(M) ~ X + poly(C, 2), d), model_y = stats::lm(Y ~ X + M + M2 + C, d),
+    ex <- extract_unrecorded(fm, model_y = stats::lm(Y ~ X + M + M2 + C, d),
                              treatment = "X", mediator = c("M", "M2"), mediator_models = list(stats::lm(m2, d)),
                              structure = "parallel", data = d)
     paste(testthat::capture_warnings(pmed(ex, method = "plugin")), collapse = " ")
