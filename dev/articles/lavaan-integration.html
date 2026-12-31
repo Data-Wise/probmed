@@ -239,6 +239,7 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 </section><section class="level2"><h2 id="standardized-estimates">Standardized Estimates<a class="anchor" aria-label="anchor" href="#standardized-estimates"></a>
 </h2>
 <p>You can set <code>standardized = TRUE</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. The default contrast, from 0 to 1, is then one standard deviation of the treatment. Such an extract works with <code>method = "plugin"</code> only. Its data and covariance matrix are not standardized, so <code><a href="../reference/pmed.html">pmed()</a></code> stops for every other method (GitHub #241).</p>
+<p>With medfit 0.31.0 or later and several mediators, the default method works too, because the extract then has the covariance matrix of the standardized estimates. <code>x_ref</code> and <code>x_value</code> count standard deviations of the treatment there; <code><a href="../reference/pmed.html">pmed()</a></code> cannot remind you, because the extract does not say that it is standardized.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">extract_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>

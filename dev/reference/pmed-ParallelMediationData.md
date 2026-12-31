@@ -142,7 +142,10 @@ factor covariate, no intercept, a lavaan GLS fit whose residual SDs
 differ); MBCO stops when the outcome model has no treatment term.
 
 A lavaan extract made with `standardized = TRUE` works with `"plugin"`
-only, and the other methods stop (GitHub \#241).
+only, and the other methods stop (GitHub \#241). With medfit 0.31.0 or
+later the default method works too, because the extract then has the
+covariance matrix of the standardized estimates. `x_ref` and `x_value`
+count standard deviations of the treatment.
 
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
@@ -201,11 +204,11 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> ====================================
 #> 
 #> Estimate: 0.589 
-#> 95% CI: [ 0.561 ,  0.615 ]
+#> 95% CI: [ 0.562 ,  0.615 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.405 
-#> 95% CI: [ 0.267 ,  0.554 ]
+#> Estimate: 0.404 
+#> 95% CI: [ 0.273 ,  0.568 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

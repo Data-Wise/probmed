@@ -88,6 +88,12 @@
   now stops for these too. Only a few constructed cases stay hidden,
   such as a model whose paths are all exactly 0. **Rerun such results**
   without `standardized = TRUE`.
+- **medfit 0.31.0** standardizes the covariance matrix of such an
+  extract too. With it, the default method also works for standardized
+  extracts with several mediators, and `x_ref` and `x_value` then count
+  standard deviations of the treatment. It also stops by itself for a
+  mediator model of a transformed mediator, such as `log(M)`, and for a
+  mediator in another mediator’s model.
 
 ## probmed 0.12.0
 

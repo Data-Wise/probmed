@@ -389,11 +389,11 @@ print(result_boot)
 #> ====================================
 #> 
 #> Estimate: 0.576 
-#> 95% CI: [ 0.53 ,  0.618 ]
+#> 95% CI: [ 0.528 ,  0.62 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.149 
-#> 95% CI: [ 0.0541 ,  0.25 ]
+#> 95% CI: [ 0.052 ,  0.242 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

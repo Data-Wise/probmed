@@ -144,7 +144,7 @@ print(result)
 #> ====================================
 #> 
 #> Estimate: 0.551 
-#> 95% CI: [ 0.531 ,  0.572 ]
+#> 95% CI: [ 0.532 ,  0.573 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.201 
@@ -168,7 +168,7 @@ summary(result)
 #> ====================================
 #> 
 #> Estimate: 0.551 
-#> 95% CI: [ 0.531 ,  0.572 ]
+#> 95% CI: [ 0.532 ,  0.573 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.201 
@@ -186,9 +186,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5190  0.5432  0.5503  0.5509  0.5571  0.5872 
+#>  0.5189  0.5434  0.5504  0.5509  0.5572  0.5870 
 #> 
-#> Standard Error: 0.01083057 
+#> Standard Error: 0.01083628 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 
