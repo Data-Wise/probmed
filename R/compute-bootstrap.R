@@ -189,7 +189,7 @@
   sigma_y <- extract@sigma_y
   sigma_m <- extract@sigma_m
   plan <- if (evaluator == "exact") .residual_sd_plan(extract)
-  sds <- .draw_residual_sds(plan, n_boot)
+  sds <- .draw_residual_sds(plan, n_boot, theta_star)
   family_y <- extract@family_y
   family_m <- extract@family_m
 
@@ -238,7 +238,7 @@
   if (any(!is.finite(boot_estimates)) || any(!is.finite(a_s * b_s))) {
     stop("Parametric bootstrap produced a non-finite draw.", call. = FALSE)
   }
-  .fixed_residual_sd_warning(plan)
+  .fixed_residual_sd_warning(plan, .is_sem_extract(extract))
   # Compute confidence interval
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2), na.rm = TRUE)

@@ -42,6 +42,7 @@ R/
 ├── compute-core.R                                     # dispatch, plug-in, simulated P_med
 ├── evaluator.R                                        # `evaluator` argument (#190): `.pmed_exact()`, `.check_evaluator()`
 ├── compute-bootstrap.R                                # parametric + nonparametric bootstrap; `.draw_coefs()` draws from the correlation matrix; `.draw_from_design()` draws from the weighted design when `.covariance_unusable()` (binary models), gated by the strict refit check
+├── residual-sd.R                                      # one mediator: the default method draws the residual variances (`.residual_sd_plan()`); SEM variances by name only, else fixed with a warning (ADR-006)
 ├── compute-parallel.R, compute-parallel-mbco.R        # parallel mediation (joint P_med); `.parallel_terms_stop()` stops on transformed treatment or mediator terms
 ├── sensitivity.R, sensitivity-probability.R           # pmed_sensitivity(), pmed_probability_sensitivity(); its plot() and autoplot() methods
 ├── sensitivity-plot.R                                # what a plot shows, as data (`.pps_plot_spec()`); conversion to medfit's `SensitivityPlotData` (>= 0.28.0, looked up at run time); older drawing without it
@@ -73,7 +74,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 | Method | Description | Use when |
 |--------|-------------|----------|
 | `"plugin"` | Point estimate only | Quick checks |
-| `"parametric_bootstrap"` | Sample from N(theta, Sigma) | Default, fast |
+| `"parametric_bootstrap"` | Sample from N(theta, Sigma), and the residual variances | Default, fast |
 | `"nonparametric_bootstrap"` | Resample data, refit | Normality questionable |
 | `"mbco"` | Deterministic LR-inversion interval (Tofighi & Kelley 2020), nloptr inner solver | Gaussian + covariates. No undercoverage failure detected under the study's decision rule (not a uniform guarantee: the manuscript's misspecified Mechanism 5 undercovers at 92.45% to 93.95%); conservative (up to ~1-α²) near the double null; `@diagnostics$pmed$near_double_null` flags its core. Calibrated cutoffs rejected (`docs/reports/MBCO-NULL-T5-FEASIBILITY-2026-10-14.md`) |
 | `"model_bootstrap"` | Simulate M, then Y given M*, refit; >= 99% valid draws | Binary M/Y with covariates; coverage: `docs/reports/CALIBRATION-2026-10-14.md`. Gaussian M and Y at N = 1000 is INCONCLUSIVE and leans low (0.9345 [0.9228, 0.9449]); the research record (I4, s6/N = 1000) reports about 0.011 below the exact reference, not re-run here |
@@ -81,7 +82,7 @@ Model extraction lives in **medfit** (`extract_mediation()` re-exported; returns
 ## Testing
 
 - Target > 90% overall, 100% for the P_med core.
-- `tests/testthat/`: one `test-<topic>.R` per `R/` area (54 test files, 7 helpers). `test-evaluator.R` compares every exact draw with oracles rebuilt from the same resamples. `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
+- `tests/testthat/`: one `test-<topic>.R` per `R/` area (55 test files, 7 helpers). `test-evaluator.R` compares every exact draw with oracles rebuilt from the same resamples. `test-pmed-estimand.R` is the estimand gate (closed form, c'-invariance, IE = a*b).
 - `test-parity-gate.R` with `helper-parity.R` (#181) is the numerical parity gate: closed-form, independent-oracle (MBCO helper solver, parametric-bootstrap percentiles) and outcome-shift pin checks on a seeded Gaussian stand-in. The heavy tier sits under `skip_on_cran()` and runs with no skips in the release gate. Layer B, `scripts/parity-manuscript.R` (the manuscript's Imagery calls on `RMediation::memory_exp`, loaded at runtime; the paper's values were simulated, so they run with `evaluator = "simulate"`, and the exact values and the sensitivity figure have accuracy rows), is a manual release step, also run on Linux and Windows by `.github/workflows/parity-manuscript.yaml` (a pull request touching the script, the helper or the MBCO and core code, or by hand; the R-CMD-check jobs skip `test-parity-manuscript.R` because `scripts/` is not in the built package): run `Rscript scripts/parity-manuscript.R` before a release PR, copy the step into that release's `tasks/plan-release-*.md`, and report every DRIFT row in the PR. Accuracy rows (dataset pin, OLS sigma, plugin and binary against exact references, MBCO against an independent solver and a raw-data profile) set the exit status; drift rows never do (they include the supplement's eight classrooms). Its pure functions are tested in `test-parity-manuscript.R` (spec `tasks/SPEC-parity-t5-2026-12-19.md`).
 
 ## Ecosystem

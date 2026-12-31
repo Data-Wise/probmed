@@ -162,3 +162,136 @@ test_that("coefficients that lm() left out do not count", {
   S7::props(ex) <- list(estimates = c(ex@estimates, m_D = NA), vcov = v)
   expect_identical(.residual_sd_plan(ex)$m$df, 57)
 })
+
+# --- SEM fits: the variance is found by its name ----------------------------------------------------------------------
+
+rs_sem <- function(extra = "", d = rs_data(), model = "M ~ X\nY ~ M + X", source = "lavaan", ...) {
+  model <- paste(c(model, extra), collapse = "\n")
+  if (source == "medfit") {
+    return(medfit::extract_mediation(medfit::fit_sem(model, d, ...), treatment = "X", mediator = "M"))
+  }
+  suppressWarnings(medfit::extract_mediation(lavaan::sem(model, d, ...), treatment = "X", mediator = "M", outcome = "Y"))
+}
+rs_plan <- function(extract, what) vapply(.residual_sd_plan(extract), function(p) p[[what]], if (what == "df") 0 else "")
+rs_both <- c(m = "drawn", y = "drawn")
+rs_y_fixed <- c(m = "drawn", y = "fixed")
+
+test_that("the degrees of freedom of an SEM fit come from its own standard errors", {
+  skip_if_not_installed("lavaan")
+  d <- rs_data()
+  d$g <- rep(1:12, 5)
+  d$w <- rep(c(0.5, 1, 1.5), 20)
+  settings <- list(plain = list(), wishart = list(likelihood = "wishart"), mlr = list(estimator = "MLR"),
+                   cluster = list(cluster = "g"), weights = list(sampling.weights = "w"),
+                   boot = list(se = "bootstrap", bootstrap = 50))
+  for (k in names(settings)) {
+    set.seed(1)
+    fit <- suppressWarnings(do.call(lavaan::sem, c(list("M ~ X\nY ~ M + X", d), settings[[k]])))
+    ex <- suppressWarnings(medfit::extract_mediation(fit, treatment = "X", mediator = "M", outcome = "Y"))
+    v <- c("M~~M", "Y~~Y")
+    want <- 2 * (lavaan::coef(fit)[v] / sqrt(diag(lavaan::vcov(fit))[v]))^2
+    expect_equal(unname(rs_plan(ex, "df")), as.numeric(want), tolerance = 1e-6, info = k)
+    expect_identical(rs_plan(ex, "status"), rs_both, info = k)
+  }
+  expect_equal(unname(rs_plan(rs_sem(), "df")), c(60, 60), tolerance = 1e-4)
+  for (se in c("model", "sandwich")) {
+    fit <- medfit::fit_sem("M ~ X\nY ~ M + X", d, se_type = se)
+    ex <- medfit::extract_mediation(fit, treatment = "X", mediator = "M")
+    at <- match(c("M~~M", "Y~~Y"), names(ex@estimates))
+    expect_equal(unname(rs_plan(ex, "df")), unname(2 * ex@estimates[at]^2 / diag(ex@vcov)[at]), tolerance = 1e-8)
+    expect_identical(rs_plan(ex, "status"), rs_both)
+  }
+})
+
+test_that("an SEM draw is the chi-square value at the quantile of its normal draw, without new random numbers", {
+  skip_if_not_installed("lavaan")
+  for (ex in list(rs_sem(), rs_sem(source = "medfit"))) {
+    r <- suppressWarnings(rs_pmed(ex))
+    set.seed(3)
+    th <- .draw_coefs(50, ex@estimates, .vcov_in_order(ex))
+    after <- .Random.seed
+    sd_of <- function(name) {
+      est <- ex@estimates[[name]]
+      se <- sqrt(diag(.vcov_in_order(ex))[[match(name, names(ex@estimates))]])
+      df <- 2 * est^2 / se^2
+      sqrt(est * stats::qchisq(stats::pnorm((th[, name] - est) / se), df) / df)
+    }
+    expect_equal(r@boot_estimates, unname(rs_closed(th[, "m_X"], th[, "y_M"], sd_of("M~~M"), sd_of("Y~~Y"))), tolerance = 1e-8)
+    suppressWarnings(rs_pmed(ex))
+    expect_identical(.Random.seed, after)
+  }
+  # No Inf far out in the upper tail, where pnorm() rounds to 1.
+  expect_true(is.finite(.chisq_quantile(12, 60)))
+  expect_equal(.chisq_quantile(c(-1, 0, 2), 60), stats::qchisq(stats::pnorm(c(-1, 0, 2)), 60) / 60, tolerance = 1e-10)
+})
+
+test_that("a variance that the name does not show stays fixed, and the other is drawn", {
+  skip_if_not_installed("lavaan")
+  expect_identical(rs_plan(rs_sem("Y ~~ 1*Y"), "status"), rs_y_fixed)
+  expect_identical(rs_plan(rs_sem("Y ~~ 1*Y", source = "medfit"), "status"), rs_y_fixed)
+  expect_identical(rs_plan(rs_sem("M ~~ v*M"), "status"), c(m = "fixed", y = "drawn"))
+  # A covariate path of 1 is not the variance.
+  d <- rs_data()
+  d$C <- d$C * stats::coef(stats::lm(M ~ X + C, d))[["C"]]
+  ex <- rs_sem("Y ~~ 1*Y", d, "M ~ X + g*C\nY ~ M + X")
+  expect_equal(ex@estimates[["g"]], 1, tolerance = 1e-5)
+  expect_identical(rs_plan(ex, "status"), rs_y_fixed)
+  # Neither is the variance of the treatment.
+  d$X <- 2 * d$X - 1
+  ex <- rs_sem("Y ~~ 1*Y", d, fixed.x = FALSE)
+  expect_equal(ex@estimates[["X~~X"]], 1)
+  expect_identical(rs_plan(ex, "status"), rs_y_fixed)
+  # A warning that names the equation and does not tell the user to change the model.
+  w <- NULL
+  r <- withCallingHandlers(rs_pmed(ex), warning = function(x) {
+    if (inherits(x, "probmed_fixed_residual_sd")) w <<- c(w, conditionMessage(x))
+    invokeRestart("muffleWarning")
+  })
+  expect_length(w, 1L)
+  expect_match(w, "outcome")
+  expect_no_match(w, "mediator was held")
+  expect_match(w, "right if the model fixes")
+  expect_no_match(w, "extract_mediation(", fixed = TRUE)
+  expect_identical(rs_status(r), rs_y_fixed)
+})
+
+test_that("a variance on a bound, one as uncertain as itself, and one of another value stay fixed", {
+  skip_if_not_installed("lavaan")
+  sm2 <- rs_sem()@sigma_m^2
+  ex <- rs_sem(paste0("M ~~ lower(", 1.2 * sm2, ")*M"))
+  if ("M~~M" %in% names(ex@estimates)) expect_identical(rs_plan(ex, "status")[["m"]], "fixed")
+  zero <- rs_sem()
+  zero@vcov["M~~M", ] <- zero@vcov[, "M~~M"] <- 0
+  expect_identical(rs_plan(zero, "status"), c(m = "fixed", y = "drawn"))
+  expect_true(is.finite(suppressWarnings(rs_pmed(zero))@ci_lower))
+  wide <- rs_sem()
+  wide@vcov["M~~M", ] <- wide@vcov[, "M~~M"] <- 0
+  wide@vcov["M~~M", "M~~M"] <- wide@estimates[["M~~M"]]^2
+  expect_identical(rs_plan(wide, "status"), c(m = "fixed", y = "drawn"))
+  edited <- rs_sem(source = "medfit")
+  edited@sigma_y <- 2
+  expect_identical(rs_plan(edited, "status"), rs_y_fixed)
+  expect_warning(rs_pmed(edited), class = "probmed_fixed_residual_sd")
+})
+
+test_that("SEM draws need no data, and find the standard error without names", {
+  skip_if_not_installed("lavaan")
+  ex <- rs_sem()
+  df <- rs_plan(ex, "df")
+  bare <- ex
+  bare@data <- NULL
+  expect_identical(rs_plan(bare, "df"), df)
+  unnamed <- ex
+  dimnames(unnamed@vcov) <- NULL
+  expect_identical(rs_plan(unnamed, "df"), df)
+})
+
+test_that("equal variances without a label move together", {
+  skip_if_not_installed("lavaan")
+  ex <- rs_sem(c("M ~~ M", "Y ~~ Y", ".p4. == .p5."))
+  skip_if_not(all(c("M~~M", "Y~~Y") %in% names(ex@estimates)))
+  plan <- .residual_sd_plan(ex)
+  set.seed(1)
+  s <- .draw_residual_sds(plan, 40L, .draw_coefs(40, ex@estimates, .vcov_in_order(ex)))
+  expect_equal(s$m, s$y, tolerance = 1e-5)
+})
