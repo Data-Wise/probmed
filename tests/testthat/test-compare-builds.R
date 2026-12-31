@@ -86,3 +86,27 @@ test_that("--simulate reaches the calls that can simulate P_med, and no others",
   par <- extract_parallel(generate_parallel_data(n = 60, seed = 8))
   expect_identical(f(par, method = "plugin"), list(method = "plugin"))
 })
+
+test_that("a named value may change in the named calls only, and then it must", {
+  two <- function(p, q) list("gg / boot" = list("<outcome>" = "result", ci = p), "bb / boot" = list("<outcome>" = "result", ci = q))
+  rule <- list(cb_change_rule("^gg::ci,nie"))
+  expect_identical(nrow(cb_compare(two(1, 1), two(2, 1), change = rule)), 0L)
+  expect_identical(cb_compare(two(1, 1), two(2, 2), change = rule)$case, "bb / boot")
+  expect_identical(cb_compare(two(1, 1), two(1, 1), change = rule)$what, "no expected change")
+  expect_error(cb_change_rule("gg"), "CALLS")
+})
+
+test_that("each call keeps its own arguments", {
+  made <- NULL
+  pmed <- function(...) made <<- list(...)
+  environment(cb_cases) <- environment()
+  medfit_free <- cb_cases(data.frame(X = 0:1))
+  arguments <- function(name) {
+    f <- medfit_free[[name]]
+    get("args", environment(f))
+  }
+  expect_identical(arguments("gg / plugin / 0 to 1")$seed, 5)
+  expect_null(arguments("gg / plugin / unseeded")$seed)
+  expect_null(arguments("xm / plugin / 1 to 0")$outcome_treatment)
+  expect_identical(arguments("xm / plugin / 1 to 0 / x_ref")$outcome_treatment, "x_ref")
+})

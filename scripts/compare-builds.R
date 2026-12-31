@@ -1,6 +1,7 @@
 # Compare two installed probmed builds call by call (plan task P1b, tasks/plan-release-0.8.0.md).
 #
-#   Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=path1,path2] [--print] [--simulate]
+#   Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=path1,path2] [--change=CALLS::path1,path2] [--print]
+#     [--simulate | --simulate-both]
 #
 # OLD_LIB and NEW_LIB are library folders that hold one probmed build each. Each build runs the same calls in its own
 # session, with the same R and the other packages from the usual libraries (set R_LIBS for another medfit). Compared:
@@ -10,6 +11,9 @@
 # compare with a build before 0.9.0, which always simulated there.
 # --allow names paths that may be NEW, such as `nie_estimate` or `diagnostics$evaluator`; a changed or lost value
 # never passes. --print also reports changed printouts (off by default, because a release may change the layout).
+# --change names values that may change, for the calls whose name matches the regular expression CALLS. It can be repeated.
+# A call for which none of its named values changes is a difference too, so an expected change cannot go missing.
+# --simulate-both adds evaluator = "simulate" to both builds.
 # Exit status: 0 when nothing differs apart from the allowed additions, 1 otherwise.
 
 # --- Pure pieces (tested in tests/testthat/test-compare-builds.R) ---------------------------------------------------
@@ -57,7 +61,14 @@ cb_allowed <- function(path, allow) {
   any(vapply(allow, function(a) path == a || startsWith(path, paste0(a, "$")), logical(1)))
 }
 
-cb_compare <- function(old, new, allow = character()) {
+# "CALLS::path1,path2" as a list of the two.
+cb_change_rule <- function(text) {
+  parts <- strsplit(text, "::", fixed = TRUE)[[1L]]
+  if (length(parts) != 2L) stop("--change needs CALLS::path1,path2")
+  list(calls = parts[1L], paths = strsplit(parts[2L], ",", fixed = TRUE)[[1L]])
+}
+
+cb_compare <- function(old, new, allow = character(), change = list()) {
   none <- data.frame(case = character(), path = character(), what = character(), old = character(), new = character())
   one <- function(case) {
     if (is.null(new[[case]]) || is.null(old[[case]])) {
@@ -77,9 +88,14 @@ cb_compare <- function(old, new, allow = character()) {
     }
     both <- intersect(names(a), names(b))
     changed <- both[!vapply(both, function(p) identical(a[[p]], b[[p]]), logical(1))]
+    rules <- Filter(function(r) grepl(r$calls, case), change)
+    expected <- as.character(unlist(lapply(rules, function(r) r$paths)))
+    moved <- changed[vapply(changed, cb_allowed, logical(1), allow = expected)]
+    changed <- setdiff(changed, moved)
+    still <- if (length(rules) && !length(moved) && ends[1] == "result") row("", "no expected change")
     added <- setdiff(names(b), names(a))
     added <- added[!vapply(added, cb_allowed, logical(1), allow = allow)]
-    do.call(rbind, c(list(none), lapply(changed, row, "changed"), lapply(setdiff(names(a), names(b)), row, "lost"),
+    do.call(rbind, c(list(none), list(still), lapply(changed, row, "changed"), lapply(setdiff(names(a), names(b)), row, "lost"),
                      lapply(added, row, "new")))
   }
   do.call(rbind, c(list(none), lapply(union(names(old), names(new)), one)))
@@ -166,14 +182,17 @@ cb_cases <- function(d) {
       x <- x
       args <- list(x_ref = x[1], x_value = x[2], method = m, n_boot = 20, seed = 5)
       if (!grepl("parallel|every_arm", k)) args$n_sim <- 300
-      add(sprintf("%s / %s / %g to %g", k, m, x[1], x[2]), function() do.call(pmed, c(list(model()), args)))
+      # Each call keeps its own arguments: `args` changes below.
+      call_with <- function(args) {
+        force(args)
+        function() do.call(pmed, c(list(model()), args))
+      }
+      add(sprintf("%s / %s / %g to %g", k, m, x[1], x[2]), call_with(args))
       if (x[1] == 0 && x[2] == 1 && k %in% c("gg", "gb", "xm", "parallel", "lavaan")) {
-        args$seed <- NULL
-        add(sprintf("%s / %s / unseeded", k, m), function() do.call(pmed, c(list(model()), args)))
+        add(sprintf("%s / %s / unseeded", k, m), call_with(args[names(args) != "seed"]))
       }
       if (k == "xm") {
-        args$outcome_treatment <- "x_ref"
-        add(sprintf("xm / %s / %g to %g / x_ref", m, x[1], x[2]), function() do.call(pmed, c(list(model()), args)))
+        add(sprintf("xm / %s / %g to %g / x_ref", m, x[1], x[2]), call_with(c(args, outcome_treatment = "x_ref")))
       }
     })
   }
@@ -242,12 +261,13 @@ cb_main <- function(args) {
   this <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))
   if (identical(args[1], "--worker")) return(cb_worker(args[2], args[3], identical(args[4], "--simulate")))
   libs <- args[!startsWith(args, "--")]
-  if (length(libs) != 2L) stop("Usage: Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=a,b] [--print] [--simulate]")
+  if (length(libs) != 2L) stop("Usage: Rscript scripts/compare-builds.R OLD_LIB NEW_LIB [--allow=a,b] [--change=CALLS::a,b] [--print] [--simulate | --simulate-both]")
   allow <- strsplit(sub("^--allow=", "", grep("^--allow=", args, value = TRUE)), ",")
   allow <- as.character(unlist(allow))
+  change <- lapply(sub("^--change=", "", grep("^--change=", args, value = TRUE)), cb_change_rule)
   files <- c(tempfile(fileext = ".rds"), tempfile(fileext = ".rds"))
   jobs <- lapply(1:2, function(i) {
-    parallel::mcparallel(system2(file.path(R.home("bin"), "Rscript"), shQuote(c(this, "--worker", libs[i], files[i], if (i == 2L && "--simulate" %in% args) "--simulate"))))
+    parallel::mcparallel(system2(file.path(R.home("bin"), "Rscript"), shQuote(c(this, "--worker", libs[i], files[i], if ("--simulate-both" %in% args || (i == 2L && "--simulate" %in% args)) "--simulate"))))
   })
   status <- unlist(parallel::mccollect(jobs))
   if (any(status != 0L) || !all(file.exists(files))) stop("A build did not finish its calls.")
@@ -259,7 +279,7 @@ cb_main <- function(args) {
   cat(sprintf("probmed %s against %s: %d calls, %d with a result and %d that stop in the old build\n", old$version, new$version,
               length(outcome), sum(outcome == "result"), sum(outcome == "error")))
   cat(paste(names(old$packages), old$packages, collapse = "; "), "\n")
-  diff <- cb_compare(pick(old, "result"), pick(new, "result"), allow)
+  diff <- cb_compare(pick(old, "result"), pick(new, "result"), allow, change)
   if ("--print" %in% args) {
     shown <- cb_compare(pick(old, "printed"), pick(new, "printed"))
     cat(nrow(shown), "printouts changed\n")
@@ -272,6 +292,7 @@ cb_main <- function(args) {
     if (nrow(diff) > 60L) cat("... and", nrow(diff) - 60L, "more\n")
   } else {
     cat("No differences", if (length(allow)) paste0("apart from the allowed additions (", paste(allow, collapse = ", "), ")"), "\n")
+    if (length(change)) cat("Only the named values changed, and each named call changed.\n")
   }
   quit(status = if (nrow(diff)) 1L else 0L)
 }
