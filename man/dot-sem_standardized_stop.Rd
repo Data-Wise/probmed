@@ -12,8 +12,17 @@
 \description{
 \code{medfit::extract_mediation(standardized = TRUE)} puts standardized paths and residual SDs in the
 slots but keeps the raw residual variances, covariance matrix and data. Every method except the
-plug-in would mix the two scales. The extract has no flag for this, so the stored residual
-variances (\code{M~~M}) are compared with the residual SD slots. A labeled variance has another name
-and is not compared; a single-mediator extract then shows it by lacking \verb{m_<treatment>}.
+plug-in would mix the two scales. The extract has no flag for this, so three things are compared:
+}
+\details{
+\itemize{
+\item the stored residual variances (\code{M~~M}) with the residual SD slots;
+\item the stored paths (\code{M~X}, or \code{m_X} as a label) with the path slots;
+\item for a residual variance with a label, which has another name: the slot, multiplied by the variance of the
+variable, equals an estimate, and the slot itself equals none.
+}
+
+A single-mediator extract also shows it by lacking \verb{m_<treatment>}. medfit after 0.30.0 standardizes the estimates
+and the covariance matrix too; then nothing is mixed and these comparisons agree.
 }
 \keyword{internal}

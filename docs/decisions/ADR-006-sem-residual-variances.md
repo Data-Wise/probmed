@@ -53,14 +53,15 @@ Between the two sessions on 2026-12-31. These are working agreements; each relea
 
 ## Bugs found on the way
 
-All were reproduced on `1e8829ae` with medfit 0.29.0 and lavaan 0.7.4. None is fixed yet.
+All were reproduced on `1e8829ae` with medfit 0.29.0 and lavaan 0.7.4. The first is fixed; the others are open.
 
 | Bug | Effect | Where it goes |
 |---|---|---|
-| A standardized lavaan extract passes the guard when the paths are labeled `m_X`, `y_M`, `y_X` (treatment `X`, mediator `M`) and both residual variances have labels | **Wrong P_med:** 0.987 instead of 0.773 in our example, and no message about the scale | NEWS, known problems; fixed in 0.13.0 (decision 9), in `.sem_standardized_stop()` |
+| A standardized lavaan extract passes the guard when the paths are labeled `m_X`, `y_M`, `y_X` (treatment `X`, mediator `M`) and both residual variances have labels; with several mediators, labels on the residual variances are enough | **Wrong P_med:** 0.987 instead of 0.773 in our example, and no message about the scale | fixed in `.sem_standardized_stop()` (decision 9) |
 | `fit_sem()` extracts are not checked for a `sigma` that disagrees with its variance | An edited extract runs without a message | decision 4 covers the default method |
 | lavaan fits with one label for both variances (`M ~~ v*M`, `Y ~~ v*Y`) stop with "Rename the conflicting variables" | The advice does not fit: the name is a label | message only |
 | `scripts/compare-builds.R`: calls share their arguments | Some calls labeled as seeded run without a seed, and all `X:M` calls use `outcome_treatment = "x_ref"`, so the script covers less than its labels say | acceptance 3 of the spec |
+| Six test failures in `test-sem-extracts.R` with medfit's development version 0.30.0.9000, before and after the fix | It standardizes the covariance matrix too, so the default method is right for some standardized extracts where the tests expect a stop | to do before medfit 0.31.0 |
 | The spec up to rev 4 claimed coverage for lavaan fits with missing values and for a shared label | `pmed()` stops for both | corrected in rev 5 |
 
 ## Review record

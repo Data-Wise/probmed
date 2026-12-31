@@ -270,9 +270,15 @@ NULL
 #'
 #' `medfit::extract_mediation(standardized = TRUE)` puts standardized paths and residual SDs in the
 #' slots but keeps the raw residual variances, covariance matrix and data. Every method except the
-#' plug-in would mix the two scales. The extract has no flag for this, so the stored residual
-#' variances (`M~~M`) are compared with the residual SD slots. A labeled variance has another name
-#' and is not compared; a single-mediator extract then shows it by lacking `m_<treatment>`.
+#' plug-in would mix the two scales. The extract has no flag for this, so three things are compared:
+#'
+#' * the stored residual variances (`M~~M`) with the residual SD slots;
+#' * the stored paths (`M~X`, or `m_X` as a label) with the path slots;
+#' * for a residual variance with a label, which has another name: the slot, multiplied by the variance of the
+#'   variable, equals an estimate, and the slot itself equals none.
+#'
+#' A single-mediator extract also shows it by lacking `m_<treatment>`. medfit after 0.30.0 standardizes the estimates
+#' and the covariance matrix too; then nothing is mixed and these comparisons agree.
 #' @param extract A `MediationData` or `ParallelMediationData` extract.
 #' @keywords internal
 .sem_standardized_stop <- function(extract, method) {
@@ -290,6 +296,25 @@ NULL
            sds[[2L]][1L])
   stored <- unname(est[paste0(vars, "~~", vars)])
   mixed <- any(abs(stored - sds^2) > 1e-8 * abs(stored), na.rm = TRUE)
+  slots <- if (parallel) c(extract@a_paths, extract@b_paths) else c(extract@a_path, extract@b_path)
+  paths <- c(paste0(meds, "~", extract@treatment), paste0(extract@outcome, "~", meds))
+  if (length(slots) == length(paths)) {
+    mixed <- mixed || any(abs(est[paths] - slots) > 1e-8 * abs(est[paths]), na.rm = TRUE)
+    if (!parallel) {
+      own <- est[c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))]
+      mixed <- mixed || any(abs(own - slots) > 1e-8 * abs(own), na.rm = TRUE)
+    }
+  }
+  if (!mixed && is.data.frame(extract@data)) {
+    is_estimate <- function(value) any(abs(est - value) <= 1e-6 * abs(value), na.rm = TRUE)
+    mixed <- any(vapply(which(is.na(stored) & is.finite(sds)), function(i) {
+      column <- extract@data[[vars[i]]]
+      if (!is.numeric(column)) return(FALSE)
+      # The divisor of maximum likelihood, as in the fit.
+      variance <- mean((column - mean(column))^2)
+      is.finite(variance) && !is_estimate(sds[i]^2) && is_estimate(sds[i]^2 * variance)
+    }, NA))
+  }
   advice <- paste0(
     "Use method = \"plugin\", or standardize the columns before fitting the model and extract ",
     "with standardized = FALSE (GitHub #241)."

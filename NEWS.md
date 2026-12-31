@@ -7,10 +7,7 @@
 * `"nonparametric_bootstrap"` with several mediators needs the correlation in every resample. With few rows and many covariates, some resamples have too few distinct rows for that and count as failed, and with more than 1% of them the interval is missing. Use the default method there.
 * `"nonparametric_bootstrap"` and `"mbco"` with several mediators stop for every `lm()` model without an intercept, as the help says. With centered variables they ran, with an intercept added.
 * `diagnostics$parallel` has the new `residual_covariance` (`"data"` or `"independent"`) and, for the default method, `draw_matrix`. `se_ratio` and `interval_too_narrow` are there only with `"mbco"`.
-
-## Known problems
-
-* **Standardized lavaan extracts can give a wrong P_med with the default method.** It normally stops for `extract_mediation(standardized = TRUE)`, but not when the lavaan model labels its paths `m_X`, `y_M` and `y_X` (for a treatment `X` and a mediator `M`) and also labels both residual variances. P_med was then 0.987 instead of 0.773 in our example. Extract without `standardized = TRUE`. Earlier versions have the same problem.
+* **Standardized lavaan extracts with labels gave wrong results.** `pmed()` works with `extract_mediation(standardized = TRUE)` only for `method = "plugin"` and stops for the other methods, because medfit up to 0.30.0 keeps the raw covariance matrix. Labels could hide such an extract: with several mediators, labels on all residual variances were enough, and with one mediator the paths also needed the labels `m_X`, `y_M` and `y_X` (for a treatment `X` and a mediator `M`). The default method then mixed two scales without saying so: in one example P_med was 0.987 instead of 0.773, in another the interval was much too wide. `pmed()` now stops for these too. **Rerun such results** without `standardized = TRUE`.
 
 # probmed 0.12.0
 

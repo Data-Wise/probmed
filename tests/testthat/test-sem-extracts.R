@@ -83,6 +83,58 @@ test_that("each residual SD of a parallel extract is compared with its variance 
   }
 })
 
+# Labels hide the raw variances and paths by which a standardized extract is recognized. medfit after 0.30.0 also
+# standardizes the estimates and the covariance matrix; the default method is right there and need not stop.
+sem_labeled <- list(
+  "path and variance labels" = list("M ~ m_X*X\nY ~ y_M*M + y_X*X\nM ~~ v*M\nY ~~ w*Y", "M"),
+  "variance labels" = list("M ~ X\nM2 ~ X\nY ~ M + M2 + X\nM ~~ v*M\nM2 ~~ u*M2\nY ~~ w*Y", c("M", "M2")),
+  "labels everywhere" = list(paste0("M ~ a1*X\nM2 ~ a2*X\nY ~ b1*M + b2*M2 + X\n",
+                                    "M ~~ v*M\nM2 ~~ u*M2\nY ~~ w*Y"), c("M", "M2"))
+)
+
+test_that("labels do not hide a standardized extract", {
+  skip_if_not_installed("lavaan")
+  # Far from unit variance, so that the two scales differ.
+  d <- sem_data()
+  d$M <- 3 * d$M
+  d$Y <- 5 * d$Y
+  for (k in names(sem_labeled)) {
+    model <- sem_labeled[[k]][[1L]]
+    meds <- sem_labeled[[k]][[2L]]
+    raw <- sem_extract(model, d, mediator = meds)
+    expect_no_error(.sem_standardized_stop(raw, "parametric_bootstrap"))
+    res <- sem_pmed(raw, method = "parametric_bootstrap", n_boot = 200, seed = 1)
+    expect_equal(res@estimate, sem_closed_lm(d, meds), tolerance = 0.02, info = k)
+
+    std <- sem_extract(model, d, standardized = TRUE, mediator = meds)
+    skip_if(isTRUE(all.equal(std@estimates[["v"]], (if (length(meds) > 1L) std@sigma_mediators[1L] else std@sigma_m)^2)),
+            "this medfit standardizes the estimates too")
+    expect_error(sem_pmed(std, method = "parametric_bootstrap", n_boot = 5, seed = 1),
+                 "standardized coefficients", info = k)
+  }
+})
+
+test_that("named raw paths show a standardized extract without data", {
+  skip_if_not_installed("lavaan")
+  for (k in c("path and variance labels", "variance labels")) {
+    meds <- sem_labeled[[k]][[2L]]
+    std <- sem_extract(sem_labeled[[k]][[1L]], sem_data(), standardized = TRUE, mediator = meds)
+    sigma_m <- if (length(meds) > 1L) std@sigma_mediators[1L] else std@sigma_m
+    skip_if(isTRUE(all.equal(std@estimates[["v"]], sigma_m^2)), "this medfit standardizes the estimates too")
+    std@data <- NULL
+    expect_error(.sem_standardized_stop(std, "parametric_bootstrap"), "standardized coefficients", info = k)
+  }
+})
+
+test_that("a fixed or labeled residual variance is not taken for a standardized one", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  for (extra in c("Y ~~ 1*Y", "M ~~ 1*M", "M ~~ v*M", "M ~~ v*M\nY ~~ w*Y\nv == 2*w", "Y ~~ w*Y\nw == 1")) {
+    ext <- suppressWarnings(sem_extract(paste0("M ~ a*X + g*C\nY ~ b*M + X + C\n", extra), d))
+    expect_no_error(.sem_standardized_stop(ext, "parametric_bootstrap"))
+  }
+})
+
 test_that("the plug-in estimate of a standardized extract is that of standardized columns", {
   skip_if_not_installed("lavaan")
   d <- sem_data()
@@ -129,8 +181,12 @@ test_that("a standardized extract with a labeled residual variance stops (#241)"
   expect_false(any(c("M~~M", "Y~~Y") %in% names(ext@estimates)))
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
     expect_error(sem_pmed(ext, method = m, n_boot = 5, seed = 1),
-                 "no coefficient named `m_X`", info = m)
+                 "standardized coefficients", info = m)
   }
+  # Without the raw paths and the data, the missing `m_X` still shows it.
+  keep <- !grepl("~", names(ext@estimates), fixed = TRUE)
+  S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep], data = NULL)
+  expect_error(.sem_standardized_stop(ext, "parametric_bootstrap"), "no coefficient named `m_X`")
 })
 
 test_that("a raw extract with a labeled residual variance runs", {
@@ -162,9 +218,10 @@ test_that("a covariate in one equation only is named too (#242)", {
 
 test_that("a missing path is not blamed on covariates (#242)", {
   skip_if_not_installed("lavaan")
-  # Labels hide this standardized extract from the #241 stop (a documented limit).
-  ext <- sem_extract("M ~ m_X * X\nY ~ y_M * M + X\nM ~~ vm * M\nY ~~ vy * Y", sem_data(),
-                     standardized = TRUE)
+  # An extract that lost its direct effect.
+  ext <- sem_extract(sem_single, sem_data())
+  keep <- names(ext@estimates) != "y_X"
+  S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep])
   err <- expect_error(sem_pmed(ext, method = "model_bootstrap", n_boot = 5, seed = 1),
                       "no coefficient for `X`")
   expect_match(conditionMessage(err), "standardized = FALSE", fixed = TRUE)
