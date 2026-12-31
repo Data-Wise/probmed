@@ -126,6 +126,72 @@ test_that("named raw paths show a standardized extract without data", {
   }
 })
 
+test_that("labels do not hide a standardized extract of another estimator, or without a direct path", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  d$M <- 3 * d$M
+  d$Y <- 5 * d$Y
+  d$w <- rep(1:2, 200)
+  meds <- c("M", "M2")
+  every <- sem_labeled[["labels everywhere"]][[1L]]
+  direct <- sub("b2*M2 + X", "b2*M2 + cc*X", every, fixed = TRUE)
+  none <- sub("b2*M2 + X", "b2*M2", every, fixed = TRUE)
+  runs <- list(
+    wishart = function(s) sem_extract(every, d, standardized = s, mediator = meds, likelihood = "wishart"),
+    weights = function(s) sem_extract(every, d, standardized = s, mediator = meds, sampling.weights = "w"),
+    "labeled direct path" = function(s) sem_extract(direct, d, standardized = s, mediator = meds, likelihood = "wishart"),
+    "no direct path" = function(s) sem_extract(none, d, standardized = s, mediator = meds, likelihood = "wishart")
+  )
+  for (k in names(runs)) {
+    raw <- suppressWarnings(runs[[k]](FALSE))
+    expect_no_error(.sem_standardized_stop(raw, "parametric_bootstrap"))
+    std <- suppressWarnings(runs[[k]](TRUE))
+    skip_if(isTRUE(all.equal(std@estimates[["v"]], std@sigma_mediators[1L]^2)), "this medfit standardizes the estimates too")
+    expect_error(.sem_standardized_stop(std, "parametric_bootstrap"), "standardized coefficients", info = k)
+  }
+})
+
+test_that("the covariance row finds a path that a label hides", {
+  skip_if_not_installed("lavaan")
+  d <- sem_data()
+  d$Y <- 5 * d$Y
+  # One labeled and one fixed variance: too few labels for the other sign.
+  model <- "M ~ m_X*X\nY ~ y_M*M + y_X*X\nM ~~ v*M\nY ~~ 25*Y"
+  expect_no_error(.sem_standardized_stop(sem_extract(model, d), "parametric_bootstrap"))
+  std <- sem_extract(model, d, standardized = TRUE)
+  skip_if(isTRUE(all.equal(std@estimates[["v"]], std@sigma_m^2)), "this medfit standardizes the estimates too")
+  expect_error(.sem_standardized_stop(std, "parametric_bootstrap"), "standardized coefficients")
+
+  # Parameters that share a row, by a constraint or because both are fixed, are not another scale.
+  raw <- sem_extract(sem_single, d)
+  sds <- c(raw@sigma_m, raw@sigma_y)
+  own <- match(c("a", "M~X"), names(raw@estimates))
+  other <- match("Y~X", names(raw@estimates))
+  tied <- raw
+  tied@vcov[other, ] <- raw@vcov[own[1L], ]
+  tied@vcov[, other] <- tied@vcov[other, ]
+  tied@vcov[c(own, other), c(own, other)] <- raw@vcov[own[1L], own[1L]]
+  expect_identical(unname(tied@vcov[other, ]), unname(tied@vcov[own[1L], ]))
+  expect_false(.hidden_standardized(tied, sds))
+  fixed <- raw
+  zero <- match(c("a", "M~~M"), names(raw@estimates))
+  fixed@vcov[zero, ] <- fixed@vcov[, zero] <- 0
+  expect_false(.hidden_standardized(fixed, sds))
+})
+
+test_that("a raw fit with standardized columns, a constraint or a fixed parameter is not stopped", {
+  skip_if_not_installed("lavaan")
+  z <- as.data.frame(scale(sem_data()))
+  ok <- function(...) expect_no_error(.sem_standardized_stop(suppressWarnings(sem_extract(...)), "parametric_bootstrap"))
+  # X~~X is the variance with divisor n, and so is the scale of the columns.
+  ok("M ~ X\nY ~ X + M\nY ~~ 1*Y", z, fixed.x = FALSE)
+  # Two parameters with the same covariance row and other values.
+  ok("M ~ a*X\nY ~ b*M + cc*X\nb == a + 0.5", sem_data())
+  # Rows of zeros.
+  ok("M ~ X\nY ~ M + 0*X\nM ~~ v*M\nv == 1", sem_data())
+  ok("M ~ X\nY ~ M + X\nM ~~ 1*M\nY ~~ 1*Y", sem_data())
+})
+
 test_that("a fixed or labeled residual variance is not taken for a standardized one", {
   skip_if_not_installed("lavaan")
   d <- sem_data()
@@ -183,8 +249,8 @@ test_that("a standardized extract with a labeled residual variance stops (#241)"
     expect_error(sem_pmed(ext, method = m, n_boot = 5, seed = 1),
                  "standardized coefficients", info = m)
   }
-  # Without the raw paths and the data, the missing `m_X` still shows it.
-  keep <- !grepl("~", names(ext@estimates), fixed = TRUE)
+  # Without the raw paths and the labels, the missing `m_X` still shows it.
+  keep <- !grepl("~|^v[my]$", names(ext@estimates))
   S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep], data = NULL)
   expect_error(.sem_standardized_stop(ext, "parametric_bootstrap"), "no coefficient named `m_X`")
 })

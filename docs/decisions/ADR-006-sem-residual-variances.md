@@ -57,7 +57,7 @@ All were reproduced on `1e8829ae` with medfit 0.29.0 and lavaan 0.7.4. The first
 
 | Bug | Effect | Where it goes |
 |---|---|---|
-| A standardized lavaan extract passes the guard when the paths are labeled `m_X`, `y_M`, `y_X` (treatment `X`, mediator `M`) and both residual variances have labels; with several mediators, labels on the residual variances are enough | **Wrong P_med:** 0.987 instead of 0.773 in our example, and no message about the scale | fixed in `.sem_standardized_stop()` (decision 9) |
+| A standardized lavaan extract passes the guard when the paths are labeled `m_X`, `y_M`, `y_X` (treatment `X`, mediator `M`) and both residual variances have labels; with several mediators, labels on the residual variances are enough | **Wrong P_med:** 0.987 instead of 0.773 in our example, and no message about the scale | fixed in `.sem_standardized_stop()` (decision 9). A first fix compared values and was wrong in Codex's review of the code; the covariance row now identifies the path. Still hidden, on purpose: a model whose paths are all exactly 0, because a check for it would stop right models |
 | `fit_sem()` extracts are not checked for a `sigma` that disagrees with its variance | An edited extract runs without a message | decision 4 covers the default method |
 | lavaan fits with one label for both variances (`M ~~ v*M`, `Y ~~ v*Y`) stop with "Rename the conflicting variables" | The advice does not fit: the name is a label | message only |
 | `scripts/compare-builds.R`: calls share their arguments | Some calls labeled as seeded run without a seed, and all `X:M` calls use `outcome_treatment = "x_ref"`, so the script covers less than its labels say | acceptance 3 of the spec |

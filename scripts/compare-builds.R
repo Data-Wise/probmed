@@ -92,7 +92,8 @@ cb_compare <- function(old, new, allow = character(), change = list()) {
     expected <- as.character(unlist(lapply(rules, function(r) r$paths)))
     moved <- changed[vapply(changed, cb_allowed, logical(1), allow = expected)]
     changed <- setdiff(changed, moved)
-    still <- if (length(rules) && !length(moved) && ends[1] == "result") row("", "no expected change")
+    # Other random numbers alone are not a changed result.
+    still <- if (length(rules) && !length(setdiff(sub("[$].*", "", moved), c("rng", "next_draws"))) && ends[1] == "result") row("", "no expected change")
     added <- setdiff(names(b), names(a))
     added <- added[!vapply(added, cb_allowed, logical(1), allow = allow)]
     do.call(rbind, c(list(none), list(still), lapply(changed, row, "changed"), lapply(setdiff(names(a), names(b)), row, "lost"),

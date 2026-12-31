@@ -94,6 +94,10 @@ test_that("a named value may change in the named calls only, and then it must", 
   expect_identical(cb_compare(two(1, 1), two(2, 2), change = rule)$case, "bb / boot")
   expect_identical(cb_compare(two(1, 1), two(1, 1), change = rule)$what, "no expected change")
   expect_error(cb_change_rule("gg"), "CALLS")
+  # Other random numbers alone are not the expected change of a result.
+  moved <- function(n) list("gg / boot" = list("<outcome>" = "result", ci = 1, rng = n, next_draws = n))
+  rule <- list(cb_change_rule("^gg::ci,rng,next_draws"))
+  expect_identical(cb_compare(moved(1), moved(2), change = rule)$what, "no expected change")
 })
 
 test_that("each call keeps its own arguments", {
