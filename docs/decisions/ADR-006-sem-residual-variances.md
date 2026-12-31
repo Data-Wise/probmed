@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed 2026-12-31. The table under "Decisions" says which parts the author has accepted. Nothing here is built, and nothing authorizes a release, a CRAN submission or a manuscript submission.
+Proposed 2026-12-31; the author answered the open items the same day (`docs/ideas/GRILL-sem-residual-variances-2026-12-31.md`). The table under "Decisions" says which parts the author has accepted. Nothing here is built, and nothing authorizes a release, a CRAN submission or a manuscript submission.
 
 ## Date
 
@@ -22,15 +22,16 @@ For `lm()` and `glm()` fits the degrees of freedom are known. For SEM fits (lava
 | 2 | All model types with a Gaussian variable draw their residual variances, not only those with two | accepted 2026-12-30 |
 | 3 | An SEM variance is identified by its name, never searched by its value. Otherwise it stays fixed, with a warning | accepted 2026-12-31, subject to the reviews |
 | 4 | The named estimate must also equal the stored `sigma^2`, with a standard error above 0 and more than 2 degrees of freedom | proposed, from the reviews |
-| 5 | SEM fits are part of 0.13.0 | **open** |
-| 6 | 0.13.0 does not wait for medfit | accepted 2026-12-31, with 3 |
-| 7 | medfit records the source of each residual variance | **open**, the author decides |
-| 8 | probmed respects a covariance of two mediators that the user states as 0 in medfit | **open**: whether, and in which version |
+| 5 | SEM fits are part of 0.13.0, with their limits stated | accepted 2026-12-31 |
+| 6 | The variance work does not wait for medfit | accepted 2026-12-31, with 3 |
+| 7 | medfit records the source of each residual variance, in the same release as `residual_cov`. 0.13.0 uses the record if it is on medfit's `dev` in time, and does not wait for it | accepted 2026-12-31 |
+| 8 | probmed respects a covariance of two mediators that the user states as 0 in medfit, in 0.13.0. For this, 0.13.0 waits for reviewed code on medfit's `dev`, not for its release | accepted 2026-12-31 |
+| 9 | The bug with standardized lavaan extracts is fixed in 0.13.0, without a patch release | accepted 2026-12-31 |
 
 ## Alternatives considered
 
 - **Find a labeled variance by its value** (rev 4 of the spec). Rejected: it takes a wrong parameter without a message. With `Y ~~ 1*Y` it found a covariate path that was 1 after a change of units, and `X~~X` for a balanced treatment of -1 and 1.
-- **Leave SEM fits out until medfit records the source** (Codex Astra). Safer, because a name is no proof: a path with the label `"M~~M"` that equals the variance passes. Not recommended: that case is contrived, and SEM intervals would stay at 77% to 89% coverage in the simulated cases, against 82% to 94%.
+- **Leave SEM fits out until medfit records the source** (Codex Astra). Safer, because a name is no proof: a path with the label `"M~~M"` that equals the variance passes. Not chosen: that case is contrived, and SEM intervals would stay at 77% to 89% coverage in the simulated cases, against 82% to 94%.
 - **Stop when the variance cannot be identified.** Rejected: it breaks right models that run today, such as those with a fixed variance.
 - **Draw from the stored data by least squares instead.** Rejected: it gives uncertainty to variances that the model fixes, and ignores weights, clusters and constraints.
 
@@ -56,7 +57,7 @@ All were reproduced on `1e8829ae` with medfit 0.29.0 and lavaan 0.7.4. None is f
 
 | Bug | Effect | Where it goes |
 |---|---|---|
-| A standardized lavaan extract passes the guard when the paths are labeled `m_X`, `y_M`, `y_X` (treatment `X`, mediator `M`) and both residual variances have labels | **Wrong P_med:** 0.987 instead of 0.773 in our example, and no message about the scale | NEWS, known problems; needs a fix in `.sem_standardized_stop()` |
+| A standardized lavaan extract passes the guard when the paths are labeled `m_X`, `y_M`, `y_X` (treatment `X`, mediator `M`) and both residual variances have labels | **Wrong P_med:** 0.987 instead of 0.773 in our example, and no message about the scale | NEWS, known problems; fixed in 0.13.0 (decision 9), in `.sem_standardized_stop()` |
 | `fit_sem()` extracts are not checked for a `sigma` that disagrees with its variance | An edited extract runs without a message | decision 4 covers the default method |
 | lavaan fits with one label for both variances (`M ~~ v*M`, `Y ~~ v*Y`) stop with "Rename the conflicting variables" | The advice does not fit: the name is a label | message only |
 | `scripts/compare-builds.R`: calls share their arguments | Some calls labeled as seeded run without a seed, and all `X:M` calls use `outcome_treatment = "x_ref"`, so the script covers less than its labels say | acceptance 3 of the spec |

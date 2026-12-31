@@ -1,6 +1,6 @@
 # SPEC: the default method draws the residual standard deviations, one mediator
 
-Status: **rev 5 (2026-12-31).** Not built. Decisions 1 and 2 were approved on 2026-12-30. The author agreed on 2026-12-31 to find an SEM variance by its name only; rev 5 tightens that rule after four reviews, and decision 3 is open again because one reviewer would leave SEM fits out. It follows decision 2 of `tasks/SPEC-correlated-mediators-2026-12-30.md`: a short spec of its own, in the same release (0.13.0).
+Status: **rev 5 (2026-12-31).** Not built. Decisions 1 and 2 were approved on 2026-12-30. The author agreed on 2026-12-31 to find an SEM variance by its name only; rev 5 tightens that rule after four reviews. Decision 3 was taken on 2026-12-31. It follows decision 2 of `tasks/SPEC-correlated-mediators-2026-12-30.md`: a short spec of its own, in the same release (0.13.0).
 
 ## Problem
 
@@ -137,11 +137,18 @@ For each draw, the default method also draws the residual variance of each Gauss
 
 1. **`evaluator = "simulate"` keeps the SDs fixed** (recommended). Its purpose is to give the results of 0.8.0, and the comparison with the manuscript uses it. Its help then says that its P_med intervals are too narrow for strong effects. The alternative is to draw them there too, which gives up that purpose.
 2. **All model types with a Gaussian variable** (recommended), or only those with two Gaussian variables, where the fault is large.
-3. **SEM fits in 0.13.0, by the rule above** (recommended; the author agreed to the name-only rule on 2026-12-31, before the reviews of it were in). Without it their intervals stay as they are: 77% to 89% in the last table, against 82% to 94%. The alternative (Codex Astra) is to change only `lm()` and `glm()` fits until medfit records where each variance comes from, because a name is no proof. The case that still passes needs a path with the label `"M~~M"` whose estimate equals the variance to 6 digits.
+3. **SEM fits in 0.13.0, by the rule above** (accepted 2026-12-31, after the reviews). Without it their intervals stay as they are: 77% to 89% in the last table, against 82% to 94%. The alternative (Codex Astra) is to change only `lm()` and `glm()` fits until medfit records where each variance comes from, because a name is no proof. The case that still passes needs a path with the label `"M~~M"` whose estimate equals the variance to 6 digits.
 
-## For medfit, not needed for 0.13.0
+## Also in 0.13.0
 
-A record per residual variance would let labeled variances be drawn and end the warning for fixed ones: the position in `@estimates`; free, fixed, or on a bound; whether another equation shares it or a constraint ties it; and whether the extract is standardized. Intervals of models with a labeled variance then change once more, with the same version of probmed; NEWS says so at that time. The medfit session waits for this result; whether medfit adds it is the author's decision.
+Decided on 2026-12-31, see `docs/decisions/ADR-006-sem-residual-variances.md`:
+
+- **A fix for standardized lavaan extracts,** in a commit of its own. `.sem_standardized_stop()` also stops when `a_path` or `b_path` differs from the coefficient with its name. Test: the model with the labels `m_X`, `y_M`, `y_X` and both variances labeled stops with the default method, and the same model without `standardized = TRUE` still gives its value.
+- **A stated covariance of 0 between two mediators** gets a short spec of its own.
+
+## For medfit, used if it is ready in time
+
+A record per residual variance would let labeled variances be drawn and end the warning for fixed ones: the position in `@estimates`; free, fixed, or on a bound; whether another equation shares it or a constraint ties it; and whether the extract is standardized. Intervals of models with a labeled variance then change once more, with the same version of probmed; NEWS says so at that time. The author wants it in the same medfit release as `residual_cov`. 0.13.0 uses it if it is on medfit's `dev` in time; the rule by name stays for extracts without it.
 
 ## For the manuscript
 
