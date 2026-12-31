@@ -20,8 +20,10 @@ rs_pmed <- function(extract, ..., n_boot = 50L, seed = 3) {
 }
 rs_status <- function(result) result@diagnostics$residual_sd
 rs_closed <- function(a, b, sm, sy) stats::pnorm(a * b / sqrt(2 * (b^2 * sm^2 + sy^2)))
+# medfit before 0.27.0 has no record of the fits.
+rs_records <- function() S7::prop_exists(rs_extract(), "equations")
 rs_no_record <- function(extract) {
-  extract@equations <- NULL
+  if (S7::prop_exists(extract, "equations")) extract@equations <- NULL
   extract
 }
 
@@ -33,8 +35,10 @@ test_that("the drawn variances follow chi-square with the degrees of freedom of 
   d$Y[4] <- NA
   ex <- suppressWarnings(rs_extract(d, M ~ X + C, Y ~ X + M + C, data = d))
   plan <- .residual_sd_plan(ex)
-  # 12 rows and 3 coefficients; 11 rows and 4 coefficients.
-  expect_identical(c(plan$m$df, plan$y$df), c(9, 7))
+  # 12 rows and 3 coefficients; 11 rows and 4 coefficients. Without records both have the complete rows, and pmed() stops
+  # because the refit then differs.
+  expect_identical(c(plan$m$df, plan$y$df), if (rs_records()) c(9, 7) else c(8, 7))
+  if (!rs_records()) expect_error(suppressWarnings(rs_pmed(ex)), "refit")
   set.seed(1)
   s <- .draw_residual_sds(plan, 20000L)
   for (eq in c("m", "y")) {
@@ -104,7 +108,7 @@ test_that("the outcome's rows count when its missing values are hidden", {
   d$Y[1:15] <- NA
   ex <- suppressWarnings(medfit::extract_mediation(stats::lm(M ~ X, d), model_y = stats::lm(Y ~ X + M, d),
                                                    treatment = "X", mediator = "M"))
-  expect_identical(.residual_sd_plan(ex)$y$df, 42)
+  if (rs_records()) expect_identical(.residual_sd_plan(ex)$y$df, 42)
   # Without the record nothing shows that the outcome model had fewer rows.
   old <- rs_no_record(ex)
   expect_false("Y" %in% names(old@data))
