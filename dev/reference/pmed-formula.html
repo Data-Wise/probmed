@@ -346,9 +346,14 @@ is integrated numerically (error below 4e-9, so below 2e-9 in P_med).</p></li>
 extract: corrected for the degrees of freedom from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, maximum-likelihood values from lavaan. The
 draws of the nonparametric and model bootstraps use the corrected SDs of their own refits, also for a lavaan
 extract. <code>"mbco"</code> uses maximum-likelihood variances, so its estimate can differ slightly from the plug-in.</p>
+<p>The parametric bootstrap also draws the residual variance of each Gaussian equation: <code>sigma^2</code> times a chi-square
+divided by its degrees of freedom. <code>diagnostics$residual_sd</code> says which SDs were drawn. This assumes the same residual
+variance at all treatment levels. When an SD cannot be drawn it stays fixed, with a warning, and the P_med interval can be
+too narrow.</p>
 <p>With <code>evaluator = "simulate"</code> each value of P_med comes from <code>n_sim</code> simulated pairs of outcomes, as in earlier
 versions. The simulation error makes the intervals of the parametric and nonparametric bootstraps too wide,
-most of all in large samples. Use it to reproduce earlier results. <code>"mbco"</code> and models with several mediators
+most of all in large samples. The parametric bootstrap then also keeps the residual SDs fixed, which makes its
+intervals too narrow for strong effects. Use it to reproduce earlier results. <code>"mbco"</code> and models with several mediators
 always compute P_med from a formula, so <code>"simulate"</code> stops there.</p>
 <p>If a coefficient product is too large to be represented, P_med cannot be computed. The plug-in, the parametric
 bootstrap and the estimate of the model bootstrap then stop; a refit counts as a draw that is not valid.
@@ -414,12 +419,12 @@ bootstrap and the estimate of the model bootstrap then stop; a refit counts as a
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: Probability of Mediated Shift</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.575 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.528 ,  0.616 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.576 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.53 ,  0.618 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.149 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.052 ,  0.242 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.0541 ,  0.25 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>

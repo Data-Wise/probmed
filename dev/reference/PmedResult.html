@@ -183,7 +183,8 @@ the outcome of the refit check of <code><a href="pmed.html">pmed()</a></code>: <
 <code>evaluator</code> says how P_med was computed, <code>"exact"</code> or <code>"simulate"</code>, and, except for <code>"mbco"</code>
 and several mediators, <code>n_sim</code> is the number of simulated pairs (<code>NA</code> when exact).
 Results saved by versions before 0.9.0 have no <code>evaluator</code>; theirs were simulated, except for
-<code>"mbco"</code> and several mediators. With several mediators,
+<code>"mbco"</code> and several mediators. For the parametric bootstrap with one mediator, <code>residual_sd</code> says for each Gaussian
+equation, <code>m</code> and <code>y</code>, whether its residual SD was <code>"drawn"</code> or <code>"fixed"</code> (since 0.13.0). With several mediators,
 <code>diagnostics$parallel</code> says how the residual correlation of the mediators was used: <code>residual_covariance</code> is <code>"data"</code>
 or <code>"independent"</code> (with the <code>reason</code>), and <code>draw_matrix</code> names the covariance matrix the default method drew from.</p></dd>
 

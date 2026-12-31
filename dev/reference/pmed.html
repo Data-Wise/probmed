@@ -171,7 +171,7 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
 
 
-<p>Available inference methods via <code>method</code> argument:</p><ul><li><p><code>"parametric_bootstrap"</code> (default): Draw coefficients from a fitted normal approximation</p></li>
+<p>Available inference methods via <code>method</code> argument:</p><ul><li><p><code>"parametric_bootstrap"</code> (default): Draw coefficients from a fitted normal approximation, and the residual variances</p></li>
 <li><p><code>"nonparametric_bootstrap"</code>: Resample rows and refit both equations</p></li>
 <li><p><code>"model_bootstrap"</code>: Simulate responses and refit both equations</p></li>
 <li><p><code>"mbco"</code>: Invert a likelihood-ratio test for Gaussian models</p></li>
@@ -210,7 +210,7 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.551 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.531 ,  0.573 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.531 ,  0.572 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.201 </span>
@@ -234,7 +234,7 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ====================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.551 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.531 ,  0.573 ]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: [ 0.531 ,  0.572 ]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Indirect Effect (outcome scale):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate: 0.201 </span>
@@ -252,9 +252,9 @@ rows on a laptop. Fewer draws (<code>n_boot</code>) shorten it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap Distribution:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5197  0.5435  0.5499  0.5506  0.5569  0.5845 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5190  0.5432  0.5503  0.5509  0.5571  0.5872 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01064123 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Standard Error: 0.01083057 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Source: stats::glm </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sample size: 200 </span>

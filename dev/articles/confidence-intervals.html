@@ -150,14 +150,13 @@
 <tr class="even">
 <td>Gaussian M and Y, default</td>
 <td><code>"parametric_bootstrap"</code></td>
-<td>Fast; samples from N(theta, Sigma)</td>
+<td>Fast; samples the coefficients from N(theta, Sigma) and the residual variances</td>
 </tr>
 <tr class="odd">
-<td>Gaussian M and Y, <span class="math inline">\(P_{med}\)</span> above about .8 or below about .2</td>
+<td>lavaan fit with few rows for its covariates</td>
 <td>
-<code>"nonparametric_bootstrap"</code> or <code>"mbco"</code>
-</td>
-<td>The default interval for <span class="math inline">\(P_{med}\)</span> is too narrow there: it held a true .91 in 90% of 1,000 simulated data sets</td>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits with the default</td>
+<td>The default intervals of an SEM fit are too narrow there: 82% coverage with 20 rows, three covariates and a strong effect</td>
 </tr>
 <tr class="even">
 <td>Normality questionable</td>
@@ -201,7 +200,7 @@
 </section><section class="level2"><h2 id="percentile-bootstrap">Percentile bootstrap<a class="anchor" aria-label="anchor" href="#percentile-bootstrap"></a>
 </h2>
 <p>The parametric and nonparametric bootstraps report percentiles of their draws. Use at least 1000 draws, and report <code>n_boot</code> and the seed.</p>
-<p>The table shows how often the 95% <span class="math inline">\(P_{med}\)</span> intervals of the three bootstraps contained the true value: 2,000 datasets per cell, a Gaussian outcome, standard error about .005. A percentage in parentheses is the share of datasets that gave an interval, when it was not all of them.</p>
+<p>The table shows how often the 95% <span class="math inline">\(P_{med}\)</span> intervals of the three bootstraps contained the true value: 2,000 datasets per cell, a Gaussian outcome, standard error about .005. For the parametric column the residual SDs were kept fixed, as the default method did then; now it draws them, and the intervals for a Gaussian variable are a little wider. A percentage in parentheses is the share of datasets that gave an interval, when it was not all of them.</p>
 <table class="table caption-top">
 <thead><tr class="header">
 <th>Design</th>

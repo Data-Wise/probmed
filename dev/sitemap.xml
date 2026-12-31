@@ -60,6 +60,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-factor_dummy_sources.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-family_label.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-fit_rounding.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/dot-hidden_standardized.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-ie_result.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-inaccurate_fit_stop.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/dot-is_gaussian.html</loc></url>
@@ -225,6 +226,7 @@
 <url><loc>https://data-wise.github.io/probmed/dev/reference/probmed-sensitivity.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/product-column.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/refit-check.html</loc></url>
+<url><loc>https://data-wise.github.io/probmed/dev/reference/residual-sd.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/result-limits.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/sensitivity_catalog.html</loc></url>
 <url><loc>https://data-wise.github.io/probmed/dev/reference/sensitivity_info.html</loc></url>

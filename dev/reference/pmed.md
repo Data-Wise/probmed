@@ -97,7 +97,7 @@ laptop. Fewer draws (`n_boot`) shorten it.
 Available inference methods via `method` argument:
 
 - `"parametric_bootstrap"` (default): Draw coefficients from a fitted
-  normal approximation
+  normal approximation, and the residual variances
 
 - `"nonparametric_bootstrap"`: Resample rows and refit both equations
 
@@ -144,7 +144,7 @@ print(result)
 #> ====================================
 #> 
 #> Estimate: 0.551 
-#> 95% CI: [ 0.531 ,  0.573 ]
+#> 95% CI: [ 0.531 ,  0.572 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.201 
@@ -168,7 +168,7 @@ summary(result)
 #> ====================================
 #> 
 #> Estimate: 0.551 
-#> 95% CI: [ 0.531 ,  0.573 ]
+#> 95% CI: [ 0.531 ,  0.572 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.201 
@@ -186,9 +186,9 @@ summary(result)
 #> 
 #> Bootstrap Distribution:
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.5197  0.5435  0.5499  0.5506  0.5569  0.5845 
+#>  0.5190  0.5432  0.5503  0.5509  0.5571  0.5872 
 #> 
-#> Standard Error: 0.01064123 
+#> Standard Error: 0.01083057 
 #> 
 #> Source: stats::glm 
 #> Sample size: 200 

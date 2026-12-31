@@ -13,14 +13,38 @@
   right. `"mbco"` still assumes independent residuals, so its P_med can
   differ from that of the other methods. It warns when P_med would move
   by more than 0.01 or its interval is probably too narrow.
+- **One mediator: the default method now draws the residual variances
+  too, so its P_med intervals change. Rerun such results,** above all
+  for strong effects or for a small contrast of the treatment. The
+  residual SDs were kept fixed, and the intervals were too narrow: with
+  100 rows and a true P_med of .91, the 95% interval held it in 91% of
+  simulated data sets, and in 84% for a true value of .98; now it is
+  about 95%. Without an effect, intervals get 1% to 2% wider. The
+  estimate is the mean of the draws and moves a little. This repairs a
+  known problem of 0.12.0.
+  - Unchanged: the other methods, `evaluator = "simulate"` (it keeps the
+    SDs fixed, to repeat the results of 0.8.0), models with a binary
+    mediator and a binary outcome, and the natural indirect effect,
+    except for a Gaussian mediator with a binary outcome.
+  - **lavaan and `fit_sem()` fits improve too, but stay too narrow in
+    small samples,** because their variances and standard errors do not
+    count the estimated coefficients: with a strong effect, the
+    intervals held the true value in 94% of data sets with 100 rows, 89%
+    with 40 rows and four covariates, and 82% with 20 rows and three.
+    Use [`lm()`](https://rdrr.io/r/stats/lm.html) fits there.
+  - New warning of the class `probmed_fixed_residual_sd` when a residual
+    SD stays fixed: for a lavaan or `fit_sem()` model that labels a
+    residual variance or fixes it (the extract does not tell these
+    apart; for a fixed one nothing is wrong), and for
+    [`lm()`](https://rdrr.io/r/stats/lm.html) fits when an extract from
+    medfit before 0.27.0 does not show the number of rows.
+    `diagnostics$residual_sd` says `"drawn"` or `"fixed"` for each
+    equation.
 - **The default method with several mediators also draws the residual
   variances.** It kept them fixed, which made P_med intervals too narrow
   for strong effects. Results change also when the mediators are not
   correlated: P_med intervals were 1% to 4% wider there in our
-  simulations. **With one mediator the default method still keeps them
-  fixed:** in simulated data with a true P_med of .91, its 95% interval
-  held it in 90% of data sets. Use `"nonparametric_bootstrap"` or
-  `"mbco"` for strong effects.
+  simulations.
 - **lavaan fits with several mediators need no `M1 ~~ M2`.** Without it,
   lavaan’s standard errors of the paths from the mediators to the
   outcome are wrong. The default method now uses those of least squares
@@ -50,6 +74,20 @@
 - `diagnostics$parallel` has the new `residual_covariance` (`"data"` or
   `"independent"`) and, for the default method, `draw_matrix`.
   `se_ratio` and `interval_too_narrow` are there only with `"mbco"`.
+- **Standardized lavaan extracts with labels gave wrong results.**
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  works with `extract_mediation(standardized = TRUE)` only for
+  `method = "plugin"` and stops for the other methods, because medfit up
+  to 0.30.0 keeps the raw covariance matrix. Labels could hide such an
+  extract: with several mediators, labels on all residual variances were
+  enough, and with one mediator the paths also needed the labels `m_X`,
+  `y_M` and `y_X` (for a treatment `X` and a mediator `M`). The default
+  method then mixed two scales without saying so: in one example P_med
+  was 0.987 instead of 0.773, in another the interval was much too wide.
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  now stops for these too. Only a few constructed cases stay hidden,
+  such as a model whose paths are all exactly 0. **Rerun such results**
+  without `standardized = TRUE`.
 
 ## probmed 0.12.0
 

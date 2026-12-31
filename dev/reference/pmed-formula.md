@@ -305,12 +305,21 @@ corrected SDs of their own refits, also for a lavaan extract. `"mbco"`
 uses maximum-likelihood variances, so its estimate can differ slightly
 from the plug-in.
 
+The parametric bootstrap also draws the residual variance of each
+Gaussian equation: `sigma^2` times a chi-square divided by its degrees
+of freedom. `diagnostics$residual_sd` says which SDs were drawn. This
+assumes the same residual variance at all treatment levels. When an SD
+cannot be drawn it stays fixed, with a warning, and the P_med interval
+can be too narrow.
+
 With `evaluator = "simulate"` each value of P_med comes from `n_sim`
 simulated pairs of outcomes, as in earlier versions. The simulation
 error makes the intervals of the parametric and nonparametric bootstraps
-too wide, most of all in large samples. Use it to reproduce earlier
-results. `"mbco"` and models with several mediators always compute P_med
-from a formula, so `"simulate"` stops there.
+too wide, most of all in large samples. The parametric bootstrap then
+also keeps the residual SDs fixed, which makes its intervals too narrow
+for strong effects. Use it to reproduce earlier results. `"mbco"` and
+models with several mediators always compute P_med from a formula, so
+`"simulate"` stops there.
 
 If a coefficient product is too large to be represented, P_med cannot be
 computed. The plug-in, the parametric bootstrap and the estimate of the
@@ -379,12 +388,12 @@ print(result_boot)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.575 
-#> 95% CI: [ 0.528 ,  0.616 ]
+#> Estimate: 0.576 
+#> 95% CI: [ 0.53 ,  0.618 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.149 
-#> 95% CI: [ 0.052 ,  0.242 ]
+#> 95% CI: [ 0.0541 ,  0.25 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

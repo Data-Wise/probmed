@@ -226,7 +226,7 @@ checked), <code>reason</code> (why not, for <code>FALSE</code> or <code>NA</code
 <p><code>.refit_name_hint()</code>: a sentence to append to a stop, or <code>""</code>.</p>
 <p><code>.equation_record()</code>: a list with one entry per equation, named <code>m</code> (or <code>m1</code>, <code>m2</code>, ... for
 parallel mediators) and <code>y</code>. Each entry holds <code>label</code> (a phrase that names the equation), <code>weighted</code>
-and <code>offset</code> (<code>TRUE</code>, <code>FALSE</code>, or <code>NA</code> when unknown), <code>design</code> (<code>TRUE</code> when the design is recorded),
+and <code>offset</code> (<code>TRUE</code>, <code>FALSE</code>, or <code>NA</code> when unknown), <code>rows</code> (the number of fitted rows, or <code>NA</code>), <code>design</code> (<code>TRUE</code> when the design is recorded),
 and <code>terms</code>, <code>contrasts</code> and <code>xlevels</code>. With <code>design = TRUE</code>, <code>contrasts = NULL</code> means that the
 equation has no factor; with <code>design = FALSE</code> all three are <code>NULL</code> and unknown. Weights within 1e-8 of 1
 count as none, because <code>n * w / sum(w)</code> rounds. An offset counts as none only when it is exactly 0
