@@ -1,3 +1,7 @@
+# probmed (development version)
+
+No changes yet.
+
 # probmed 0.13.0
 
 Corrected P_med and intervals for several mediators, and wider default intervals with one mediator. **The results of the default method change, and with several mediators those of `"plugin"` and `"nonparametric_bootstrap"` too. Rerun them.** `"mbco"` limits stay the same.
