@@ -315,10 +315,12 @@ that its assumption does not hold: use another method. A warning that
 could not check the correlation applies to every method: include the
 data in the extract, enter transformed covariates as columns of the
 data, or fit the equations with
-[`lm()`](https://rdrr.io/r/stats/lm.html). A warning that the model
-states a covariance of 0 and the data do not fit it means that your
-`M1 ~~ 0*M2` is probably wrong: extract without it, or write `M1 ~~ M2`
-in a lavaan model. See [Parallel
+[`lm()`](https://rdrr.io/r/stats/lm.html). A warning about a covariance
+of 0 that the model states says what the data show and what would
+change. Whether the 0 stays is your decision: `M1 ~~ M2` in the model
+estimates the covariance instead. A stop that names missing lines means
+that the model holds some pairs of mediators at a value and does not
+mention others. See [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.html#correlated-mediators).
 
 ## `n_sim` is not used
