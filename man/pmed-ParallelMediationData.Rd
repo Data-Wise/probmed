@@ -68,8 +68,11 @@ model has coefficients; otherwise that draw fails, for P_med and for the indirec
 that the residuals are not correlated. When every pair of mediators has such a 0, all methods take them as
 independent, \code{residual_covariance} is \code{"stated_zero"}, and the default method draws each residual variance with the
 degrees of freedom of its own model. A wrong 0 distorts P_med and makes its intervals too narrow or too wide, so \code{pmed()} warns (class
-\code{probmed_stated_zero_covariance}) when the plug-in P_med with the observed correlation differs by more than 0.01. This is for
-\code{lm()} and \code{glm()} fits. In a lavaan or \code{fit_sem()} model, \code{M1 ~~ 0*M2} is replaced by the correlation in the data.
+\code{probmed_stated_zero_covariance}) when the plug-in P_med with the observed correlation differs by more than 0.01.
+In a lavaan or \code{fit_sem()} model, write \code{M1 ~~ 0*M2} for every pair, or state it with \code{residual_cov}. That needs a medfit that records it (after 0.31.0);
+without the record, and for a model that only leaves \code{M1 ~~ M2} out without a statement, the correlation in the data is used.
+If least squares does not reproduce the SEM fit, the residual SDs stay fixed, with a warning. Robust and bootstrap
+standard errors are used as they are, with the covariance of the \code{a} paths that they contain.
 
 \strong{lavaan fits:} the residual covariances (\code{M1 ~~ M2}) need not be in the model. With ordinary standard errors the default
 method draws from the covariance matrix of least squares, because without \code{M1 ~~ M2} those of the \code{b} paths are

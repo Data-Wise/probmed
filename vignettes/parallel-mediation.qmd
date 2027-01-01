@@ -120,9 +120,10 @@ This matters. The true value was in this share of the 95% intervals of the defau
   the extract, with `poly()` or a factor made in the formula, such as `factor(arm)`, in a mediator model (make it a column of the data), and for a lavaan fit
   that least squares does not reproduce.
 - **You know that the residuals are not correlated:** state it with `extract_mediation(..., residual_cov = M1 ~~ 0*M2)`, for
-  every pair of mediators (medfit after 0.31.0, `lm()` and `glm()` fits). Then `pmed()` uses independent residuals. A right 0 gains little: with a true
+  every pair of mediators (medfit after 0.31.0; for `lm()` and `glm()` fits). Then `pmed()` uses independent residuals. A right 0 gains little: with a true
   correlation of 0 the interval is 2% narrower. A wrong one costs much: with .5 the 95% interval held $P_{med}$ in 80% of our simulated
-  data sets. `pmed()` warns when the data speak against the 0. In a lavaan model `M1 ~~ 0*M2` has no such effect.
+  data sets. `pmed()` warns when the data speak against the 0. In a lavaan model, write `M1 ~~ 0*M2` for every pair, or use `residual_cov` too.
+  Only leaving `M1 ~~ M2` out does not count as a statement: then `pmed()` uses the correlation in the data.
 - **lavaan:** you can leave `M1 ~~ M2` out of the model. With robust or clustered standard errors, include it; `pmed()` keeps those
   standard errors and reminds you.
 - **One mediator that affects another:** the joint $P_{med}$ is still right when the models are linear and each mediator

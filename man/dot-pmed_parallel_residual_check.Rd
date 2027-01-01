@@ -11,15 +11,15 @@
   x_ref,
   x_value,
   covariance = .parallel_covariance(extract),
-  stated = FALSE
+  stated = NULL
 )
 
-.robust_se_warning()
+.robust_se_warning(stated = FALSE)
 }
 \arguments{
 \item{covariance}{From \code{.parallel_covariance()}.}
 
-\item{stated}{From \code{.stated_zero_covariance()}.}
+\item{stated}{From \code{.stated_covariance()}, or \code{NULL} without a stated 0.}
 }
 \description{
 \code{"mbco"} assumes independent residuals. It warns when P_med with the observed correlation differs by more than

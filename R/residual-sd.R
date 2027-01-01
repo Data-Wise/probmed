@@ -15,14 +15,16 @@
 #' and the value of the stored SD. It is never searched by its value: a covariate path or `X~~X` can have the same one.
 #' A label (`M ~~ v*M`) replaces the name, and a variance that the model fixes is not stored; the extract does not tell
 #' these two apart, so both stay fixed.
-#' @param extract A `medfit::MediationData`, or a `medfit::ParallelMediationData` of `lm()` fits with a stated covariance of 0
+#' @param extract A `medfit::MediationData`, or a `medfit::ParallelMediationData` with a stated covariance of 0
 #'   (`m1`, `m2`, ... instead of `m`).
+#' @param df_sem For an SEM fit with several mediators and a stated covariance of 0: the degrees of freedom from
+#'   `.stated_covariance()`, one for each mediator and the outcome. `NA` keeps the SD fixed.
 #' @return `.residual_sd_plan()`: a list with an entry `m` and `y` for each Gaussian equation, with `sigma`, `df`,
 #'   `status` (`"drawn"` or `"fixed"`) and `reason`: why an SD that may be uncertain stays fixed, else `NULL`. For an SEM
 #'   fit also `at`, the position of the variance among the estimates, `est` and `se`.
 #' @name residual-sd
 #' @keywords internal
-.residual_sd_plan <- function(extract) {
+.residual_sd_plan <- function(extract, df_sem = NULL) {
   parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
   sigmas <- if (parallel) {
     stats::setNames(as.list(c(extract@sigma_mediators, extract@sigma_y)), c(paste0("m", seq_along(extract@mediators)), "y"))
@@ -31,21 +33,26 @@
   }
   sigmas <- sigmas[!vapply(sigmas, is.null, NA)]
   sem <- !parallel && .is_sem_extract(extract)
-  Map(function(eq, sigma) {
+  Map(function(eq, sigma, df_given) {
     if (sem) return(.sem_variance_plan(extract, if (eq == "m") extract@mediator else extract@outcome, sigma))
-    df <- .residual_df(extract, eq)
+    # In an SEM a name such as `m1_X` is a label of the user, which `.residual_df()` would count.
+    df <- if (is.null(df_sem)) .residual_df(extract, eq) else df_given
     plan <- list(sigma = sigma, df = df, status = "fixed", reason = NULL)
     # An SD of 0 stays 0 in every draw.
     if (sigma == 0) return(plan)
     if (is.na(df)) {
-      plan$reason <- "the extract does not show how many rows this model was fitted to"
+      plan$reason <- if (is.null(df_sem)) {
+        "the extract does not show how many rows this model was fitted to"
+      } else {
+        "least squares on the data does not reproduce this SEM fit"
+      }
     } else if (df < 1) {
       plan$reason <- "this model has no residual degrees of freedom"
     } else {
       plan$status <- "drawn"
     }
     plan
-  }, names(sigmas), sigmas)
+  }, names(sigmas), sigmas, if (is.null(df_sem)) NA_real_ else df_sem)
 }
 
 #' @rdname residual-sd

@@ -144,8 +144,8 @@
 #' Did the user state that the mediators' residuals are not correlated?
 #'
 #' medfit records `residual_cov = M1 ~~ 0*M2` (medfit after 0.31.0). It counts only when every pair has it. No property and
-#' `NULL` mean "not recorded", and `"not_computed"` is not a statement. Only for `lm()` and `glm()` fits: those of an SEM
-#' need the standard errors of its variances (tasks/SPEC-stated-zero-covariance-2026-12-31.md).
+#' `NULL` mean "not recorded", and `"not_computed"` is not a statement. An SEM that leaves `M1 ~~ M2` out has a covariance
+#' of 0 too, but with `stated = FALSE` (tasks/SPEC-stated-zero-covariance-sem-2027-01-01.md).
 #' @param extract A `medfit::ParallelMediationData`.
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
@@ -153,8 +153,37 @@
   pairs <- if (S7::prop_exists(extract, "residual_cov")) extract@residual_cov$pairs
   k <- length(extract@mediators)
   k > 1L && is.data.frame(pairs) && nrow(pairs) == choose(k, 2) &&
-    all(pairs$stated %in% TRUE) && all(pairs$status %in% "zero") &&
-    startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE
+    all(pairs$stated %in% TRUE) && all(pairs$status %in% "zero")
+}
+
+#' @rdname dot-stated_zero_covariance
+#' @details `.stated_covariance()` takes the place of `.parallel_covariance()` with a stated 0. For `lm()` fits the draws
+#'   need nothing more: the extract's matrix has zeros between the mediators. For an SEM it depends on the fit. With
+#'   ordinary standard errors that least squares reproduces, the matrix is that of least squares, with zeros between the
+#'   `a` paths. Robust and bootstrap standard errors do not rely on the stated 0, so their matrix stays as it is; medfit's
+#'   record names them, also in data where their values look ordinary. Both draw each residual variance with the
+#'   least-squares degrees of freedom. If least squares does not reproduce the fit (FIML, constraints), the extract's matrix
+#'   is used and the variances are fixed. None of this needs the correlation in the data.
+#' @return `.stated_covariance()`: a list like that of `.parallel_covariance()`, with `stated`, `sem` and, for an SEM, the
+#'   degrees of freedom `df` of the mediators and the outcome (`NA` when unknown).
+#' @keywords internal
+.stated_covariance <- function(extract) {
+  sem <- !startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE
+  out <- list(ok = TRUE, reason = NA_character_, r = NULL, stated = TRUE, sem = sem, draw_matrix = "extract")
+  if (!sem) return(out)
+  k <- length(extract@mediators)
+  least <- .sem_least_squares(extract)
+  out$df <- if (is.null(least)) rep(NA_real_, k + 1L) else least$df
+  label <- if (S7::prop_exists(extract, "residual_cov")) extract@residual_cov$se_label
+  ordinary <- isTRUE(least$ordinary) && (is.null(label) || grepl("^se = \"(standard|model)\"", label))
+  if (!ordinary) return(out)
+  out$draw_matrix <- "least_squares"
+  nm <- .pmed_parallel_coef_names(extract)
+  V <- matrix(0, 2L * k, 2L * k, dimnames = list(unlist(nm, use.names = FALSE), unlist(nm, use.names = FALSE)))
+  diag(V)[seq_len(k)] <- diag(extract@vcov[nm$a, nm$a, drop = FALSE])
+  V[nm$b, nm$b] <- least$V_b
+  out$V <- V
+  out
 }
 
 #' Residual covariance of the mediators, and what the default method draws from
@@ -258,36 +287,51 @@
   }
 
   if (is.null(fits)) return(no("the mediator models could not be rebuilt from the data"))
-  # An SEM extract: least squares must reproduce the paths and the residual SDs, these with a known divisor.
-  sem <- "least squares on the data does not reproduce this SEM fit"
-  if (inherits(try(.pmed_parallel_require_reproducible(extract, "nonparametric_bootstrap"), silent = TRUE), "try-error")) {
-    return(no(sem))
-  }
-  fits_y <- .pmed_parallel_refit(extract)$y
-  divided <- function(value, rss, fm, tolerance) {
-    n <- stats::nobs(fm)
-    any(abs(value * c(n, n - 1, fm$df.residual) / rss - 1) <= tolerance)
-  }
-  sds <- c(extract@sigma_mediators, extract@sigma_y)
-  divisor <- mapply(function(s, fm) divided(s^2, stats::deviance(fm), fm, 1e-3), sds, c(fits, list(fits_y)))
-  if (!all(divisor)) return(no(sem))
-  out$df_y <- fits_y$df.residual
+  least <- .sem_least_squares(extract)
+  if (is.null(least)) return(no("least squares on the data does not reproduce this SEM fit"))
+  out$df_y <- least$df[k + 1L]
   if (is.null(given)) return(out)
+  out$draw_matrix <- if (least$ordinary) "least_squares" else "extract"
+  out$V <- if (least$ordinary) joined(sqrt(diag(given)[a]), least$V_b) else given
+  out
+}
+
+#' What least squares gives for an SEM fit with several mediators
+#'
+#' Least squares must reproduce the paths and the residual SDs, these with a known divisor.
+#' @param extract A `medfit::ParallelMediationData`.
+#' @return `NULL` when it does not. Else a list: `df`, the residual degrees of freedom of the mediator models and the outcome
+#'   model; `V_b`, the covariance matrix of the `b` paths; `ordinary`, whether the standard errors of the `a` paths follow
+#'   from the residual SDs as in least squares.
+#' @keywords internal
+.sem_least_squares <- function(extract) {
+  if (is.null(extract@data) ||
+      inherits(try(.pmed_parallel_require_reproducible(extract, "nonparametric_bootstrap"), silent = TRUE), "try-error")) {
+    return(NULL)
+  }
+  refit <- .pmed_parallel_refit(extract)
+  fits <- c(refit$m, list(refit$y))
+  sds <- c(extract@sigma_mediators, extract@sigma_y)
+  divided <- function(s, fm) {
+    n <- stats::nobs(fm)
+    any(abs(s^2 * c(n, n - 1, fm$df.residual) / stats::deviance(fm) - 1) <= 1e-3)
+  }
+  if (!isTRUE(all(mapply(divided, sds, fits)))) return(NULL)
+  tx <- extract@treatment
+  k <- length(extract@mediators)
+  a <- seq_len(k)
+  nm <- unlist(.pmed_parallel_coef_names(extract), use.names = FALSE)
+  known <- all(nm %in% rownames(extract@vcov)) && all(nm %in% colnames(extract@vcov))
+  given <- if (known) extract@vcov[nm, nm, drop = FALSE]
   # Ordinary standard errors follow from the residual SD of the fit as in least squares, apart from the divisor. A
   # robust one can look the same in constructed data; then the matrix of least squares is used.
   usual <- function(j) {
-    fm <- fits[[j]]
+    fm <- refit$m[[j]]
     n <- stats::nobs(fm)
     least <- extract@sigma_mediators[j]^2 * stats::vcov(fm)[tx, tx] / stats::sigma(fm)^2
     any(abs(given[j, j] / least * c(1, n / (n - 1), (n - 1) / n, n / fm$df.residual, fm$df.residual / n) - 1) < 1e-4)
   }
-  ordinary <- all(vapply(a, usual, NA)) &&
-    all(abs(.coef_correlation(given)$R[a, -a]) < 1e-6)
-  out$draw_matrix <- if (ordinary %in% TRUE) "least_squares" else "extract"
-  out$V <- if (ordinary %in% TRUE) {
-    joined(sqrt(diag(given)[a]), stats::vcov(fits_y)[extract@mediators, extract@mediators])
-  } else {
-    given
-  }
-  out
+  ordinary <- known && all(vapply(a, usual, NA)) && all(abs(.coef_correlation(given)$R[a, -a]) < 1e-6)
+  list(df = vapply(fits, stats::df.residual, numeric(1)), V_b = stats::vcov(refit$y)[extract@mediators, extract@mediators],
+       ordinary = ordinary %in% TRUE)
 }
