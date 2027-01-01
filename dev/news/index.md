@@ -2,6 +2,16 @@
 
 ## probmed (development version)
 
+No changes yet.
+
+## probmed 0.13.0
+
+Corrected P_med and intervals for several mediators, and wider default
+intervals with one mediator. **The results of the default method change,
+and with several mediators those of `"plugin"` and
+`"nonparametric_bootstrap"` too. Rerun them.** `"mbco"` limits stay the
+same.
+
 - **Several mediators: P_med and the default intervals now use the
   correlation of the mediators’ residuals. Rerun such results.** Before,
   the residuals were treated as independent. In our simulated data P_med
@@ -77,10 +87,10 @@
   reproduce. The last case also gives this warning for
   `estimator = "GLS"` without `M1 ~~ M2`.
 - `"nonparametric_bootstrap"` with several mediators needs the
-  correlation in every resample. With few rows and many covariates, some
-  resamples have too few distinct rows for that and count as failed, and
-  with more than 1% of them the interval is missing. Use the default
-  method there.
+  correlation in every resample, unless it is stated as 0. With few rows
+  and many covariates, some resamples have too few distinct rows for
+  that and count as failed, and with more than 1% of them the interval
+  is missing. Use the default method there.
 - `"nonparametric_bootstrap"` and `"mbco"` with several mediators stop
   for every [`lm()`](https://rdrr.io/r/stats/lm.html) model without an
   intercept, as the help says. With centered variables they ran, with an
@@ -103,12 +113,44 @@
   now stops for these too. Only a few constructed cases stay hidden,
   such as a model whose paths are all exactly 0. **Rerun such results**
   without `standardized = TRUE`.
+- **Two mediator models with different reference arms now stop.** With a
+  factor treatment of three or more arms, the coefficient `armB` can
+  mean B against A in one mediator model and B against C in another,
+  when their contrasts differ.
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  added the two effects: in our example P_med was 0.20 instead of 0.80.
+  Results are right when all models have the same contrasts. This needs
+  medfit 0.27.0 or later, which records the contrasts.
+- **Standardized lavaan extracts from medfit 0.31.0 with one mediator
+  and the labels `m_X`, `y_M` and `y_X`** ran with
+  `"nonparametric_bootstrap"` and `"model_bootstrap"`, which refit the
+  data in their own units, so the interval depended on the units of the
+  treatment. They now stop; the default method is right for them. An
+  extract also stops when such a label names another parameter, as in
+  `M ~ X + m_X*C`; its interval was for the wrong path.
 - **medfit 0.31.0** standardizes the covariance matrix of such an
-  extract too. With it, the default method also works for standardized
-  extracts with several mediators, and `x_ref` and `x_value` then count
+  extract too. With it, the default method also runs for standardized
+  extracts with several mediators, but without the correlation of their
+  residuals (see Known problems), and `x_ref` and `x_value` then count
   standard deviations of the treatment. It also stops by itself for a
   mediator model of a transformed mediator, such as `log(M)`, and for a
   mediator in another mediator’s model.
+
+### Known problems
+
+- **`"mbco"` with several mediators assumes independent residuals.** It
+  warns when that changes P_med by more than 0.01 or makes the interval
+  much too narrow. Use the default method then.
+- **Standardized lavaan extracts with several mediators:**
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  cannot use the correlation of the residuals there. It assumes that
+  they are independent and warns. With a correlation of .68, P_med was
+  0.83 instead of 0.78. Standardize the columns before fitting the model
+  instead, and extract with `standardized = FALSE`.
+- **lavaan and `fit_sem()` fits in small samples:** the default P_med
+  intervals stay too narrow for strong effects, as described above.
+- **Extracts made by medfit before 0.27.0** do not record contrasts, so
+  mediator models with different reference arms are not found there.
 
 ## probmed 0.12.0
 

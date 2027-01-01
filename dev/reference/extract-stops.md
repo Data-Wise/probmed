@@ -1,6 +1,6 @@
 # Stops for models that `pmed()` would compute wrongly (#247)
 
-An extract holds coefficients and their names. For five kinds of
+An extract holds coefficients and their names. For six kinds of
 [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
 model the numbers do not mean what the name suggests, or a term moves
 with the mediator while
@@ -58,7 +58,7 @@ of `poly(XM, 2)`.
 
 .treatment_coding(extract, eqs)
 
-.is_level_difference(k, column)
+.level_difference(k, column)
 
 .every_arm(extract, eqs)
 
@@ -139,7 +139,7 @@ the prefix.
 `.coded_factors()`: a list with one entry per factor: `names` (as
 written in a coefficient name), `levels`, and `coding`: `"indicators"`,
 `"other"`, a contrast matrix with a row per level, or `NULL` when
-unknown.
+unknown; and `reference`, the left-out level of `"indicators"`.
 
 `.coded_column()`: the entry of `.coded_factors()` with `prefix` and
 `column` (the text after the factor's name), or `NULL` when no factor or
@@ -150,8 +150,9 @@ variable.
 `.transformed_mediator()` and `.hidden_product()`: what is wrong and
 what to do, for the message, or `NULL`.
 
-`.is_level_difference()`: is the coefficient of `column` the mean of one
-level minus that of another?
+`.level_difference()`: the numbers of the two levels when the
+coefficient of `column` is the mean of the first minus that of the
+second, else `NULL`.
 
 `.has_every_level()`: does every level of the variable behind `label`
 have a coefficient?
@@ -173,7 +174,10 @@ data column.
   active minus reference;
 
 - in a parallel model, a mediator model with a coefficient for every arm
-  and no intercept.
+  and no intercept;
+
+- in a parallel model, mediator models whose treatment coefficients have
+  different reference arms.
 
 The stops read medfit's record of each equation
 ([`.equation_record()`](https://data-wise.github.io/probmed/dev/reference/refit-check.md))

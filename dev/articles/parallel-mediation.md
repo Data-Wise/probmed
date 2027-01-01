@@ -291,12 +291,13 @@ single-mediator bootstraps, and the result records what happened in
 **Bootstraps.** The nonparametric bootstrap counts a draw as valid when
 every refit succeeds, no treatment, mediator or covariate coefficient is
 aliased, the residual SDs are positive, and enough distinct rows are
-left to correlate the residuals; the parametric bootstrap refits nothing
-and counts a draw as valid when its estimates are finite. The percentile
-interval is reported only when at least 99% of the requested draws are
-valid. Otherwise the bounds are `NA`, `converged` is `FALSE`, and the
-point estimate is the plug-in value, because failed resamples can select
-a biased subset of draws. If no draw is valid,
+left to correlate the residuals (not needed with a stated covariance of
+0); the parametric bootstrap refits nothing and counts a draw as valid
+when its estimates are finite. The percentile interval is reported only
+when at least 99% of the requested draws are valid. Otherwise the bounds
+are `NA`, `converged` is `FALSE`, and the point estimate is the plug-in
+value, because failed resamples can select a biased subset of draws. If
+no draw is valid,
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 stops.
 

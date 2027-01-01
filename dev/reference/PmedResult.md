@@ -115,7 +115,8 @@ PmedResult(
   several mediators, `diagnostics$parallel` says how the residual
   correlation of the mediators was used: `residual_covariance` is
   `"data"`, `"stated_zero"` (medfit's `residual_cov` states a 0 for
-  every pair) or `"independent"` (with the `reason`), and `draw_matrix`
+  every pair) or `"independent"` (always for `"mbco"`; else with the
+  `reason` why the correlation is not available), and `draw_matrix`
   names the covariance matrix the default method drew from.
 
 - call:

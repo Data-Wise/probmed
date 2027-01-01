@@ -15,6 +15,10 @@ covariance matrix too; then nothing is mixed.
 
 ``` r
 .sem_standardized_stop(extract, method)
+
+.same_parameter(extract, alias, name)
+
+.standardized_single(extract)
 ```
 
 ## Arguments
@@ -22,3 +26,26 @@ covariance matrix too; then nothing is mixed.
 - extract:
 
   A `MediationData` or `ParallelMediationData` extract.
+
+- alias, name:
+
+  Two names of the estimates.
+
+## Value
+
+`.same_parameter()`: do both have the same value and covariance row?
+`TRUE` when one is not stored.
+
+`.standardized_single()`: `TRUE` or `FALSE`, for a one-mediator lavaan
+extract.
+
+## Details
+
+With medfit 0.31.0 or later nothing in a standardized extract is mixed,
+and a one-mediator extract with the labels `m_X` and `y_M` passes. The
+methods that refit the data then need `.standardized_single()`. medfit
+adds the names `m_X`, `y_M` and `y_X` after `c_prime` to a raw extract
+only. When the model itself has all three as labels, the data decide:
+are the paths closer to least squares on the columns or on the
+standardized columns? Not exactly, because weights and constraints move
+them.

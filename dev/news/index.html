@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.12.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.13.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -78,6 +78,11 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
+<p>No changes yet.</p>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.13.0" id="probmed-0130">probmed 0.13.0<a class="anchor" aria-label="anchor" href="#probmed-0130"></a></h2>
+<p>Corrected P_med and intervals for several mediators, and wider default intervals with one mediator. <strong>The results of the default method change, and with several mediators those of <code>"plugin"</code> and <code>"nonparametric_bootstrap"</code> too. Rerun them.</strong> <code>"mbco"</code> limits stay the same.</p>
 <ul><li>
 <strong>Several mediators: P_med and the default intervals now use the correlation of the mediators’ residuals. Rerun such results.</strong> Before, the residuals were treated as independent. In our simulated data P_med was then wrong by up to 0.085. With four mediators, 100 rows and a correlation of .5, the default 95% interval held the true indirect effect in 80% to 84% of data sets, and the true P_med in 23% (strong effect) to 83% (no effect). Now it is 94% to 96%. Some intervals become narrower, for example with negative correlations; that is right. <code>"mbco"</code> still assumes independent residuals, so its P_med can differ from that of the other methods. It warns when P_med would move by more than 0.01 or its interval is probably too narrow.</li>
 <li>
@@ -95,7 +100,7 @@
 <strong>A residual covariance that you state as 0 in medfit is respected.</strong> medfit after 0.31.0 takes <code>extract_mediation(..., residual_cov = M1 ~~ 0*M2)</code>. When every pair of mediators has such a 0, P_med and its intervals use independent residuals, and the default method draws each residual variance with the degrees of freedom of its own model. <code><a href="../reference/pmed.html">pmed()</a></code> warns (class <code>probmed_stated_zero_covariance</code>) when P_med with the observed correlation differs by more than 0.01: with a true correlation of .5, the default interval held P_med in only 80% of our simulated data sets. This works for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits; a 0 in a lavaan or <code>fit_sem()</code> model is still replaced by the correlation in the data.</li>
 <li>When the correlation is not available, <code>"plugin"</code> and the default method give the numbers of before and warn; <code>"nonparametric_bootstrap"</code> and <code>"mbco"</code> stop for most of these models, as before. This happens without data in the extract, with <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> or a factor made in the formula, such as <code>factor(arm)</code>, in a mediator model (make it a column of the data), and for a lavaan fit that least squares does not reproduce. The last case also gives this warning for <code>estimator = "GLS"</code> without <code>M1 ~~ M2</code>.</li>
 <li>
-<code>"nonparametric_bootstrap"</code> with several mediators needs the correlation in every resample. With few rows and many covariates, some resamples have too few distinct rows for that and count as failed, and with more than 1% of them the interval is missing. Use the default method there.</li>
+<code>"nonparametric_bootstrap"</code> with several mediators needs the correlation in every resample, unless it is stated as 0. With few rows and many covariates, some resamples have too few distinct rows for that and count as failed, and with more than 1% of them the interval is missing. Use the default method there.</li>
 <li>
 <code>"nonparametric_bootstrap"</code> and <code>"mbco"</code> with several mediators stop for every <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> model without an intercept, as the help says. With centered variables they ran, with an intercept added.</li>
 <li>
@@ -103,8 +108,23 @@
 <li>
 <strong>Standardized lavaan extracts with labels gave wrong results.</strong> <code><a href="../reference/pmed.html">pmed()</a></code> works with <code>extract_mediation(standardized = TRUE)</code> only for <code>method = "plugin"</code> and stops for the other methods, because medfit up to 0.30.0 keeps the raw covariance matrix. Labels could hide such an extract: with several mediators, labels on all residual variances were enough, and with one mediator the paths also needed the labels <code>m_X</code>, <code>y_M</code> and <code>y_X</code> (for a treatment <code>X</code> and a mediator <code>M</code>). The default method then mixed two scales without saying so: in one example P_med was 0.987 instead of 0.773, in another the interval was much too wide. <code><a href="../reference/pmed.html">pmed()</a></code> now stops for these too. Only a few constructed cases stay hidden, such as a model whose paths are all exactly 0. <strong>Rerun such results</strong> without <code>standardized = TRUE</code>.</li>
 <li>
-<strong>medfit 0.31.0</strong> standardizes the covariance matrix of such an extract too. With it, the default method also works for standardized extracts with several mediators, and <code>x_ref</code> and <code>x_value</code> then count standard deviations of the treatment. It also stops by itself for a mediator model of a transformed mediator, such as <code>log(M)</code>, and for a mediator in another mediator’s model.</li>
+<strong>Two mediator models with different reference arms now stop.</strong> With a factor treatment of three or more arms, the coefficient <code>armB</code> can mean B against A in one mediator model and B against C in another, when their contrasts differ. <code><a href="../reference/pmed.html">pmed()</a></code> added the two effects: in our example P_med was 0.20 instead of 0.80. Results are right when all models have the same contrasts. This needs medfit 0.27.0 or later, which records the contrasts.</li>
+<li>
+<strong>Standardized lavaan extracts from medfit 0.31.0 with one mediator and the labels <code>m_X</code>, <code>y_M</code> and <code>y_X</code></strong> ran with <code>"nonparametric_bootstrap"</code> and <code>"model_bootstrap"</code>, which refit the data in their own units, so the interval depended on the units of the treatment. They now stop; the default method is right for them. An extract also stops when such a label names another parameter, as in <code>M ~ X + m_X*C</code>; its interval was for the wrong path.</li>
+<li>
+<strong>medfit 0.31.0</strong> standardizes the covariance matrix of such an extract too. With it, the default method also runs for standardized extracts with several mediators, but without the correlation of their residuals (see Known problems), and <code>x_ref</code> and <code>x_value</code> then count standard deviations of the treatment. It also stops by itself for a mediator model of a transformed mediator, such as <code>log(M)</code>, and for a mediator in another mediator’s model.</li>
+</ul><div class="section level3">
+<h3 id="known-problems-0-13-0">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-0-13-0"></a></h3>
+<ul><li>
+<strong><code>"mbco"</code> with several mediators assumes independent residuals.</strong> It warns when that changes P_med by more than 0.01 or makes the interval much too narrow. Use the default method then.</li>
+<li>
+<strong>Standardized lavaan extracts with several mediators:</strong> <code><a href="../reference/pmed.html">pmed()</a></code> cannot use the correlation of the residuals there. It assumes that they are independent and warns. With a correlation of .68, P_med was 0.83 instead of 0.78. Standardize the columns before fitting the model instead, and extract with <code>standardized = FALSE</code>.</li>
+<li>
+<strong>lavaan and <code>fit_sem()</code> fits in small samples:</strong> the default P_med intervals stay too narrow for strong effects, as described above.</li>
+<li>
+<strong>Extracts made by medfit before 0.27.0</strong> do not record contrasts, so mediator models with different reference arms are not found there.</li>
 </ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.12.0" id="probmed-0120">probmed 0.12.0<a class="anchor" aria-label="anchor" href="#probmed-0120"></a></h2>
 <p>MBCO intervals for several mediators, and a warning for correlated mediators. No estimate changes, and with one mediator nothing changes.</p>
