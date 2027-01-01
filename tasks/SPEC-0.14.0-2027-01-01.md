@@ -31,7 +31,7 @@ after each mediator's own predictors. It is not about identification: the joint 
 | not every pair, and none as 0 or fixed | the correlation in the data (decision 1): the present calculation where least squares reproduces the fit, otherwise `sample_correlation` |
 | some pairs as 0 or fixed, others not at all | every method stops and names the missing lines (decision 4) |
 
-- A pair counts as stated when the record says `stated = TRUE`, or `status` is `"fixed"` or `"estimated"`: a latent cause in the model can give a covariance without the line.
+- A pair counts as stated when the record says `stated = TRUE`, or `status` is `"fixed"` or `"estimated"`. Where medfit's `reason` says that latent variables add to the covariance, every method stops (found in the code review): the extract's residual SDs leave that part out, and P_med would be wrong.
 - **The present calculation stays wherever least squares reproduces the fit** and no pair is stated as 0 or fixed. It gives today's numbers; for estimated pairs they equal the model's.
 - If `sample_correlation` is `NA` for a pair (FIML, `conditional.x = TRUE` outside the present calculation), the model's fitted values are used for all pairs, so an unstated pair has lavaan's 0. A warning names the pair and the two lines that state it.
 - If a needed `correlation` is `NA`, all pairs are taken as uncorrelated, with today's warning and medfit's `reason`.
@@ -152,3 +152,5 @@ Correlated residuals in `"mbco"`; a covariance between a mediator and the outcom
 - **Comparison with `dev`,** 256 calls: with `dcccd603` the 160 calls outside the list of changed models give identical numbers, and with medfit 0.31.0 all 256 do, warnings included.
 - **Coverage with the package,** 1,500 data sets each: FIML with `M1 ~~ M2`, 200 rows, 92.3%; `M1 ~~ M2` and other covariates for each mediator, 100 rows, 92.1%; four mediators, no effect, correlation .5, every 0 stated, 300 rows: 78.8%, and the note appears in every data set.
 - **Planted errors:** 18, all caught after two tests were tightened.
+- **Code review** (fresh reviewer): four findings, all fixed with a test. `lm()` fits never got the note on a too narrow interval, and their warning spoke of clusters, because medfit labels their standard errors `"n - p"`. A latent variable behind the mediators gave a wrong P_med and a stop with the wrong reason. An estimated covariance that
+  differs in the third digit from that of least squares switched methods. Raw fits with fixed residual variances could be taken for standardized ones. Left: of 120 simulated raw fits each, 1 with a path fixed at a number and 2 without intercepts still stop by mistake; medfit's flag (`residual_params$standardized`, planned) ends that.

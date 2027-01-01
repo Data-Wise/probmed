@@ -327,3 +327,82 @@ test_that("the call that the message recommends gives the P_med of the standardi
                tolerance = 1e-8)
   expect_error(pmed(std), "without `standardized = TRUE`", fixed = TRUE)
 })
+
+# --- Review of the code (2027-01-01) ---
+
+test_that("lm() fits get the same notes on a stated 0 as a lavaan model", {
+  mc_skip()
+  # No effect of the treatment, so P_med stays; the interval is too narrow.
+  d <- mc_data(300, 0.5, 2, a = 0)
+  d$M1 <- stats::resid(stats::lm(M1 ~ X, d))
+  d$M2 <- stats::resid(stats::lm(M2 ~ X, d))
+  ls <- function(...) {
+    suppressMessages(medfit::extract_mediation(
+      stats::lm(M1 ~ X + C1, d), model_y = stats::lm(Y ~ X + C2 + M1 + M2, d), treatment = "X", mediator = c("M1", "M2"),
+      mediator_models = list(stats::lm(M2 ~ X + C1, d)), structure = "parallel", data = d, residual_cov = M1 ~~ 0 * M2, ...
+    ))
+  }
+  text <- function(ex) {
+    w <- mc_warnings(pmed(ex, n_boot = 20, seed = 1))
+    vapply(w[mc_has(w, "probmed_stated_zero_covariance")], conditionMessage, "")
+  }
+  plain <- text(ls())
+  expect_length(plain, 1L)
+  expect_match(plain, "too narrow")
+  expect_match(plain, "more than chance explains")
+  expect_no_match(plain, "clusters or weights")
+  expect_true(.ordinary_errors(ls()))
+  expect_false(.ordinary_errors(ls(vcov_fun = function(m, ...) stats::vcov(m) * 1.5)))
+})
+
+test_that("a latent variable behind several mediators stops, and the message says why", {
+  mc_skip()
+  d <- mc_data(200, k = 2)
+  model <- "F =~ 1*M1 + 1*M2\nF ~~ 0.3*F\nM1 ~ X\nM2 ~ X\nY ~ X + M1 + M2"
+  ex <- mc_sem(d, model, 2)$ex
+  skip_if_not(any(grepl("latent", ex@residual_cov$pairs$reason)), "this medfit does not name latent variables")
+  for (m in c("plugin", "parametric_bootstrap", "nonparametric_bootstrap", "mbco")) {
+    msg <- conditionMessage(expect_error(pmed(ex, method = m, n_boot = 5), class = "probmed_latent_covariance"))
+    expect_match(msg, "M1 ~~ M2", fixed = TRUE)
+    expect_no_match(msg, "standardized")
+  }
+})
+
+test_that("an estimated covariance that nearly equals the one of least squares changes no method", {
+  mc_skip()
+  # A covariate of one mediator, balanced against the treatment: least squares reproduces the paths, but not every digit of r.
+  d <- mc_data(120, k = 2)
+  d$C1 <- rep(c(-1, -1, 1, 1), 30)
+  ex <- mc_sem(d, "M1 ~ X + C1\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ M2", 2)$ex
+  own <- .parallel_covariance(ex)
+  skip_if_not(own$ok, "least squares does not reproduce this fit")
+  shifted <- function(by) {
+    p <- ex@residual_cov$pairs
+    p$covariance <- p$covariance * (p$correlation + by) / p$correlation
+    p$correlation <- p$correlation + by
+    moved <- ex
+    moved@residual_cov$pairs <- p
+    moved
+  }
+  near <- shifted(0.003)
+  expect_identical(.model_covariance(near, own), own)
+  expect_no_error(mc_quiet(near, method = "nonparametric_bootstrap", n_boot = 10, seed = 1))
+  # Tied or held: that bootstrap cannot keep it, and says so.
+  expect_error(pmed(shifted(0.1), method = "nonparametric_bootstrap", n_boot = 5), "holds or ties", fixed = TRUE)
+  bare <- mc_sem(mc_data(k = 2), mc_model(2, "M1 ~~ M2", own = TRUE), 2)$ex
+  bare@data <- NULL
+  expect_error(pmed(bare, method = "nonparametric_bootstrap", n_boot = 5), "[Dd]ata")
+})
+
+test_that("a raw extract with fixed residual variances is not taken for a standardized one", {
+  mc_skip()
+  # Residual SDs fixed at 1 that are far from those of the data, and close to standardized ones.
+  model <- "M1 ~ X + C1\nM2 ~ X + C1\nY ~ X + M1 + M2\nM1 ~~ 1*M1\nM2 ~~ 1*M2"
+  for (seed in 1:5) {
+    d <- mc_data(400, k = 2, a = 0, seed = seed)
+    d[c("M1", "M2")] <- 3 * d[c("M1", "M2")]
+    d$X <- 5 * d$X
+    expect_false(.standardized_parallel(mc_sem(d, model, 2)$ex), info = seed)
+    expect_true(.standardized_parallel(mc_sem(d, sub("\nM1 ~~.*", "", model), 2, standardized = TRUE)$ex), info = seed)
+  }
+})

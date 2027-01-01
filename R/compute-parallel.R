@@ -72,6 +72,7 @@
   # A hand-built X*M covariate, before the checks that can stop or warn for another reason (#219).
   .product_column_stop(extract)
   .with_preserved_rng(.parallel_terms_stop(extract))
+  .latent_covariance_stop(extract)
   .sem_standardized_stop(extract, method)
   # Checks that rebuild a design do not move the random-number stream (#223).
   # Once, for the estimate, the draws and the warnings (tasks/SPEC-correlated-mediators-2026-12-30.md).
@@ -84,7 +85,7 @@
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
   }
-  if (method == "nonparametric_bootstrap" && identical(covariance$source, "model")) {
+  if (method == "nonparametric_bootstrap" && identical(covariance$source, "model") && isTRUE(from_data$ok)) {
     stop("method = \"nonparametric_bootstrap\" refits each model by least squares, which does not keep the residual covariances that ",
          "this model holds or ties. Use method = \"parametric_bootstrap\".", call. = FALSE)
   }

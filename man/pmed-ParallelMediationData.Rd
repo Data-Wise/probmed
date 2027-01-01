@@ -54,6 +54,7 @@ show.\tabular{lll}{
    nothing for some pairs, and no 0 \tab the correlation in the data, for all pairs \tab \code{"data"} \cr
    a 0 or another fixed value for some pairs and nothing for others \tab nothing: every method stops and names the missing lines \tab  \cr
    nothing, in \code{lm()} or \code{glm()} fits \tab the correlation in the data \tab \code{"data"} \cr
+   a latent variable behind several mediators \tab nothing: every method stops, because the residual SDs leave its part out \tab  \cr
 }
 
 

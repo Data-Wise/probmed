@@ -5,6 +5,7 @@
 \alias{.covariance_record}
 \alias{.pair_lines}
 \alias{.partial_covariances_stop}
+\alias{.latent_covariance_stop}
 \alias{.model_covariance}
 \alias{.observed_correlation}
 \alias{.zero_test}
@@ -17,6 +18,8 @@
 .pair_lines(pairs, zero = "")
 
 .partial_covariances_stop(extract)
+
+.latent_covariance_stop(extract)
 
 .model_covariance(extract, from_data)
 
@@ -66,6 +69,9 @@ correlation; otherwise medfit's \code{sample_correlation}. Without one (FIML), t
 
 \code{.partial_covariances_stop()} is the stop.
 
+\code{.latent_covariance_stop()}: a latent variable that several mediators load on adds to their residual variances. The extract's
+residual SDs leave that part out, so P_med would be wrong. The record's \code{reason} names it.
+
 \code{.observed_correlation()} checks the pairs stated as 0. It needs the mediators' predictors in the data only, not a fit that
 least squares reproduces: constraints, weights and another estimator move the fit, and standardization changes its units.
 
@@ -74,7 +80,8 @@ each pair, where \code{T} is the number of residual degrees of freedom that the 
 5.5\% of simulated data sets with 20 to 300 rows; the likelihood-ratio test in up to 13\%.
 
 \code{.ordinary_errors()}: does medfit's record name ordinary standard errors, those that follow from the model? \code{NA} without a
-record. Sampling weights and clusters come with robust ones in lavaan.
+record. Sampling weights and clusters come with robust ones in lavaan. \code{lm()} and \code{glm()} fits have \code{"n - p"} or \code{"model-based"};
+the other labels there are \code{"HC3"} and \code{"custom vcov_fun"}.
 
 \code{.standardized_parallel()} recognizes a standardized lavaan extract with several mediators, until medfit marks it. The record
 keeps \code{covariance} in the units of the data while the residual SDs are standardized: an exact sign. When no pair has a

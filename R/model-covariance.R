@@ -54,6 +54,21 @@ NULL
 }
 
 #' @rdname model-covariance
+#' @details `.latent_covariance_stop()`: a latent variable that several mediators load on adds to their residual variances. The extract's
+#'   residual SDs leave that part out, so P_med would be wrong. The record's `reason` names it.
+#' @keywords internal
+.latent_covariance_stop <- function(extract) {
+  pairs <- .covariance_record(extract)
+  hit <- if (!is.null(pairs)) pairs[grepl("latent variables add", pairs$reason), ]
+  if (!NROW(hit)) return(invisible(NULL))
+  stop(structure(class = c("probmed_latent_covariance", "error", "condition"), list(message = paste0(
+    "In this model latent variables add to the residual covariance of ", paste0("`", .pair_lines(hit), "`", collapse = ", "),
+    ". The extract's residual SDs do not include them, so P_med would be wrong. Write the covariance of the mediators instead of the ",
+    "latent variable, as in `", .pair_lines(hit[1L, ]), "`."
+  ), call = NULL)))
+}
+
+#' @rdname model-covariance
 #' @param from_data From `.parallel_covariance()`.
 #' @return `.model_covariance()`: `from_data`, or a list like it with `recorded = TRUE`: the correlation matrix `r` is the one of the
 #'   record and stays fixed in the draws, which use the covariance matrix of the fit. `source` is `"model"`, `"data"` or `"fitted"`.
@@ -77,9 +92,10 @@ NULL
          draw_matrix = "extract")
   }
   if (all(pairs$said)) {
-    # Equal where the model restricts nothing; then the variances can be drawn.
+    # Equal where the model restricts nothing, apart from the tolerance with which least squares reproduces the fit; then the
+    # variances can be drawn. A larger difference shows covariances that the model ties to each other.
     same <- isTRUE(from_data$ok) && !any(pairs$held) && all(is.finite(pairs$correlation)) &&
-      max(abs(from_data$r - matrix_of(pairs$correlation))) < 1e-4
+      max(abs(from_data$r - matrix_of(pairs$correlation))) < 0.01
     return(if (same) from_data else recorded(pairs$correlation, "model"))
   }
   # Too few degrees of freedom, or residuals that are only rounding error: no correlation to use.
@@ -126,11 +142,12 @@ NULL
 
 #' @rdname model-covariance
 #' @details `.ordinary_errors()`: does medfit's record name ordinary standard errors, those that follow from the model? `NA` without a
-#'   record. Sampling weights and clusters come with robust ones in lavaan.
+#'   record. Sampling weights and clusters come with robust ones in lavaan. `lm()` and `glm()` fits have `"n - p"` or `"model-based"`;
+#'   the other labels there are `"HC3"` and `"custom vcov_fun"`.
 #' @keywords internal
 .ordinary_errors <- function(extract) {
   label <- if (S7::prop_exists(extract, "residual_cov")) extract@residual_cov$se_label
-  if (is.null(label)) NA else grepl("^se = \"(standard|model)\"", label)
+  if (is.null(label)) NA else label %in% c("n - p", "model-based") || grepl("^se = \"(standard|model)\"", label)
 }
 
 #' @rdname model-covariance
@@ -162,6 +179,8 @@ NULL
   }, numeric(4)))), error = function(e) NULL)
   if (is.null(units) || !all(is.finite(units))) return(FALSE)
   given <- rbind(extract@a_paths, extract@sigma_mediators)
+  # The paths of the columns to the last digits: raw, whatever the residual SDs are, which a model can fix.
+  if (max(abs(given[1L, ] - units[1L, ])) <= 1e-6 * max(abs(units[1L, ]))) return(FALSE)
   off <- function(rows) max(abs(given - units[rows, ])) / max(abs(units[rows, ]))
   off(1:2) > 0.01 && off(3:4) < off(1:2) / 5
 }
