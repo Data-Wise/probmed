@@ -575,7 +575,7 @@ testthat::test_that("Release homepage guards reject individual regressions", {
   testthat::expect_length(.cran_claim_problems(page), 0L)
   defects <- c(
     "set.seed(123)", 'pak::pak("Data-Wise/probmed")', "#status-and-known-limitations",
-    "0.550", "0.534", "0.568", "--high:56.8%", "a tie ½",
+    "0.550", "0.533", "0.569", "--high:56.9%", "a tie ½",
     "0.5 neutral", "id=\"features\"", "r-universe and GitHub · not on CRAN"
   )
   for (defect in defects) {

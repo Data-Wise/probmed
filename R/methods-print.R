@@ -1,13 +1,19 @@
-# Parallel-mediation diagnostics: silent when the residual-correlation check ran and the
-# independent kernel agrees with the full-covariance probability within 0.01.
+# Parallel-mediation diagnostics: silent when the residual correlation is known and changes P_med by at most 0.01.
+# Results saved before 0.13.0 have no `residual_covariance`; they assumed independent residuals.
 .print_parallel_diagnostics <- function(pd) {
   if (is.null(pd)) return(invisible(NULL))
+  if (identical(pd$residual_covariance, "stated_zero")) {
+    cat("Mediator residuals: independent, as stated in the model.\n")
+  }
   if (isFALSE(pd$residual_correlation_checked)) {
     cat("Mediator residual correlation not checked:", pd$reason, "\n")
   } else if (abs(pd$estimate_with_residual_correlation - pd$estimate_independent_residuals) > 0.01) {
-    cat(sprintf(paste0("Mediator residual correlation: largest |r| = %.2f; P_med with it = %.3f ",
-                       "(independent residuals assumed: %.3f).\n"),
-                pd$max_abs_residual_correlation, pd$estimate_with_residual_correlation,
+    text <- if (identical(pd$residual_covariance, "data")) {
+      "Mediator residual correlation: largest |r| = %.2f; plugin P_med with it = %.3f (without it: %.3f).\n"
+    } else {
+      "Mediator residual correlation: largest |r| = %.2f; P_med with it = %.3f (independent residuals assumed: %.3f).\n"
+    }
+    cat(sprintf(text, pd$max_abs_residual_correlation, pd$estimate_with_residual_correlation,
                 pd$estimate_independent_residuals))
   }
   if (isTRUE(pd$interval_too_narrow)) {

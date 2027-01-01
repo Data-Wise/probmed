@@ -534,7 +534,10 @@ test_that("parametric bootstrap: every draw equals the oracle at its own coeffic
       v <- theta[i, startsWith(colnames(theta), p)]
       stats::setNames(v, substring(names(v), nchar(p) + 1L))
     }
-    want <- vapply(1:8, function(i) oracle_model(part(i, "m_"), part(i, "y_"), ex@sigma_m, case, c(0, 2), d), 0)
+    # A Gaussian mediator's residual SD is drawn after the coefficients.
+    df <- 40 - sum(startsWith(colnames(theta), "m_"))
+    sm <- if (is.null(ex@sigma_m)) rep(NA_real_, 8) else ex@sigma_m * sqrt(stats::rchisq(8, df) / df)
+    want <- vapply(1:8, function(i) oracle_model(part(i, "m_"), part(i, "y_"), sm[i], case, c(0, 2), d), 0)
     expect_lt(max(abs(r@nie_boot_estimates - want)), 1e-8)
     expect_gt(min(abs(diff(want))), 1e-6)
     expect_equal(r@nie_estimate, mean(r@nie_boot_estimates), tolerance = 1e-14)
@@ -722,7 +725,9 @@ test_that("binary models without covariates use each fit's own intercepts", {
       v <- v[startsWith(names(v), p)]
       stats::setNames(v, substring(names(v), nchar(p) + 1L))
     }
-    want <- apply(theta, 1, function(t) oracle(strip(t, "m_"), strip(t, "y_"), ex@sigma_m))
+    # A Gaussian mediator's residual SD is drawn after the coefficients.
+    sm <- if (is.null(ex@sigma_m)) rep(NA_real_, 4) else ex@sigma_m * sqrt(stats::rchisq(4, 78) / 78)
+    want <- vapply(1:4, function(i) oracle(strip(theta[i, ], "m_"), strip(theta[i, ], "y_"), sm[i]), 0)
     expect_lt(max(abs(r@nie_boot_estimates - want)), 1e-8)
     # Nonparametric.
     r <- run_nie(ex, "nonparametric_bootstrap", n_boot = 4L)

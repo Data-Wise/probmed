@@ -1,13 +1,14 @@
 #' Stops for models that `pmed()` would compute wrongly (#247)
 #'
-#' An extract holds coefficients and their names. For five kinds of `lm()`/`glm()` model the numbers do
+#' An extract holds coefficients and their names. For six kinds of `lm()`/`glm()` model the numbers do
 #' not mean what the name suggests, or a term moves with the mediator while `pmed()` holds it fixed:
 #'
 #' * a factor covariate that is not coded by level indicators, when P_med is standardized over it;
 #' * a stored product of the treatment and a mediator inside another outcome term, such as `poly(XM, 2)`;
 #' * a mediator model fitted for a transformed mediator (`log(M) ~ ...`);
 #' * in a parallel model, a factor treatment whose coefficient is not active minus reference;
-#' * in a parallel model, a mediator model with a coefficient for every arm and no intercept.
+#' * in a parallel model, a mediator model with a coefficient for every arm and no intercept;
+#' * in a parallel model, mediator models whose treatment coefficients have different reference arms.
 #'
 #' The stops read medfit's record of each equation (`.equation_record()`) and, without it, the
 #' coefficient names and the stored data. What neither shows is unknown and does not stop. Names and
@@ -64,7 +65,7 @@ NULL
 #' @param data The stored data, or `NULL`.
 #' @return `.coded_factors()`: a list with one entry per factor: `names` (as written in a coefficient
 #'   name), `levels`, and `coding`: `"indicators"`, `"other"`, a contrast matrix with a row per level, or
-#'   `NULL` when unknown.
+#'   `NULL` when unknown; and `reference`, the left-out level of `"indicators"`.
 #' @keywords internal
 .coded_factors <- function(eq, data) {
   one <- function(name, levels, contrast) {
@@ -79,7 +80,9 @@ NULL
         "other"
       }
     }
-    list(names = c(name, paste0("`", name, "`")), levels = levels, coding = coding)
+    # The arm that the indicators of `stats` leave out.
+    reference <- if (identical(coding, "indicators")) levels[if (contrast == "contr.SAS") length(levels) else 1L]
+    list(names = c(name, paste0("`", name, "`")), levels = levels, coding = coding, reference = reference)
   }
   if (eq$design) {
     # `xlevels` leaves out logical variables.
@@ -181,17 +184,23 @@ NULL
 #' @keywords internal
 .treatment_coding <- function(extract, eqs) {
   treatment <- extract@treatment
+  # The arms that the coefficient compares, in the first mediator model where they are known.
+  first <- NULL
   for (j in seq_along(extract@mediators)) {
     eq <- eqs[[j]]
     hit <- .coded_column(treatment, eq, extract@data)
     if (is.null(hit)) next
     k <- hit$coding
+    pair <- NULL
     if (is.matrix(k)) {
       # The names of the levels, when the model has a column for each: see `.every_arm()`.
       if (!hit$column %in% colnames(k)) next
-      difference <- .is_level_difference(k, match(hit$column, colnames(k)))
+      pair <- .level_difference(k, match(hit$column, colnames(k)))
+      difference <- !is.null(pair)
+      pair <- hit$levels[pair]
     } else {
       difference <- !identical(k, "other")
+      if (!is.null(hit$reference)) pair <- c(hit$column, hit$reference)
     }
     if (!difference) {
       ordered <- grepl("^([.][LQC]|\\^[0-9]+)$", hit$column)
@@ -201,6 +210,15 @@ NULL
                     if (ordered) ", ordered = FALSE)" else "` has other contrasts. Use treatment contrasts (contr.treatment)",
                     " or a numeric treatment coded 0 and 1 in every model"))
     }
+    if (length(pair) != 2L) next
+    if (is.null(first)) {
+      first <- list(pair = pair, label = eq$label)
+    } else if (!identical(pair, first$pair)) {
+      arms <- function(p) paste0("`", p[1L], "` with `", p[2L], "`")
+      return(paste0("the mediator models have different reference arms: the coefficient of the treatment `", treatment,
+                    "` compares ", arms(first$pair), " in ", first$label, " and ", arms(pair), " in ", eq$label,
+                    ". Fit every model with the same contrasts of `", hit$names[1L], "`"))
+    }
   }
   NULL
 }
@@ -208,19 +226,19 @@ NULL
 #' @rdname extract-stops
 #' @param k A contrast matrix with a row per level.
 #' @param column The number of the treatment's column.
-#' @return `.is_level_difference()`: is the coefficient of `column` the mean of one level minus that of
-#'   another?
+#' @return `.level_difference()`: the numbers of the two levels when the coefficient of `column` is the mean of the
+#'   first minus that of the second, else `NULL`.
 #' @keywords internal
-.is_level_difference <- function(k, column) {
+.level_difference <- function(k, column) {
   unit <- as.numeric(seq_len(ncol(k)) == column)
   marked <- which(k[, column] != 0)
   indicator <- if (length(marked) == 1L) marked else 0L
   for (i in seq_len(nrow(k))) {
     for (j in seq_len(nrow(k))[-i]) {
-      if ((i > j || i == indicator) && .all_near(k[i, ] - k[j, ] - unit, 0, 1e-8)) return(TRUE)
+      if ((i > j || i == indicator) && .all_near(k[i, ] - k[j, ] - unit, 0, 1e-8)) return(c(i, j))
     }
   }
-  FALSE
+  NULL
 }
 
 #' A mediator model with a coefficient for every arm

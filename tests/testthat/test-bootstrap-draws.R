@@ -210,12 +210,14 @@ test_that("the design is used below a relative eigenvalue of 1e-14, and the numb
   expect_error(pmed(bd_stamp_extract(), method = "parametric_bootstrap", n_boot = 20, seed = 1), "design used")
 })
 
-test_that("a result above the limit uses the random numbers of 0.10.1", {
+test_that("a result above the limit draws its coefficients with the random numbers of 0.10.1", {
   d <- bd_data(1, 60)
   r <- bd_fit(M ~ X + C, YB ~ X + M + C, d, stats::binomial(), n_boot = 20)
   after <- stats::runif(1)
   set.seed(1)
   stats::rnorm(20 * length(r@source_extract@estimates))
+  # Since 0.13.0 the mediator's residual variance follows: 60 rows, 3 coefficients.
+  stats::rchisq(20, 57)
   expect_identical(after, stats::runif(1))
   # The draws themselves, in their order: 0.10.1 used the covariance matrix.
   ex <- r@source_extract

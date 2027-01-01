@@ -266,13 +266,57 @@ NULL
   invisible(TRUE)
 }
 
+#' Does an extract hold paths or residual SDs on another scale than its estimates?
+#'
+#' Two signs that do not depend on labels, the estimator or the data:
+#'
+#' * medfit gives the names `a`, `b` and `c_prime` (`a1`, `b1`, ...) an exact copy of the covariance row of the path they
+#'   stand for. That row finds the path under any label. In a standardized extract it has another value. Parameters
+#'   tied by a constraint can share a row too, so it counts only when no parameter with that row has the value.
+#' * No residual SD belongs to an estimate, although the extract has at least as many labels left that can name the
+#'   residual variances. When a model fixes all its residual variances, those labels are missing. A label is left when
+#'   no path of the indirect or direct effect has its covariance row and value, and there must be more of them than
+#'   covariate paths without a name such as `M~C`. A label's spelling says nothing: `m_2` can name a variance.
+#'
+#' Values alone are not compared across parameters: an unrelated one can match by chance. What stays hidden: a model
+#' whose paths are all exactly 0 or all have medfit's own names, and whose variances are labeled, some of them fixed or
+#' together with as many fixed covariate paths, and a variance label that contains `~`. What stops although it is right:
+#' a model that fixes all its residual variances and labels as many intercepts or covariances; the message says what to do.
+#' @param sds The residual SDs of the extract.
+#' @keywords internal
+.hidden_standardized <- function(extract, sds) {
+  est <- extract@estimates
+  V <- extract@vcov
+  nm <- names(est)
+  if (is.null(nm) || !identical(dim(V), rep(length(est), 2L)) || !(is.null(rownames(V)) || identical(rownames(V), nm))) return(FALSE)
+  parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
+  meds <- if (parallel) extract@mediators else extract@mediator
+  own <- if (parallel) paste0(rep(c("a", "b"), each = length(meds)), seq_along(meds)) else c("a", "b")
+  # A parameter tied to a path by its label repeats the name.
+  paths <- nm %in% c(own, "c_prime") & !duplicated(nm)
+  labels <- !paths & !grepl("~", nm, fixed = TRUE)
+  for (i in which(paths)) {
+    same <- setdiff(which(apply(V, 1L, function(row) identical(unname(row), unname(V[i, ])))), i)
+    equal <- abs(est[same] - est[i]) <= 1e-8 * abs(est[same])
+    if (isTRUE(V[i, i] > 0) && length(same) && !any(equal, na.rm = TRUE)) return(TRUE)
+    labels[same[equal %in% TRUE]] <- FALSE
+  }
+  covariates <- function(y, x) paste0(y, "~", setdiff(x, c(extract@treatment, meds)), recycle0 = TRUE)
+  m_predictors <- if (parallel) extract@mediator_predictors else list(extract@mediator_predictors)
+  slots <- c(unlist(Map(covariates, meds, m_predictors)), covariates(extract@outcome, extract@outcome_predictors))
+  sds <- sds[is.finite(sds)]
+  length(sds) > 0L && sum(labels) >= length(sds) && sum(labels) > sum(!slots %in% nm) &&
+    !any(vapply(sds, function(s) any(abs(est - s^2) <= 1e-8 * s^2, na.rm = TRUE), NA))
+}
+
 #' Stop for a standardized lavaan extract (#241)
 #'
 #' `medfit::extract_mediation(standardized = TRUE)` puts standardized paths and residual SDs in the
 #' slots but keeps the raw residual variances, covariance matrix and data. Every method except the
 #' plug-in would mix the two scales. The extract has no flag for this, so the stored residual
-#' variances (`M~~M`) are compared with the residual SD slots. A labeled variance has another name
-#' and is not compared; a single-mediator extract then shows it by lacking `m_<treatment>`.
+#' variances (`M~~M`) are compared with the residual SD slots. Labels replace these names; then
+#' `.hidden_standardized()` looks further. A single-mediator extract also shows it by lacking `m_<treatment>`.
+#' medfit after 0.30.0 standardizes the estimates and the covariance matrix too; then nothing is mixed.
 #' @param extract A `MediationData` or `ParallelMediationData` extract.
 #' @keywords internal
 .sem_standardized_stop <- function(extract, method) {
@@ -290,25 +334,83 @@ NULL
            sds[[2L]][1L])
   stored <- unname(est[paste0(vars, "~~", vars)])
   mixed <- any(abs(stored - sds^2) > 1e-8 * abs(stored), na.rm = TRUE)
+  hidden <- !mixed && .hidden_standardized(extract, sds)
   advice <- paste0(
     "Use method = \"plugin\", or standardize the columns before fitting the model and extract ",
     "with standardized = FALSE (GitHub #241)."
   )
-  if (mixed) {
+  if (hidden) {
+    advice <- paste0(advice, " If it was made with standardized = FALSE, remove the labels from the model.")
+  }
+  if (mixed || hidden) {
     stop("This lavaan extract has standardized coefficients, but its data and covariance matrix ",
          "are not standardized, so method = \"", method, "\" would mix two scales. ", advice,
          call. = FALSE)
   }
   if (!parallel) {
     want <- c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))
+    # The default method also draws the direct path.
+    if (method == "parametric_bootstrap") want <- c(want, paste0("y_", extract@treatment))
     lost <- want[!want %in% names(est)]
     if (length(lost)) {
       stop("This lavaan extract has no coefficient named `", lost[1L], "`, as when it was made ",
            "with standardized = TRUE or has a latent or ordered variable, so method = \"", method,
            "\" cannot use it. ", advice, call. = FALSE)
     }
+    # A label of the model can have such a name and belong to another parameter.
+    for (i in 1:2) if (!.same_parameter(extract, c("a", "b")[i], want[i])) {
+      stop("In this lavaan extract the label `", want[i], "` names another parameter than the path from `",
+           c(extract@treatment, extract@mediator)[i], "`. pmed() looks up the path under that name. Use another label in the model.",
+           call. = FALSE)
+    }
+    if (method != "parametric_bootstrap" && .standardized_single(extract)) {
+      stop("This lavaan extract has standardized coefficients, but method = \"", method, "\" refits the data, which are not ",
+           "standardized. Use method = \"parametric_bootstrap\" or \"plugin\", or standardize the columns before fitting the model ",
+           "and extract with standardized = FALSE (GitHub #241).", call. = FALSE)
+    }
   }
   invisible(NULL)
+}
+
+#' @rdname dot-sem_standardized_stop
+#' @param alias,name Two names of the estimates.
+#' @return `.same_parameter()`: do both have the same value and covariance row? `TRUE` when one is not stored.
+#' @keywords internal
+.same_parameter <- function(extract, alias, name) {
+  est <- extract@estimates
+  V <- extract@vcov
+  nm <- c(alias, name)
+  if (!all(nm %in% names(est)) || !all(nm %in% rownames(V)) || anyNA(est[nm])) return(TRUE)
+  row <- abs(V[alias, ] - V[name, ]) <= 1e-6 * sqrt(abs(V[alias, alias]) * abs(diag(V)))
+  abs(est[[alias]] - est[[name]]) <= 1e-8 * max(abs(est[nm])) && all(row, na.rm = TRUE)
+}
+
+#' @rdname dot-sem_standardized_stop
+#' @details With medfit 0.31.0 or later nothing in a standardized extract is mixed, and a one-mediator extract with the labels
+#'   `m_X` and `y_M` passes. The methods that refit the data then need `.standardized_single()`. medfit adds the names
+#'   `m_X`, `y_M` and `y_X` after `c_prime` to a raw extract only. When the model itself has all three as labels, the
+#'   data decide: are the paths closer to least squares on the columns or on the standardized columns? Not exactly,
+#'   because weights and constraints move them.
+#' @return `.standardized_single()`: `TRUE` or `FALSE`, for a one-mediator lavaan extract.
+#' @keywords internal
+.standardized_single <- function(extract) {
+  nm <- names(extract@estimates)
+  at <- match(paste0(c("m_", "y_", "y_"), c(extract@treatment, extract@mediator, extract@treatment)), nm)
+  if (any(at > match("c_prime", nm), na.rm = TRUE)) return(FALSE)
+  if (anyNA(at)) return(TRUE)
+  data <- extract@data
+  # How much closer the path is to the standardized slope, in logarithms.
+  closer <- function(given, y, x, predictors) {
+    fit <- stats::lm(.label_formula(setdiff(predictors, "(Intercept)"), y, data), data)
+    ratio <- given / stats::coef(fit)[[x]]
+    scale <- stats::sd(stats::model.matrix(fit)[, x]) / stats::sd(stats::model.response(fit$model))
+    if (is.finite(ratio) && ratio > 0) abs(log(ratio)) - abs(log(ratio / scale)) else 0
+  }
+  score <- tryCatch(.with_preserved_rng(suppressWarnings(
+    closer(extract@a_path, extract@mediator, extract@treatment, extract@mediator_predictors) +
+      closer(extract@b_path, extract@outcome, extract@mediator, extract@outcome_predictors)
+  )), error = function(e) 0)
+  score > 1e-3
 }
 
 #' Stop when a Gaussian model has no residual SD

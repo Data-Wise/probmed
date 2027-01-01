@@ -8,7 +8,7 @@
 \alias{.coded_column}
 \alias{.covariate_coding}
 \alias{.treatment_coding}
-\alias{.is_level_difference}
+\alias{.level_difference}
 \alias{.every_arm}
 \alias{.has_every_level}
 \alias{.transformed_mediator}
@@ -28,7 +28,7 @@
 
 .treatment_coding(extract, eqs)
 
-.is_level_difference(k, column)
+.level_difference(k, column)
 
 .every_arm(extract, eqs)
 
@@ -73,7 +73,7 @@ models with one mediator only? The coding of factors does not matter there.}
 
 \code{.coded_factors()}: a list with one entry per factor: \code{names} (as written in a coefficient
 name), \code{levels}, and \code{coding}: \code{"indicators"}, \code{"other"}, a contrast matrix with a row per level, or
-\code{NULL} when unknown.
+\code{NULL} when unknown; and \code{reference}, the left-out level of \code{"indicators"}.
 
 \code{.coded_column()}: the entry of \code{.coded_factors()} with \code{prefix} and \code{column} (the text after
 the factor's name), or \code{NULL} when no factor or more than one explains the name, or when it is the
@@ -82,15 +82,15 @@ name of a numeric variable.
 \code{.covariate_coding()}, \code{.treatment_coding()}, \code{.every_arm()}, \code{.transformed_mediator()} and
 \code{.hidden_product()}: what is wrong and what to do, for the message, or \code{NULL}.
 
-\code{.is_level_difference()}: is the coefficient of \code{column} the mean of one level minus that of
-another?
+\code{.level_difference()}: the numbers of the two levels when the coefficient of \code{column} is the mean of the
+first minus that of the second, else \code{NULL}.
 
 \code{.has_every_level()}: does every level of the variable behind \code{label} have a coefficient?
 
 \code{.columns_in_terms()}: a character vector with the term, named by the data column.
 }
 \description{
-An extract holds coefficients and their names. For five kinds of \code{lm()}/\code{glm()} model the numbers do
+An extract holds coefficients and their names. For six kinds of \code{lm()}/\code{glm()} model the numbers do
 not mean what the name suggests, or a term moves with the mediator while \code{pmed()} holds it fixed:
 
 The record comes first. Without it, the \code{contrasts} attribute of a data column counts, except when a
@@ -123,7 +123,8 @@ variable name, and \verb{poly(XM, 2)1} names a column of \code{poly(XM, 2)}.
 \item a stored product of the treatment and a mediator inside another outcome term, such as \code{poly(XM, 2)};
 \item a mediator model fitted for a transformed mediator (\code{log(M) ~ ...});
 \item in a parallel model, a factor treatment whose coefficient is not active minus reference;
-\item in a parallel model, a mediator model with a coefficient for every arm and no intercept.
+\item in a parallel model, a mediator model with a coefficient for every arm and no intercept;
+\item in a parallel model, mediator models whose treatment coefficients have different reference arms.
 }
 
 The stops read medfit's record of each equation (\code{.equation_record()}) and, without it, the

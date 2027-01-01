@@ -55,6 +55,12 @@ es_parallel <- function(rhs, treatment, data, record = TRUE, rhs2 = rhs, rhs_y =
 
 es_plug <- function(ex, ...) suppressWarnings(pmed(ex, method = "plugin", seed = 1, ...))@estimate
 
+# P_med without the residual correlation, which pmed() cannot measure for every coding of a factor.
+es_independent <- function(ex) {
+  r <- suppressWarnings(pmed(ex, method = "plugin"))
+  r@diagnostics$parallel$estimate_independent_residuals %||% r@estimate
+}
+
 es_message <- function(expr) {
   suppressWarnings(tryCatch({ force(expr); "no error" }, error = conditionMessage))
 }
@@ -379,6 +385,11 @@ test_that("A3: a mediator model for a transformed mediator stops when the record
   d <- es_data()
   d$M <- exp(d$M / 2)
   fy <- stats::lm(Y ~ X + M + C, d)
+  if (medfit_stops_first()) {
+    expect_error(es_single(stats::lm(log(M) ~ X + C, d), fy, d), medfit_response_stop)
+    expect_error(es_parallel("X + poly(C, 2)", "X", d, resp = "log(M)"), medfit_response_stop)
+    skip("this medfit stops first; an extract saved by an earlier one still needs the stop of pmed()")
+  }
   for (rhs in c("X + C", "X + poly(C, 2)")) {
     ex <- es_single(stats::lm(stats::as.formula(paste("log(M) ~", rhs)), d), fy, d)
     expect_all_stop(ex, a3, rhs)
@@ -408,7 +419,8 @@ test_that("A3: another spelling of the mediator runs when the refit gives the ex
   }
   # The other outcome is another mediator.
   fm <- stats::glm(1 - Mb ~ X, stats::binomial(), d)
-  expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))), a3, fixed = TRUE)
+  expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))),
+               if (medfit_stops_first()) medfit_response_stop else a3, fixed = TRUE)
   # A refit that cannot run shows nothing, so the model stops.
   fm <- stats::glm(factor(Mb) ~ X + poly(C, 2), stats::binomial(), d)
   expect_match(es_message(es_plug(es_single(fm, fy, d, mediator = "Mb"))),
@@ -499,48 +511,48 @@ test_that("A4: contrasts passed to the fits or set as an option are found with t
 test_that("A4: a coefficient that is active minus reference runs with the same number", {
   d <- es_data()
   for (record in c(TRUE, FALSE)) {
-    expected <- es_plug(es_parallel("num + C", "num2", d, record))
-    expect_equal(expected, es_plug(es_parallel("X + C", "X", d, record)))
+    expected <- es_independent(es_parallel("num + C", "num2", d, record))
+    expect_equal(expected, es_independent(es_parallel("X + C", "X", d, record)))
     h <- d
     for (k in list(c(-0.5, 0.5), c(0, 1), c(-1 / 3, 2 / 3))) {
       stats::contrasts(h$num) <- matrix(k, 2, dimnames = list(NULL, "2"))
-      expect_equal(es_plug(es_parallel("num + C", "num2", h, record)), expected)
+      expect_equal(es_independent(es_parallel("num + C", "num2", h, record)), expected)
     }
     for (k in list(stats::contr.treatment(2), "contr.treatment")) {
       stats::contrasts(h$num) <- k
-      expect_equal(es_plug(es_parallel("num + C", "num2", h, record)), expected)
+      expect_equal(es_independent(es_parallel("num + C", "num2", h, record)), expected)
     }
     # contr.SAS: level 1 against level 2, the contrast in the other direction.
     for (k in list(stats::contr.SAS(2), "contr.SAS")) {
       stats::contrasts(h$num) <- k
-      expect_equal(es_plug(es_parallel("num + C", "num1", h, record)), 1 - expected)
+      expect_equal(es_independent(es_parallel("num + C", "num1", h, record)), 1 - expected)
     }
     # Three arms against any base; the contrasts of the outcome model do not matter.
-    three <- es_plug(es_parallel("G", "G3", d, record))
+    three <- es_independent(es_parallel("G", "G3", d, record))
     stats::contrasts(h$G) <- stats::contr.treatment(3, base = 1)
-    expect_equal(es_plug(es_parallel("G", "G3", h, record)), three)
+    expect_equal(es_independent(es_parallel("G", "G3", h, record)), three)
     # A sum-coded covariate.
-    cov <- es_plug(es_parallel("arm + G", "armtrt", d, record))
+    cov <- es_independent(es_parallel("arm + G", "armtrt", d, record))
     stats::contrasts(h$G) <- stats::contr.sum(3)
-    expect_equal(es_plug(es_parallel("arm + G", "armtrt", h, record)), cov)
+    expect_equal(es_independent(es_parallel("arm + G", "armtrt", h, record)), cov)
     # A numeric treatment named like a column of an unused factor.
     h <- d
     h$num1 <- h$X
     stats::contrasts(h$num) <- stats::contr.sum(2)
-    expect_equal(es_plug(es_parallel("num1 + C", "num1", h, record)), expected)
+    expect_equal(es_independent(es_parallel("num1 + C", "num1", h, record)), expected)
   }
 })
 
 test_that("A4: a treatment factor made in the formula runs, and an ordered treatment stops with the record", {
   d <- es_data()
   d$o <- factor(d$arm, ordered = TRUE)
-  expected <- es_plug(es_parallel("arm", "armtrt", d))
+  expected <- es_independent(es_parallel("arm", "armtrt", d))
   for (record in c(TRUE, FALSE)) {
     for (v in c("factor(arm)", "C(arm)", "stats::relevel(arm, \"ctl\")", "as.character(arm)", "chr",
                 "droplevels(arm)")) {
-      expect_equal(es_plug(es_parallel(v, paste0(v, "trt"), d, record)), expected, info = paste(v, record))
+      expect_equal(es_independent(es_parallel(v, paste0(v, "trt"), d, record)), expected, info = paste(v, record))
     }
-    expect_equal(es_plug(es_parallel("I(arm == \"trt\")", "I(arm == \"trt\")TRUE", d, record)), expected)
+    expect_equal(es_independent(es_parallel("I(arm == \"trt\")", "I(arm == \"trt\")TRUE", d, record)), expected)
   }
   # `o.L` differs by 1.41 between the arms.
   expect_match(es_message(es_plug(es_parallel("o", "o.L", d))), a4, fixed = TRUE)
@@ -549,7 +561,7 @@ test_that("A4: a treatment factor made in the formula runs, and an ordered treat
 
 test_that("A4: every coding that gives a difference between two arms runs with the same number", {
   d <- es_data()
-  expected <- es_plug(es_parallel("G", "G2", d))
+  expected <- es_independent(es_parallel("G", "G2", d))
   codings <- list(
     centered = stats::contr.treatment(3) - 1 / 3,
     successive = matrix(c(-2, 1, 1, -1, -1, 2) / 3, 3, dimnames = list(NULL, c("2", "s"))), # MASS::contr.sdif(3)
@@ -559,12 +571,12 @@ test_that("A4: every coding that gives a difference between two arms runs with t
     h <- d
     stats::contrasts(h$G) <- codings[[name]]
     for (record in c(TRUE, FALSE)) {
-      expect_equal(es_plug(es_parallel("G", "G2", h, record)), expected, info = paste(name, record))
+      expect_equal(es_independent(es_parallel("G", "G2", h, record)), expected, info = paste(name, record))
     }
   }
-  expect_true(.is_level_difference(stats::contr.treatment(3, base = 3), 1L))
+  expect_identical(.level_difference(stats::contr.treatment(3, base = 3), 1L), c(1L, 3L))
   for (k in list(stats::contr.sum(3), stats::contr.helmert(3), stats::contr.poly(3))) {
-    expect_false(.is_level_difference(k, 1L))
+    expect_null(.level_difference(k, 1L))
   }
 })
 
@@ -587,7 +599,7 @@ test_that("A4: a named contrast function with its own column names is unknown", 
   stats::contrasts(h$G) <- MASS::contr.sdif(3)
   ex <- es_parallel("G", "G2-1", h)
   for (j in c("m1", "m2")) attr(ex, "probmed_equations")[[j]]$contrasts <- list(G = "contr.sdif")
-  expect_equal(es_plug(ex), es_plug(es_parallel("G", "G2", d)))
+  expect_equal(es_independent(ex), es_independent(es_parallel("G", "G2", d)))
 })
 
 test_that("A4: the message for an ordered treatment does not advise the defaults, which gave the problem", {
@@ -652,7 +664,7 @@ test_that("A5: no intercept but a difference between arms runs with the same num
     expect_equal(es_plug(ref), es_plug(es_parallel("X", "X", d, record)))
     ref <- suppressWarnings(es_parallel("0 + one + arm", "armctl", d, record, rhs_y = "arm"))
     expect_true(is.na(ref@estimates[["m1_armtrt"]]))
-    expect_equal(es_plug(ref), 1 - es_plug(es_parallel("arm", "armtrt", d, record)))
+    expect_equal(es_independent(ref), 1 - es_independent(es_parallel("arm", "armtrt", d, record)))
     # With an intercept, the count of names that start with `factor(X)` says nothing.
     expect_match(es_message(es_plug(es_parallel("factor(X) * C", "factor(X)1", d, record))),
                  "does not support these terms")
@@ -747,14 +759,38 @@ test_that("the record of the installed medfit is read in the same way", {
   ))), a1, fixed = TRUE)
   expect_match(es_message(es_plug(single(stats::lm(M ~ X, d), stats::lm(Y ~ X + M + poly(XM, 2), d)))), a2,
                fixed = TRUE)
-  expect_match(es_message(es_plug(single(stats::lm(exp(M) ~ X + poly(C, 2), d), stats::lm(Y ~ X + M, d)))), a3,
-               fixed = TRUE)
-  expect_match(es_message(es_plug(par("X + poly(C, 2)", "X", "exp(M)"))), a3, fixed = TRUE)
+  expect_match(es_message(es_plug(single(stats::lm(exp(M) ~ X + poly(C, 2), d), stats::lm(Y ~ X + M, d)))),
+               if (medfit_stops_first()) medfit_response_stop else a3, fixed = TRUE)
+  expect_match(es_message(es_plug(par("X + poly(C, 2)", "X", "exp(M)"))),
+               if (medfit_stops_first()) medfit_response_stop else a3, fixed = TRUE)
   for (k in list("contr.sum", stats::contr.sum)) {
     expect_match(es_message(es_plug(par("num + poly(C, 2)", "num1", contrasts = list(num = k)))), a4, fixed = TRUE)
   }
   for (a in list(c("arm", "armtrt"), c("L", "LTRUE"), c("factor(X)", "factor(X)1"))) {
     expect_match(es_message(es_plug(par(paste("0 +", a[1]), a[2]))), a5, fixed = TRUE)
     expect_identical(es_message(es_plug(par(paste("0 + site +", a[1]), a[2]))), "no error")
+  }
+})
+
+test_that("mediator models that compare the treatment with different arms stop", {
+  set.seed(3)
+  arm <- factor(rep(c("A", "B", "C"), 40))
+  M1 <- (arm == "B") + stats::rnorm(120)
+  M2 <- (arm == "B") + 4 * (arm == "C") + stats::rnorm(120)
+  d <- data.frame(arm, M1, M2, Y = M1 + M2 + stats::rnorm(120))
+  extract <- function(one, two) {
+    medfit::extract_mediation(stats::lm(M1 ~ arm, d, contrasts = list(arm = one)), model_y = stats::lm(Y ~ arm + M1 + M2, d),
+                              treatment = "armB", mediator = c("M1", "M2"), structure = "parallel", data = d,
+                              mediator_models = list(stats::lm(M2 ~ arm, d, contrasts = list(arm = two))))
+  }
+  base_c <- stats::contr.treatment(c("A", "B", "C"), base = 3)
+  skip_if(is.null(.coded_column("armB", .equation_record(extract("contr.treatment", "contr.treatment"))$m1, d)$coding),
+          "this medfit does not record contrasts")
+  for (two in list("contr.SAS", base_c)) for (m in c("plugin", "parametric_bootstrap")) {
+    expect_error(suppressWarnings(pmed(extract("contr.treatment", two), method = m, n_boot = 5)), "different reference")
+  }
+  # The same pair in both, in any notation.
+  for (pair in list(list("contr.treatment", stats::contr.treatment(c("A", "B", "C"))), list("contr.SAS", base_c))) {
+    expect_no_error(suppressWarnings(pmed(extract(pair[[1]], pair[[2]]), method = "plugin")))
   }
 })

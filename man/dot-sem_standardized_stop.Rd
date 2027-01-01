@@ -2,18 +2,39 @@
 % Please edit documentation in R/support-guard.R
 \name{.sem_standardized_stop}
 \alias{.sem_standardized_stop}
+\alias{.same_parameter}
+\alias{.standardized_single}
 \title{Stop for a standardized lavaan extract (#241)}
 \usage{
 .sem_standardized_stop(extract, method)
+
+.same_parameter(extract, alias, name)
+
+.standardized_single(extract)
 }
 \arguments{
 \item{extract}{A \code{MediationData} or \code{ParallelMediationData} extract.}
+
+\item{alias, name}{Two names of the estimates.}
+}
+\value{
+\code{.same_parameter()}: do both have the same value and covariance row? \code{TRUE} when one is not stored.
+
+\code{.standardized_single()}: \code{TRUE} or \code{FALSE}, for a one-mediator lavaan extract.
 }
 \description{
 \code{medfit::extract_mediation(standardized = TRUE)} puts standardized paths and residual SDs in the
 slots but keeps the raw residual variances, covariance matrix and data. Every method except the
 plug-in would mix the two scales. The extract has no flag for this, so the stored residual
-variances (\code{M~~M}) are compared with the residual SD slots. A labeled variance has another name
-and is not compared; a single-mediator extract then shows it by lacking \verb{m_<treatment>}.
+variances (\code{M~~M}) are compared with the residual SD slots. Labels replace these names; then
+\code{.hidden_standardized()} looks further. A single-mediator extract also shows it by lacking \verb{m_<treatment>}.
+medfit after 0.30.0 standardizes the estimates and the covariance matrix too; then nothing is mixed.
+}
+\details{
+With medfit 0.31.0 or later nothing in a standardized extract is mixed, and a one-mediator extract with the labels
+\code{m_X} and \code{y_M} passes. The methods that refit the data then need \code{.standardized_single()}. medfit adds the names
+\code{m_X}, \code{y_M} and \code{y_X} after \code{c_prime} to a raw extract only. When the model itself has all three as labels, the
+data decide: are the paths closer to least squares on the columns or on the standardized columns? Not exactly,
+because weights and constraints move them.
 }
 \keyword{internal}

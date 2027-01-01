@@ -154,14 +154,18 @@ test_that("parametric bootstrap intervals match independent references (accuracy
   }
   # Reference law of one probmed bootstrap draw: (a*, b*) ~ N((a, b), V) with V
   # from the two lm fits (separate regressions, so the cross-covariance is 0),
-  # sigma held at the OLS value, P_med* exact. A simulated draw adds the Monte
-  # Carlo error of n_sim independent pairs, whose score is Bernoulli(P_med*) for
-  # a continuous outcome. Built here from lm output and the closed form only.
+  # each sigma^2 times an independent chi-square divided by its degrees of
+  # freedom, P_med* exact. With evaluator = "simulate" sigma is held at the OLS
+  # value, and a draw adds the Monte Carlo error of n_sim independent pairs,
+  # whose score is Bernoulli(P_med*) for a continuous outcome. Built here from
+  # lm output and the closed form only.
   set.seed(99)
   b_ref <- 200000L
   v <- diag(c(stats::vcov(fm)["x", "x"], stats::vcov(fy)["m", "m"]))
   theta <- MASS::mvrnorm(b_ref, mu = c(g$a, g$b), Sigma = v)
   p_exact <- parity_closed_form(theta[, 1], theta[, 2], g$sigma_m, g$sigma_y)
+  scale <- function(fit) sqrt(stats::rchisq(b_ref, fit$df.residual) / fit$df.residual)
+  p_drawn <- parity_closed_form(theta[, 1], theta[, 2], g$sigma_m * scale(fm), g$sigma_y * scale(fy))
   probs <- c(0.025, 0.975)
   compare <- function(res, ref_draws) {
     ref_ci <- stats::quantile(ref_draws, probs, names = FALSE)
@@ -183,7 +187,7 @@ test_that("parametric bootstrap intervals match independent references (accuracy
   # wrong draw law (for example a wrong covariance or a wrong closed form). Each
   # exact draw is compared with its own coefficients in test-evaluator.R, which
   # sees both.
-  compare(run(), p_exact)
+  compare(run(), p_drawn)
   compare(run(n_sim = n_sim, evaluator = "simulate"), stats::rbinom(b_ref, n_sim, p_exact) / n_sim)
 })
 
