@@ -1,6 +1,8 @@
 # probmed (development version)
 
-No changes yet.
+* **A residual covariance of 0 that you write in a lavaan or `fit_sem()` model is respected, so results of such models change. Rerun them.** With `M1 ~~ 0*M2` for every pair of mediators, P_med and its intervals now use independent residuals, as they already do for `lm()` fits with `residual_cov = M1 ~~ 0*M2`. Before, the correlation in the data replaced the 0. This needs a medfit after 0.31.0 that records the 0. Nothing changes for models that leave `M1 ~~ M2` out (unless you state every 0 with `residual_cov` in `extract_mediation()`), estimate it, or have a 0 for some pairs only.
+    * The warning of the class `probmed_stated_zero_covariance` appears when P_med with the observed correlation differs by more than 0.01. Take it seriously: with a true correlation of .5, the 95% interval held P_med in 80% of simulated data sets with 100 rows, and in 61% with 300.
+    * When least squares does not reproduce the fit, for example with `missing = "fiml"`, the residual SDs stay fixed, with the warning `probmed_fixed_residual_sd`.
 
 # probmed 0.13.0
 

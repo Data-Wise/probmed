@@ -19,8 +19,9 @@
 Draws the structural coefficient block \verb{(a_1..a_k, b_1..b_k)} from
 \code{N(estimates, V)} and evaluates the closed-form kernel per draw. \code{V} comes from
 \code{.parallel_covariance()}. The residual variances are drawn too (\code{.draw_mediator_variance()}), because P_med of a strong
-effect depends on them about as much as on the paths. With a stated covariance of 0 the extract's matrix has zeros
-between the mediators, and each variance gets its own draw (\code{.residual_sd_plan()}). Without a
+effect depends on them about as much as on the paths. With a stated covariance of 0 the matrix has
+zeros between the mediators, except for an SEM with robust or bootstrap standard errors, and each variance gets its own draw
+(\code{.residual_sd_plan()}), except for an SEM that least squares does not reproduce, which keeps its own matrix too (\code{.stated_covariance()}). Without a
 covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0.
 }
 \keyword{internal}

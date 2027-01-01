@@ -11,7 +11,7 @@
 \alias{.fixed_residual_sd_warning}
 \title{Residual SDs of a one-mediator model in the default method}
 \usage{
-.residual_sd_plan(extract)
+.residual_sd_plan(extract, df_sem = NULL)
 
 .is_sem_extract(extract)
 
@@ -26,8 +26,11 @@
 .fixed_residual_sd_warning(plan, sem = FALSE)
 }
 \arguments{
-\item{extract}{A \code{medfit::MediationData}, or a \code{medfit::ParallelMediationData} of \code{lm()} fits with a stated covariance of 0
+\item{extract}{A \code{medfit::MediationData}, or a \code{medfit::ParallelMediationData} with a stated covariance of 0
 (\code{m1}, \code{m2}, ... instead of \code{m}).}
+
+\item{df_sem}{For an SEM fit with several mediators and a stated covariance of 0: the degrees of freedom from
+\code{.stated_covariance()}, one for each mediator and the outcome. \code{NA} keeps the SD fixed.}
 
 \item{eq}{\code{"m"} (\code{"m1"}, \code{"m2"}, ... with several mediators) or \code{"y"}.}
 

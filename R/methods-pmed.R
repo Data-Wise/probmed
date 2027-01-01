@@ -597,8 +597,11 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' that the residuals are not correlated. When every pair of mediators has such a 0, all methods take them as
 #' independent, `residual_covariance` is `"stated_zero"`, and the default method draws each residual variance with the
 #' degrees of freedom of its own model. A wrong 0 distorts P_med and makes its intervals too narrow or too wide, so `pmed()` warns (class
-#' `probmed_stated_zero_covariance`) when the plug-in P_med with the observed correlation differs by more than 0.01. This is for
-#' `lm()` and `glm()` fits. In a lavaan or `fit_sem()` model, `M1 ~~ 0*M2` is replaced by the correlation in the data.
+#' `probmed_stated_zero_covariance`) when the plug-in P_med with the observed correlation differs by more than 0.01.
+#' In a lavaan or `fit_sem()` model, write `M1 ~~ 0*M2` for every pair, or state it with `residual_cov`. That needs a medfit that records it (after 0.31.0);
+#' without the record, and for a model that only leaves `M1 ~~ M2` out without a statement, the correlation in the data is used.
+#' If least squares does not reproduce the SEM fit, the residual SDs stay fixed, with a warning. Robust and bootstrap
+#' standard errors are used as they are, with the covariance of the `a` paths that they contain.
 #'
 #' **lavaan fits:** the residual covariances (`M1 ~~ M2`) need not be in the model. With ordinary standard errors the default
 #' method draws from the covariance matrix of least squares, because without `M1 ~~ M2` those of the `b` paths are

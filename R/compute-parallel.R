@@ -78,7 +78,7 @@
   from_data <- .with_preserved_rng(.parallel_covariance(extract))
   # A stated 0 replaces the covariance of the data, which then serves the warning only.
   stated <- .stated_zero_covariance(extract)
-  covariance <- if (stated) list(ok = TRUE, reason = NA_character_, r = NULL, stated = TRUE) else from_data
+  covariance <- if (stated) .stated_covariance(extract) else from_data
   .with_preserved_rng(.inaccurate_fit_stop(extract, x_ref, x_value, covariance$r))
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
@@ -101,7 +101,7 @@
       extract, x_ref, x_value, ci_level = ci_level, ...
     ))
   )
-  res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value, from_data, stated))
+  res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value, from_data, if (stated) covariance))
   .parallel_refit_warn(refit, extract)
   res@diagnostics <- c(res@diagnostics, list(
     refit_verified = refit$status, refit_reason = refit$reason,
@@ -558,17 +558,20 @@
 #' With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
 #' more than 0.01: a wrong 0 costs much (80% coverage at a correlation of .5).
 #' @param covariance From `.parallel_covariance()`.
-#' @param stated From `.stated_zero_covariance()`.
+#' @param stated From `.stated_covariance()`, or `NULL` without a stated 0.
 #' @keywords internal
 .pmed_parallel_residual_check <- function(res, extract, x_ref, x_value, covariance = .parallel_covariance(extract),
-                                          stated = FALSE) {
+                                          stated = NULL) {
   if (is.null(covariance)) return(res)
   record <- function(...) {
     res@diagnostics <- c(res@diagnostics, list(parallel = list(...)))
     res
   }
-  zero <- c(residual_covariance = "stated_zero", if (res@method == "parametric_bootstrap") c(draw_matrix = "extract"))
-  if (!covariance$ok && stated) {
+  boot <- res@method == "parametric_bootstrap"
+  zero <- c(residual_covariance = "stated_zero", if (boot) c(draw_matrix = stated$draw_matrix))
+  # The matrix of an SEM that least squares reproduces, but not its standard errors.
+  if (boot && isTRUE(stated$sem) && !anyNA(stated$df) && identical(stated$draw_matrix, "extract")) .robust_se_warning(stated = TRUE)
+  if (!covariance$ok && !is.null(stated)) {
     return(do.call(record, c(list(residual_correlation_checked = FALSE, reason = covariance$reason), zero)))
   }
   if (!covariance$ok) {
@@ -599,18 +602,21 @@
     estimate_with_residual_correlation = p_full,
     estimate_independent_residuals = p_indep
   )
-  if (stated) {
+  if (!is.null(stated)) {
     if (is.finite(p_full) && abs(p_full - p_indep) > 0.01) {
       warning(structure(class = c("probmed_stated_zero_covariance", "warning", "condition"), list(message = sprintf(paste0(
         "The model states that the mediator residuals are not correlated, but in the data they are (largest |r| = %.2f). ",
         "With the observed correlation the plugin P_med would be %.3f instead of %.3f. The stated 0 was used. If it is ",
-        "wrong, P_med and its interval are too: extract without `residual_cov`."
-      ), max_r, p_full, p_indep), call = NULL)))
+        "wrong, P_med and its interval are too: %s."
+      ), max_r, p_full, p_indep, if (stated$sem) {
+        sprintf("put the covariance in the model, as in `%s ~~ %s`", extract@mediators[1L], extract@mediators[2L])
+      } else {
+        "extract without `residual_cov`"
+      }), call = NULL)))
     }
     return(do.call(record, c(values, zero)))
   }
   if (res@method != "mbco") {
-    boot <- res@method == "parametric_bootstrap"
     if (boot && identical(covariance$draw_matrix, "extract")) .robust_se_warning()
     return(do.call(record, c(values, residual_covariance = "data", if (boot) list(draw_matrix = covariance$draw_matrix))))
   }
@@ -643,11 +649,13 @@
 
 #' @rdname dot-pmed_parallel_residual_check
 #' @keywords internal
-.robust_se_warning <- function() {
+.robust_se_warning <- function(stated = FALSE) {
   warning(structure(class = c("probmed_parallel_robust_se", "warning", "condition"), list(message = paste0(
     "The SEM fit has robust, clustered or bootstrap standard errors, or ones that pmed() does not recognize. The interval ",
-    "uses them as they are. They can be wrong when the model leaves out the residual covariances of the mediators: ",
-    "include them, as in `M1 ~~ M2`."
+    "uses them as they are.", if (!stated) {
+      paste0(" They can be wrong when the model leaves out the residual covariances of the mediators: include them, as in ",
+             "`M1 ~~ M2`.")
+    }
   ), call = NULL)))
 }
 
@@ -736,8 +744,9 @@
 #' Draws the structural coefficient block `(a_1..a_k, b_1..b_k)` from
 #' `N(estimates, V)` and evaluates the closed-form kernel per draw. `V` comes from
 #' `.parallel_covariance()`. The residual variances are drawn too (`.draw_mediator_variance()`), because P_med of a strong
-#' effect depends on them about as much as on the paths. With a stated covariance of 0 the extract's matrix has zeros
-#' between the mediators, and each variance gets its own draw (`.residual_sd_plan()`). Without a
+#' effect depends on them about as much as on the paths. With a stated covariance of 0 the matrix has
+#' zeros between the mediators, except for an SEM with robust or bootstrap standard errors, and each variance gets its own draw
+#' (`.residual_sd_plan()`), except for an SEM that least squares does not reproduce, which keeps its own matrix too (`.stated_covariance()`). Without a
 #' covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0.
 #'
 #' @keywords internal
@@ -766,7 +775,8 @@
   Sigma <- if (known) covariance$V
   # NULL also when the extract's matrix lacks names: its own message follows.
   if (is.null(Sigma)) Sigma <- extract@vcov[all_nm, all_nm, drop = FALSE]
-  if (isTRUE(covariance$stated) && any(Sigma[nm$a, nm$a][upper.tri(diag(length(nm$a)))] != 0, na.rm = TRUE)) {
+  # The matrix of an SEM can have them: by rounding, or with robust standard errors.
+  if (isTRUE(covariance$stated) && !covariance$sem && any(Sigma[nm$a, nm$a][upper.tri(diag(length(nm$a)))] != 0, na.rm = TRUE)) {
     stop("The extract states a residual covariance of 0, but its covariance matrix has correlated a paths. It was ",
          "edited or put together by hand. Extract again with `residual_cov`.", call. = FALSE)
   }
@@ -776,12 +786,13 @@
   sm <- extract@sigma_mediators
   sy <- rep(extract@sigma_y, n_boot)
   if (isTRUE(covariance$stated)) {
-    # Independent residuals: each variance has its own degrees of freedom, from medfit's record of the fit.
-    plan <- .residual_sd_plan(extract)
+    # Independent residuals: each variance has its own degrees of freedom, from medfit's record of the fit or, for an SEM,
+    # from least squares.
+    plan <- .residual_sd_plan(extract, if (covariance$sem) covariance$df)
     sds <- do.call(cbind, .draw_residual_sds(plan, n_boot))
     through <- rowSums(theta[, nm$b, drop = FALSE]^2 * sds[, seq_along(sm), drop = FALSE]^2)
     sy <- sds[, length(sm) + 1L]
-    .fixed_residual_sd_warning(plan)
+    .fixed_residual_sd_warning(plan, sem = covariance$sem)
   } else if (known) {
     through <- .draw_mediator_variance(theta[, nm$b, drop = FALSE], sm, covariance)
     if (is.na(covariance$df_y)) {
