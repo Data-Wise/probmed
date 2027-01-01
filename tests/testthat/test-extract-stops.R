@@ -574,9 +574,9 @@ test_that("A4: every coding that gives a difference between two arms runs with t
       expect_equal(es_independent(es_parallel("G", "G2", h, record)), expected, info = paste(name, record))
     }
   }
-  expect_true(.is_level_difference(stats::contr.treatment(3, base = 3), 1L))
+  expect_identical(.level_difference(stats::contr.treatment(3, base = 3), 1L), c(1L, 3L))
   for (k in list(stats::contr.sum(3), stats::contr.helmert(3), stats::contr.poly(3))) {
-    expect_false(.is_level_difference(k, 1L))
+    expect_null(.level_difference(k, 1L))
   }
 })
 
@@ -769,5 +769,28 @@ test_that("the record of the installed medfit is read in the same way", {
   for (a in list(c("arm", "armtrt"), c("L", "LTRUE"), c("factor(X)", "factor(X)1"))) {
     expect_match(es_message(es_plug(par(paste("0 +", a[1]), a[2]))), a5, fixed = TRUE)
     expect_identical(es_message(es_plug(par(paste("0 + site +", a[1]), a[2]))), "no error")
+  }
+})
+
+test_that("mediator models that compare the treatment with different arms stop", {
+  set.seed(3)
+  arm <- factor(rep(c("A", "B", "C"), 40))
+  M1 <- (arm == "B") + stats::rnorm(120)
+  M2 <- (arm == "B") + 4 * (arm == "C") + stats::rnorm(120)
+  d <- data.frame(arm, M1, M2, Y = M1 + M2 + stats::rnorm(120))
+  extract <- function(one, two) {
+    medfit::extract_mediation(stats::lm(M1 ~ arm, d, contrasts = list(arm = one)), model_y = stats::lm(Y ~ arm + M1 + M2, d),
+                              treatment = "armB", mediator = c("M1", "M2"), structure = "parallel", data = d,
+                              mediator_models = list(stats::lm(M2 ~ arm, d, contrasts = list(arm = two))))
+  }
+  base_c <- stats::contr.treatment(c("A", "B", "C"), base = 3)
+  skip_if(is.null(.coded_column("armB", .equation_record(extract("contr.treatment", "contr.treatment"))$m1, d)$coding),
+          "this medfit does not record contrasts")
+  for (two in list("contr.SAS", base_c)) for (m in c("plugin", "parametric_bootstrap")) {
+    expect_error(suppressWarnings(pmed(extract("contr.treatment", two), method = m, n_boot = 5)), "different reference")
+  }
+  # The same pair in both, in any notation.
+  for (pair in list(list("contr.treatment", stats::contr.treatment(c("A", "B", "C"))), list("contr.SAS", base_c))) {
+    expect_no_error(suppressWarnings(pmed(extract(pair[[1]], pair[[2]]), method = "plugin")))
   }
 })

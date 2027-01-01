@@ -19,7 +19,7 @@
   n <- length(rows[[1L]])
   k <- length(designs)
   parts <- lapply(designs, function(d) {
-    q <- qr(d$X)
+    q <- .design_qr(d)
     e <- qr.resid(q, d$y)
     top <- max(abs(e))
     # Rounding error only: the covariates predict the mediator exactly.
@@ -91,6 +91,30 @@
     s <- sqrt(diag(S))
     .mediator_variance(v[i, ], s, .nearest_correlation(S / s / rep(s, each = k)))
   }, 0)
+}
+
+#' @rdname dot-mediator_correlation
+#' @param d One element of `designs`. `tol` is the tolerance of its rank, `1e-7` as in `lm()` when it has none.
+#' @param X A matrix; the design by default.
+#' @keywords internal
+.design_qr <- function(d, X = d$X) qr(X, tol = if (is.null(d$tol)) 1e-7 else d$tol)
+
+#' @rdname dot-mediator_correlation
+#' @details `.with_fitted_rank()` gives each design the tolerance at which it has as many coefficients as the fit. `glm()` keeps
+#'   columns that `lm()` and `qr()` leave out, such as a timestamp with its large mean; without them the residuals are
+#'   others. `NULL` when neither tolerance does.
+#' @param extract A `medfit::ParallelMediationData`.
+#' @keywords internal
+.with_fitted_rank <- function(designs, extract) {
+  known <- names(extract@estimates)[!is.na(extract@estimates)]
+  for (j in seq_along(designs)) {
+    rank <- sum(startsWith(as.character(known), paste0("m", j, "_")))
+    # A hand-built extract may have no names.
+    if (rank == 0L || .design_qr(designs[[j]])$rank == rank) next
+    designs[[j]]$tol <- 1e-11
+    if (.design_qr(designs[[j]])$rank != rank) return(NULL)
+  }
+  designs
 }
 
 #' @rdname dot-mediator_correlation
@@ -172,13 +196,16 @@
   if (!all(vapply(designs, function(d) tx %in% colnames(d$X), NA))) {
     return(no("the extract does not record the treatment among the mediators' predictors"))
   }
-  a_re <- vapply(designs, function(d) unname(qr.coef(qr(d$X), d$y)[tx]), numeric(1))
+  sem_fit <- !startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE
+  # In an SEM fit a name such as `m1_X` is a label of the user.
+  if (!sem_fit) designs <- .with_fitted_rank(designs, extract)
+  if (is.null(designs)) return(no("the mediator models rebuilt from the data have other coefficients than the fitted ones"))
+  a_re <- vapply(designs, function(d) unname(qr.coef(.design_qr(d), d$y)[tx]), numeric(1))
   scale_a <- vapply(designs, function(d) stats::sd(d$y) / stats::sd(d$X[, tx]), numeric(1))
   tol_a <- 1e-4 * pmax(abs(extract@a_paths), abs(a_re), 1e-3 * scale_a, na.rm = TRUE)
   if (a_paths && (anyNA(a_re) || any(abs(a_re - extract@a_paths) > tol_a))) {
     return(no("the mediator models rebuilt from the data do not reproduce the extract's a paths"))
   }
-  sem_fit <- !startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE
   if (!sem_fit && !is.null(fits)) {
     # An extract without names for its coefficients: the residual SDs show a fit without an intercept.
     same <- mapply(function(s, fm) .resid_sd_in_band(s, stats::deviance(fm), stats::nobs(fm), fm$rank), extract@sigma_mediators, fits)
@@ -196,11 +223,11 @@
   out <- c(list(ok = TRUE, reason = NA_character_), common)
   # The standard errors of the a paths and their correlation, by least squares.
   w <- vapply(designs, function(d) {
-    q <- qr(d$X)
+    q <- .design_qr(d)
     # Without the columns that lm() left out: one of them could stand for the treatment.
     D <- d$X[, sort(q$pivot[seq_len(q$rank)]), drop = FALSE]
     at <- match(tx, colnames(D))
-    x <- if (ncol(D) > 1L) qr.resid(qr(D[, -at, drop = FALSE]), D[, at]) else D[, at]
+    x <- if (ncol(D) > 1L) qr.resid(.design_qr(d, D[, -at, drop = FALSE]), D[, at]) else D[, at]
     x <- x / max(abs(x))
     unname(x / sqrt(sum(x^2)))
   }, numeric(length(designs[[1L]]$y)))
@@ -218,7 +245,13 @@
     fitted_y <- grep("^y_", names(extract@estimates), value = TRUE)
     p <- if (length(fitted_y)) sum(!is.na(extract@estimates[fitted_y])) else 1L + length(extract@outcome_predictors)
     n <- if (length(extract@n_obs) == 1L && is.finite(extract@n_obs)) extract@n_obs else length(designs[[1L]]$y)
-    out$df_y <- n - p
+    # The outcome model can have other rows than the mediator models; medfit's record shows how many.
+    # Without the record, the data can show it; `NA` when they do not.
+    vars <- c(extract@outcome, setdiff(extract@outcome_predictors, "(Intercept)"))
+    own <- .residual_df(extract, "y")
+    if (is.na(own) && all(vars %in% names(extract@data))) own <- sum(stats::complete.cases(extract@data[vars])) - p
+    if (is.na(own) && extract@outcome %in% names(extract@data) && !anyNA(extract@data[[extract@outcome]])) own <- n - p
+    out$df_y <- as.numeric(own)
     if (!is.null(given)) out$V <- joined(sqrt(diag(given)[a]), given[-a, -a])
     out$draw_matrix <- "extract+correlation"
     return(out)

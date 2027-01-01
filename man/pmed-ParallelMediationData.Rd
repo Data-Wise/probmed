@@ -61,7 +61,7 @@ of data sets, and that of the other two methods in 94\% to 95\%.
 factor made in the formula (\code{factor(arm)}; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
 covariance fixed at a wrong value, or with \code{missing = "fiml"} and missing values). \code{"plugin"} and the default method then
 assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
-In a resample of the nonparametric bootstrap the correlation needs at least 3 more distinct rows than each mediator
+In a resample of the nonparametric bootstrap the correlation, unless it is stated as 0, needs at least 3 more distinct rows than each mediator
 model has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
 
 \strong{A covariance of 0 that you state:} \code{medfit::extract_mediation(..., residual_cov = M1 ~~ 0*M2)} (medfit after 0.31.0) says
@@ -106,7 +106,9 @@ has no treatment term.
 
 A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only, and the other
 methods stop (GitHub #241). With medfit 0.31.0 or later the default method works too, because the extract then has the
-covariance matrix of the standardized estimates. \code{x_ref} and \code{x_value} count standard deviations of the treatment.
+covariance matrix of the standardized estimates. \code{x_ref} and \code{x_value} count standard deviations of the treatment. Both
+methods then assume independent residuals, and warn. To use their correlation, standardize the columns before fitting
+the model and extract with \code{standardized = FALSE}.
 
 The bootstraps report an interval only when at least 99\% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in

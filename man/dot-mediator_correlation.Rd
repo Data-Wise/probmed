@@ -2,10 +2,16 @@
 % Please edit documentation in R/parallel-covariance.R
 \name{.mediator_correlation}
 \alias{.mediator_correlation}
+\alias{.design_qr}
+\alias{.with_fitted_rank}
 \alias{.fit_design}
 \title{Correlation of the mediators' residuals}
 \usage{
 .mediator_correlation(designs, distinct = length(designs[[1L]]$rows))
+
+.design_qr(d, X = d$X)
+
+.with_fitted_rank(designs, extract)
 
 .fit_design(fm)
 }
@@ -15,6 +21,12 @@ the \code{rows}.}
 
 \item{distinct}{Number of distinct rows in a resample. A model needs at least 3 more of them than its rank;
 otherwise its residuals can be rounding noise.}
+
+\item{d}{One element of \code{designs}. \code{tol} is the tolerance of its rank, \code{1e-7} as in \code{lm()} when it has none.}
+
+\item{X}{A matrix; the design by default.}
+
+\item{extract}{A \code{medfit::ParallelMediationData}.}
 
 \item{fm}{An \code{lm()} fit.}
 }
@@ -29,5 +41,10 @@ different ones it is smaller, because two sets of residuals share only a part of
 leaves out stays in the residuals of that model, where it belongs. (One regression of all mediators on all covariates
 together would take it out.) The matrix need not be positive semidefinite in small samples; then the negative
 eigenvalues become 0.
+}
+\details{
+\code{.with_fitted_rank()} gives each design the tolerance at which it has as many coefficients as the fit. \code{glm()} keeps
+columns that \code{lm()} and \code{qr()} leave out, such as a timestamp with its large mean; without them the residuals are
+others. \code{NULL} when neither tolerance does.
 }
 \keyword{internal}

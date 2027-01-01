@@ -784,7 +784,11 @@
     .fixed_residual_sd_warning(plan)
   } else if (known) {
     through <- .draw_mediator_variance(theta[, nm$b, drop = FALSE], sm, covariance)
-    sy <- sy * sqrt(stats::rchisq(n_boot, covariance$df_y) / covariance$df_y)
+    if (is.na(covariance$df_y)) {
+      .fixed_residual_sd_warning(list(y = list(reason = "the extract does not show how many rows this model was fitted to")))
+    } else {
+      sy <- sy * sqrt(stats::rchisq(n_boot, covariance$df_y) / covariance$df_y)
+    }
   }
   delta <- .contrast(x_ref, x_value)
 

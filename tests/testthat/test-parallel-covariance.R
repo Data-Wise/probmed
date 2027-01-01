@@ -588,3 +588,54 @@ test_that("three residual degrees of freedom count as three", {
   }, NA)
   expect_true(all(hits))
 })
+
+test_that("a covariate with a large offset, such as a timestamp, does not change the correlation", {
+  set.seed(15)
+  X <- rep(0:1, 100)
+  time <- rep(1:100, each = 2)
+  M1 <- 2 * X + time / 5 + stats::rnorm(200)
+  M2 <- 2 * X + time / 5 + stats::rnorm(200)
+  Y <- M1 + M2 + stats::rnorm(200)
+  run <- function(offset) {
+    d <- data.frame(X, M1, M2, Y, time = time + offset)
+    # glm() keeps the covariate, lm() and qr() with their default tolerance leave it out.
+    ex <- medfit::extract_mediation(stats::glm(M1 ~ X + time, data = d), model_y = stats::glm(Y ~ X + M1 + M2, data = d),
+                                    mediator_models = list(stats::glm(M2 ~ X + time, data = d)), treatment = "X",
+                                    mediator = meds_of(2), structure = "parallel", data = d)
+    cv <- .parallel_covariance(ex)
+    c(r = cv$r[1, 2], nu = cv$nu, cos_w = cv$cos_w[1, 2], plugin = quiet(ex, method = "plugin")@estimate,
+      limits = { r <- quiet(ex, n_boot = 200, seed = 1); c(r@ci_lower, r@ci_upper) })
+  }
+  expect_equal(run(1e9), run(0), tolerance = 1e-5)
+  expect_lt(abs(run(1e9)[["r"]]), 0.1)
+})
+
+test_that("the outcome variance has the degrees of freedom of the outcome model", {
+  d <- cov_data(200, compound(2, 0.4), c(0.5, 0.5), c(0.5, 0.5), seed = 6)
+  part <- d
+  part$Y[-(1:16)] <- NA
+  ex <- suppressWarnings(medfit::extract_mediation(stats::lm(M1 ~ X, part), model_y = stats::lm(Y ~ X + M1 + M2, part), treatment = "X",
+                                                   mediator = meds_of(2), mediator_models = list(stats::lm(M2 ~ X, part)),
+                                                   structure = "parallel"))
+  skip_if(!isTRUE(.parallel_covariance(ex)$ok), "no covariance for this extract")
+  if (is.na(.equation_record(ex)$y$rows) && !"Y" %in% names(ex@data)) {
+    # Neither medfit's record nor the data show the rows: the variance stays fixed, with a warning.
+    expect_identical(.parallel_covariance(ex)$df_y, NA_real_)
+    expect_warning(pmed(ex, n_boot = 20, seed = 1), class = "probmed_fixed_residual_sd") |> suppressWarnings()
+  } else {
+    expect_identical(.parallel_covariance(ex)$df_y, 12)
+  }
+  full <- cov_extract(d, 2)
+  expect_identical(.parallel_covariance(full)$df_y, 196)
+})
+
+test_that("a label such as `m1_X` in a lavaan model does not switch the correlation off", {
+  skip_if_not_installed("lavaan")
+  d <- cov_data(200, compound(2, 0.5), c(0.5, 0.5), c(0.5, 0.5), seed = 7)
+  run <- function(label) {
+    f <- lavaan::sem(paste0("M1 ~ ", label, "*X\nM2 ~ X\nY ~ M1 + M2 + X\nM1 ~~ M2"), d)
+    r <- quiet(medfit::extract_mediation(f, treatment = "X", mediator = meds_of(2), outcome = "Y", structure = "parallel"), n_boot = 50, seed = 1)
+    c(r@estimate, r@ci_lower, r@ci_upper)
+  }
+  expect_equal(run("m1_X"), run("zz"))
+})
