@@ -7,9 +7,13 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Record how the mediator residuals were treated, and warn where they were taken as independent — .pmed_parallel_residual_check"><meta name="description" content="&quot;mbco&quot; assumes independent residuals. It warns when P_med with the observed correlation differs by more than
 0.01, and when its interval is probably too narrow. Every method warns when the covariance is not available
-(.parallel_covariance()): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM."><meta property="og:description" content="&quot;mbco&quot; assumes independent residuals. It warns when P_med with the observed correlation differs by more than
+(.parallel_covariance()): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.
+With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
+more than 0.01: a wrong 0 costs much (80% coverage at a correlation of .5)."><meta property="og:description" content="&quot;mbco&quot; assumes independent residuals. It warns when P_med with the observed correlation differs by more than
 0.01, and when its interval is probably too narrow. Every method warns when the covariance is not available
-(.parallel_covariance()): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
+(.parallel_covariance()): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.
+With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
+more than 0.01: a wrong 0 costs much (80% coverage at a correlation of .5)."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -84,7 +88,9 @@
     <div class="ref-description section level2">
     <p><code>"mbco"</code> assumes independent residuals. It warns when P_med with the observed correlation differs by more than
 0.01, and when its interval is probably too narrow. Every method warns when the covariance is not available
-(<code><a href="dot-parallel_covariance.html">.parallel_covariance()</a></code>): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.</p>
+(<code><a href="dot-parallel_covariance.html">.parallel_covariance()</a></code>): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.
+With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
+more than 0.01: a wrong 0 costs much (80% coverage at a correlation of .5).</p>
     </div>
 
     <div class="section level2">
@@ -94,7 +100,8 @@
 <span>  <span class="va">extract</span>,</span>
 <span>  <span class="va">x_ref</span>,</span>
 <span>  <span class="va">x_value</span>,</span>
-<span>  covariance <span class="op">=</span> <span class="fu"><a href="dot-parallel_covariance.html">.parallel_covariance</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span>  covariance <span class="op">=</span> <span class="fu"><a href="dot-parallel_covariance.html">.parallel_covariance</a></span><span class="op">(</span><span class="va">extract</span><span class="op">)</span>,</span>
+<span>  stated <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.robust_se_warning</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -106,6 +113,10 @@
 
 <dl><dt id="arg-covariance">covariance<a class="anchor" aria-label="anchor" href="#arg-covariance"></a></dt>
 <dd><p>From <code><a href="dot-parallel_covariance.html">.parallel_covariance()</a></code>.</p></dd>
+
+
+<dt id="arg-stated">stated<a class="anchor" aria-label="anchor" href="#arg-stated"></a></dt>
+<dd><p>From <code><a href="dot-stated_zero_covariance.html">.stated_zero_covariance()</a></code>.</p></dd>
 
 </dl></div>
 

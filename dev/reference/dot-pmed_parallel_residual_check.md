@@ -6,7 +6,10 @@ probably too narrow. Every method warns when the covariance is not
 available
 ([`.parallel_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-parallel_covariance.md)):
 then all assume independence (GitHub \#247). The default method warns
-when it keeps the robust standard errors of an SEM.
+when it keeps the robust standard errors of an SEM. With a stated 0
+every method takes them as independent, and warns when P_med with the
+observed correlation differs by more than 0.01: a wrong 0 costs much
+(80% coverage at a correlation of .5).
 
 ## Usage
 
@@ -16,7 +19,8 @@ when it keeps the robust standard errors of an SEM.
   extract,
   x_ref,
   x_value,
-  covariance = .parallel_covariance(extract)
+  covariance = .parallel_covariance(extract),
+  stated = FALSE
 )
 
 .robust_se_warning()
@@ -28,3 +32,8 @@ when it keeps the robust standard errors of an SEM.
 
   From
   [`.parallel_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-parallel_covariance.md).
+
+- stated:
+
+  From
+  [`.stated_zero_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-stated_zero_covariance.md).

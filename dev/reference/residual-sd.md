@@ -29,11 +29,15 @@ docs/decisions/ADR-006-sem-residual-variances.md.
 - extract:
 
   A
-  [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html).
+  [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html),
+  or a
+  [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html)
+  of [`lm()`](https://rdrr.io/r/stats/lm.html) fits with a stated
+  covariance of 0 (`m1`, `m2`, ... instead of `m`).
 
 - eq:
 
-  `"m"` or `"y"`.
+  `"m"` (`"m1"`, `"m2"`, ... with several mediators) or `"y"`.
 
 - variable:
 

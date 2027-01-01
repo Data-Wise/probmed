@@ -53,6 +53,20 @@
   `probmed_parallel_robust_se`) that the model should then include the
   residual covariances. For clustered data the draws of the residual
   variances still assume independent rows.
+- **A residual covariance that you state as 0 in medfit is respected.**
+  medfit after 0.31.0 takes
+  `extract_mediation(..., residual_cov = M1 ~~ 0*M2)`. When every pair
+  of mediators has such a 0, P_med and its intervals use independent
+  residuals, and the default method draws each residual variance with
+  the degrees of freedom of its own model.
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  warns (class `probmed_stated_zero_covariance`) when P_med with the
+  observed correlation differs by more than 0.01: with a true
+  correlation of .5, the default interval held P_med in only 80% of our
+  simulated data sets. This works for
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits; a 0 in a lavaan or
+  `fit_sem()` model is still replaced by the correlation in the data.
 - When the correlation is not available, `"plugin"` and the default
   method give the numbers of before and warn;
   `"nonparametric_bootstrap"` and `"mbco"` stop for most of these
@@ -71,9 +85,10 @@
   for every [`lm()`](https://rdrr.io/r/stats/lm.html) model without an
   intercept, as the help says. With centered variables they ran, with an
   intercept added.
-- `diagnostics$parallel` has the new `residual_covariance` (`"data"` or
-  `"independent"`) and, for the default method, `draw_matrix`.
-  `se_ratio` and `interval_too_narrow` are there only with `"mbco"`.
+- `diagnostics$parallel` has the new `residual_covariance` (`"data"`,
+  `"independent"` or `"stated_zero"`) and, for the default method,
+  `draw_matrix`. `se_ratio` and `interval_too_narrow` are there only
+  with `"mbco"`.
 - **Standardized lavaan extracts with labels gave wrong results.**
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   works with `extract_mediation(standardized = TRUE)` only for

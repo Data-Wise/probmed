@@ -7,8 +7,11 @@ comes from
 The residual variances are drawn too
 ([`.draw_mediator_variance()`](https://data-wise.github.io/probmed/dev/reference/dot-draw_mediator_variance.md)),
 because P_med of a strong effect depends on them about as much as on the
-paths. Without a covariance, the draws use the extract's matrix,
-independent residuals and fixed variances, as in 0.12.0.
+paths. With a stated covariance of 0 the extract's matrix has zeros
+between the mediators, and each variance gets its own draw
+([`.residual_sd_plan()`](https://data-wise.github.io/probmed/dev/reference/residual-sd.md)).
+Without a covariance, the draws use the extract's matrix, independent
+residuals and fixed variances, as in 0.12.0.
 
 ## Usage
 

@@ -98,6 +98,21 @@ them. In a resample of the nonparametric bootstrap the correlation needs
 at least 3 more distinct rows than each mediator model has coefficients;
 otherwise that draw fails, for P_med and for the indirect effect.
 
+**A covariance of 0 that you state:**
+`medfit::extract_mediation(..., residual_cov = M1 ~~ 0*M2)` (medfit
+after 0.31.0) says that the residuals are not correlated. When every
+pair of mediators has such a 0, all methods take them as independent,
+`residual_covariance` is `"stated_zero"`, and the default method draws
+each residual variance with the degrees of freedom of its own model. A
+wrong 0 distorts P_med and makes its intervals too narrow or too wide,
+so [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+warns (class `probmed_stated_zero_covariance`) when the plug-in P_med
+with the observed correlation differs by more than 0.01. This is for
+[`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html) fits. In a lavaan or
+`fit_sem()` model, `M1 ~~ 0*M2` is replaced by the correlation in the
+data.
+
 **lavaan fits:** the residual covariances (`M1 ~~ M2`) need not be in
 the model. With ordinary standard errors the default method draws from
 the covariance matrix of least squares, because without `M1 ~~ M2` those

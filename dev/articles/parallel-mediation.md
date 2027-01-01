@@ -102,6 +102,19 @@ line, from our simulation code for the formulas):
   formula, such as `factor(arm)`, in a mediator model (make it a column
   of the data), and for a lavaan fit that least squares does not
   reproduce.
+- **You know that the residuals are not correlated:** state it with
+  `extract_mediation(..., residual_cov = M1 ~~ 0*M2)`, for every pair of
+  mediators (medfit after 0.31.0,
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits). Then
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  uses independent residuals. A right 0 gains little: with a true
+  correlation of 0 the interval is 2% narrower. A wrong one costs much:
+  with .5 the 95% interval held \\P\_{med}\\ in 80% of our simulated
+  data sets.
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  warns when the data speak against the 0. In a lavaan model
+  `M1 ~~ 0*M2` has no such effect.
 - **lavaan:** you can leave `M1 ~~ M2` out of the model. With robust or
   clustered standard errors, include it;
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)

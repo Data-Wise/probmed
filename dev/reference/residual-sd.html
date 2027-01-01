@@ -112,11 +112,12 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 
 
 <dl><dt id="arg-extract">extract<a class="anchor" aria-label="anchor" href="#arg-extract"></a></dt>
-<dd><p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code>.</p></dd>
+<dd><p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code>, or a <code><a href="https://data-wise.github.io/medfit/reference/ParallelMediationData.html" class="external-link">medfit::ParallelMediationData</a></code> of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits with a stated covariance of 0
+(<code>m1</code>, <code>m2</code>, ... instead of <code>m</code>).</p></dd>
 
 
 <dt id="arg-eq">eq<a class="anchor" aria-label="anchor" href="#arg-eq"></a></dt>
-<dd><p><code>"m"</code> or <code>"y"</code>.</p></dd>
+<dd><p><code>"m"</code> (<code>"m1"</code>, <code>"m2"</code>, ... with several mediators) or <code>"y"</code>.</p></dd>
 
 
 <dt id="arg-variable">variable<a class="anchor" aria-label="anchor" href="#arg-variable"></a></dt>
