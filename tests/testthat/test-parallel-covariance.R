@@ -606,8 +606,14 @@ test_that("a covariate with a large offset, such as a timestamp, does not change
     c(r = cv$r[1, 2], nu = cv$nu, cos_w = cv$cos_w[1, 2], plugin = quiet(ex, method = "plugin")@estimate,
       limits = { r <- quiet(ex, n_boot = 200, seed = 1); c(r@ci_lower, r@ci_upper) })
   }
-  expect_equal(run(1e9), run(0), tolerance = 1e-5)
-  expect_lt(abs(run(1e9)[["r"]]), 0.1)
+  far <- run(1e9)
+  near <- run(0)
+  limits <- c("limits1", "limits2")
+  expect_equal(far[setdiff(names(far), limits)], near[setdiff(names(near), limits)], tolerance = 1e-5)
+  # Rounding can change the draws that a seed gives (seen on r-universe's Linux), so the limits agree only within
+  # simulation error: their standard deviation over seeds is 0.0015 to 0.0026.
+  expect_lt(max(abs(far[limits] - near[limits])), 0.01)
+  expect_lt(abs(far[["r"]]), 0.1)
 })
 
 test_that("the outcome variance has the degrees of freedom of the outcome model", {
