@@ -317,8 +317,8 @@ data in the extract, enter transformed covariates as columns of the
 data, or fit the equations with
 [`lm()`](https://rdrr.io/r/stats/lm.html). A warning that the model
 states a covariance of 0 and the data do not fit it means that your
-`residual_cov = M1 ~~ 0*M2` is probably wrong: extract without it. See
-[Parallel
+`M1 ~~ 0*M2` is probably wrong: extract without it, or write `M1 ~~ M2`
+in a lavaan model. See [Parallel
 mediation](https://data-wise.github.io/probmed/dev/articles/parallel-mediation.html#correlated-mediators).
 
 ## `n_sim` is not used

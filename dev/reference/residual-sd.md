@@ -9,7 +9,7 @@ docs/decisions/ADR-006-sem-residual-variances.md.
 ## Usage
 
 ``` r
-.residual_sd_plan(extract)
+.residual_sd_plan(extract, df_sem = NULL)
 
 .is_sem_extract(extract)
 
@@ -32,8 +32,14 @@ docs/decisions/ADR-006-sem-residual-variances.md.
   [`medfit::MediationData`](https://data-wise.github.io/medfit/reference/MediationData.html),
   or a
   [`medfit::ParallelMediationData`](https://data-wise.github.io/medfit/reference/ParallelMediationData.html)
-  of [`lm()`](https://rdrr.io/r/stats/lm.html) fits with a stated
-  covariance of 0 (`m1`, `m2`, ... instead of `m`).
+  with a stated covariance of 0 (`m1`, `m2`, ... instead of `m`).
+
+- df_sem:
+
+  For an SEM fit with several mediators and a stated covariance of 0:
+  the degrees of freedom from
+  [`.stated_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-stated_zero_covariance.md),
+  one for each mediator and the outcome. `NA` keeps the SD fixed.
 
 - eq:
 

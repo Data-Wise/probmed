@@ -78,8 +78,12 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<p>No changes yet.</p>
-</div>
+<ul><li>
+<strong>A residual covariance of 0 that you write in a lavaan or <code>fit_sem()</code> model is respected, so results of such models change. Rerun them.</strong> With <code>M1 ~~ 0*M2</code> for every pair of mediators, P_med and its intervals now use independent residuals, as they already do for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits with <code>residual_cov = M1 ~~ 0*M2</code>. Before, the correlation in the data replaced the 0. This needs a medfit after 0.31.0 that records the 0. Nothing changes for models that leave <code>M1 ~~ M2</code> out (unless you state every 0 with <code>residual_cov</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>), estimate it, or have a 0 for some pairs only.
+<ul><li>The warning of the class <code>probmed_stated_zero_covariance</code> appears when P_med with the observed correlation differs by more than 0.01. Take it seriously: with a true correlation of .5, the 95% interval held P_med in 80% of simulated data sets with 100 rows, and in 61% with 300.</li>
+<li>When least squares does not reproduce the fit, for example with <code>missing = "fiml"</code>, the residual SDs stay fixed, with the warning <code>probmed_fixed_residual_sd</code>.</li>
+</ul></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.13.0" id="probmed-0130">probmed 0.13.0<a class="anchor" aria-label="anchor" href="#probmed-0130"></a></h2>
 <p>Corrected P_med and intervals for several mediators, and wider default intervals with one mediator. <strong>The results of the default method change, and with several mediators those of <code>"plugin"</code> and <code>"nonparametric_bootstrap"</code> too. Rerun them.</strong> <code>"mbco"</code> limits stay the same.</p>

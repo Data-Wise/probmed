@@ -104,7 +104,7 @@ line, from our simulation code for the formulas):
   reproduce.
 - **You know that the residuals are not correlated:** state it with
   `extract_mediation(..., residual_cov = M1 ~~ 0*M2)`, for every pair of
-  mediators (medfit after 0.31.0,
+  mediators (medfit after 0.31.0; for
   [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) fits). Then
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
@@ -113,8 +113,11 @@ line, from our simulation code for the formulas):
   with .5 the 95% interval held \\P\_{med}\\ in 80% of our simulated
   data sets.
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
-  warns when the data speak against the 0. In a lavaan model
-  `M1 ~~ 0*M2` has no such effect.
+  warns when the data speak against the 0. In a lavaan model, write
+  `M1 ~~ 0*M2` for every pair, or use `residual_cov` too. Only leaving
+  `M1 ~~ M2` out does not count as a statement: then
+  [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+  uses the correlation in the data.
 - **lavaan:** you can leave `M1 ~~ M2` out of the model. With robust or
   clustered standard errors, include it;
   [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)

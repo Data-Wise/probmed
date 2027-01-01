@@ -20,10 +20,10 @@ observed correlation differs by more than 0.01: a wrong 0 costs much
   x_ref,
   x_value,
   covariance = .parallel_covariance(extract),
-  stated = FALSE
+  stated = NULL
 )
 
-.robust_se_warning()
+.robust_se_warning(stated = FALSE)
 ```
 
 ## Arguments
@@ -36,4 +36,5 @@ observed correlation differs by more than 0.01: a wrong 0 costs much
 - stated:
 
   From
-  [`.stated_zero_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-stated_zero_covariance.md).
+  [`.stated_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-stated_zero_covariance.md),
+  or `NULL` without a stated 0.
