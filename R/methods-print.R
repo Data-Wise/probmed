@@ -1,12 +1,23 @@
-# Parallel-mediation diagnostics: silent when the residual correlation is known and changes P_med by at most 0.01.
-# Results saved before 0.13.0 have no `residual_covariance`; they assumed independent residuals.
+# Parallel mediation: one line says where the covariance of the mediators' residuals comes from, more when it matters.
+# Results saved before 0.13.0 have no `residual_covariance`; they assumed uncorrelated residuals.
 .print_parallel_diagnostics <- function(pd) {
   if (is.null(pd)) return(invisible(NULL))
-  if (identical(pd$residual_covariance, "stated_zero")) {
-    cat("Mediator residuals: independent, as stated in the model.\n")
+  checked <- !isFALSE(pd$residual_correlation_checked)
+  largest <- sprintf("(largest |r| = %.2f)", if (is.null(pd$max_abs_residual_correlation)) NA_real_ else pd$max_abs_residual_correlation)
+  line <- switch(
+    if (is.null(pd$residual_covariance)) "none" else pd$residual_covariance,
+    stated_zero = "uncorrelated, as stated in the model.",
+    model = paste0("covariances as in the model ", largest, "."),
+    data = paste0("correlation from the data ", largest, "."),
+    independent = if (checked) "taken as uncorrelated (the method assumes it)." else paste0("taken as uncorrelated (", pd$reason, ").")
+  )
+  if (!is.null(line)) {
+    cat("Mediator residuals: ", line, if (length(pd$unstated_pairs) && pd$residual_covariance %in% c("model", "data")) {
+      " The model does not state every pair."
+    }, "\n", sep = "")
   }
-  if (isFALSE(pd$residual_correlation_checked)) {
-    cat("Mediator residual correlation not checked:", pd$reason, "\n")
+  if (!checked) {
+    if (!identical(pd$residual_covariance, "independent")) cat("Mediator residual correlation not checked:", pd$reason, "\n")
   } else if (abs(pd$estimate_with_residual_correlation - pd$estimate_independent_residuals) > 0.01) {
     text <- if (identical(pd$residual_covariance, "data")) {
       "Mediator residual correlation: largest |r| = %.2f; plugin P_med with it = %.3f (without it: %.3f).\n"

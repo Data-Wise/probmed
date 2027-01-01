@@ -97,9 +97,25 @@ $\sum_j a_j b_j$.
 
 ## Correlated mediators
 
-`pmed()` estimates the correlation of the residuals from the data in the extract and uses it in $P_{med}$, with every
-method except `"mbco"`. The default method also uses it when it draws the $a$ paths, which are then correlated across
-mediators. Versions before 0.13.0 treated the residuals as independent.
+This is about the **residuals** of the mediators: what is left of each after the treatment and its covariates. The mediators themselves are
+correlated also because the treatment moves both; that part is in the paths. Three things are easily confused:
+
+- **Correlated residuals** are a property of the population. They change $P_{med}$, and the intervals of both effects, but not the estimate of the indirect effect.
+- **Sampling variability:** the correlation in your data is not exactly 0 even when the true one is. With 50 rows ±.14 is ordinary, with 300 rows ±.06.
+- **Identification:** the joint effect needs that nothing unmeasured confounds the mediators with the *outcome*. Correlated residuals of the mediators do not violate that,
+  and uncorrelated ones do not support it.
+
+Whether the residuals covary is your decision when you write the model. `pmed()` follows it, says what it assumed, and reports what the data show:
+
+| The model says | `pmed()` uses |
+|---|---|
+| `M1 ~~ M2` (lavaan, `fit_sem()`) | the covariance that the model estimates |
+| `M1 ~~ 0*M2` for every pair, or `residual_cov = M1 ~~ 0*M2` in `extract_mediation()` | 0 |
+| nothing, in a lavaan or an `lm()` model | the correlation in the data |
+| a 0 for some pairs, nothing for others | nothing: `pmed()` stops and names the missing lines |
+
+This needs a medfit after 0.31.0. For a lavaan model without the line, medfit keeps lavaan's 0 and `pmed()` uses the data, so their intervals for the same indirect effect can differ. Write
+the line, and they agree. The default method also uses the correlation when it draws the $a$ paths. Versions before 0.13.0 treated the residuals as independent.
 
 This matters. The true value was in this share of the 95% intervals of the default method
 (2,000 simulated data sets with 100 rows for each line, from our simulation code for the formulas):
@@ -115,21 +131,21 @@ This matters. The true value was in this share of the 95% intervals of the defau
 - **`"mbco"` still assumes independent residuals,** so its $P_{med}$ differs from that of the other methods when they are
   correlated. `pmed()` warns when $P_{med}$ would change by more than 0.01, or when the interval is probably too narrow; smaller differences get no warning.
   Then use another method.
-- **When the correlation is not available,** the plug-in and the default method assume independent residuals and warn; the other two
+- **When the correlation is not available,** the plug-in and the default method take the residuals as uncorrelated and warn; the other two
   methods stop for most of these models, because they refit them. This happens without data in
-  the extract, with `poly()` or a factor made in the formula, such as `factor(arm)`, in a mediator model (make it a column of the data), and for a lavaan fit
-  that least squares does not reproduce.
-- **You know that the residuals are not correlated:** state it with `extract_mediation(..., residual_cov = M1 ~~ 0*M2)`, for
-  every pair of mediators (medfit after 0.31.0; for `lm()` and `glm()` fits). Then `pmed()` uses independent residuals. A right 0 gains little: with a true
-  correlation of 0 the interval is 2% narrower. A wrong one costs much: with .5 the 95% interval held $P_{med}$ in 80% of our simulated
-  data sets. `pmed()` warns when the data speak against the 0. In a lavaan model, write `M1 ~~ 0*M2` for every pair, or use `residual_cov` too.
-  Only leaving `M1 ~~ M2` out does not count as a statement: then `pmed()` uses the correlation in the data.
-- **lavaan:** you can leave `M1 ~~ M2` out of the model. With robust or clustered standard errors, include it; `pmed()` keeps those
-  standard errors and reminds you.
+  the extract, and with `poly()` or a factor made in the formula, such as `factor(arm)`, in a mediator model (make it a column of the data). With missing values
+  (`missing = "fiml"`), write `M1 ~~ M2` in the model: otherwise only lavaan's 0 is available.
+- **A 0 that you state** gains little when it is right: with a true correlation of 0 the interval is 2% narrower. When it is not, it costs much: with .5, two mediators and strong effects the
+  95% interval held $P_{med}$ in 80% of our simulated data sets with 100 rows. So `pmed()` tells you when $P_{med}$ would move by more than 0.01 and chance does not explain the correlation, or when the
+  interval is probably too narrow. The second can happen although $P_{med}$ stays the same, for example without an effect of the treatment. A small correlation in a small sample gives no message; the
+  printed result and `fit@diagnostics$parallel` show it.
 - **One mediator that affects another:** the joint $P_{med}$ is still right when the models are linear and each mediator
   model has only the treatment and baseline covariates. It says nothing about the single paths.
 
-`fit@diagnostics$parallel` has the largest correlation, and the plug-in $P_{med}$ with and without it.
+`fit@diagnostics$parallel` has the source of the correlation, its largest value, and the plug-in $P_{med}$ with and without it.
+
+**Compare $P_{med}$ only between analyses with the same covariates.** A covariate that predicts the outcome makes its residual variance smaller and moves $P_{med}$ away from .5,
+although the indirect effect stays the same: from .64 to .72 in one of our examples.
 
 ## A worked example
 

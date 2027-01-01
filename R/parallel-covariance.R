@@ -174,8 +174,7 @@
   k <- length(extract@mediators)
   least <- .sem_least_squares(extract)
   out$df <- if (is.null(least)) rep(NA_real_, k + 1L) else least$df
-  label <- if (S7::prop_exists(extract, "residual_cov")) extract@residual_cov$se_label
-  ordinary <- isTRUE(least$ordinary) && (is.null(label) || grepl("^se = \"(standard|model)\"", label))
+  ordinary <- isTRUE(least$ordinary) && !isFALSE(.ordinary_errors(extract))
   if (!ordinary) return(out)
   out$draw_matrix <- "least_squares"
   nm <- .pmed_parallel_coef_names(extract)
@@ -206,7 +205,8 @@
   k <- length(extract@mediators)
   if (k < 2L) return(NULL)
   # With `r = NULL`: `$r` alone would find `reason`.
-  no <- function(reason) list(ok = FALSE, reason = reason, r = NULL)
+  # `undefined`: the data have no usable correlation, whatever was fitted.
+  no <- function(reason, undefined = FALSE) list(ok = FALSE, reason = reason, r = NULL, undefined = undefined)
   if (is.null(extract@data)) return(no("no data in the extract"))
   # Only the mediator models are rebuilt: a factor in the outcome model must not disable this. The designs that the
   # refit check confirms come first: they have the factors, and leave the intercept out where the fit does.
@@ -242,8 +242,8 @@
   }
   common <- .mediator_correlation(designs)
   if (is.null(common)) return(no("the mediator models use different rows of the data"))
-  if (common$nu < 3) return(no("too few residual degrees of freedom to correlate the mediator residuals"))
-  if (!all(is.finite(common$r))) return(no("the mediator residual correlation is undefined"))
+  if (common$nu < 3) return(no("too few residual degrees of freedom to correlate the mediator residuals", TRUE))
+  if (!all(is.finite(common$r))) return(no("the mediator residual correlation is undefined", TRUE))
 
   nm <- unlist(.pmed_parallel_coef_names(extract), use.names = FALSE)
   a <- seq_len(k)

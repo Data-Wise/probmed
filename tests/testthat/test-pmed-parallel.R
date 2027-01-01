@@ -632,7 +632,7 @@ test_that("mbco returns a verified interval for a contrast of 1e-5", {
   expect_lt(r@ci_upper - r@ci_lower, 1e-5)
 })
 
-test_that("print and summary show the parallel diagnostics only when they matter", {
+test_that("print and summary have one line on the residuals, and more only when it matters", {
   set.seed(1)
   n <- 3000
   X <- stats::rnorm(n)
@@ -644,14 +644,15 @@ test_that("print and summary show the parallel diagnostics only when they matter
   expect_output(print(res), "residual correlation: largest \\|r\\| = 0\\.[0-9]+")
   expect_output(print(res), "P_med with it = 0\\.6[0-9]{2}")
   expect_output(summary(res), "residual correlation: largest")
-  # Independent residuals: nothing extra is printed.
+  # Hardly correlated: only the line that says where the correlation comes from.
   ok <- pmed(extract_parallel(generate_parallel_data(n = 3000, seed = 2)), method = "plugin")
   out <- paste(utils::capture.output(print(ok)), collapse = "\n")
   expect_false(grepl("residual correlation", out))
+  expect_match(out, "Mediator residuals: correlation from the data \\(largest \\|r\\| = 0\\.0[0-9]\\)\\.")
   # A check that could not run says so.
   d$G <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
   un <- suppressWarnings(pmed(extract_parallel(d, covariates = "factor(G)"), method = "plugin"))
-  expect_output(print(un), "residual correlation not checked")
+  expect_output(print(un), "Mediator residuals: taken as uncorrelated \\(.+\\)\\.")
 })
 
 

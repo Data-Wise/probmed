@@ -77,9 +77,9 @@ The diagnostics have the p-value of the test and the pairs it covers.
 - The message says how to get the same P_med with an interval: extract without `standardized = TRUE`, and give the contrast in units of the treatment, that is, multiply `x_value - x_ref` by the SD of the treatment. Checked with complete data: P_med is the same to 1e-15 with lavaan's SD (divisor n), and differs by .0003 with `sd()` and 200 rows. With sampling weights it needs the weighted SD.
 - **Recognition.** medfit's planned flag, when the release that 0.14.0 requires has it. Otherwise two exact signs; a raw extract never stops by accident:
     - a pair with a correlation other than 0: the record keeps `covariance` in the units of the data, so `covariance / (s1 * s2)` equals `correlation` in a raw extract (to 1e-6) and not in a standardized one. Right in all 24 models tried, also with FIML on z-scored columns;
-    - all correlations 0, or one that is `NA`: least squares on the standardized columns reproduces the paths, and least squares on the columns does not.
-- **What stays hidden without the flag:** models with all correlations 0 that least squares does not reproduce (FIML, constraints, weights), or without data. There the default method runs, with the warning on fixed SDs. Comparing which scale is *closer*, as rev 3 proposed, stopped up to half of the raw extracts with z-scored
-  columns and FIML.
+    - no correlation other than 0: the `a` paths and the mediators' residual SDs are five times closer to least squares on the standardized columns than on the columns, and more than 1% away from the latter. The outcome equation is not used: lavaan standardizes `Y` by the SD that the model implies, which a 0 between
+      correlated mediators changes. (Changed in the build; the draft asked for exact agreement, which found only 3% to 16%.)
+- **Tried with 600 raw and 600 standardized extracts** of models without any covariance, 50 or 100 rows: no raw one stopped. Found: 88% to 100% with FIML, equal paths and complete data; 27% with weights, 50 rows and no effects; 0% to 58% for columns that have an SD of 1 already, where the two scales nearly agree. medfit's planned flag closes the gap.
 - One mediator keeps its present rules, labels included.
 
 **8. medfit.** `DESCRIPTION` requires the first medfit release with the record, once it is published. Reading stays guarded, because saved extracts can lack it.
@@ -143,3 +143,12 @@ Correlated residuals in `"mbco"`; a covariance between a mediator and the outcom
    | the 0 is not right, all .7 | 77 | 87; not a correlation matrix in 42% | 95 | 61 |
 
 5. **Clustered or weighted data:** warn by the same test, with the caveat (change 3). Decided by the author on 2027-01-01. Not chosen: no warning; a cluster-robust test.
+
+## Build (2027-01-01)
+
+- Code: `R/model-covariance.R` (the record, the stop, the source of the correlation, the test, recognition), `.pmed_parallel_residual_check()`, printing. Tests: `test-model-covariances.R`.
+- **Differences from the text above.** "Independent" in the existing warnings of `"mbco"` and of a correlation that is not available stays. The new class `probmed_unstated_covariance` is for a pair without a line where the interval or P_med uses lavaan's 0. `"nonparametric_bootstrap"` has a stop of its own where least squares reproduces the paths of a model
+  that holds or ties covariances.
+- **Comparison with `dev`,** 256 calls: with `dcccd603` the 160 calls outside the list of changed models give identical numbers, and with medfit 0.31.0 all 256 do, warnings included.
+- **Coverage with the package,** 1,500 data sets each: FIML with `M1 ~~ M2`, 200 rows, 92.3%; `M1 ~~ M2` and other covariates for each mediator, 100 rows, 92.1%; four mediators, no effect, correlation .5, every 0 stated, 300 rows: 78.8%, and the note appears in every data set.
+- **Planted errors:** 18, all caught after two tests were tightened.

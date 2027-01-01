@@ -75,13 +75,18 @@
   .sem_standardized_stop(extract, method)
   # Checks that rebuild a design do not move the random-number stream (#223).
   # Once, for the estimate, the draws and the warnings (tasks/SPEC-correlated-mediators-2026-12-30.md).
+  .partial_covariances_stop(extract)
   from_data <- .with_preserved_rng(.parallel_covariance(extract))
-  # A stated 0 replaces the covariance of the data, which then serves the warning only.
+  # A stated 0 replaces the covariance of the data, which then serves the warning only. Other statements: `.model_covariance()`.
   stated <- .stated_zero_covariance(extract)
-  covariance <- if (stated) .stated_covariance(extract) else from_data
+  covariance <- if (stated) .stated_covariance(extract) else .model_covariance(extract, from_data)
   .with_preserved_rng(.inaccurate_fit_stop(extract, x_ref, x_value, covariance$r))
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
+  }
+  if (method == "nonparametric_bootstrap" && identical(covariance$source, "model")) {
+    stop("method = \"nonparametric_bootstrap\" refits each model by least squares, which does not keep the residual covariances that ",
+         "this model holds or ties. Use method = \"parametric_bootstrap\".", call. = FALSE)
   }
   # Every method: the plug-in and the parametric bootstrap read stored coefficients, so a
   # weighted fit would otherwise pass unseen (#218).
@@ -101,7 +106,7 @@
       extract, x_ref, x_value, ci_level = ci_level, ...
     ))
   )
-  res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value, from_data, if (stated) covariance))
+  res <- .with_preserved_rng(.pmed_parallel_residual_check(res, extract, x_ref, x_value, from_data, covariance))
   .parallel_refit_warn(refit, extract)
   res@diagnostics <- c(res@diagnostics, list(
     refit_verified = refit$status, refit_reason = refit$reason,
@@ -550,36 +555,50 @@
   invisible(NULL)
 }
 
-#' Record how the mediator residuals were treated, and warn where they were taken as independent
+#' Record how the mediator residuals were treated, and warn where that matters
 #'
-#' `"mbco"` assumes independent residuals. It warns when P_med with the observed correlation differs by more than
-#' 0.01, and when its interval is probably too narrow. Every method warns when the covariance is not available
-#' (`.parallel_covariance()`): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.
-#' With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
-#' more than 0.01: a wrong 0 costs much (80% coverage at a correlation of .5).
-#' @param covariance From `.parallel_covariance()`.
-#' @param stated From `.stated_covariance()`, or `NULL` without a stated 0.
+#' The user's model decides; the notes say what was assumed and what the data show (tasks/SPEC-0.14.0-2027-01-01.md).
+#'
+#' * `"mbco"` assumes uncorrelated residuals. It warns when P_med with the correlation differs by more than 0.01, and when its
+#'   interval is probably too narrow.
+#' * A covariance stated as 0 is used. One warning, for either reason: P_med with the observed correlation differs by more than 0.01 and the
+#'   correlation is beyond chance (`.zero_test()`); or the interval uses the 0 and is probably too narrow. The second happens also where
+#'   P_med does not move, as without an effect of the treatment. A 0 that the data cannot confirm gives its own short warning.
+#' * Without any covariance (`ok` is `FALSE`) every method takes the residuals as uncorrelated and warns (GitHub #247).
+#' * The default method warns when it keeps the robust standard errors of an SEM, or a matrix that assumes an unstated 0.
+#' @param from_data From `.parallel_covariance()`.
+#' @param used The covariance that the method used: `from_data`, or from `.stated_covariance()` or `.model_covariance()`.
 #' @keywords internal
-.pmed_parallel_residual_check <- function(res, extract, x_ref, x_value, covariance = .parallel_covariance(extract),
-                                          stated = NULL) {
-  if (is.null(covariance)) return(res)
+.pmed_parallel_residual_check <- function(res, extract, x_ref, x_value, from_data = .parallel_covariance(extract),
+                                          used = from_data) {
+  if (is.null(from_data)) return(res)
+  boot <- res@method == "parametric_bootstrap"
+  mbco <- res@method == "mbco"
+  stated <- isTRUE(used$stated)
+  pairs <- .covariance_record(extract)
+  open <- if (!is.null(pairs)) pairs[!pairs$said, ]
+  has_open <- !is.null(open) && nrow(open) > 0L
+  draws <- if (boot) list(draw_matrix = if (is.null(used$draw_matrix)) "extract" else used$draw_matrix)
   record <- function(...) {
-    res@diagnostics <- c(res@diagnostics, list(parallel = list(...)))
+    res@diagnostics <- c(res@diagnostics, list(parallel = c(list(...), draws, if (has_open) list(unstated_pairs = .pair_lines(open)))))
     res
   }
-  boot <- res@method == "parametric_bootstrap"
-  zero <- c(residual_covariance = "stated_zero", if (boot) c(draw_matrix = stated$draw_matrix))
-  # The matrix of an SEM that least squares reproduces, but not its standard errors.
-  if (boot && isTRUE(stated$sem) && !anyNA(stated$df) && identical(stated$draw_matrix, "extract")) .robust_se_warning(stated = TRUE)
-  if (!covariance$ok && !is.null(stated)) {
-    return(do.call(record, c(list(residual_correlation_checked = FALSE, reason = covariance$reason), zero)))
+  delta <- .contrast(x_ref, x_value)
+  closed <- function(r) .pmed_parallel_closed(extract@a_paths, extract@b_paths, extract@sigma_mediators, extract@sigma_y, delta, r)
+  largest <- function(r) max(abs(r[upper.tri(r)]))
+  interval <- delta != 0 && any(is.finite(c(res@ci_lower, res@ie_ci_lower)))
+  wider <- function(se) sprintf(paste0(
+    "The interval is probably too narrow: with the correlation the standard error of the indirect effect would be %.0f%% larger."
+  ), 100 * (se[["ratio"]] - 1))
+  signal <- function(class, text) {
+    warning(structure(class = c(class, "warning", "condition"), list(message = paste(text, collapse = " "), call = NULL)))
   }
-  if (!covariance$ok) {
+
+  if (!stated && !used$ok) {
     # medfit after 0.31.0 stores a covariance of the a paths, and an SEM can have one.
-    k <- seq_along(extract@mediators)
-    nm <- paste0("a", k)
-    in_draws <- res@method == "parametric_bootstrap" && any(extract@vcov[nm, nm][upper.tri(diag(length(k)))] != 0, na.rm = TRUE)
-    warning("pmed() could not check whether the mediator residuals are correlated (", covariance$reason,
+    nm <- paste0("a", seq_along(extract@mediators))
+    in_draws <- boot && any(extract@vcov[nm, nm][upper.tri(diag(length(nm)))] != 0, na.rm = TRUE)
+    warning("pmed() could not check whether the mediator residuals are correlated (", used$reason,
             "). ", if (in_draws) {
               paste0("P_med assumes that they are independent; the draws of the a paths use the covariance matrix of the ",
                      "extract, where these are correlated. If the residuals are correlated")
@@ -587,64 +606,106 @@
               "It assumes that they are independent; if they are not"
             }, ", P_med and its interval can be wrong. Include the ",
             "data in the extract, enter transformed covariates as columns of the data, or fit the equations with lm() (GitHub #247).", call. = FALSE)
-    fallback <- list(residual_correlation_checked = FALSE, reason = covariance$reason, residual_covariance = "independent")
-    return(do.call(record, c(fallback, if (res@method == "parametric_bootstrap") list(draw_matrix = "extract"))))
+    return(record(residual_correlation_checked = FALSE, reason = used$reason, residual_covariance = "independent"))
   }
-  r <- covariance$r
-  max_r <- max(abs(r[upper.tri(r)]))
-  delta <- .contrast(x_ref, x_value)
-  closed <- function(r) .pmed_parallel_closed(extract@a_paths, extract@b_paths, extract@sigma_mediators, extract@sigma_y, delta, r)
-  p_full <- closed(r)
-  p_indep <- closed(NULL)
-  values <- list(
-    residual_correlation_checked = TRUE,
-    max_abs_residual_correlation = max_r,
-    estimate_with_residual_correlation = p_full,
-    estimate_independent_residuals = p_indep
-  )
-  if (!is.null(stated)) {
-    if (is.finite(p_full) && abs(p_full - p_indep) > 0.01) {
-      warning(structure(class = c("probmed_stated_zero_covariance", "warning", "condition"), list(message = sprintf(paste0(
-        "The model states that the mediator residuals are not correlated, but in the data they are (largest |r| = %.2f). ",
-        "With the observed correlation the plugin P_med would be %.3f instead of %.3f. The stated 0 was used. If it is ",
-        "wrong, P_med and its interval are too: %s."
-      ), max_r, p_full, p_indep, if (stated$sem) {
-        sprintf("put the covariance in the model, as in `%s ~~ %s`", extract@mediators[1L], extract@mediators[2L])
-      } else {
-        "extract without `residual_cov`"
-      }), call = NULL)))
+
+  if (mbco && !stated) {
+    r <- used$r
+    values <- list(residual_correlation_checked = TRUE, max_abs_residual_correlation = largest(r),
+                   estimate_with_residual_correlation = closed(r), estimate_independent_residuals = closed(NULL))
+    se <- if (isTRUE(from_data$ok)) .parallel_se_ratio(extract, from_data) else c(ratio = NA_real_, z = NA_real_)
+    # Only where there is an interval, and without a contrast there is nothing to widen. NA: it could not be computed.
+    narrow <- interval && se[["ratio"]] > 1.05 && se[["z"]] > 2.33
+    res <- do.call(record, c(values, list(
+      residual_covariance = "independent", se_ratio = se[["ratio"]], interval_too_narrow = narrow
+    )))
+    p <- c(values$estimate_with_residual_correlation, values$estimate_independent_residuals)
+    moved <- is.finite(p[1L]) && abs(p[1L] - p[2L]) > 0.01
+    if (moved || isTRUE(narrow)) {
+      signal("probmed_parallel_correlated_residuals", c(
+        sprintf("Mediator residuals are correlated (largest |r| = %.2f), and \"mbco\" assumes that they are independent.", largest(r)),
+        if (moved) sprintf("With the observed correlation the plugin P_med would be %.3f instead of %.3f.", p[1L], p[2L]),
+        if (isTRUE(narrow)) wider(se),
+        "Use method = \"parametric_bootstrap\" or \"nonparametric_bootstrap\". See `@diagnostics$parallel`."
+      ))
     }
-    return(do.call(record, c(values, zero)))
+    return(res)
   }
-  if (res@method != "mbco") {
-    if (boot && identical(covariance$draw_matrix, "extract")) .robust_se_warning()
-    return(do.call(record, c(values, residual_covariance = "data", if (boot) list(draw_matrix = covariance$draw_matrix))))
+
+  # Which pairs are stated as 0, by position.
+  k <- length(extract@mediators)
+  held <- if (!is.null(pairs)) pairs[pairs$held & pairs$status %in% "zero", ]
+  zeros <- if (stated) {
+    which(upper.tri(diag(k)), arr.ind = TRUE)
+  } else if (identical(used$source, "model") && NROW(held)) {
+    cbind(held$i, held$j)
   }
-  se <- .parallel_se_ratio(extract, covariance)
-  # Only where there is an interval, and without a contrast there is nothing to widen. NA: it could not be computed.
-  narrow <- delta != 0 && any(is.finite(c(res@ci_lower, res@ie_ci_lower))) && se[["ratio"]] > 1.05 && se[["z"]] > 2.33
-  res <- do.call(record, c(values, list(
-    residual_covariance = "independent", se_ratio = se[["ratio"]], interval_too_narrow = narrow
-  )))
-  moved <- is.finite(p_full) && abs(p_full - p_indep) > 0.01
+  source <- if (stated) "stated_zero" else if (is.null(used$source)) "data" else if (used$source == "fitted") "model" else used$source
+
+  if (is.null(zeros)) {
+    values <- list(residual_correlation_checked = TRUE, max_abs_residual_correlation = largest(used$r),
+                   estimate_with_residual_correlation = closed(used$r), estimate_independent_residuals = closed(NULL),
+                   residual_covariance = source)
+    lines <- if (has_open) {
+      sprintf("The model does not state %s. To state a pair, write its line to estimate the covariance, or %s to hold it at 0.",
+              paste0("`", .pair_lines(open), "`", collapse = ", "), paste0("`", .pair_lines(open, "0*"), "`", collapse = ", "))
+    }
+    if (identical(used$source, "fitted")) {
+      signal("probmed_unstated_covariance", c(
+        "The correlation of the mediators' residuals is not available from the data, so P_med uses the values of the fitted model,",
+        "where a pair that the model does not state has a covariance of 0.", lines
+      ))
+    } else if (boot && isTRUE(used$recorded) && source == "data" && isTRUE(.ordinary_errors(extract))) {
+      # Maximum likelihood builds the 0 into its standard errors. Other estimators can have the correlation in the matrix.
+      nm <- paste0("a", seq_len(k))
+      R <- suppressWarnings(stats::cov2cor(extract@vcov[nm, nm]))
+      if (isTRUE(all(abs(R[cbind(open$i, open$j)]) < 0.01))) {
+        signal("probmed_unstated_covariance", c(
+          "P_med uses the correlation of the mediators' residuals in the data, but the standard errors of the fit, which the interval uses, assume a covariance of 0 for a pair that the model does not state.", lines
+        ))
+      }
+    } else if (boot && !isTRUE(used$recorded) && identical(used$draw_matrix, "extract")) {
+      .robust_se_warning(stated = !is.null(pairs) && !has_open)
+    }
+    return(do.call(record, values))
+  }
+
+  # The matrix of an SEM that least squares reproduces, but not its standard errors.
+  if (boot && isTRUE(used$sem) && !anyNA(used$df) && identical(used$draw_matrix, "extract")) .robust_se_warning(stated = TRUE)
+  names_of <- paste(extract@mediators[zeros[, 1L]], "~~", extract@mediators[zeros[, 2L]])
+  observed <- .observed_correlation(extract, from_data)
+  if (is.null(observed$r)) {
+    signal("probmed_unchecked_zero_covariance", paste0(
+      "The residual covariance of 0 was used as stated. The data could not confirm it: ", observed$reason, "."
+    ))
+    return(record(residual_correlation_checked = FALSE, reason = observed$reason, residual_covariance = source, zero_pairs = names_of,
+                  max_abs_residual_correlation = if (!stated) largest(used$r)))
+  }
+  r <- observed$r[zeros]
+  p_used <- closed(used$r)
+  shown <- if (stated) diag(k) else used$r
+  shown[zeros] <- shown[zeros[, 2:1, drop = FALSE]] <- r
+  p_shown <- closed(.nearest_correlation(shown))
+  p_value <- .zero_test(observed, zeros)
+  ordinary <- !isFALSE(.ordinary_errors(extract))
+  uses_zero <- mbco || (boot && ordinary && (!isTRUE(used$sem) || identical(used$draw_matrix, "least_squares")))
+  se <- if (stated && isTRUE(from_data$ok)) .parallel_se_ratio(extract, from_data) else c(ratio = NA_real_, z = NA_real_)
+  narrow <- uses_zero && interval && se[["ratio"]] > 1.05 && se[["z"]] > 2.33
+  moved <- is.finite(p_shown) && abs(p_shown - p_used) > 0.01 && p_value < 0.05
   if (moved || isTRUE(narrow)) {
-    text <- sprintf("Mediator residuals are correlated (largest |r| = %.2f), and \"mbco\" assumes that they are independent.", max_r)
-    if (moved) {
-      text <- c(text, sprintf("With the observed correlation the plugin P_med would be %.3f instead of %.3f.", p_full, p_indep))
-    }
-    if (isTRUE(narrow)) {
-      text <- c(text, sprintf(paste0(
-        "The interval is probably too narrow: with the correlation the standard error of the indirect effect would ",
-        "be %.0f%% larger."
-      ), 100 * (se[["ratio"]] - 1)))
-    }
-    text <- c(text, "Use method = \"parametric_bootstrap\" or \"nonparametric_bootstrap\". See `@diagnostics$parallel`.")
-    warning(structure(
-      class = c("probmed_parallel_correlated_residuals", "warning", "condition"),
-      list(message = paste(text, collapse = " "), call = NULL)
+    signal("probmed_stated_zero_covariance", c(
+      sprintf("The model states that the residuals of %s are uncorrelated, and the 0 was used. In the data their correlation is %s%.2f%s.",
+              if (stated) "the mediators" else paste0("`", names_of, "`", collapse = ", "),
+              if (length(r) > 1L) "up to " else "", r[which.max(abs(r))],
+              if (ordinary && p_value < 0.05) ", more than chance explains" else ""),
+      if (moved) sprintf("With it, the plugin P_med would be %.3f instead of %.3f.", p_shown, p_used),
+      if (isTRUE(narrow)) wider(se),
+      if (!ordinary) "The test behind this message does not count clusters or weights."
     ))
   }
-  res
+  record(residual_correlation_checked = TRUE, max_abs_residual_correlation = if (stated) max(abs(r)) else largest(used$r),
+         estimate_with_residual_correlation = p_shown, estimate_independent_residuals = closed(NULL), residual_covariance = source,
+         zero_pairs = names_of, zero_test_p = p_value, se_ratio = if (uses_zero) se[["ratio"]], interval_too_narrow = narrow)
 }
 
 #' @rdname dot-pmed_parallel_residual_check
@@ -793,6 +854,11 @@
     through <- rowSums(theta[, nm$b, drop = FALSE]^2 * sds[, seq_along(sm), drop = FALSE]^2)
     sy <- sds[, length(sm) + 1L]
     .fixed_residual_sd_warning(plan, sem = covariance$sem)
+  } else if (isTRUE(covariance$recorded)) {
+    # The record has no standard errors by position for the variances, so these and the correlation stay fixed.
+    v <- sweep(theta[, nm$b, drop = FALSE], 2L, sm, "*")
+    through <- pmax(0, rowSums((v %*% covariance$r) * v))
+    .fixed_residual_sd_warning(.residual_sd_plan(extract, rep(NA_real_, length(sm) + 1L)), sem = TRUE)
   } else if (known) {
     through <- .draw_mediator_variance(theta[, nm$b, drop = FALSE], sm, covariance)
     if (is.na(covariance$df_y)) {
