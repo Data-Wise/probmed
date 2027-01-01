@@ -117,6 +117,22 @@
   })
 }
 
+#' Did the user state that the mediators' residuals are not correlated?
+#'
+#' medfit records `residual_cov = M1 ~~ 0*M2` (medfit after 0.31.0). It counts only when every pair has it. No property and
+#' `NULL` mean "not recorded", and `"not_computed"` is not a statement. Only for `lm()` and `glm()` fits: those of an SEM
+#' need the standard errors of its variances (tasks/SPEC-stated-zero-covariance-2026-12-31.md).
+#' @param extract A `medfit::ParallelMediationData`.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.stated_zero_covariance <- function(extract) {
+  pairs <- if (S7::prop_exists(extract, "residual_cov")) extract@residual_cov$pairs
+  k <- length(extract@mediators)
+  k > 1L && is.data.frame(pairs) && nrow(pairs) == choose(k, 2) &&
+    all(pairs$stated %in% TRUE) && all(pairs$status %in% "zero") &&
+    startsWith(as.character(extract@source_package)[1L], "stats") %in% TRUE
+}
+
 #' Residual covariance of the mediators, and what the default method draws from
 #'
 #' Several mediators are one vector within a world, so P_med needs the covariance of their residuals, and the `a`

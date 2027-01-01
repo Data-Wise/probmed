@@ -26,9 +26,10 @@
 .fixed_residual_sd_warning(plan, sem = FALSE)
 }
 \arguments{
-\item{extract}{A \code{medfit::MediationData}.}
+\item{extract}{A \code{medfit::MediationData}, or a \code{medfit::ParallelMediationData} of \code{lm()} fits with a stated covariance of 0
+(\code{m1}, \code{m2}, ... instead of \code{m}).}
 
-\item{eq}{\code{"m"} or \code{"y"}.}
+\item{eq}{\code{"m"} (\code{"m1"}, \code{"m2"}, ... with several mediators) or \code{"y"}.}
 
 \item{variable}{Name of the mediator or the outcome.}
 
