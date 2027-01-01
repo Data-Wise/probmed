@@ -59,7 +59,7 @@
 #' @keywords internal
 .residual_df <- function(extract, eq) {
   # Without the columns that lm() left out.
-  p <- sum(!is.na(extract@estimates[startsWith(names(extract@estimates), paste0(eq, "_"))]))
+  p <- sum(!is.na(extract@estimates[startsWith(as.character(names(extract@estimates)), paste0(eq, "_"))]))
   rows <- .equation_record(extract)[[eq]]$rows
   if (is.na(rows)) {
     d <- extract@data

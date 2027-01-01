@@ -349,14 +349,68 @@ NULL
   }
   if (!parallel) {
     want <- c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))
+    # The default method also draws the direct path.
+    if (method == "parametric_bootstrap") want <- c(want, paste0("y_", extract@treatment))
     lost <- want[!want %in% names(est)]
     if (length(lost)) {
       stop("This lavaan extract has no coefficient named `", lost[1L], "`, as when it was made ",
            "with standardized = TRUE or has a latent or ordered variable, so method = \"", method,
            "\" cannot use it. ", advice, call. = FALSE)
     }
+    # A label of the model can have such a name and belong to another parameter.
+    for (i in 1:2) if (!.same_parameter(extract, c("a", "b")[i], want[i])) {
+      stop("In this lavaan extract the label `", want[i], "` names another parameter than the path from `",
+           c(extract@treatment, extract@mediator)[i], "`. pmed() looks up the path under that name. Use another label in the model.",
+           call. = FALSE)
+    }
+    if (method != "parametric_bootstrap" && .standardized_single(extract)) {
+      stop("This lavaan extract has standardized coefficients, but method = \"", method, "\" refits the data, which are not ",
+           "standardized. Use method = \"parametric_bootstrap\" or \"plugin\", or standardize the columns before fitting the model ",
+           "and extract with standardized = FALSE (GitHub #241).", call. = FALSE)
+    }
   }
   invisible(NULL)
+}
+
+#' @rdname dot-sem_standardized_stop
+#' @param alias,name Two names of the estimates.
+#' @return `.same_parameter()`: do both have the same value and covariance row? `TRUE` when one is not stored.
+#' @keywords internal
+.same_parameter <- function(extract, alias, name) {
+  est <- extract@estimates
+  V <- extract@vcov
+  nm <- c(alias, name)
+  if (!all(nm %in% names(est)) || !all(nm %in% rownames(V)) || anyNA(est[nm])) return(TRUE)
+  row <- abs(V[alias, ] - V[name, ]) <= 1e-6 * sqrt(abs(V[alias, alias]) * abs(diag(V)))
+  abs(est[[alias]] - est[[name]]) <= 1e-8 * max(abs(est[nm])) && all(row, na.rm = TRUE)
+}
+
+#' @rdname dot-sem_standardized_stop
+#' @details With medfit 0.31.0 or later nothing in a standardized extract is mixed, and a one-mediator extract with the labels
+#'   `m_X` and `y_M` passes. The methods that refit the data then need `.standardized_single()`. medfit adds the names
+#'   `m_X`, `y_M` and `y_X` after `c_prime` to a raw extract only. When the model itself has all three as labels, the
+#'   data decide: are the paths closer to least squares on the columns or on the standardized columns? Not exactly,
+#'   because weights and constraints move them.
+#' @return `.standardized_single()`: `TRUE` or `FALSE`, for a one-mediator lavaan extract.
+#' @keywords internal
+.standardized_single <- function(extract) {
+  nm <- names(extract@estimates)
+  at <- match(paste0(c("m_", "y_", "y_"), c(extract@treatment, extract@mediator, extract@treatment)), nm)
+  if (any(at > match("c_prime", nm), na.rm = TRUE)) return(FALSE)
+  if (anyNA(at)) return(TRUE)
+  data <- extract@data
+  # How much closer the path is to the standardized slope, in logarithms.
+  closer <- function(given, y, x, predictors) {
+    fit <- stats::lm(.label_formula(setdiff(predictors, "(Intercept)"), y, data), data)
+    ratio <- given / stats::coef(fit)[[x]]
+    scale <- stats::sd(stats::model.matrix(fit)[, x]) / stats::sd(stats::model.response(fit$model))
+    if (is.finite(ratio) && ratio > 0) abs(log(ratio)) - abs(log(ratio / scale)) else 0
+  }
+  score <- tryCatch(.with_preserved_rng(suppressWarnings(
+    closer(extract@a_path, extract@mediator, extract@treatment, extract@mediator_predictors) +
+      closer(extract@b_path, extract@outcome, extract@mediator, extract@outcome_predictors)
+  )), error = function(e) 0)
+  score > 1e-3
 }
 
 #' Stop when a Gaussian model has no residual SD
