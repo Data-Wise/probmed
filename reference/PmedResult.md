@@ -109,7 +109,15 @@ PmedResult(
   for `"mbco"` and several mediators, `n_sim` is the number of simulated
   pairs (`NA` when exact). Results saved by versions before 0.9.0 have
   no `evaluator`; theirs were simulated, except for `"mbco"` and several
-  mediators
+  mediators. For the parametric bootstrap with one mediator,
+  `residual_sd` says for each Gaussian equation, `m` and `y`, whether
+  its residual SD was `"drawn"` or `"fixed"` (since 0.13.0). With
+  several mediators, `diagnostics$parallel` says how the residual
+  correlation of the mediators was used: `residual_covariance` is
+  `"data"`, `"stated_zero"` (medfit's `residual_cov` states a 0 for
+  every pair) or `"independent"` (always for `"mbco"`; else with the
+  `reason` why the correlation is not available), and `draw_matrix`
+  names the covariance matrix the default method drew from.
 
 - call:
 

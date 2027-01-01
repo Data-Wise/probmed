@@ -1,8 +1,17 @@
 # Parametric bootstrap for parallel joint P_med.
 
 Draws the structural coefficient block `(a_1..a_k, b_1..b_k)` from
-`N(estimates, vcov)` (residual SDs held fixed, as in the single-mediator
-parametric bootstrap) and evaluates the closed-form kernel per draw.
+`N(estimates, V)` and evaluates the closed-form kernel per draw. `V`
+comes from
+[`.parallel_covariance()`](https://data-wise.github.io/probmed/reference/dot-parallel_covariance.md).
+The residual variances are drawn too
+([`.draw_mediator_variance()`](https://data-wise.github.io/probmed/reference/dot-draw_mediator_variance.md)),
+because P_med of a strong effect depends on them about as much as on the
+paths. With a stated covariance of 0 the extract's matrix has zeros
+between the mediators, and each variance gets its own draw
+([`.residual_sd_plan()`](https://data-wise.github.io/probmed/reference/residual-sd.md)).
+Without a covariance, the draws use the extract's matrix, independent
+residuals and fixed variances, as in 0.12.0.
 
 ## Usage
 
@@ -14,6 +23,7 @@ parametric bootstrap) and evaluates the closed-form kernel per draw.
   n_boot,
   ci_level,
   seed,
-  ...
+  ...,
+  covariance = NULL
 )
 ```

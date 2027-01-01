@@ -134,6 +134,16 @@ For an extract from lavaan or
   find clusters (GitHub \#219). For such a model use
   `"parametric_bootstrap"` with an unstandardized extract.
 
+- `"parametric_bootstrap"` draws a residual variance with the standard
+  error of the fit, when the extract has it under its own name, such as
+  `M~~M`. A variance with a label, or one that the model fixes, stays
+  fixed, with a warning; for a fixed one that is right. The draws do not
+  respect bounds, and other constraints on a variance only
+  approximately. In small samples the intervals stay too narrow, because
+  lavaan's variances and standard errors do not count the estimated
+  coefficients; use [`lm()`](https://rdrr.io/r/stats/lm.html) fits
+  there.
+
 - `"mbco"` stops when the model fixes one of the two paths, because it
   estimates both.
 
@@ -142,7 +152,5 @@ For an extract from lavaan or
 
 - A lavaan extract made with `standardized = TRUE` works with `"plugin"`
   only, because its data and covariance matrix are not standardized;
-  every other method stops (GitHub \#241). An extract is not recognized
-  as standardized when its paths are labeled `m_X` and `y_M` (treatment
-  `X`, mediator `M`) and its residual variances are labeled. For an
-  interval, standardize the columns before fitting the model.
+  every other method stops (GitHub \#241). For an interval, standardize
+  the columns before fitting the model.

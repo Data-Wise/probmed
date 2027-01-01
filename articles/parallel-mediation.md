@@ -41,61 +41,90 @@ follows \\Y = i_y + c' X + \sum_j b_j M_j + \varepsilon_y\\ with
 \\ Y_t = i_y + c' x + \sum_j b_j M_j(x) + \varepsilon_t, \qquad Y_c =
 i_y + c' x + \sum_j b_j M_j(x^\ast) + \varepsilon_c . \\
 
-The closed form below assumes that the mediator residuals are
-independent across \\j\\. When the data are available, probmed measures
-the residual correlation, and warns with the probability it would report
-under the observed correlation if that differs from the independent
-value by more than 0.01 (`@diagnostics$parallel`). When the check cannot
-run, for example without the data or with a factor or
-[`poly()`](https://rdrr.io/r/stats/poly.html) covariate,
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) warns
-that it could not check the assumption.
+The residuals of the mediators can be correlated, for example because of
+a common cause, or because one mediator affects another. Write
+\\\Omega\\ for their covariance matrix, with \\\sigma\_{m_j}^2\\ on its
+diagonal. The two worlds are independent, but within a world the
+mediators are one vector. So the vector of mediator differences is
+Gaussian,
 
-**Correlated residuals also make intervals too narrow,** even when
-\\P\_{med}\\ itself hardly changes. This holds for `"mbco"` and for the
-default `"parametric_bootstrap"` (unless a lavaan fit estimates the
-residual covariances), typically when the correlation is positive and
-the paths to the outcome have the same sign. With other signs, or other
-covariates in each mediator model, the intervals can be too wide
-instead. The true value was in this share of the 95% intervals for the
-natural indirect effect (1,001 simulated data sets with 100 rows for
-each line):
+\\ M(x) - M(x^\ast) \sim N\\\big(\delta\\ a,\\ 2\\\Omega\big), \\
 
-| Mediators | Correlation | True effect | `"parametric_bootstrap"` | `"nonparametric_bootstrap"` | `"mbco"` |
-|---:|---:|----|---:|---:|---:|
-| 4 | 0 | none | 96% | 96% | 96% |
-| 2 | .3 | none | 92% | 94% | 91% |
-| 4 | .5 | none | 83% | 95% | 81% |
-| 4 | .5 | yes | 83% | 94% | 81% |
+and so is the outcome difference:
 
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) warns
-when the correlation in the data would make the standard error of the
-indirect effect more than 5% larger and chance is an unlikely reason for
-it. Then use `method = "nonparametric_bootstrap"` for the natural
-indirect effect. Its \\P\_{med}\\ interval can still be off (90% in the
-last line), because every method leaves the correlation out of
-\\P\_{med}\\.
-
-Each mediator difference is Gaussian and independent across \\j\\,
-
-\\ M_j(x) - M_j(x^\ast) \sim N\\\big(a_j\delta,\\ 2\sigma\_{m_j}^2\big),
-\\
-
-so the outcome difference is Gaussian with
-
-\\ Y_t - Y_c \\\sim\\ N\\\Big(\\ \delta \textstyle\sum_j a_j b_j,\\\\
-2\textstyle\sum_j b_j^2 \sigma\_{m_j}^2 + 2\sigma_Y^2 \\\Big). \\
+\\ Y_t - Y_c \\\sim\\ N\\\Big(\\ \delta\\ a^\top b,\\\\ 2\\ b^\top
+\Omega\\ b + 2\sigma_Y^2 \\\Big). \\
 
 The **joint parallel \\P\_{med}\\** is then a clean closed form:
 
-\\ \boxed{\\P\_{med} = \Phi\\\left( \frac{\delta \sum_j a_j b_j}
-{\sqrt{2\sum_j b_j^2 \sigma\_{m_j}^2 + 2\sigma_Y^2}} \right)\\} \\
+\\ \boxed{\\P\_{med} = \Phi\\\left( \frac{\delta\\ a^\top b} {\sqrt{2\\
+b^\top \Omega\\ b + 2\sigma_Y^2}} \right)\\} \\
 
-which recovers the single-mediator formula \\\Phi\\\big(ab /
-\sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)\\ exactly at \\k = 1\\.
-Reversing the contrast (\\\delta \to -\delta\\) maps \\P\_{med} \to 1 -
-P\_{med}\\. The associated **total indirect effect** is \\\sum_j a_j
-b_j\\.
+With independent residuals \\b^\top \Omega\\ b\\ is \\\sum_j b_j^2
+\sigma\_{m_j}^2\\. The formula recovers the single-mediator one,
+\\\Phi\\\big(ab / \sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)\\, exactly
+at \\k = 1\\. Reversing the contrast (\\\delta \to -\delta\\) maps
+\\P\_{med} \to 1 - P\_{med}\\. The associated **total indirect effect**
+is \\\sum_j a_j b_j\\.
+
+## Correlated mediators
+
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+estimates the correlation of the residuals from the data in the extract
+and uses it in \\P\_{med}\\, with every method except `"mbco"`. The
+default method also uses it when it draws the \\a\\ paths, which are
+then correlated across mediators. Versions before 0.13.0 treated the
+residuals as independent.
+
+This matters. The true value was in this share of the 95% intervals of
+the default method (2,000 simulated data sets with 100 rows for each
+line, from our simulation code for the formulas):
+
+| Mediators | Correlation | Effect | Indirect effect, before | now | \\P\_{med}\\, before | now |
+|---:|---:|----|---:|---:|---:|---:|
+| 4 | 0 | moderate | 96% | 96% | 95% | 95% |
+| 2 | .3 | none | 93% | 96% | 93% | 96% |
+| 4 | .5 | none | 83% | 95% | 83% | 95% |
+| 4 | .5 | moderate | 84% | 95% | 79% | 96% |
+| 4 | .5 | strong | 80% | 95% | 23% | 94% |
+
+- **`"mbco"` still assumes independent residuals,** so its \\P\_{med}\\
+  differs from that of the other methods when they are correlated.
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  warns when \\P\_{med}\\ would change by more than 0.01, or when the
+  interval is probably too narrow; smaller differences get no warning.
+  Then use another method.
+- **When the correlation is not available,** the plug-in and the default
+  method assume independent residuals and warn; the other two methods
+  stop for most of these models, because they refit them. This happens
+  without data in the extract, with
+  [`poly()`](https://rdrr.io/r/stats/poly.html) or a factor made in the
+  formula, such as `factor(arm)`, in a mediator model (make it a column
+  of the data), and for a lavaan fit that least squares does not
+  reproduce.
+- **You know that the residuals are not correlated:** state it with
+  `extract_mediation(..., residual_cov = M1 ~~ 0*M2)`, for every pair of
+  mediators (medfit after 0.31.0,
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits). Then
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) uses
+  independent residuals. A right 0 gains little: with a true correlation
+  of 0 the interval is 2% narrower. A wrong one costs much: with .5 the
+  95% interval held \\P\_{med}\\ in 80% of our simulated data sets.
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  warns when the data speak against the 0. In a lavaan model
+  `M1 ~~ 0*M2` has no such effect.
+- **lavaan:** you can leave `M1 ~~ M2` out of the model. With robust or
+  clustered standard errors, include it;
+  [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+  keeps those standard errors and reminds you.
+- **One mediator that affects another:** the joint \\P\_{med}\\ is still
+  right when the models are linear and each mediator model has only the
+  treatment and baseline covariates. It says nothing about the single
+  paths.
+
+`fit@diagnostics$parallel` has the largest correlation, and the plug-in
+\\P\_{med}\\ with and without it.
 
 ## A worked example
 
@@ -133,7 +162,7 @@ pmed(ex, method = "plugin")
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.608 
+#> Estimate: 0.61 
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.508 
@@ -154,7 +183,8 @@ is \\\Delta \sum_j a_j b_j\\, with \\\Delta\\ the treatment contrast.
 ### Parametric bootstrap
 
 Draws the structural coefficients \\(a_1, \dots, b_k)\\ from
-\\N(\hat\theta, \widehat{\mathrm{Var}})\\ (residual SDs held fixed) and
+\\N(\hat\theta, \widehat{\mathrm{Var}})\\, with the covariances of the
+\\a\\ paths across mediators, draws the residual variances, and
 evaluates the closed form per draw.
 
 ``` r
@@ -164,12 +194,12 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 500, seed = 1)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.608 
-#> 95% CI: [ 0.599 ,  0.617 ]
+#> Estimate: 0.61 
+#> 95% CI: [ 0.599 ,  0.621 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.508 
-#> 95% CI: [ 0.455 ,  0.561 ]
+#> 95% CI: [ 0.452 ,  0.564 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact
@@ -194,8 +224,8 @@ pmed(ex, method = "nonparametric_bootstrap", n_boot = 300, seed = 1)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.608 
-#> 95% CI: [ 0.599 ,  0.618 ]
+#> Estimate: 0.61 
+#> 95% CI: [ 0.6 ,  0.62 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
 #> Estimate: 0.506 
@@ -259,12 +289,14 @@ single-mediator bootstraps, and the result records what happened in
 
 **Bootstraps.** The nonparametric bootstrap counts a draw as valid when
 every refit succeeds, no treatment, mediator or covariate coefficient is
-aliased, and the residual SDs are positive; the parametric bootstrap
-refits nothing and counts a draw as valid when its estimates are finite.
-The percentile interval is reported only when at least 99% of the
-requested draws are valid. Otherwise the bounds are `NA`, `converged` is
-`FALSE`, and the point estimate is the plug-in value, because failed
-resamples can select a biased subset of draws. If no draw is valid,
+aliased, the residual SDs are positive, and enough distinct rows are
+left to correlate the residuals (not needed with a stated covariance of
+0); the parametric bootstrap refits nothing and counts a draw as valid
+when its estimates are finite. The percentile interval is reported only
+when at least 99% of the requested draws are valid. Otherwise the bounds
+are `NA`, `converged` is `FALSE`, and the point estimate is the plug-in
+value, because failed resamples can select a biased subset of draws. If
+no draw is valid,
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops.
 
 ``` r
@@ -348,7 +380,8 @@ these cases.
   [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md); a
   formula convenience wrapper is planned.
 - **Serial / sequential** mediation (\\X \to M_1 \to M_2 \to Y\\) is a
-  separate estimand and is not covered here.
+  separate estimand and is not covered here. With such a path the joint
+  \\P\_{med}\\ above is that of all mediators together.
 
 **Next:** read [Choosing a confidence
 interval](https://data-wise.github.io/probmed/articles/confidence-intervals.md).

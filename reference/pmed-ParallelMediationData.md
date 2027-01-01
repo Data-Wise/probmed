@@ -63,11 +63,63 @@ pmed(
 
 ## Details
 
-The closed form assumes independent mediator residuals. When
-`extract@data` is present, the residual correlation is measured: a
-difference of more than 0.01 between the independent and the
-full-covariance plugin probability raises a warning, and both values are
-recorded in `@diagnostics$parallel`.
+**Correlated mediators.** The residuals of the mediators can be
+correlated, for example because of a common cause or because one
+mediator affects another. P_med uses the correlation in `extract@data`,
+except with `"mbco"`. The default method also uses it for its draws of
+the `a` paths, and draws the residual variances. With other covariates
+in each mediator model, the residuals share only a part of their degrees
+of freedom, and the correlation is corrected for that.
+`@diagnostics$parallel$residual_covariance` is `"data"` when it was
+used, and the diagnostics have P_med with and without it.
+
+`"mbco"` assumes independent residuals, for its estimate and its limits,
+so its P_med differs from that of the other methods when they are
+correlated.
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) warns
+when P_med differs by more than 0.01, and when the interval is probably
+too narrow: when the correlation makes the standard error of the
+indirect effect more than 5% larger and chance is an unlikely reason for
+that. Without a warning the assumption is still there. In simulated data
+with four mediators, 100 rows and a correlation of .5, its 95% interval
+for the natural indirect effect held the true value in 81% of data sets,
+and that of the other two methods in 94% to 95%.
+
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) cannot
+use the correlation when the extract has no data, a mediator model has a
+[`poly()`](https://rdrr.io/r/stats/poly.html) term or a factor made in
+the formula (`factor(arm)`; make it a column of the data), the mediator
+models use different rows, or least squares does not reproduce an SEM
+fit (for example with a residual covariance fixed at a wrong value, or
+with `missing = "fiml"` and missing values). `"plugin"` and the default
+method then assume independent residuals and warn; the other two methods
+stop for most of these models, because they refit them. In a resample of
+the nonparametric bootstrap the correlation, unless it is stated as 0,
+needs at least 3 more distinct rows than each mediator model has
+coefficients; otherwise that draw fails, for P_med and for the indirect
+effect.
+
+**A covariance of 0 that you state:**
+`medfit::extract_mediation(..., residual_cov = M1 ~~ 0*M2)` (medfit
+after 0.31.0) says that the residuals are not correlated. When every
+pair of mediators has such a 0, all methods take them as independent,
+`residual_covariance` is `"stated_zero"`, and the default method draws
+each residual variance with the degrees of freedom of its own model. A
+wrong 0 distorts P_med and makes its intervals too narrow or too wide,
+so [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md)
+warns (class `probmed_stated_zero_covariance`) when the plug-in P_med
+with the observed correlation differs by more than 0.01. This is for
+[`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html) fits. In a lavaan or
+`fit_sem()` model, `M1 ~~ 0*M2` is replaced by the correlation in the
+data.
+
+**lavaan fits:** the residual covariances (`M1 ~~ M2`) need not be in
+the model. With ordinary standard errors the default method draws from
+the covariance matrix of least squares, because without `M1 ~~ M2` those
+of the `b` paths are wrong. It keeps robust, clustered and bootstrap
+standard errors where it recognizes them, and warns that the model
+should then include the residual covariances.
 
 Every method stops for a term that carries part of the effect outside
 the `a` and `b` paths: a transformed treatment in a mediator model
@@ -106,9 +158,13 @@ factor covariate, no intercept, a lavaan GLS fit whose residual SDs
 differ); MBCO stops when the outcome model has no treatment term.
 
 A lavaan extract made with `standardized = TRUE` works with `"plugin"`
-only, and the other methods stop (GitHub \#241). The extract is not
-recognized when all its residual variances are labeled or fixed; the
-other methods then give a wrong interval or stop with another message.
+only, and the other methods stop (GitHub \#241). With medfit 0.31.0 or
+later the default method works too, because the extract then has the
+covariance matrix of the standardized estimates. `x_ref` and `x_value`
+count standard deviations of the treatment. Both methods then assume
+independent residuals, and warn. To use their correlation, standardize
+the columns before fitting the model and extract with
+`standardized = FALSE`.
 
 The bootstraps report an interval only when at least 99% of the
 requested draws are valid, as the single-mediator bootstraps do; the
@@ -126,26 +182,6 @@ missing alone. The estimate uses the residual variances of
 [`lm()`](https://rdrr.io/r/stats/lm.html), the limits those of maximum
 likelihood, so at very low confidence levels (1% in one example) the
 estimate can lie outside its interval.
-
-P_med is computed as if the residuals of different mediators were
-independent. `"mbco"` and, unless the fit estimates the residual
-covariances (`M1 ~~ M2` in lavaan), `"parametric_bootstrap"` also leave
-the correlation out of their intervals, which are then too narrow or too
-wide. With the same covariates in every mediator model they are too
-narrow when the correlation is positive and the paths to the outcome
-have the same sign. In simulated data with four mediators, 100 rows and
-a correlation of .5, their 95% intervals for the natural indirect effect
-held the true value in 81% to 83% of data sets, and those of
-`"nonparametric_bootstrap"` in 94% to 95%.
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) warns
-when the correlation in the data would make the standard error of the
-indirect effect more than 5% larger and chance is an unlikely reason for
-that (`@diagnostics$parallel$se_ratio` and `interval_too_narrow`; `NA`
-for the default method when it recognizes robust, clustered or bootstrap
-standard errors of an SEM). All P_med intervals can also be off, because
-the estimate leaves the correlation out;
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) warns
-when that changes P_med by more than 0.01.
 
 ## Examples
 
@@ -186,12 +222,12 @@ pmed(ex, method = "parametric_bootstrap", n_boot = 200, seed = 1)
 #> P_med: Probability of Mediated Shift
 #> ====================================
 #> 
-#> Estimate: 0.59 
-#> 95% CI: [ 0.563 ,  0.618 ]
+#> Estimate: 0.589 
+#> 95% CI: [ 0.562 ,  0.615 ]
 #> 
 #> Natural Indirect Effect (outcome scale):
-#> Estimate: 0.41 
-#> 95% CI: [ 0.287 ,  0.564 ]
+#> Estimate: 0.404 
+#> 95% CI: [ 0.273 ,  0.568 ]
 #> 
 #> Inference: parametric_bootstrap 
 #> P_med: exact

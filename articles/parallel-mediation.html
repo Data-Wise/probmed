@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.12.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -143,41 +143,65 @@ Y_t = i_y + c' x + \sum_j b_j M_j(x) + \varepsilon_t,
 \qquad
 Y_c = i_y + c' x + \sum_j b_j M_j(x^\ast) + \varepsilon_c .
 \]</span></p>
-<p>The closed form below assumes that the mediator residuals are independent across <span class="math inline">\(j\)</span>. When the data are available, probmed measures the residual correlation, and warns with the probability it would report under the observed correlation if that differs from the independent value by more than 0.01 (<code>@diagnostics$parallel</code>). When the check cannot run, for example without the data or with a factor or <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> covariate, <code><a href="../reference/pmed.html">pmed()</a></code> warns that it could not check the assumption.</p>
-<p><strong>Correlated residuals also make intervals too narrow,</strong> even when <span class="math inline">\(P_{med}\)</span> itself hardly changes. This holds for <code>"mbco"</code> and for the default <code>"parametric_bootstrap"</code> (unless a lavaan fit estimates the residual covariances), typically when the correlation is positive and the paths to the outcome have the same sign. With other signs, or other covariates in each mediator model, the intervals can be too wide instead. The true value was in this share of the 95% intervals for the natural indirect effect (1,001 simulated data sets with 100 rows for each line):</p>
+<p>The residuals of the mediators can be correlated, for example because of a common cause, or because one mediator affects another. Write <span class="math inline">\(\Omega\)</span> for their covariance matrix, with <span class="math inline">\(\sigma_{m_j}^2\)</span> on its diagonal. The two worlds are independent, but within a world the mediators are one vector. So the vector of mediator differences is Gaussian,</p>
+<p><span class="math display">\[
+M(x) - M(x^\ast) \sim N\!\big(\delta\, a,\; 2\,\Omega\big),
+\]</span></p>
+<p>and so is the outcome difference:</p>
+<p><span class="math display">\[
+Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
+2\, b^\top \Omega\, b + 2\sigma_Y^2 \;\Big).
+\]</span></p>
+<p>The <strong>joint parallel <span class="math inline">\(P_{med}\)</span></strong> is then a clean closed form:</p>
+<p><span class="math display">\[
+\boxed{\;P_{med} = \Phi\!\left(
+\frac{\delta\, a^\top b}
+     {\sqrt{2\, b^\top \Omega\, b + 2\sigma_Y^2}}
+\right)\;}
+\]</span></p>
+<p>With independent residuals <span class="math inline">\(b^\top \Omega\, b\)</span> is <span class="math inline">\(\sum_j b_j^2 \sigma_{m_j}^2\)</span>. The formula recovers the single-mediator one, <span class="math inline">\(\Phi\!\big(ab / \sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)\)</span>, exactly at <span class="math inline">\(k = 1\)</span>. Reversing the contrast (<span class="math inline">\(\delta \to -\delta\)</span>) maps <span class="math inline">\(P_{med} \to 1 - P_{med}\)</span>. The associated <strong>total indirect effect</strong> is <span class="math inline">\(\sum_j a_j b_j\)</span>.</p>
+</section><section class="level2"><h2 id="correlated-mediators">Correlated mediators<a class="anchor" aria-label="anchor" href="#correlated-mediators"></a>
+</h2>
+<p><code><a href="../reference/pmed.html">pmed()</a></code> estimates the correlation of the residuals from the data in the extract and uses it in <span class="math inline">\(P_{med}\)</span>, with every method except <code>"mbco"</code>. The default method also uses it when it draws the <span class="math inline">\(a\)</span> paths, which are then correlated across mediators. Versions before 0.13.0 treated the residuals as independent.</p>
+<p>This matters. The true value was in this share of the 95% intervals of the default method (2,000 simulated data sets with 100 rows for each line, from our simulation code for the formulas):</p>
 <table class="table caption-top">
 <colgroup>
-<col style="width: 17%">
-<col style="width: 17%">
-<col style="width: 13%">
-<col style="width: 17%">
-<col style="width: 17%">
-<col style="width: 17%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 11%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: right;">Mediators</th>
 <th style="text-align: right;">Correlation</th>
-<th>True effect</th>
-<th style="text-align: right;"><code>"parametric_bootstrap"</code></th>
-<th style="text-align: right;"><code>"nonparametric_bootstrap"</code></th>
-<th style="text-align: right;"><code>"mbco"</code></th>
+<th>Effect</th>
+<th style="text-align: right;">Indirect effect, before</th>
+<th style="text-align: right;">now</th>
+<th style="text-align: right;">
+<span class="math inline">\(P_{med}\)</span>, before</th>
+<th style="text-align: right;">now</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">4</td>
 <td style="text-align: right;">0</td>
-<td>none</td>
+<td>moderate</td>
 <td style="text-align: right;">96%</td>
 <td style="text-align: right;">96%</td>
-<td style="text-align: right;">96%</td>
+<td style="text-align: right;">95%</td>
+<td style="text-align: right;">95%</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">2</td>
 <td style="text-align: right;">.3</td>
 <td>none</td>
-<td style="text-align: right;">92%</td>
-<td style="text-align: right;">94%</td>
-<td style="text-align: right;">91%</td>
+<td style="text-align: right;">93%</td>
+<td style="text-align: right;">96%</td>
+<td style="text-align: right;">93%</td>
+<td style="text-align: right;">96%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">4</td>
@@ -185,36 +209,42 @@ Y_c = i_y + c' x + \sum_j b_j M_j(x^\ast) + \varepsilon_c .
 <td>none</td>
 <td style="text-align: right;">83%</td>
 <td style="text-align: right;">95%</td>
-<td style="text-align: right;">81%</td>
+<td style="text-align: right;">83%</td>
+<td style="text-align: right;">95%</td>
 </tr>
 <tr class="even">
 <td style="text-align: right;">4</td>
 <td style="text-align: right;">.5</td>
-<td>yes</td>
-<td style="text-align: right;">83%</td>
+<td>moderate</td>
+<td style="text-align: right;">84%</td>
+<td style="text-align: right;">95%</td>
+<td style="text-align: right;">79%</td>
+<td style="text-align: right;">96%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">.5</td>
+<td>strong</td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">95%</td>
+<td style="text-align: right;">23%</td>
 <td style="text-align: right;">94%</td>
-<td style="text-align: right;">81%</td>
 </tr>
 </tbody>
 </table>
-<p><code><a href="../reference/pmed.html">pmed()</a></code> warns when the correlation in the data would make the standard error of the indirect effect more than 5% larger and chance is an unlikely reason for it. Then use <code>method = "nonparametric_bootstrap"</code> for the natural indirect effect. Its <span class="math inline">\(P_{med}\)</span> interval can still be off (90% in the last line), because every method leaves the correlation out of <span class="math inline">\(P_{med}\)</span>.</p>
-<p>Each mediator difference is Gaussian and independent across <span class="math inline">\(j\)</span>,</p>
-<p><span class="math display">\[
-M_j(x) - M_j(x^\ast) \sim N\!\big(a_j\delta,\; 2\sigma_{m_j}^2\big),
-\]</span></p>
-<p>so the outcome difference is Gaussian with</p>
-<p><span class="math display">\[
-Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
-2\textstyle\sum_j b_j^2 \sigma_{m_j}^2 + 2\sigma_Y^2 \;\Big).
-\]</span></p>
-<p>The <strong>joint parallel <span class="math inline">\(P_{med}\)</span></strong> is then a clean closed form:</p>
-<p><span class="math display">\[
-\boxed{\;P_{med} = \Phi\!\left(
-\frac{\delta \sum_j a_j b_j}
-     {\sqrt{2\sum_j b_j^2 \sigma_{m_j}^2 + 2\sigma_Y^2}}
-\right)\;}
-\]</span></p>
-<p>which recovers the single-mediator formula <span class="math inline">\(\Phi\!\big(ab / \sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)\)</span> exactly at <span class="math inline">\(k = 1\)</span>. Reversing the contrast (<span class="math inline">\(\delta \to -\delta\)</span>) maps <span class="math inline">\(P_{med} \to 1 - P_{med}\)</span>. The associated <strong>total indirect effect</strong> is <span class="math inline">\(\sum_j a_j b_j\)</span>.</p>
+<ul>
+<li>
+<strong><code>"mbco"</code> still assumes independent residuals,</strong> so its <span class="math inline">\(P_{med}\)</span> differs from that of the other methods when they are correlated. <code><a href="../reference/pmed.html">pmed()</a></code> warns when <span class="math inline">\(P_{med}\)</span> would change by more than 0.01, or when the interval is probably too narrow; smaller differences get no warning. Then use another method.</li>
+<li>
+<strong>When the correlation is not available,</strong> the plug-in and the default method assume independent residuals and warn; the other two methods stop for most of these models, because they refit them. This happens without data in the extract, with <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> or a factor made in the formula, such as <code>factor(arm)</code>, in a mediator model (make it a column of the data), and for a lavaan fit that least squares does not reproduce.</li>
+<li>
+<strong>You know that the residuals are not correlated:</strong> state it with <code>extract_mediation(..., residual_cov = M1 ~~ 0*M2)</code>, for every pair of mediators (medfit after 0.31.0, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits). Then <code><a href="../reference/pmed.html">pmed()</a></code> uses independent residuals. A right 0 gains little: with a true correlation of 0 the interval is 2% narrower. A wrong one costs much: with .5 the 95% interval held <span class="math inline">\(P_{med}\)</span> in 80% of our simulated data sets. <code><a href="../reference/pmed.html">pmed()</a></code> warns when the data speak against the 0. In a lavaan model <code>M1 ~~ 0*M2</code> has no such effect.</li>
+<li>
+<strong>lavaan:</strong> you can leave <code>M1 ~~ M2</code> out of the model. With robust or clustered standard errors, include it; <code><a href="../reference/pmed.html">pmed()</a></code> keeps those standard errors and reminds you.</li>
+<li>
+<strong>One mediator that affects another:</strong> the joint <span class="math inline">\(P_{med}\)</span> is still right when the models are linear and each mediator model has only the treatment and baseline covariates. It says nothing about the single paths.</li>
+</ul>
+<p><code>fit@diagnostics$parallel</code> has the largest correlation, and the plug-in <span class="math inline">\(P_{med}\)</span> with and without it.</p>
 </section><section class="level2"><h2 id="a-worked-example">A worked example<a class="anchor" aria-label="anchor" href="#a-worked-example"></a>
 </h2>
 <p>We simulate two parallel mediators, fit each equation, and extract a <code>ParallelMediationData</code> object with <strong>medfit</strong>.</p>
@@ -248,7 +278,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 <span><span class="co">#&gt; P_med: Probability of Mediated Shift</span></span>
 <span><span class="co">#&gt; ====================================</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Estimate: 0.608 </span></span>
+<span><span class="co">#&gt; Estimate: 0.61 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Natural Indirect Effect (outcome scale):</span></span>
 <span><span class="co">#&gt; Estimate: 0.508 </span></span>
@@ -265,7 +295,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 <p>The point estimate is the closed form above; the natural indirect effect is <span class="math inline">\(\Delta \sum_j a_j b_j\)</span>, with <span class="math inline">\(\Delta\)</span> the treatment contrast.</p>
 </section><section class="level3"><h3 id="parametric-bootstrap">Parametric bootstrap<a class="anchor" aria-label="anchor" href="#parametric-bootstrap"></a>
 </h3>
-<p>Draws the structural coefficients <span class="math inline">\((a_1, \dots, b_k)\)</span> from <span class="math inline">\(N(\hat\theta, \widehat{\mathrm{Var}})\)</span> (residual SDs held fixed) and evaluates the closed form per draw.</p>
+<p>Draws the structural coefficients <span class="math inline">\((a_1, \dots, b_k)\)</span> from <span class="math inline">\(N(\hat\theta, \widehat{\mathrm{Var}})\)</span>, with the covariances of the <span class="math inline">\(a\)</span> paths across mediators, draws the residual variances, and evaluates the closed form per draw.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex</span>, method <span class="op">=</span> <span class="st">"parametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -273,12 +303,12 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 <span><span class="co">#&gt; P_med: Probability of Mediated Shift</span></span>
 <span><span class="co">#&gt; ====================================</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Estimate: 0.608 </span></span>
-<span><span class="co">#&gt; 95% CI: [ 0.599 ,  0.617 ]</span></span>
+<span><span class="co">#&gt; Estimate: 0.61 </span></span>
+<span><span class="co">#&gt; 95% CI: [ 0.599 ,  0.621 ]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Natural Indirect Effect (outcome scale):</span></span>
 <span><span class="co">#&gt; Estimate: 0.508 </span></span>
-<span><span class="co">#&gt; 95% CI: [ 0.455 ,  0.561 ]</span></span>
+<span><span class="co">#&gt; 95% CI: [ 0.452 ,  0.564 ]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference: parametric_bootstrap </span></span>
 <span><span class="co">#&gt; P_med: exact</span></span>
@@ -300,8 +330,8 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 <span><span class="co">#&gt; P_med: Probability of Mediated Shift</span></span>
 <span><span class="co">#&gt; ====================================</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Estimate: 0.608 </span></span>
-<span><span class="co">#&gt; 95% CI: [ 0.599 ,  0.618 ]</span></span>
+<span><span class="co">#&gt; Estimate: 0.61 </span></span>
+<span><span class="co">#&gt; 95% CI: [ 0.6 ,  0.62 ]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Natural Indirect Effect (outcome scale):</span></span>
 <span><span class="co">#&gt; Estimate: 0.506 </span></span>
@@ -348,7 +378,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 </section></section><section class="level2"><h2 id="when-an-interval-is-withheld">When an interval is withheld<a class="anchor" aria-label="anchor" href="#when-an-interval-is-withheld"></a>
 </h2>
 <p>The parallel methods follow the same completeness rule as the single-mediator bootstraps, and the result records what happened in <code>@diagnostics</code>.</p>
-<p><strong>Bootstraps.</strong> The nonparametric bootstrap counts a draw as valid when every refit succeeds, no treatment, mediator or covariate coefficient is aliased, and the residual SDs are positive; the parametric bootstrap refits nothing and counts a draw as valid when its estimates are finite. The percentile interval is reported only when at least 99% of the requested draws are valid. Otherwise the bounds are <code>NA</code>, <code>converged</code> is <code>FALSE</code>, and the point estimate is the plug-in value, because failed resamples can select a biased subset of draws. If no draw is valid, <code><a href="../reference/pmed.html">pmed()</a></code> stops.</p>
+<p><strong>Bootstraps.</strong> The nonparametric bootstrap counts a draw as valid when every refit succeeds, no treatment, mediator or covariate coefficient is aliased, the residual SDs are positive, and enough distinct rows are left to correlate the residuals (not needed with a stated covariance of 0); the parametric bootstrap refits nothing and counts a draw as valid when its estimates are finite. The percentile interval is reported only when at least 99% of the requested draws are valid. Otherwise the bounds are <code>NA</code>, <code>converged</code> is <code>FALSE</code>, and the point estimate is the plug-in value, because failed resamples can select a biased subset of draws. If no draw is valid, <code><a href="../reference/pmed.html">pmed()</a></code> stops.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_np</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex</span>, method <span class="op">=</span> <span class="st">"nonparametric_bootstrap"</span>, n_boot <span class="op">=</span> <span class="fl">300</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -386,7 +416,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta \textstyle\sum_j a_j b_j,\;\;
 <li>
 <strong>Object entry.</strong> Reach the method via <code>medfit::extract_mediation(..., structure = "parallel")</code> then <code><a href="../reference/pmed.html">pmed()</a></code>; a formula convenience wrapper is planned.</li>
 <li>
-<strong>Serial / sequential</strong> mediation (<span class="math inline">\(X \to M_1 \to M_2 \to Y\)</span>) is a separate estimand and is not covered here.</li>
+<strong>Serial / sequential</strong> mediation (<span class="math inline">\(X \to M_1 \to M_2 \to Y\)</span>) is a separate estimand and is not covered here. With such a path the joint <span class="math inline">\(P_{med}\)</span> above is that of all mediators together.</li>
 </ul>
 <div class="next-action">
 <p><strong>Next:</strong> read <a href="confidence-intervals.html">Choosing a confidence interval</a>.</p>

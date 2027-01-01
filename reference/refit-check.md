@@ -125,13 +125,14 @@ checked), `reason` (why not, for `FALSE` or `NA`) and `vcov_agrees`
 `.equation_record()`: a list with one entry per equation, named `m` (or
 `m1`, `m2`, ... for parallel mediators) and `y`. Each entry holds
 `label` (a phrase that names the equation), `weighted` and `offset`
-(`TRUE`, `FALSE`, or `NA` when unknown), `design` (`TRUE` when the
-design is recorded), and `terms`, `contrasts` and `xlevels`. With
-`design = TRUE`, `contrasts = NULL` means that the equation has no
-factor; with `design = FALSE` all three are `NULL` and unknown. Weights
-within 1e-8 of 1 count as none, because `n * w / sum(w)` rounds. An
-offset counts as none only when it is exactly 0 in every row, because it
-has the units of the response.
+(`TRUE`, `FALSE`, or `NA` when unknown), `rows` (the number of fitted
+rows, or `NA`), `design` (`TRUE` when the design is recorded), and
+`terms`, `contrasts` and `xlevels`. With `design = TRUE`,
+`contrasts = NULL` means that the equation has no factor; with
+`design = FALSE` all three are `NULL` and unknown. Weights within 1e-8
+of 1 count as none, because `n * w / sum(w)` rounds. An offset counts as
+none only when it is exactly 0 in every row, because it has the units of
+the response.
 
 `.recorded_fit()`: a list with `found`, a phrase that names an equation
 with weights or an offset, or `NULL`; and `plain`, `TRUE` only when

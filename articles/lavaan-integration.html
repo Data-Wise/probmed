@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.12.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -231,9 +231,14 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 </section><section class="level2"><h2 id="interactions-and-product-terms">Interactions and product terms<a class="anchor" aria-label="anchor" href="#interactions-and-product-terms"></a>
 </h2>
 <p>A treatment-by-mediator interaction is supported through the formula interface (<code>Y ~ X * M + C</code>; see the <a href="cookbook.html">Cookbook</a>), not through lavaan. Do not add a precomputed product column such as <code>XM = X * M</code>, or <code>H = X * M + C</code>, to a lavaan outcome model: <code><a href="../reference/pmed.html">pmed()</a></code> stops when it finds one, but it does not find every form of a product (GitHub #219; see <code><a href="../reference/pmed-formula.html">?`pmed-formula`</a></code>).</p>
+</section><section class="level2"><h2 id="residual-variances">Residual Variances<a class="anchor" aria-label="anchor" href="#residual-variances"></a>
+</h2>
+<p>The parametric bootstrap draws the residual variances with the standard errors of the fit, also robust and clustered ones. It finds them by their names, <code>M~~M</code> and <code>Y~~Y</code>. A variance with a label (<code>M ~~ v*M</code>) or a fixed one (<code>Y ~~ 1*Y</code>) stays constant, with a warning. For a fixed variance that is right. For a labeled one, compare the interval with that of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits, if your model is an ordinary pair of regressions.</p>
+<p>In small samples the default intervals of a lavaan fit are too narrow, because its residual variances and standard errors do not count the estimated coefficients. In our simulations with a strong effect, 95% intervals held the true value in 94% of data sets with 100 rows, 89% with 40 rows and four covariates, and 82% with 20 rows and three. <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits gave 93% to 94%.</p>
 </section><section class="level2"><h2 id="standardized-estimates">Standardized Estimates<a class="anchor" aria-label="anchor" href="#standardized-estimates"></a>
 </h2>
-<p>You can set <code>standardized = TRUE</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. The default contrast, from 0 to 1, is then one standard deviation of the treatment. Such an extract works with <code>method = "plugin"</code> only. Its data and covariance matrix are not standardized, so <code><a href="../reference/pmed.html">pmed()</a></code> stops for every other method (GitHub #241). It cannot detect every standardized extract: with parallel mediators, it misses one whose residual variances are all labeled or fixed.</p>
+<p>You can set <code>standardized = TRUE</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>. The default contrast, from 0 to 1, is then one standard deviation of the treatment. Such an extract works with <code>method = "plugin"</code> only. Its data and covariance matrix are not standardized, so <code><a href="../reference/pmed.html">pmed()</a></code> stops for every other method (GitHub #241).</p>
+<p>With medfit 0.31.0 or later and several mediators, the default method works too, because the extract then has the covariance matrix of the standardized estimates. <code>x_ref</code> and <code>x_value</code> count standard deviations of the treatment there; <code><a href="../reference/pmed.html">pmed()</a></code> cannot remind you, because the extract does not say that it is standardized.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">extract_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>

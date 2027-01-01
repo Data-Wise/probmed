@@ -6,7 +6,7 @@ coefficient
 ## Usage
 
 ``` r
-.equation_designs(extract, contrast = 1)
+.equation_designs(extract, contrast = 1, r = NULL)
 ```
 
 ## Arguments
@@ -14,6 +14,10 @@ coefficient
 - contrast:
 
   Distance between the two treatment levels.
+
+- r:
+
+  Correlation matrix of the residuals of several mediators, or `NULL`.
 
 ## Value
 

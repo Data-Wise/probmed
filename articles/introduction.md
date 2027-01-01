@@ -173,7 +173,7 @@ Output of the call above:
     ====================================
 
     Estimate: 0.535
-    95% CI: [ 0.521 ,  0.549 ]
+    95% CI: [ 0.521 ,  0.55 ]
 
     Natural Indirect Effect (outcome scale):
     Estimate: 0.13
@@ -316,7 +316,7 @@ The indirect-effect part of the output is
 
     Natural Indirect Effect (risk difference):
     Estimate: 0.0616
-    95% CI: [ 0.0398 ,  0.0845 ]
+    95% CI: [ 0.0398 ,  0.0841 ]
 
     Product of Coefficients (fitted scales):
     Estimate: 0.272
