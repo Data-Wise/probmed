@@ -273,11 +273,15 @@ NULL
 #' * medfit gives the names `a`, `b` and `c_prime` (`a1`, `b1`, ...) an exact copy of the covariance row of the path they
 #'   stand for. That row finds the path under any label. In a standardized extract it has another value. Parameters
 #'   tied by a constraint can share a row too, so it counts only when no parameter with that row has the value.
-#' * No residual SD belongs to an estimate, although the extract has at least as many labels that name no path. When a
-#'   model fixes all its residual variances, those labels are missing.
+#' * No residual SD belongs to an estimate, although the extract has at least as many labels left that can name the
+#'   residual variances. When a model fixes all its residual variances, those labels are missing. A label is left when
+#'   no path of the indirect or direct effect has its covariance row and value, and there must be more of them than
+#'   covariate paths without a name such as `M~C`. A label's spelling says nothing: `m_2` can name a variance.
 #'
 #' Values alone are not compared across parameters: an unrelated one can match by chance. What stays hidden: a model
-#' whose paths are all exactly 0 or all have medfit's own names, and whose variances are labeled, some of them fixed.
+#' whose paths are all exactly 0 or all have medfit's own names, and whose variances are labeled, some of them fixed or
+#' together with as many fixed covariate paths, and a variance label that contains `~`. What stops although it is right:
+#' a model that fixes all its residual variances and labels as many intercepts or covariances; the message says what to do.
 #' @param sds The residual SDs of the extract.
 #' @keywords internal
 .hidden_standardized <- function(extract, sds) {
@@ -285,16 +289,23 @@ NULL
   V <- extract@vcov
   nm <- names(est)
   if (is.null(nm) || !identical(dim(V), rep(length(est), 2L)) || !(is.null(rownames(V)) || identical(rownames(V), nm))) return(FALSE)
-  paths <- grepl("^(a|b)[0-9]*$|^c_prime$", nm)
-  repeats <- paths | grepl("^(m|m[0-9]+|y)_", nm)
+  parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
+  meds <- if (parallel) extract@mediators else extract@mediator
+  own <- if (parallel) paste0(rep(c("a", "b"), each = length(meds)), seq_along(meds)) else c("a", "b")
+  # A parameter tied to a path by its label repeats the name.
+  paths <- nm %in% c(own, "c_prime") & !duplicated(nm)
+  labels <- !paths & !grepl("~", nm, fixed = TRUE)
   for (i in which(paths)) {
-    if (!isTRUE(V[i, i] > 0)) next
     same <- setdiff(which(apply(V, 1L, function(row) identical(unname(row), unname(V[i, ])))), i)
-    if (length(same) && !any(abs(est[same] - est[i]) <= 1e-8 * abs(est[same]), na.rm = TRUE)) return(TRUE)
+    equal <- abs(est[same] - est[i]) <= 1e-8 * abs(est[same])
+    if (isTRUE(V[i, i] > 0) && length(same) && !any(equal, na.rm = TRUE)) return(TRUE)
+    labels[same[equal %in% TRUE]] <- FALSE
   }
-  labels <- !repeats & !grepl("~", nm, fixed = TRUE)
+  covariates <- function(y, x) paste0(y, "~", setdiff(x, c(extract@treatment, meds)), recycle0 = TRUE)
+  m_predictors <- if (parallel) extract@mediator_predictors else list(extract@mediator_predictors)
+  slots <- c(unlist(Map(covariates, meds, m_predictors)), covariates(extract@outcome, extract@outcome_predictors))
   sds <- sds[is.finite(sds)]
-  length(sds) > 0L && sum(labels) >= length(sds) &&
+  length(sds) > 0L && sum(labels) >= length(sds) && sum(labels) > sum(!slots %in% nm) &&
     !any(vapply(sds, function(s) any(abs(est - s^2) <= 1e-8 * s^2, na.rm = TRUE), NA))
 }
 
@@ -323,12 +334,15 @@ NULL
            sds[[2L]][1L])
   stored <- unname(est[paste0(vars, "~~", vars)])
   mixed <- any(abs(stored - sds^2) > 1e-8 * abs(stored), na.rm = TRUE)
-  mixed <- mixed || .hidden_standardized(extract, sds)
+  hidden <- !mixed && .hidden_standardized(extract, sds)
   advice <- paste0(
     "Use method = \"plugin\", or standardize the columns before fitting the model and extract ",
     "with standardized = FALSE (GitHub #241)."
   )
-  if (mixed) {
+  if (hidden) {
+    advice <- paste0(advice, " If it was made with standardized = FALSE, remove the labels from the model.")
+  }
+  if (mixed || hidden) {
     stop("This lavaan extract has standardized coefficients, but its data and covariance matrix ",
          "are not standardized, so method = \"", method, "\" would mix two scales. ", advice,
          call. = FALSE)
