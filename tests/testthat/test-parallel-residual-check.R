@@ -95,7 +95,7 @@ test_that("models that can be rebuilt keep the check", {
   expect_no_warning(pmed(extract_parallel(generate_parallel_data(n = 2000, seed = 4)), method = "plugin"))
 })
 
-test_that("a lavaan GLS fit without the residual covariance is not reproduced, and says so", {
+test_that("a lavaan GLS fit without the residual covariance: medfit's record has the correlation, else it is not available", {
   skip_if_not_installed("lavaan")
   # Its residual SDs differ from the refit's by about 13%, its coefficients do not.
   set.seed(232)
@@ -110,6 +110,14 @@ test_that("a lavaan GLS fit without the residual covariance is not reproduced, a
   ex <- medfit::extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
                                   structure = "parallel")
   res <- count_warnings(pmed(ex, method = "plugin"))
+  if (!is.null(.covariance_record(ex))) {
+    expect_equal(c(res$correlated, res$unchecked), c(0L, 0L))
+    expect_identical(res$value@diagnostics$parallel$residual_covariance, "data")
+    r <- stats::cor(stats::resid(stats::lm(cbind(M1, M2) ~ X + C, d)))[1, 2]
+    expect_equal(res$value@diagnostics$parallel$max_abs_residual_correlation, abs(r), tolerance = 1e-6)
+    ex@residual_cov <- NULL
+    res <- count_warnings(pmed(ex, method = "plugin"))
+  }
   expect_equal(c(res$correlated, res$unchecked), c(0L, 1L))
   expect_match(res$value@diagnostics$parallel$reason, "least squares")
 })

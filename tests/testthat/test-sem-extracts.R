@@ -93,25 +93,20 @@ sem_labeled <- list(
                                     "M ~~ v*M\nM2 ~~ u*M2\nY ~~ w*Y"), c("M", "M2"))
 )
 
-test_that("with a standardized covariance matrix the default method gives the result of scaled columns", {
+test_that("several mediators: a standardized extract stops also when nothing in it is mixed", {
   skip_if_not_installed("lavaan")
   skip_if_not(medfit_stops_first(), "this medfit keeps the raw covariance matrix")
   d <- sem_data()
   d$M <- 3 * d$M
   d$Y <- 5 * d$Y
-  meds <- c("M", "M2")
-  limits <- function(r) c(r@estimate, unname(c(r@ci_lower, r@ci_upper)))
-  scaled <- sem_pmed(suppressMessages(sem_extract(sem_par, as.data.frame(scale(d)), mediator = meds)), n_boot = 4000, seed = 1)
-  labels <- sem_labeled[["labels everywhere"]][[1L]]
-  for (model in list(sem_par, labels)) {
-    std <- sem_extract(model, d, standardized = TRUE, mediator = meds)
-    res <- sem_pmed(std, n_boot = 4000, seed = 1)
-    # The covariance matrix of standardized estimates also counts the uncertainty of the SDs of the columns.
-    expect_equal(limits(res), limits(scaled), tolerance = 0.01)
-    # These two refit the raw columns.
-    for (m in c("nonparametric_bootstrap", "mbco")) {
-      expect_error(sem_pmed(std, method = m, n_boot = 5, seed = 1), "does not reproduce", info = m)
+  # Its default intervals were too narrow: 88% coverage, against 97% for the same data unstandardized.
+  for (model in list(sem_par, sem_labeled[["labels everywhere"]][[1L]])) {
+    std <- sem_extract(model, d, standardized = TRUE, mediator = c("M", "M2"))
+    for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco")) {
+      expect_error(sem_pmed(std, method = m, n_boot = 5, seed = 1), "multiply the contrast by the SD of the treatment", info = m)
     }
+    expect_no_error(sem_pmed(std, method = "plugin"))
+    expect_no_error(.sem_standardized_stop(sem_extract(model, d, mediator = c("M", "M2")), "parametric_bootstrap"))
   }
 })
 

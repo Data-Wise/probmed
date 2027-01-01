@@ -141,7 +141,7 @@ test_that("data that contradict a stated 0 give one warning, for every method", 
     expect_match(conditionMessage(hit[[1L]]), sprintf("%.3f", pd$estimate_independent_residuals), fixed = TRUE)
     expect_match(conditionMessage(hit[[1L]]), sprintf("%.2f", pd$max_abs_residual_correlation), fixed = TRUE)
     expect_identical(pd$residual_covariance, "stated_zero")
-    expect_output(print(res), "residuals: independent, as stated in the model")
+    expect_output(print(res), "residuals: uncorrelated, as stated in the model")
   }
   # The limit is 0.01 on either side.
   gaps <- numeric(0)
@@ -165,7 +165,7 @@ test_that("a stated 0 needs no data and no rebuilt design", {
     expect_false(any(grepl("mediator residuals are correlated|residual SD", w)))
     expect_identical(res@diagnostics$parallel$residual_covariance, "stated_zero")
     expect_false(res@diagnostics$parallel$residual_correlation_checked)
-    expect_output(print(res), "residuals: independent, as stated in the model")
+    expect_output(print(res), "residuals: uncorrelated, as stated in the model")
   }
   set.seed(1)
   theta <- .draw_coefs(30, ex@estimates[c("a1", "a2", "b1", "b2")], ex@vcov[c("a1", "a2", "b1", "b2"), c("a1", "a2", "b1", "b2")])
@@ -335,7 +335,7 @@ test_that("an SEM that least squares does not reproduce runs with a stated 0, wi
   expect_length(w[vapply(w, inherits, NA, "probmed_fixed_residual_sd")], 1L)
 })
 
-test_that("the other methods use a 0 stated in an SEM, and the warning says what to write in the model", {
+test_that("the other methods use a 0 stated in an SEM, and the warning gives facts", {
   skip_if_not_installed("lavaan")
   skip_if_not_installed("nloptr")
   d <- sz_data()
@@ -347,9 +347,10 @@ test_that("the other methods use a 0 stated in an SEM, and the warning says what
     w <- sz_warnings(res <- pmed(ex, method = m, n_boot = 20, seed = 1))
     hit <- w[vapply(w, inherits, NA, sz_class)]
     expect_length(hit, 1L)
-    expect_match(conditionMessage(hit[[1L]]), "`M1 ~~ M2`", fixed = TRUE)
-    expect_no_match(conditionMessage(hit[[1L]]), "extract without `residual_cov`", fixed = TRUE)
-    expect_output(print(res), "residuals: independent, as stated in the model")
+    # Facts only: no advice to change what the model states.
+    expect_match(conditionMessage(hit[[1L]]), "are uncorrelated, and the 0 was used", fixed = TRUE)
+    expect_no_match(conditionMessage(hit[[1L]]), "wrong|put the covariance|extract without")
+    expect_output(print(res), "residuals: uncorrelated, as stated in the model")
     if (m == "nonparametric_bootstrap") {
       expect_equal(res@boot_estimates, sz_quiet(sz_stated(d), method = m, n_boot = 20, seed = 1)@boot_estimates, tolerance = 1e-10)
     }

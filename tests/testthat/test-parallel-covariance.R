@@ -180,6 +180,8 @@ test_that("SEM fits with ordinary standard errors get the matrix of least square
     # lavaan divides by n, or n - 1.
     expect_equal(unname(cv$V), unname(lm_fit$V), tolerance = 0.011, info = nm)
     expect_equal(cv$r, lm_fit$r, tolerance = 1e-6, info = nm)
+    # With medfit's record, a 0 for one pair and nothing for the others stops (test-model-covariances.R).
+    if (nm == "zero" && !is.null(.covariance_record(fits$zero))) next
     expect_no_match(testthat::capture_warnings(pmed(fits[[nm]], n_boot = 10, seed = 1)), "robust|correlated|independent", info = nm)
   }
   # The b block of a fit without covariances is wrong; the interval must not have it.
@@ -206,8 +208,11 @@ test_that("robust, bootstrap and clustered standard errors of an SEM are kept, w
     cv <- .parallel_covariance(ex)
     expect_identical(cv$draw_matrix, "extract", info = nm)
     expect_identical(cv$V, ex@vcov[ab(ex), ab(ex)], info = nm)
-    expect_warning(r <- suppressWarnings(pmed(ex, n_boot = 10, seed = 1), classes = "simpleWarning"),
-                   "M1 ~~ M2", class = "probmed_parallel_robust_se")
+    w <- expect_warning(r <- suppressWarnings(pmed(ex, n_boot = 10, seed = 1), classes = "simpleWarning"),
+                        class = "probmed_parallel_robust_se")
+    # The advice to write the line is for a model that lacks it, when medfit's record shows that.
+    advice <- nm == "MLM" || is.null(.covariance_record(ex))
+    expect_identical(grepl("M1 ~~ M2", conditionMessage(w), fixed = TRUE), advice, info = nm)
     expect_identical(r@diagnostics$parallel$residual_covariance, "data", info = nm)
     # The plug-in has no interval.
     expect_no_match(testthat::capture_warnings(pmed(ex, method = "plugin")), "standard errors", info = nm)
@@ -226,12 +231,17 @@ test_that("without a usable covariance the numbers are the old ones, with a warn
     v <- stats::deviance(stats::lm(Y ~ X + M1 + M2, small)) * mean(c(1 / 12, 1 / 8))
     gap <- d
     gap$M1[1:15] <- NA
-    cases <- c(cases, list(
+    # Without medfit's record, as in extracts of an older medfit.
+    bare <- function(e) {
+      if (!is.null(.covariance_record(e))) e@residual_cov <- NULL
+      e
+    }
+    cases <- c(cases, lapply(list(
       fixed = sem_extract(d, 2, "M1 ~~ 0.4*M2"),
       # Inside the band that the refit check of the other methods accepts.
       in_band = sem_extract(small, 2, paste0("Y ~~ ", v, "*Y")),
       fiml = sem_extract(gap, 2, missing = "fiml", fixed.x = FALSE)
-    ))
+    ), bare))
   }
   for (nm in names(cases)) {
     e <- cases[[nm]]
