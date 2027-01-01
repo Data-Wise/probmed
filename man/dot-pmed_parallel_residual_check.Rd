@@ -10,17 +10,22 @@
   extract,
   x_ref,
   x_value,
-  covariance = .parallel_covariance(extract)
+  covariance = .parallel_covariance(extract),
+  stated = FALSE
 )
 
 .robust_se_warning()
 }
 \arguments{
 \item{covariance}{From \code{.parallel_covariance()}.}
+
+\item{stated}{From \code{.stated_zero_covariance()}.}
 }
 \description{
 \code{"mbco"} assumes independent residuals. It warns when P_med with the observed correlation differs by more than
 0.01, and when its interval is probably too narrow. Every method warns when the covariance is not available
 (\code{.parallel_covariance()}): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.
+With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
+more than 0.01: a wrong 0 costs much (80\% coverage at a correlation of .5).
 }
 \keyword{internal}

@@ -2,6 +2,9 @@
 # Results saved before 0.13.0 have no `residual_covariance`; they assumed independent residuals.
 .print_parallel_diagnostics <- function(pd) {
   if (is.null(pd)) return(invisible(NULL))
+  if (identical(pd$residual_covariance, "stated_zero")) {
+    cat("Mediator residuals: independent, as stated in the model.\n")
+  }
   if (isFALSE(pd$residual_correlation_checked)) {
     cat("Mediator residual correlation not checked:", pd$reason, "\n")
   } else if (abs(pd$estimate_with_residual_correlation - pd$estimate_independent_residuals) > 0.01) {

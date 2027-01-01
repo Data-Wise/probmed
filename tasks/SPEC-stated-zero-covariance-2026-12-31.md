@@ -1,6 +1,6 @@
 # SPEC: probmed respects a residual covariance of 0 that the user states in medfit
 
-Status: rev 1, 2026-12-31, **approved by the author on 2026-12-31 with both recommended decisions.** Not built. It carries out decision 8 of `docs/decisions/ADR-006-sem-residual-variances.md`: part of 0.13.0, and built when medfit's reviewed code is on its `dev`. Not reviewed.
+Status: rev 1, 2026-12-31, **approved by the author on 2026-12-31 with both recommended decisions.** Built on 2027-01-01 against medfit's `dev` (`27452cfd`). As built, the rule is limited to `lm()` and `glm()` fits, so that medfit's later record for SEM fits cannot switch on draws that are not built. It carries out decision 8 of `docs/decisions/ADR-006-sem-residual-variances.md`: part of 0.13.0, and built when medfit's reviewed code is on its `dev`. Not reviewed.
 
 ## Problem
 

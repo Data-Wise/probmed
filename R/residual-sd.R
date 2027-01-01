@@ -15,17 +15,22 @@
 #' and the value of the stored SD. It is never searched by its value: a covariate path or `X~~X` can have the same one.
 #' A label (`M ~~ v*M`) replaces the name, and a variance that the model fixes is not stored; the extract does not tell
 #' these two apart, so both stay fixed.
-#' @param extract A `medfit::MediationData`.
+#' @param extract A `medfit::MediationData`, or a `medfit::ParallelMediationData` of `lm()` fits with a stated covariance of 0
+#'   (`m1`, `m2`, ... instead of `m`).
 #' @return `.residual_sd_plan()`: a list with an entry `m` and `y` for each Gaussian equation, with `sigma`, `df`,
 #'   `status` (`"drawn"` or `"fixed"`) and `reason`: why an SD that may be uncertain stays fixed, else `NULL`. For an SEM
 #'   fit also `at`, the position of the variance among the estimates, `est` and `se`.
 #' @name residual-sd
 #' @keywords internal
 .residual_sd_plan <- function(extract) {
-  sigmas <- list(m = if (.is_gaussian(extract@family_m)) extract@sigma_m,
-                 y = if (.is_gaussian(extract@family_y)) extract@sigma_y)
+  parallel <- S7::S7_inherits(extract, medfit::ParallelMediationData)
+  sigmas <- if (parallel) {
+    stats::setNames(as.list(c(extract@sigma_mediators, extract@sigma_y)), c(paste0("m", seq_along(extract@mediators)), "y"))
+  } else {
+    list(m = if (.is_gaussian(extract@family_m)) extract@sigma_m, y = if (.is_gaussian(extract@family_y)) extract@sigma_y)
+  }
   sigmas <- sigmas[!vapply(sigmas, is.null, NA)]
-  sem <- .is_sem_extract(extract)
+  sem <- !parallel && .is_sem_extract(extract)
   Map(function(eq, sigma) {
     if (sem) return(.sem_variance_plan(extract, if (eq == "m") extract@mediator else extract@outcome, sigma))
     df <- .residual_df(extract, eq)
@@ -49,7 +54,7 @@
 .is_sem_extract <- function(extract) extract@source_package %in% c("lavaan", "medfit")
 
 #' @rdname residual-sd
-#' @param eq `"m"` or `"y"`.
+#' @param eq `"m"` (`"m1"`, `"m2"`, ... with several mediators) or `"y"`.
 #' @return `.residual_df()`: the degrees of freedom of an `lm()` or `glm()` equation, or `NA`.
 #' @keywords internal
 .residual_df <- function(extract, eq) {
@@ -59,7 +64,8 @@
   if (is.na(rows)) {
     d <- extract@data
     n <- extract@n_obs
-    complete <- is.data.frame(d) && all(c(extract@mediator, extract@outcome) %in% names(d)) && !anyNA(d) &&
+    meds <- if (S7::S7_inherits(extract, medfit::ParallelMediationData)) extract@mediators else extract@mediator
+    complete <- is.data.frame(d) && all(c(meds, extract@outcome) %in% names(d)) && !anyNA(d) &&
       length(n) == 1L && n %in% nrow(d)
     if (complete) rows <- nrow(d)
   }
@@ -126,7 +132,9 @@
 .fixed_residual_sd_warning <- function(plan, sem = FALSE) {
   plan <- plan[!vapply(plan, function(p) is.null(p$reason), NA)]
   if (!length(plan)) return(invisible(NULL))
-  label <- c(m = "the mediator", y = "the outcome")[names(plan)]
+  label <- sub("^m", "mediator ", names(plan))
+  label[names(plan) == "m"] <- "the mediator"
+  label[names(plan) == "y"] <- "the outcome"
   why <- vapply(plan, function(p) p$reason, "")
   warning(structure(class = c("probmed_fixed_residual_sd", "warning", "condition"), list(message = paste0(
     "The residual SD of ", paste0(label, " was held constant in the bootstrap (", why, ")", collapse = ", and that of "),

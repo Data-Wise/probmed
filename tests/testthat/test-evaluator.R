@@ -524,7 +524,8 @@ test_that("n_sim without evaluator gives one message, and only where it used to 
     for (e in c("exact", "simulate")) expect_length(said(ex, method = method, n_boot = 3L, n_sim = 20, evaluator = e, seed = 1), 0L)
   }
   expect_length(said(ex, method = "mbco", n_sim = 20), 0L)
-  expect_length(said(extract_parallel(generate_parallel_data(n = 100, seed = 8)), method = "plugin", n_sim = 20), 0L)
+  par <- extract_parallel(generate_parallel_data(n = 100, seed = 8))
+  expect_length(said(par, method = "plugin", n_sim = 20), 0L)
   for (bad in list(0, 1.5, NA, "a")) expect_error(pmed(ex, method = "plugin", n_sim = bad), "`n_sim`")
   d <- ev_data()
   xm <- medfit::extract_mediation(stats::lm(M ~ X + C, d), model_y = stats::lm(Y ~ X * M + C, d), treatment = "X", mediator = "M", data = d)

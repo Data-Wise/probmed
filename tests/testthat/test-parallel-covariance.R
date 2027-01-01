@@ -104,7 +104,10 @@ test_that("the draws use the covariance of the a paths across mediators", {
   v <- .parallel_covariance(e)$V
   theta <- .draw_coefs(20000, e@estimates[ab(e)], v)
   expect_equal(stats::sd(r@ie_boot_estimates), stats::sd(rowSums(theta[, 1:4] * theta[, 5:8])), tolerance = 0.03)
-  old <- .draw_coefs(20000, e@estimates[ab(e)], e@vcov[ab(e), ab(e)])
+  # medfit after 0.31.0 stores a covariance of the a paths itself.
+  none <- e@vcov[ab(e), ab(e)]
+  none[1:4, 1:4] <- diag(diag(none)[1:4])
+  old <- .draw_coefs(20000, e@estimates[ab(e)], none)
   expect_gt(stats::sd(r@ie_boot_estimates), 1.2 * stats::sd(rowSums(old[, 1:4] * old[, 5:8])))
 })
 
