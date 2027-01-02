@@ -54,8 +54,10 @@ mediate_class <- S7::new_S3_class("mediate")
 #'   `"mbco"` and several mediators. For the parametric bootstrap with one mediator, `residual_sd` says for each Gaussian
 #'   equation, `m` and `y`, whether its residual SD was `"drawn"` or `"fixed"` (since 0.13.0). With several mediators,
 #'   `diagnostics$parallel` says how the residual correlation of the mediators was used: `residual_covariance` is `"data"`,
-#'   `"stated_zero"` (medfit's `residual_cov` states a 0 for every pair) or `"independent"` (always for `"mbco"`; else with the
-#'   `reason` why the correlation is not available), and `draw_matrix` names the covariance matrix the default method drew from.
+#'   `"model"` (the covariances of a lavaan or `medfit::fit_sem()` model), `"stated_zero"` (the model states a 0 for every pair) or
+#'   `"independent"` (for `"mbco"` without stated zeros; else with the `reason` why the correlation is not available), and `draw_matrix`
+#'   names the covariance matrix the default method drew from. `unstated_pairs` are the pairs that the model does not mention,
+#'   `zero_pairs` those it holds at 0, and `zero_test_p` is the p-value of the test that compares these with the data.
 #' @param call Call object: original function call
 #' @param nie_estimate Numeric: natural indirect effect on the response scale,
 #'   `E[Y(x, M(x))] - E[Y(x, M(x*))]`, for the contrast `x_value` against `x_ref`: a risk

@@ -1,6 +1,5 @@
-# Runs the sensitivity plot tests with a medfit that has the class SensitivityPlotData.
-# The other jobs install CRAN's medfit, which does not export it, so the tests of the new
-# drawing skip there. Spec: tasks/SPEC-sensitivity-plots-2026-12-27.md. Not a required check.
+# Runs the sensitivity plot tests with the oldest medfit that probmed accepts, and fails when one is skipped.
+#  Spec: tasks/SPEC-sensitivity-plots-2026-12-27.md. Not a required check.
 on:
   pull_request:
     branches: [main, dev]
@@ -21,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        medfit: [v0.28.0, v0.29.0]  # the oldest with the class, and the current release
+        medfit: [v0.32.0]  # the oldest that DESCRIPTION accepts
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

@@ -58,8 +58,8 @@ show.\tabular{lll}{
 }
 
 
-This is in \verb{@diagnostics$parallel}, and the printed result has a line on it. The table needs a medfit after 0.31.0, which records
-what the model says; with an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
+This is in \verb{@diagnostics$parallel}, and the printed result has a line on it. medfit 0.32.0 or later records
+what the model says; in an extract saved by an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
 without a line, so its interval for the same indirect effect can differ. To have the same in both packages, write the line. When the
 mediators have different covariates or the paths are constrained, lavaan estimated the paths under that 0, and P_med joins them with
 a correlation from the data.
@@ -86,7 +86,7 @@ residual variances. With other covariates in each mediator model, the residuals 
 freedom, and the correlation is corrected for that. Where least squares does not reproduce a lavaan fit (missing values with
 \code{missing = "fiml"}, constraints, weights, or \code{M1 ~~ M2} with other covariates for each mediator), the draws use the covariance matrix
 of the fit, also for the residual variances and covariances. What the model fixes stays fixed. Without medfit's record of the
-variances (0.31.0 or older, saved extracts) the residual SDs and the correlation stay fixed, with the warning
+variances (an extract saved by 0.31.0 or older) the residual SDs and the correlation stay fixed, with the warning
 \code{probmed_fixed_residual_sd}. Robust, clustered and bootstrap standard
 errors are kept, with a warning.
 

@@ -78,8 +78,7 @@ This installs the latest release from the Data-Wise r-universe. You can also ins
 pak::pak("Data-Wise/probmed")
 ```
 
-probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.
-S7 1.0.0 requires R 4.2 or later.
+probmed requires `medfit` 0.32.0 or later, which is not on CRAN. Both commands above install it too. S7 1.0.0 needs R 4.2 or later.
 
 ## Quick Example
 

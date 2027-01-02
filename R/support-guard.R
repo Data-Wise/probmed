@@ -358,7 +358,8 @@ NULL
          "extract without `standardized = TRUE` and multiply the contrast by the SD of the treatment, as in ",
          "`x_ref = 0, x_value = sd(", extract@treatment, ")`. method = \"plugin\" works (GitHub #241).", call. = FALSE)
   }
-  if (parallel && .standardized_parallel(extract)) standardized_stop()
+  # By medfit's mark before the names, which would give a less useful message.
+  if (isTRUE(.residual_params(extract)$standardized) || (parallel && .standardized_parallel(extract))) standardized_stop()
   if (!parallel) {
     want <- c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))
     # The default method also draws the direct path.

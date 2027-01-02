@@ -58,7 +58,7 @@ test_that("a standardized single-mediator extract stops for every method except 
   ext <- sem_extract(sem_single, sem_data(), standardized = TRUE)
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
     expect_error(sem_pmed(ext, method = m, n_boot = 5, seed = 1),
-                 if (medfit_stops_first()) "no coefficient named `m_X`" else "standardized coefficients", info = m)
+                 "standardized coefficients", info = m)
   }
 })
 
@@ -339,7 +339,7 @@ test_that("a standardized extract with a labeled residual variance stops (#241)"
   expect_false(any(c("M~~M", "Y~~Y") %in% names(ext@estimates)))
   for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
     expect_error(sem_pmed(ext, method = m, n_boot = 5, seed = 1),
-                 if (medfit_stops_first()) "no coefficient named `m_X`" else "standardized coefficients", info = m)
+                 "standardized coefficients", info = m)
   }
   # Without the raw paths and the labels, the missing `m_X` still shows it.
   ext <- rp_without(ext)
@@ -639,7 +639,9 @@ test_that("a standardized extract that medfit 0.31.0 makes consistent stops for 
   expect_error(sem_pmed(std, method = "model_bootstrap", n_boot = 5, seed = 1), "standardized")
   expect_no_error(sem_pmed(sem_extract(model, d, sampling.weights = "w"), method = "model_bootstrap", n_boot = 5, seed = 1))
   # Without the coefficient that the default method looks up: a message, not an R error.
-  expect_error(sem_pmed(sem_extract("M ~ m_X*X\nY ~ y_M*M", d, standardized = TRUE), n_boot = 5, seed = 1), "no coefficient named `y_X`")
+  expect_error(sem_pmed(sem_extract("M ~ m_X*X\nY ~ y_M*M", d, standardized = TRUE), n_boot = 5, seed = 1), "without `standardized = TRUE`", fixed = TRUE)
+  ex <- rp_without(sem_extract("M ~ m_X*X\nY ~ y_M*M", d, standardized = TRUE))
+  expect_error(sem_pmed(ex, n_boot = 5, seed = 1), "no coefficient named `y_X`")
   # A raw slope that happens to equal the standardized one.
   set.seed(1)
   X <- as.numeric(scale(stats::rnorm(200)))
