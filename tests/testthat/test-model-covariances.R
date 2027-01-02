@@ -402,7 +402,54 @@ test_that("a raw extract with fixed residual variances is not taken for a standa
     d <- mc_data(400, k = 2, a = 0, seed = seed)
     d[c("M1", "M2")] <- 3 * d[c("M1", "M2")]
     d$X <- 5 * d$X
-    expect_false(.standardized_parallel(mc_sem(d, model, 2)$ex), info = seed)
-    expect_true(.standardized_parallel(mc_sem(d, sub("\nM1 ~~.*", "", model), 2, standardized = TRUE)$ex), info = seed)
+    expect_false(.standardized_parallel(mc_sem(d, model, 2)$ex), info = as.character(seed))
+    expect_true(.standardized_parallel(mc_sem(d, sub("\nM1 ~~.*", "", model), 2, standardized = TRUE)$ex), info = as.character(seed))
   }
+})
+
+# --- Review of the late fixes (2027-01-01) ---
+
+test_that("a standardized extract is recognized when every column has the same SD", {
+  mc_skip()
+  # T scores: the paths are the same on both scales, and only the residual SDs differ.
+  d <- as.data.frame(lapply(mc_data(150, k = 2), function(v) 50 + 10 * as.numeric(scale(v))))
+  model <- "M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2"
+  for (lines in c("", "\nM1 ~~ 0*M2", "\nM1 ~~ M2")) {
+    std <- mc_sem(d, paste0(model, lines), 2, standardized = TRUE)$ex
+    expect_error(pmed(std, n_boot = 5), "standardized", info = lines)
+    expect_false(.standardized_parallel(mc_sem(d, paste0(model, lines), 2)$ex), info = lines)
+  }
+})
+
+test_that("the nonparametric bootstrap stops for a held covariance that is near the one of the data", {
+  mc_skip()
+  # Few rows: the held value moves the paths too little for the refit check, but least squares does not reproduce the fit.
+  d <- mc_data(40, r = 0.8, k = 2, a = 0.8, seed = 2)
+  E <- stats::resid(stats::lm(cbind(M1, M2) ~ X + C1, d))
+  held <- signif(1.05 * mean(E[, 1] * E[, 2]), 5)
+  ex <- mc_sem(d, sprintf("M1 ~ X + C1\nM2 ~ X + C1\nY ~ X + C1 + M1 + M2\nM1 ~~ %s*M2", held), 2)$ex
+  own <- .parallel_covariance(ex)
+  expect_false(own$ok)
+  expect_identical(.model_covariance(ex, own)$source, "model")
+  expect_error(pmed(ex, method = "nonparametric_bootstrap", n_boot = 5), "holds or ties", fixed = TRUE)
+})
+
+test_that("lm() fits with another covariance matrix get the note on a too narrow interval", {
+  mc_skip()
+  # Each model has its own matrix, so the covariance of the `a` paths is 0 whatever the standard errors are.
+  d <- mc_data(300, 0.5, 2, a = 0)
+  d$M1 <- stats::resid(stats::lm(M1 ~ X, d))
+  d$M2 <- stats::resid(stats::lm(M2 ~ X, d))
+  ex <- suppressMessages(medfit::extract_mediation(
+    stats::lm(M1 ~ X + C1, d), model_y = stats::lm(Y ~ X + C2 + M1 + M2, d), treatment = "X", mediator = c("M1", "M2"),
+    mediator_models = list(stats::lm(M2 ~ X + C1, d)), structure = "parallel", data = d, residual_cov = M1 ~~ 0 * M2,
+    vcov_fun = function(m, ...) 1.02 * stats::vcov(m)
+  ))
+  expect_false(.ordinary_errors(ex))
+  expect_identical(ex@vcov["a1", "a2"], 0)
+  w <- mc_warnings(pmed(ex, n_boot = 20, seed = 1))
+  text <- vapply(w[mc_has(w, "probmed_stated_zero_covariance")], conditionMessage, "")
+  expect_length(text, 1L)
+  expect_match(text, "too narrow")
+  expect_no_match(text, "chance")
 })

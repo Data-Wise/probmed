@@ -85,7 +85,7 @@
   if (method %in% c("nonparametric_bootstrap", "mbco")) {
     .with_preserved_rng(.pmed_parallel_require_reproducible(extract, method))
   }
-  if (method == "nonparametric_bootstrap" && identical(covariance$source, "model") && isTRUE(from_data$ok)) {
+  if (method == "nonparametric_bootstrap" && identical(covariance$source, "model") && !is.null(extract@data)) {
     stop("method = \"nonparametric_bootstrap\" refits each model by least squares, which does not keep the residual covariances that ",
          "this model holds or ties. Use method = \"parametric_bootstrap\".", call. = FALSE)
   }
@@ -689,7 +689,8 @@
   p_shown <- closed(.nearest_correlation(shown))
   p_value <- .zero_test(observed, zeros)
   ordinary <- !isFALSE(.ordinary_errors(extract))
-  uses_zero <- mbco || (boot && ordinary && (!isTRUE(used$sem) || identical(used$draw_matrix, "least_squares")))
+  # Separate fits have a 0 between their paths with any standard errors. Robust ones of an SEM hold the covariance of the data.
+  uses_zero <- mbco || (boot && (!isTRUE(used$sem) || (ordinary && identical(used$draw_matrix, "least_squares"))))
   se <- if (stated && isTRUE(from_data$ok)) .parallel_se_ratio(extract, from_data) else c(ratio = NA_real_, z = NA_real_)
   narrow <- uses_zero && interval && se[["ratio"]] > 1.05 && se[["z"]] > 2.33
   moved <- is.finite(p_shown) && abs(p_shown - p_used) > 0.01 && p_value < 0.05

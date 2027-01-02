@@ -63,8 +63,8 @@ NULL
   if (!NROW(hit)) return(invisible(NULL))
   stop(structure(class = c("probmed_latent_covariance", "error", "condition"), list(message = paste0(
     "In this model latent variables add to the residual covariance of ", paste0("`", .pair_lines(hit), "`", collapse = ", "),
-    ". The extract's residual SDs do not include them, so P_med would be wrong. Write the covariance of the mediators instead of the ",
-    "latent variable, as in `", .pair_lines(hit[1L, ]), "`."
+    ". The extract's residual SDs do not include them, so P_med would be wrong. If a latent variable has no other role in the model, ",
+    "write the covariance of the mediators instead, as in `", .pair_lines(hit[1L, ]), "`."
   ), call = NULL)))
 }
 
@@ -179,8 +179,11 @@ NULL
   }, numeric(4)))), error = function(e) NULL)
   if (is.null(units) || !all(is.finite(units))) return(FALSE)
   given <- rbind(extract@a_paths, extract@sigma_mediators)
-  # The paths of the columns to the last digits: raw, whatever the residual SDs are, which a model can fix.
-  if (max(abs(given[1L, ] - units[1L, ])) <= 1e-6 * max(abs(units[1L, ]))) return(FALSE)
+  # The paths of the columns to the last digits: raw, even with residual SDs that the model fixes. Columns that share one SD, such as
+  # T scores, have the same paths on both scales, and then the residual SDs must be the standardized ones.
+  if (max(abs(given[1L, ] - units[1L, ])) <= 1e-6 * max(abs(units[1L, ]))) {
+    return(max(abs(given[2L, ] - units[2L, ])) > 0.01 * max(units[2L, ]) && max(abs(given - units[3:4, ])) <= 1e-4)
+  }
   off <- function(rows) max(abs(given - units[rows, ])) / max(abs(units[rows, ]))
   off(1:2) > 0.01 && off(3:4) < off(1:2) / 5
 }

@@ -585,7 +585,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' | nothing for some pairs, and no 0 | the correlation in the data, for all pairs | `"data"` |
 #' | a 0 or another fixed value for some pairs and nothing for others | nothing: every method stops and names the missing lines | |
 #' | nothing, in `lm()` or `glm()` fits | the correlation in the data | `"data"` |
-#' | a latent variable behind several mediators | nothing: every method stops, because the residual SDs leave its part out | |
+#' | a latent variable that several mediators load on (`F =~ M1 + M2`) | nothing: every method stops, because the residual SDs leave its part out | |
 #'
 #' This is in `@diagnostics$parallel`, and the printed result has a line on it. The table needs a medfit after 0.31.0, which records
 #' what the model says; with an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair

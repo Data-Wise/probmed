@@ -5,7 +5,7 @@ Several mediators: P_med follows what your model says about the covariance of th
 * **A covariance that the model estimates is used (`M1 ~~ M2`).** Before, `pmed()` took the residuals as independent, with a warning, whenever least squares did not reproduce the lavaan fit. That happened with **other covariates for each mediator**, missing values (`missing = "fiml"`), equality constraints, weights, and `estimator = "GLS"`. In our simulations 95% intervals of P_med held the true value in 87.5% of data sets with other covariates for each mediator (100 rows), now 92%; and in 71% with missing values, now 92% to 93%. Where such a fit has no line for a pair, the correlation in the data is used, except with missing values.
 * **A covariance that the model holds at a value is used too.** With `M1 ~~ 0*M2` for every pair, P_med and its intervals use uncorrelated residuals, as they already do for `lm()` fits with `residual_cov = M1 ~~ 0*M2`. A 0 for some pairs beside estimated ones, and a fixed value such as `M1 ~~ 0.2*M2`, give the P_med of the fitted model. Before, the correlation in the data replaced the 0, or the residuals counted as independent.
 * **A model that holds some pairs at a value and does not mention others now stops** and names the missing lines. Before, the 0 was ignored without a message.
-* **A latent variable behind several mediators now stops** (`F =~ 1*M1 + 1*M2`): the residual SDs of the extract leave its part out, so P_med was wrong, with a warning about something else. Write `M1 ~~ M2` instead.
+* **A latent variable behind several mediators now stops** (`F =~ 1*M1 + 1*M2`): the residual SDs of the extract leave its part out, so P_med was wrong, with a warning about something else. If the latent variable has no other role, write `M1 ~~ M2` instead. A latent variable that *predicts* the mediators and has its own indicators (`M1 ~ X + F`) runs, and P_med is then given that variable. See also the known problems.
 * A lavaan model without any such line gives the same results as before, from the correlation in the data, and the output now always says so. medfit keeps lavaan's 0 there, so its interval for the same indirect effect can differ; write the line, and both agree.
 * **Notes on a 0 that you state,** in one warning of the class `probmed_stated_zero_covariance`, also for `lm()` fits:
     * P_med would move by more than 0.01, **and** the correlation in the data is more than chance explains. Before, small samples gave this warning often for a right 0: in 33% of our simulated data sets with 50 rows.
@@ -18,6 +18,7 @@ Several mediators: P_med follows what your model says about the covariance of th
 
 * **Where least squares does not reproduce a lavaan fit, the residual SDs stay fixed** in the draws of the default method, with the warning `probmed_fixed_residual_sd`. The intervals are then a little too narrow for strong effects.
 * **`"mbco"` with several mediators assumes uncorrelated residuals** and warns when that matters.
+* **A latent variable behind only one of several mediators** (`F =~ 1*M1`) is not noticed when `M1` keeps a residual variance or has it fixed at 0: the residual SD in the extract leaves the part of `F` out, and P_med is wrong. Leave the latent variable out; the model for the observed mediators is the same.
 
 # probmed 0.13.0
 
