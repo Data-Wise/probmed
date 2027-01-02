@@ -311,12 +311,13 @@ test_that("a stated 0 in an SEM and in lm() give the same P_med", {
   expect_equal(sz_quiet(sem, method = "plugin")@estimate, sz_quiet(ls, method = "plugin")@estimate, tolerance = 1e-6)
 })
 
-test_that("an SEM that least squares does not reproduce runs with a stated 0, with fixed residual variances", {
+test_that("an SEM that least squares does not reproduce runs with a stated 0, with fixed residual variances without medfit's record", {
   skip_if_not_installed("lavaan")
   sz_state_sem()
   d <- sz_data(200)
   d$M1[1:20] <- NA
-  ex <- sz_sem(d, missing = "fiml", fixed.x = FALSE)
+  # With the record: test-residual-params.R.
+  ex <- rp_without(sz_sem(d, missing = "fiml", fixed.x = FALSE))
   w <- sz_warnings(res <- pmed(ex, n_boot = 30, seed = 2))
   nm <- c("a1", "a2", "b1", "b2")
   set.seed(2)
@@ -331,7 +332,7 @@ test_that("an SEM that least squares does not reproduce runs with a stated 0, wi
   model <- "M1 ~ m1_X*X\nM2 ~ m2_X*X\nY ~ X + y_1*M1 + y_1*M2\nM1 ~~ 0*M2"
   f <- lavaan::sem(model, sz_data(200))
   ex <- suppressWarnings(medfit::extract_mediation(f, treatment = "X", mediator = c("M1", "M2"), outcome = "Y", structure = "parallel"))
-  w <- sz_warnings(pmed(ex, n_boot = 5, seed = 2))
+  w <- sz_warnings(pmed(rp_without(ex), n_boot = 5, seed = 2))
   expect_length(w[vapply(w, inherits, NA, "probmed_fixed_residual_sd")], 1L)
 })
 

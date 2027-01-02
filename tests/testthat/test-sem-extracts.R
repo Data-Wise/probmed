@@ -342,6 +342,7 @@ test_that("a standardized extract with a labeled residual variance stops (#241)"
                  if (medfit_stops_first()) "no coefficient named `m_X`" else "standardized coefficients", info = m)
   }
   # Without the raw paths and the labels, the missing `m_X` still shows it.
+  ext <- rp_without(ext)
   keep <- !grepl("~|^v[my]$", names(ext@estimates))
   S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep], data = NULL)
   expect_error(.sem_standardized_stop(ext, "parametric_bootstrap"), "no coefficient named `m_X`")
@@ -657,7 +658,12 @@ test_that("a label that names another parameter is not used as a path", {
   skip_if_not_installed("lavaan")
   d <- sem_data()
   for (model in c("M ~ X + m_X*C\nY ~ y_M*M + y_X*X + C", "M ~ m_X*X + C\nY ~ M + y_X*X + y_M*C")) {
-    std <- sem_extract(model, d, standardized = TRUE)
+    # A medfit after 0.31.0 stops at the extraction.
+    std <- tryCatch(sem_extract(model, d, standardized = TRUE), error = identity)
+    if (inherits(std, "error")) {
+      expect_match(conditionMessage(std), "is not the path medfit reports", fixed = TRUE)
+      next
+    }
     expect_error(sem_pmed(std, n_boot = 5, seed = 1), if (medfit_stops_first()) "names another parameter" else "standardized coefficients")
   }
   good <- sem_extract("M ~ m_X*X + C\nY ~ y_M*M + y_X*X + C", d, standardized = TRUE)

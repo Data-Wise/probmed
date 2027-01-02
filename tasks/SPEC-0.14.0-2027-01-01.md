@@ -155,4 +155,20 @@ Correlated residuals in `"mbco"`; a covariance between a mediator and the outcom
 - **Code review** (fresh reviewer): four findings, all fixed with a test. `lm()` fits never got the note on a too narrow interval, and their warning spoke of clusters, because medfit labels their standard errors `"n - p"`. A latent variable behind the mediators gave a wrong P_med and a stop with the wrong reason. An estimated covariance that
   differs in the third digit from that of least squares switched methods. Raw fits with fixed residual variances could be taken for standardized ones. Left: of 120 simulated raw fits each, 1 with a path fixed at a number and 2 without intercepts still stop by mistake; medfit's flag (`residual_params$standardized`, planned) ends that.
 - **Review of those fixes** (fresh reviewer, after the merge): three faults, fixed with a test each. Standardized extracts of columns that all have the same SD (T scores) ran, because their paths are the same on both scales. The nonparametric bootstrap ran for a held value near the covariance of the data (few rows) and did not keep it. `lm()` fits with `"HC3"` or
-  a `vcov_fun` never got the note on a too narrow interval, although their matrix has the 0. Left as a known problem: a latent variable behind one of several mediators, which the record does not show; medfit's planned `latent` column would.
+  a `vcov_fun` never got the note on a too narrow interval, although their matrix has the 0. A latent variable behind one of several mediators was left; the next section closes it.
+
+## The record of the variances (2027-01-01)
+
+medfit's dev has `residual_params` since `eae12dc0` (its ADR, RC-25 to RC-27): `standardized`, and a table with the position, status and latent part of each residual variance and covariance. Asked for by the author ("Build it"). Without the record, everything stays as above. Tests: `test-residual-params.R`.
+
+- **Standardized or raw:** the mark decides, for one and several mediators. The comparison of numbers remains for extracts without it. A message (`probmed_standardized_units`) says what the contrast counts.
+- **Latent variables:** every method stops when one adds to the residual variance of a mediator or the outcome.
+- **Variances by position:** labels do not hide them. One that the model fixes, or that constraints hold, stays constant without a warning; on a bound or computed by lavaan it stays constant with one.
+- **Several mediators, covariances from the fit:** with `W` the residual covariance matrix and `V` the covariance matrix of its estimates, each draw has `T = b'Wb`, moved by `g'(W* - W)` with `g` the derivative of `T` (`b_i^2`, `2 b_i b_j`), drawn with the paths. The value is
+  the chi-square at the same quantile, with `df = 2 T^2 / (g'Vg)`, so `T` stays positive. For normal residuals `df` is the number of rows for every `b`. Held entries do not move, tied ones move together.
+- **Correlation from the data** (a pair without a line, least squares does not reproduce the fit): the fit's `V` belongs to a model with a 0 there, so one chi-square with the smallest `df` of the variances.
+- **Coverage,** 1,500 data sets, 1,000 draws, strong effects, the same data with and without the record: other covariates for each mediator, 100 rows, 94.5% (93.5%); FIML, 200 rows, 94.3% (92.9%); zeros stated, FIML, 150 rows, 95.1% (94.2%); one mediator with labeled variances, 60 rows, 93.1% (90.9%).
+- **Coverage with a pair left out:** three mediators, other covariates, 100 rows, only `M1 ~~ M2` in the model: 90.6%, before 88.7%. The fit's standard errors assume a 0 for the other pairs; `probmed_unstated_covariance` says so, in 97% of these data sets. With every pair stated: 95% of 300 data sets.
+- **Review** (fresh reviewer): the calculation held. Fixed: a suggestion to write `M1 ~~ Y`, which is not identified; no warning for a covariance on its bound.
+- **Open, for the author:** a standardized extract of one mediator whose labels are medfit's names (`m_X`, `y_X`, `y_M`) still runs with the default method, by the decision that one mediator keeps its rules. Its 95% intervals held the true value in 90% of 400 data sets with a strong effect.
+

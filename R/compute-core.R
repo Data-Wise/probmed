@@ -21,7 +21,9 @@
   }
   # Reject unsupported families/structures before any random draw.
   .check_supported_extract(extract, method = method)
+  .latent_covariance_stop(extract)
   .sem_standardized_stop(extract, method)
+  .standardized_units_message(extract)
   # Before the refit check, which cannot see every weight (constant weights in a binary equation), and
   # after the family check: a grouped binomial response is not made usable by dropping its weights.
   .recorded_fit_stop(extract)

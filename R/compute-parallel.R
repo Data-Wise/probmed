@@ -74,6 +74,7 @@
   .with_preserved_rng(.parallel_terms_stop(extract))
   .latent_covariance_stop(extract)
   .sem_standardized_stop(extract, method)
+  .standardized_units_message(extract)
   # Checks that rebuild a design do not move the random-number stream (#223).
   # Once, for the estimate, the draws and the warnings (tasks/SPEC-correlated-mediators-2026-12-30.md).
   .partial_covariances_stop(extract)
@@ -809,7 +810,8 @@
 #' `.parallel_covariance()`. The residual variances are drawn too (`.draw_mediator_variance()`), because P_med of a strong
 #' effect depends on them about as much as on the paths. With a stated covariance of 0 the matrix has
 #' zeros between the mediators, except for an SEM with robust or bootstrap standard errors, and each variance gets its own draw
-#' (`.residual_sd_plan()`), except for an SEM that least squares does not reproduce, which keeps its own matrix too (`.stated_covariance()`). Without a
+#' (`.residual_sd_plan()`). An SEM that least squares does not reproduce keeps its own matrix, and with medfit's record of the variances
+#' they are drawn from it together with the paths (`.recorded_positions()`, `.draw_recorded_variance()`). Without a
 #' covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0.
 #'
 #' @keywords internal
@@ -844,23 +846,49 @@
          "edited or put together by hand. Extract again with `residual_cov`.", call. = FALSE)
   }
 
-  theta <- .draw_coefs(n_boot, mu, Sigma)
-
   sm <- extract@sigma_mediators
+  # An SEM whose matrix the draws use: with medfit's record its variances are drawn together with the paths.
+  plan <- if (isTRUE(covariance$recorded)) {
+    .residual_sd_plan(extract, rep(NA_real_, length(sm) + 1L))
+  } else if (isTRUE(covariance$stated)) {
+    .residual_sd_plan(extract, if (covariance$sem) covariance$df)
+  }
+  from_fit <- !is.null(.residual_params(extract))
+  at <- if (isTRUE(covariance$recorded) && from_fit) {
+    .recorded_positions(extract, plan, covariance)
+  } else {
+    unlist(lapply(plan, function(p) p$at), use.names = FALSE)
+  }
+  # Variances that share one parameter can share its entry.
+  at <- unique(at)
+  moved <- NULL
+  if (length(at)) {
+    of <- c(match(all_nm, rownames(extract@vcov)), at)
+    theta <- .draw_coefs(n_boot, c(mu, stats::setNames(extract@estimates[at], at)), unname(extract@vcov[of, of]))
+    moved <- theta[, as.character(at), drop = FALSE]
+  } else {
+    theta <- .draw_coefs(n_boot, mu, Sigma)
+  }
+
   sy <- rep(extract@sigma_y, n_boot)
   if (isTRUE(covariance$stated)) {
     # Independent residuals: each variance has its own degrees of freedom, from medfit's record of the fit or, for an SEM,
     # from least squares.
-    plan <- .residual_sd_plan(extract, if (covariance$sem) covariance$df)
-    sds <- do.call(cbind, .draw_residual_sds(plan, n_boot))
+    sds <- do.call(cbind, .draw_residual_sds(plan, n_boot, moved))
     through <- rowSums(theta[, nm$b, drop = FALSE]^2 * sds[, seq_along(sm), drop = FALSE]^2)
     sy <- sds[, length(sm) + 1L]
-    .fixed_residual_sd_warning(plan, sem = covariance$sem)
+    .fixed_residual_sd_warning(plan, sem = covariance$sem, known = from_fit)
+  } else if (isTRUE(covariance$recorded) && from_fit) {
+    through <- .draw_recorded_variance(theta[, nm$b, drop = FALSE], sm, covariance, extract, plan, moved)
+    sy <- .draw_residual_sds(plan["y"], n_boot, moved)$y
+    plan[seq_along(sm)] <- .held_together(plan[seq_along(sm)], covariance$source)
+    .fixed_residual_sd_warning(plan, sem = TRUE, known = TRUE)
+    if (!identical(covariance$source, "data")) .bound_covariance_warning(extract)
   } else if (isTRUE(covariance$recorded)) {
-    # The record has no standard errors by position for the variances, so these and the correlation stay fixed.
+    # A record without standard errors by position for the variances: these and the correlation stay fixed.
     v <- sweep(theta[, nm$b, drop = FALSE], 2L, sm, "*")
     through <- pmax(0, rowSums((v %*% covariance$r) * v))
-    .fixed_residual_sd_warning(.residual_sd_plan(extract, rep(NA_real_, length(sm) + 1L)), sem = TRUE)
+    .fixed_residual_sd_warning(plan, sem = TRUE)
   } else if (known) {
     through <- .draw_mediator_variance(theta[, nm$b, drop = FALSE], sm, covariance)
     if (is.na(covariance$df_y)) {

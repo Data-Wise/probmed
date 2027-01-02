@@ -332,9 +332,14 @@ NULL
   # A slot of the wrong length cannot be matched to its variances.
   sds <- c(rep_len(if (length(sds[[1L]]) == length(meds)) sds[[1L]] else NA_real_, length(meds)),
            sds[[2L]][1L])
-  stored <- unname(est[paste0(vars, "~~", vars)])
+  # medfit's record has the variances by position, whatever their names, and says on which scale the extract is. An extract that
+  # was edited can still be on two.
+  tab <- .residual_params(extract)$table
+  marked <- !is.null(tab)
+  at <- if (marked) tab$position[match(paste(vars, vars), paste(tab$lhs, tab$rhs))] else match(paste0(vars, "~~", vars), names(est))
+  stored <- unname(est[at])
   mixed <- any(abs(stored - sds^2) > 1e-8 * abs(stored), na.rm = TRUE)
-  hidden <- !mixed && .hidden_standardized(extract, sds)
+  hidden <- !marked && !mixed && .hidden_standardized(extract, sds)
   advice <- paste0(
     "Use method = \"plugin\", or standardize the columns before fitting the model and extract ",
     "with standardized = FALSE (GitHub #241)."
@@ -400,6 +405,8 @@ NULL
 #' @return `.standardized_single()`: `TRUE` or `FALSE`, for a one-mediator lavaan extract.
 #' @keywords internal
 .standardized_single <- function(extract) {
+  record <- .residual_params(extract)
+  if (!is.null(record)) return(record$standardized)
   nm <- names(extract@estimates)
   at <- match(paste0(c("m_", "y_", "y_"), c(extract@treatment, extract@mediator, extract@treatment)), nm)
   if (any(at > match("c_prime", nm), na.rm = TRUE)) return(FALSE)
@@ -582,4 +589,21 @@ NULL
     }
   }
   invisible(TRUE)
+}
+
+#' Say that a standardized extract has its contrast in standard deviations
+#'
+#' The default contrast, 0 to 1, is then one standard deviation of the treatment, not one group against the other. Only
+#' medfit's record (`residual_params`) tells.
+#' @param extract An extract with one or several mediators.
+#' @return `NULL`, after a message of the class `probmed_standardized_units` for a standardized extract.
+#' @keywords internal
+.standardized_units_message <- function(extract) {
+  if (isTRUE(.residual_params(extract)$standardized)) {
+    message(structure(class = c("probmed_standardized_units", "message", "condition"), list(message = paste0(
+      "This extract is standardized: `x_ref` and `x_value` count standard deviations of `", extract@treatment, "`, not its own units. ",
+      "For two groups coded 0 and 1, extract without `standardized = TRUE`.\n"
+    ), call = NULL)))
+  }
+  invisible(NULL)
 }
