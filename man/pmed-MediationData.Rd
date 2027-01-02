@@ -104,15 +104,16 @@ other paths of its unweighted refit alone move P_med by more than 0.01, or the o
 do (beyond the usual difference between dividing by n and by the degrees of freedom), for example with sampling weights or with fixed intercepts, paths or
 residual variances. It does not find clusters (GitHub #219). For such a model use \code{"parametric_bootstrap"} with an
 unstandardized extract.
-\item \code{"parametric_bootstrap"} draws a residual variance with the standard error of the fit, when the extract has it under
-its own name, such as \code{M~~M}. A variance with a label, or one that the model fixes, stays fixed, with a warning; for a
-fixed one that is right. The draws do not respect bounds, and other constraints on a variance only approximately. In
+\item \code{"parametric_bootstrap"} draws a residual variance with the standard error of the fit, also under a
+label. One that the model fixes stays fixed. medfit 0.32.0 or later records where the variances are. In an extract saved by an
+older one, a variance is found by its own name only, such as \code{M~~M}, and a label or a fixed value keeps it
+fixed, with a warning. The draws do not respect bounds, and other constraints on a variance only approximately. In
 small samples the intervals stay too narrow, because lavaan's variances and standard errors do not count the estimated
 coefficients; use \code{lm()} fits there.
 \item \code{"mbco"} stops when the model fixes one of the two paths, because it estimates both.
 \item \code{"model_bootstrap"} stops when the model has covariates (GitHub #242).
-\item A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only, because its
-data and covariance matrix are not standardized; every other method stops
-(GitHub #241). For an interval, standardize the columns before fitting the model.
+\item A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only; every other method stops (GitHub #241),
+because each standardized path moves together with its residual SD, which the draws do not follow. For the same P_med with an interval,
+extract without \code{standardized = TRUE} and multiply the contrast by the SD of the treatment.
 }
 }

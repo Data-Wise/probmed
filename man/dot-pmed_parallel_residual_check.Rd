@@ -3,29 +3,36 @@
 \name{.pmed_parallel_residual_check}
 \alias{.pmed_parallel_residual_check}
 \alias{.robust_se_warning}
-\title{Record how the mediator residuals were treated, and warn where they were taken as independent}
+\title{Record how the mediator residuals were treated, and warn where that matters}
 \usage{
 .pmed_parallel_residual_check(
   res,
   extract,
   x_ref,
   x_value,
-  covariance = .parallel_covariance(extract),
-  stated = FALSE
+  from_data = .parallel_covariance(extract),
+  used = from_data
 )
 
-.robust_se_warning()
+.robust_se_warning(stated = FALSE)
 }
 \arguments{
-\item{covariance}{From \code{.parallel_covariance()}.}
+\item{from_data}{From \code{.parallel_covariance()}.}
 
-\item{stated}{From \code{.stated_zero_covariance()}.}
+\item{used}{The covariance that the method used: \code{from_data}, or from \code{.stated_covariance()} or \code{.model_covariance()}.}
 }
 \description{
-\code{"mbco"} assumes independent residuals. It warns when P_med with the observed correlation differs by more than
-0.01, and when its interval is probably too narrow. Every method warns when the covariance is not available
-(\code{.parallel_covariance()}): then all assume independence (GitHub #247). The default method warns when it keeps the robust standard errors of an SEM.
-With a stated 0 every method takes them as independent, and warns when P_med with the observed correlation differs by
-more than 0.01: a wrong 0 costs much (80\% coverage at a correlation of .5).
+The user's model decides; the notes say what was assumed and what the data show (tasks/SPEC-0.14.0-2027-01-01.md).
+}
+\details{
+\itemize{
+\item \code{"mbco"} assumes uncorrelated residuals. It warns when P_med with the correlation differs by more than 0.01, and when its
+interval is probably too narrow.
+\item A covariance stated as 0 is used. One warning, for either reason: P_med with the observed correlation differs by more than 0.01 and the
+correlation is beyond chance (\code{.zero_test()}); or the interval uses the 0 and is probably too narrow. The second happens also where
+P_med does not move, as without an effect of the treatment. A 0 that the data cannot confirm gives its own short warning.
+\item Without any covariance (\code{ok} is \code{FALSE}) every method takes the residuals as uncorrelated and warns (GitHub #247).
+\item The default method warns when it keeps the robust standard errors of an SEM, or a matrix that assumes an unstated 0.
+}
 }
 \keyword{internal}

@@ -43,7 +43,7 @@ testthat::test_that("the CRAN-claim guard flags an availability or submission cl
 testthat::test_that("the CRAN-claim guard accepts negations and other packages", {
   ok <- c(
     "# install.packages(\"probmed\") # Not on CRAN yet",
-    "probmed requires `medfit` 0.21.3 or later from CRAN, which loads with S7 1.0.0.",
+    "probmed requires `medfit` 0.32.0 or later, which is not on CRAN.",
     "passing checks do not authorize a CRAN or manuscript submission.",
     "No CRAN submission is authorized."
   )

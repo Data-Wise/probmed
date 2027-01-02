@@ -4,16 +4,24 @@
 \alias{residual-sd}
 \alias{.residual_sd_plan}
 \alias{.is_sem_extract}
+\alias{.residual_params}
 \alias{.residual_df}
 \alias{.sem_variance_plan}
 \alias{.chisq_quantile}
 \alias{.draw_residual_sds}
 \alias{.fixed_residual_sd_warning}
+\alias{.recorded_positions}
+\alias{.recorded_pairs}
+\alias{.draw_recorded_variance}
+\alias{.held_together}
+\alias{.bound_covariance_warning}
 \title{Residual SDs of a one-mediator model in the default method}
 \usage{
-.residual_sd_plan(extract)
+.residual_sd_plan(extract, df_sem = NULL)
 
 .is_sem_extract(extract)
+
+.residual_params(extract)
 
 .residual_df(extract, eq)
 
@@ -23,11 +31,25 @@
 
 .draw_residual_sds(plan, n, theta = NULL)
 
-.fixed_residual_sd_warning(plan, sem = FALSE)
+.fixed_residual_sd_warning(plan, sem = FALSE, known = FALSE)
+
+.recorded_positions(extract, plan, covariance)
+
+.recorded_pairs(extract)
+
+.draw_recorded_variance(b, sm, covariance, extract, plan, moved)
+
+.held_together(own, source)
+
+.bound_covariance_warning(extract)
 }
 \arguments{
-\item{extract}{A \code{medfit::MediationData}, or a \code{medfit::ParallelMediationData} of \code{lm()} fits with a stated covariance of 0
+\item{extract}{A \code{medfit::MediationData}, or a \code{medfit::ParallelMediationData} with a stated covariance of 0
 (\code{m1}, \code{m2}, ... instead of \code{m}).}
+
+\item{df_sem}{For an SEM fit with several mediators and a stated covariance of 0: the degrees of freedom from
+\code{.stated_covariance()}, one for each mediator and the outcome. All \code{NA}: from the fit, where medfit's record has the
+variances. Otherwise \code{NA} keeps the SD fixed.}
 
 \item{eq}{\code{"m"} (\code{"m1"}, \code{"m2"}, ... with several mediators) or \code{"y"}.}
 
@@ -37,7 +59,7 @@
 
 \item{z}{Standard normal values.}
 
-\item{df}{Degrees of freedom.}
+\item{df}{Degrees of freedom, one or one for each value of \code{z}.}
 
 \item{plan}{From \code{.residual_sd_plan()}.}
 
@@ -46,6 +68,20 @@
 \item{theta}{The coefficient draws, one row each. Only SEM fits need them.}
 
 \item{sem}{Is it an SEM fit?}
+
+\item{known}{Does medfit's record say which variances the model fixes? These have no \code{reason}.}
+
+\item{covariance}{From \code{.model_covariance()}.}
+
+\item{b}{Draws of the \code{b} paths, one row each.}
+
+\item{sm}{Residual SDs of the mediators.}
+
+\item{moved}{Draws of the entries at \code{.recorded_positions()}, with these as column names.}
+
+\item{own}{The entries of the plan for the mediators.}
+
+\item{source}{\code{source} of \code{.model_covariance()}.}
 }
 \value{
 \code{.residual_sd_plan()}: a list with an entry \code{m} and \code{y} for each Gaussian equation, with \code{sigma}, \code{df},
@@ -53,6 +89,9 @@
 fit also \code{at}, the position of the variance among the estimates, \code{est} and \code{se}.
 
 \code{.is_sem_extract()}: \code{TRUE} for a fit by lavaan or \code{medfit::fit_sem()}.
+
+\code{.residual_params()}: medfit's record of the residual variances of an SEM, or \code{NULL}: with an older medfit, for a
+saved extract, and for \code{lm()} and \code{glm()} fits.
 
 \code{.residual_df()}: the degrees of freedom of an \code{lm()} or \code{glm()} equation, or \code{NA}.
 
@@ -65,6 +104,17 @@ rounds to 1 far out.
 
 \code{.fixed_residual_sd_warning()}: \code{NULL}, after one warning of the class \code{probmed_fixed_residual_sd} when an SD
 that may be uncertain was not drawn.
+
+\code{.recorded_positions()}: the entries of the estimates to draw beside the paths: mediators, outcome, pairs.
+
+\code{.recorded_pairs()}: the rows of medfit's record for covariances of two mediators that vary.
+
+\code{.draw_recorded_variance()}: one value of \verb{b'Wb} for each row of \code{b}.
+
+\code{.held_together()}: \code{own}, with a reason for each variance that stayed fixed only because another one did.
+
+\code{.bound_covariance_warning()}: \code{NULL}, after a warning of the class \code{probmed_fixed_residual_sd} when a residual
+covariance of two mediators is on its bound.
 }
 \description{
 \code{"parametric_bootstrap"} draws the residual variances too, because P_med depends on them:
@@ -79,9 +129,18 @@ complete, have that many rows, and hold both the mediator and the outcome.
 
 For an SEM fit (lavaan, \code{medfit::fit_sem()}) the coefficient draws contain the variances already, with the fit's own
 standard errors. \code{df = 2 (est / se)^2} gives a chi-square with the same mean and variance, and the drawn normal value
-becomes the chi-square value at the same quantile, so that it stays positive. The variance must have its name, \code{M~~M},
-and the value of the stored SD. It is never searched by its value: a covariate path or \code{X~~X} can have the same one.
-A label (\code{M ~~ v*M}) replaces the name, and a variance that the model fixes is not stored; the extract does not tell
-these two apart, so both stay fixed.
+becomes the chi-square value at the same quantile, so that it stays positive. medfit's record (\code{residual_params}, after
+0.31.0) says where the variance is and whether the model fixes it. Without the record the variance must have its name,
+\code{M~~M}, and the value of the stored SD. It is never searched by its value: a covariate path or \code{X~~X} can have the same
+one. A label (\code{M ~~ v*M}) replaces the name, and a variance that the model fixes is not stored; such an extract does not
+tell these two apart, so both stay fixed.
+
+\code{.recorded_positions()} and \code{.draw_recorded_variance()}: several mediators of an SEM whose residual covariances \code{W} come
+from medfit's record. P_med needs the mediators' part of the variance, \verb{b'Wb}. Each draw moves it by what the fit's own draws of
+the variances and covariances add, and the chi-square rule above then gives a positive value. For normal residuals
+\verb{b'Wb} has the same degrees of freedom for every \code{b}. Values that the model holds do not move, and tied ones move together.
+
+A correlation from the data is not a parameter of the fit, and the standard errors of the fit belong to a model with
+a 0 in its place: one chi-square value with the smallest degrees of freedom of the variances instead.
 }
 \keyword{internal}

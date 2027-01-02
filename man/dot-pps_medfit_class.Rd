@@ -7,6 +7,6 @@
 .pps_medfit_class()
 }
 \description{
-Looked up at run time, because CRAN's medfit does not export it.
+Looked up at run time: medfit has it since 0.28.0, and CRAN's medfit does not.
 }
 \keyword{internal}

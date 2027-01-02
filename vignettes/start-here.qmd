@@ -35,7 +35,7 @@ probmed is part of the mediationverse for mediation analysis in R.
 
 | Package | Purpose | Role |
 |---------|---------|------|
-| [medfit](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit 0.21.3 or later) |
+| [medfit](https://github.com/data-wise/medfit) | Model fitting, extraction, bootstrap | Foundation (probmed requires medfit 0.32.0 or later) |
 | probmed (this package) | Probabilistic effect size (P_med) | Application |
 | [RMediation](https://github.com/data-wise/rmediation) | Confidence intervals (DOP, MBCO) | Application |
 | [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis for measurement error (bounds) | Application |

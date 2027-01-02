@@ -2,19 +2,34 @@
 % Please edit documentation in R/parallel-covariance.R
 \name{.stated_zero_covariance}
 \alias{.stated_zero_covariance}
+\alias{.stated_covariance}
 \title{Did the user state that the mediators' residuals are not correlated?}
 \usage{
 .stated_zero_covariance(extract)
+
+.stated_covariance(extract)
 }
 \arguments{
 \item{extract}{A \code{medfit::ParallelMediationData}.}
 }
 \value{
 \code{TRUE} or \code{FALSE}.
+
+\code{.stated_covariance()}: a list like that of \code{.parallel_covariance()}, with \code{stated}, \code{sem} and, for an SEM, the
+degrees of freedom \code{df} of the mediators and the outcome (\code{NA} when unknown).
 }
 \description{
 medfit records \code{residual_cov = M1 ~~ 0*M2} (medfit after 0.31.0). It counts only when every pair has it. No property and
-\code{NULL} mean "not recorded", and \code{"not_computed"} is not a statement. Only for \code{lm()} and \code{glm()} fits: those of an SEM
-need the standard errors of its variances (tasks/SPEC-stated-zero-covariance-2026-12-31.md).
+\code{NULL} mean "not recorded", and \code{"not_computed"} is not a statement. An SEM that leaves \code{M1 ~~ M2} out has a covariance
+of 0 too, but with \code{stated = FALSE} (tasks/SPEC-stated-zero-covariance-sem-2027-01-01.md).
+}
+\details{
+\code{.stated_covariance()} takes the place of \code{.parallel_covariance()} with a stated 0. For \code{lm()} fits the draws
+need nothing more: the extract's matrix has zeros between the mediators. For an SEM it depends on the fit. With
+ordinary standard errors that least squares reproduces, the matrix is that of least squares, with zeros between the
+\code{a} paths. Robust and bootstrap standard errors do not rely on the stated 0, so their matrix stays as it is; medfit's
+record names them, also in data where their values look ordinary. Both draw each residual variance with the
+least-squares degrees of freedom. If least squares does not reproduce the fit (FIML, constraints), the extract's matrix
+is used and the variances are fixed. None of this needs the correlation in the data.
 }
 \keyword{internal}

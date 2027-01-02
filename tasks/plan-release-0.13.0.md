@@ -12,6 +12,9 @@ Specs, all approved and built: `SPEC-correlated-mediators-2026-12-30.md` (PR 294
 - [x] Suite with `NOT_CRAN=true`: 1,050 tests, 0 failures with the same four versions (31, 7, 11 and 8 skipped).
 - [x] Last recheck by Codex: all five corrections hold, no new fault in ordinary models. One older finding, which gives a warning, stays as a known problem: for a standardized lavaan extract with several mediators the correlation of the residuals is not used.
 - [x] Local release gate (`scripts/release-gate.R` against `main`): passed.
+- [x] `rcmdcheck --as-cran` on 0.13.0: 0 errors, 0 warnings, 1 note (new submission).
+- [x] Release pull request into `main` (PR 299); all eight hosted checks green on 08a32ad3.
+- [x] Released 2027-01-01 on the author's word: merged as b0276b69, tag and GitHub release v0.13.0. Live site shows 0.13.0; a clean install from the tag runs.
 
 **For the next version**
 - Use the residual correlation for standardized extracts with several mediators (medfit 0.31.0): compare the paths with least squares on the standardized columns, and keep the extract's covariance matrix.

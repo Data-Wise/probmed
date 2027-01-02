@@ -43,38 +43,59 @@ their control to their treated levels). Gaussian outcome and mediators only.
 See \code{vignette("parallel-mediation", package = "probmed")} for the estimand.
 }
 \details{
-\strong{Correlated mediators.} The residuals of the mediators can be correlated, for example because of a common cause or
-because one mediator affects another. P_med uses the correlation in \code{extract@data}, except with \code{"mbco"}. The default
-method also uses it for its draws of the \code{a} paths, and draws the residual variances. With other covariates in each
-mediator model, the residuals share only a part of their degrees of freedom, and the correlation is corrected for that.
-\verb{@diagnostics$parallel$residual_covariance} is \code{"data"} when it was used, and the diagnostics have P_med with and
-without it.
+\strong{Correlated mediators.} This is about the \emph{residuals} of the mediators: what is left of each after its own predictors. They can be
+correlated, for example because of a common cause or because one mediator affects another. Whether they are is your decision when you
+write the model; \code{pmed()} follows it, says what it assumed, and reports what the data show. It does not decide about identification:
+the joint effect needs that nothing unmeasured confounds the mediators with the \emph{outcome}, which no correlation between mediators can
+show.\tabular{lll}{
+   The model says \tab \code{"plugin"} and the default method use \tab \code{residual_covariance} \cr
+   \code{M1 ~~ M2} for every pair of a lavaan or \code{fit_sem()} model, or another value than 0 for some \tab the covariances of the model \tab \code{"model"}, or \code{"data"} where least squares gives the same \cr
+   \code{M1 ~~ 0*M2} for every pair, or \code{residual_cov} with every 0 in \code{medfit::extract_mediation()} \tab 0 \tab \code{"stated_zero"} \cr
+   nothing for some pairs, and no 0 \tab the correlation in the data, for all pairs \tab \code{"data"} \cr
+   a 0 or another fixed value for some pairs and nothing for others \tab nothing: every method stops and names the missing lines \tab  \cr
+   nothing, in \code{lm()} or \code{glm()} fits \tab the correlation in the data \tab \code{"data"} \cr
+   a latent variable without indicators of its own that a mediator or the outcome loads on (\code{F =~ 1*M1 + 1*M2}) \tab nothing: every method stops, because the residual SDs leave its part out \tab  \cr
+}
 
-\code{"mbco"} assumes independent residuals, for its estimate and its limits, so its P_med differs from that of the other
-methods when they are correlated. \code{pmed()} warns when P_med differs by more than 0.01, and when the interval is
-probably too narrow: when the correlation makes the standard error of the indirect effect more than 5\% larger and
-chance is an unlikely reason for that. Without a warning the assumption is still there. In simulated data with four
+
+This is in \verb{@diagnostics$parallel}, and the printed result has a line on it. medfit 0.32.0 or later records
+what the model says; in an extract saved by an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
+without a line, so its interval for the same indirect effect can differ. To have the same in both packages, write the line. When the
+mediators have different covariates or the paths are constrained, lavaan estimated the paths under that 0, and P_med joins them with
+a correlation from the data.
+
+\code{"mbco"} always assumes uncorrelated residuals, for its estimate and its limits. \code{pmed()} warns when P_med differs by more than 0.01,
+and when the interval is probably too narrow: when the correlation makes the standard error of the indirect effect more than 5\% larger
+and chance is an unlikely reason for that. Without a warning the assumption is still there. In simulated data with four
 mediators, 100 rows and a correlation of .5, its 95\% interval for the natural indirect effect held the true value in 81\%
 of data sets, and that of the other two methods in 94\% to 95\%.
 
-\code{pmed()} cannot use the correlation when the extract has no data, a mediator model has a \code{poly()} term or a
-factor made in the formula (\code{factor(arm)}; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
-covariance fixed at a wrong value, or with \code{missing = "fiml"} and missing values). \code{"plugin"} and the default method then
-assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
+\strong{Notes on a 0 that you state.} One warning (class \code{probmed_stated_zero_covariance}) for either of two reasons:
+\itemize{
+\item P_med with the observed correlation differs by more than 0.01, and the correlation is more than chance explains (a 5\% test of all
+zeros together). Small samples often show a correlation by chance: with 50 rows, .14 is ordinary when the true one is 0.
+\item The interval uses the 0 and is probably too narrow, by the rule above. This happens also where P_med does not move, as without an
+effect of the treatment on the mediators.
+}
+
+The test assumes independent, unweighted rows; with robust or clustered standard errors the warning says so. When the data cannot
+confirm the 0, as with missing values, there is a short warning (class \code{probmed_unchecked_zero_covariance}).
+
+\strong{What the default method draws.} The paths, with the correlation of the \code{a} paths that follows from the residuals, and the
+residual variances. With other covariates in each mediator model, the residuals share only a part of their degrees of
+freedom, and the correlation is corrected for that. Where least squares does not reproduce a lavaan fit (missing values with
+\code{missing = "fiml"}, constraints, weights, or \code{M1 ~~ M2} with other covariates for each mediator), the draws use the covariance matrix
+of the fit, also for the residual variances and covariances. What the model fixes stays fixed. Without medfit's record of the
+variances (an extract saved by 0.31.0 or older) the residual SDs and the correlation stay fixed, with the warning
+\code{probmed_fixed_residual_sd}. Robust, clustered and bootstrap standard
+errors are kept, with a warning.
+
+\strong{When no correlation is available} the residuals are taken as uncorrelated, with a warning; the other two methods stop for most of these models,
+because they refit them. This happens when the extract has no data, a mediator model has a \code{poly()} term or a factor made in the formula
+(\code{factor(arm)}; make it a column of the data), the mediator models use different rows, or an older medfit did not record the model. With
+missing values and a pair without a line, lavaan's values are used, so that pair has a covariance of 0; a warning names the lines.
 In a resample of the nonparametric bootstrap the correlation, unless it is stated as 0, needs at least 3 more distinct rows than each mediator
 model has coefficients; otherwise that draw fails, for P_med and for the indirect effect.
-
-\strong{A covariance of 0 that you state:} \code{medfit::extract_mediation(..., residual_cov = M1 ~~ 0*M2)} (medfit after 0.31.0) says
-that the residuals are not correlated. When every pair of mediators has such a 0, all methods take them as
-independent, \code{residual_covariance} is \code{"stated_zero"}, and the default method draws each residual variance with the
-degrees of freedom of its own model. A wrong 0 distorts P_med and makes its intervals too narrow or too wide, so \code{pmed()} warns (class
-\code{probmed_stated_zero_covariance}) when the plug-in P_med with the observed correlation differs by more than 0.01. This is for
-\code{lm()} and \code{glm()} fits. In a lavaan or \code{fit_sem()} model, \code{M1 ~~ 0*M2} is replaced by the correlation in the data.
-
-\strong{lavaan fits:} the residual covariances (\code{M1 ~~ M2}) need not be in the model. With ordinary standard errors the default
-method draws from the covariance matrix of least squares, because without \code{M1 ~~ M2} those of the \code{b} paths are
-wrong. It keeps robust, clustered and bootstrap standard errors where it recognizes them, and warns that the model should then include the residual
-covariances.
 
 Every method stops for a term that carries part of the effect outside the \code{a} and \code{b} paths: a
 transformed treatment in a mediator model (\code{I(X^2)}, \code{cut(X, 3)}), a treatment-by-covariate
@@ -104,11 +125,13 @@ intercept from the columns of \code{extract@data}, and stop otherwise (a factor 
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
 has no treatment term.
 
+A covariate that affects both a mediator and the outcome belongs in both models: without it in the outcome model, its
+effect goes into the \code{b} paths.
+
 A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only, and the other
-methods stop (GitHub #241). With medfit 0.31.0 or later the default method works too, because the extract then has the
-covariance matrix of the standardized estimates. \code{x_ref} and \code{x_value} count standard deviations of the treatment. Both
-methods then assume independent residuals, and warn. To use their correlation, standardize the columns before fitting
-the model and extract with \code{standardized = FALSE}.
+methods stop (GitHub #241): in it each path moves together with its residual SD, which the draws do not follow, so the intervals were too narrow.
+\code{x_ref} and \code{x_value} count standard deviations of the treatment there. For the same P_med with an interval, extract without
+\code{standardized = TRUE} and multiply the contrast by the SD of the treatment.
 
 The bootstraps report an interval only when at least 99\% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
