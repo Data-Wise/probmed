@@ -42,10 +42,9 @@ extract.
 ## Details
 
 With medfit 0.31.0 or later nothing in a standardized extract is mixed,
-and a one-mediator extract with the labels `m_X` and `y_M` passes. The
-methods that refit the data then need `.standardized_single()`. medfit
-adds the names `m_X`, `y_M` and `y_X` after `c_prime` to a raw extract
-only. When the model itself has all three as labels, the data decide:
-are the paths closer to least squares on the columns or on the
-standardized columns? Not exactly, because weights and constraints move
-them.
+and a one-mediator extract with the labels `m_X` and `y_M` passes.
+`.standardized_single()` finds it. medfit adds the names `m_X`, `y_M`
+and `y_X` after `c_prime` to a raw extract only. When the model itself
+has all three as labels, the data decide: are the paths closer to least
+squares on the columns or on the standardized columns? Not exactly,
+because weights and constraints move them.

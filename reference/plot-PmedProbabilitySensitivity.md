@@ -58,20 +58,13 @@ covariates. A2 and A5 are assumptions of the P_med paper; the article
 [`pmed_probability_sensitivity()`](https://data-wise.github.io/probmed/reference/pmed_probability_sensitivity.md)
 explain them.
 
-With medfit 0.28.0 or later, the colors of the contour plot cover the
-range of most cells, because the corner where both correlations are 1
-has `P_med` 1 or 0. A note under the plot gives the full range.
+The colors of the contour plot cover the range of most cells, because
+the corner where both correlations are 1 has `P_med` 1 or 0. A note
+under the plot gives the full range.
 
 ## Drawing with medfit
 
-With medfit 0.28.0 or later, which is on GitHub but not yet on CRAN,
-both functions draw through medfit's plot class. `autoplot()` needs it.
-With an older medfit,
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) uses its
-earlier drawing: the same numbers and titles, with gray lines instead of
-a color scale in the contour plot. To install it:
-`remotes::install_github("data-wise/medfit@v0.28.0")`, then restart R.
-The Data-Wise r-universe also has a medfit with the plot class.
+Both functions draw through medfit's plot class.
 
 Medfit's drawing stops with a message when the notes under the plot do
 not fit, for example in a figure less than 3 inches high. Use a taller

@@ -19,7 +19,7 @@ docs/decisions/ADR-006-sem-residual-variances.md."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.14.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -92,9 +92,11 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.residual_sd_plan</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.residual_sd_plan</span><span class="op">(</span><span class="va">extract</span>, df_sem <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.is_sem_extract</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.residual_params</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">.residual_df</span><span class="op">(</span><span class="va">extract</span>, <span class="va">eq</span><span class="op">)</span></span>
 <span></span>
@@ -104,7 +106,17 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 <span></span>
 <span><span class="fu">.draw_residual_sds</span><span class="op">(</span><span class="va">plan</span>, <span class="va">n</span>, theta <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">.fixed_residual_sd_warning</span><span class="op">(</span><span class="va">plan</span>, sem <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">.fixed_residual_sd_warning</span><span class="op">(</span><span class="va">plan</span>, sem <span class="op">=</span> <span class="cn">FALSE</span>, known <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.recorded_positions</span><span class="op">(</span><span class="va">extract</span>, <span class="va">plan</span>, <span class="va">covariance</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.recorded_pairs</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.draw_recorded_variance</span><span class="op">(</span><span class="va">b</span>, <span class="va">sm</span>, <span class="va">covariance</span>, <span class="va">extract</span>, <span class="va">plan</span>, <span class="va">moved</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.held_together</span><span class="op">(</span><span class="va">own</span>, <span class="va">source</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">.bound_covariance_warning</span><span class="op">(</span><span class="va">extract</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -112,8 +124,14 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 
 
 <dl><dt id="arg-extract">extract<a class="anchor" aria-label="anchor" href="#arg-extract"></a></dt>
-<dd><p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code>, or a <code><a href="https://data-wise.github.io/medfit/reference/ParallelMediationData.html" class="external-link">medfit::ParallelMediationData</a></code> of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits with a stated covariance of 0
+<dd><p>A <code><a href="https://data-wise.github.io/medfit/reference/MediationData.html" class="external-link">medfit::MediationData</a></code>, or a <code><a href="https://data-wise.github.io/medfit/reference/ParallelMediationData.html" class="external-link">medfit::ParallelMediationData</a></code> with a stated covariance of 0
 (<code>m1</code>, <code>m2</code>, ... instead of <code>m</code>).</p></dd>
+
+
+<dt id="arg-df-sem">df_sem<a class="anchor" aria-label="anchor" href="#arg-df-sem"></a></dt>
+<dd><p>For an SEM fit with several mediators and a stated covariance of 0: the degrees of freedom from
+<code><a href="dot-stated_zero_covariance.html">.stated_covariance()</a></code>, one for each mediator and the outcome. All <code>NA</code>: from the fit, where medfit's record has the
+variances. Otherwise <code>NA</code> keeps the SD fixed.</p></dd>
 
 
 <dt id="arg-eq">eq<a class="anchor" aria-label="anchor" href="#arg-eq"></a></dt>
@@ -133,7 +151,7 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 
 
 <dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
-<dd><p>Degrees of freedom.</p></dd>
+<dd><p>Degrees of freedom, one or one for each value of <code>z</code>.</p></dd>
 
 
 <dt id="arg-plan">plan<a class="anchor" aria-label="anchor" href="#arg-plan"></a></dt>
@@ -151,6 +169,34 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 <dt id="arg-sem">sem<a class="anchor" aria-label="anchor" href="#arg-sem"></a></dt>
 <dd><p>Is it an SEM fit?</p></dd>
 
+
+<dt id="arg-known">known<a class="anchor" aria-label="anchor" href="#arg-known"></a></dt>
+<dd><p>Does medfit's record say which variances the model fixes? These have no <code>reason</code>.</p></dd>
+
+
+<dt id="arg-covariance">covariance<a class="anchor" aria-label="anchor" href="#arg-covariance"></a></dt>
+<dd><p>From <code><a href="model-covariance.html">.model_covariance()</a></code>.</p></dd>
+
+
+<dt id="arg-b">b<a class="anchor" aria-label="anchor" href="#arg-b"></a></dt>
+<dd><p>Draws of the <code>b</code> paths, one row each.</p></dd>
+
+
+<dt id="arg-sm">sm<a class="anchor" aria-label="anchor" href="#arg-sm"></a></dt>
+<dd><p>Residual SDs of the mediators.</p></dd>
+
+
+<dt id="arg-moved">moved<a class="anchor" aria-label="anchor" href="#arg-moved"></a></dt>
+<dd><p>Draws of the entries at <code>.recorded_positions()</code>, with these as column names.</p></dd>
+
+
+<dt id="arg-own">own<a class="anchor" aria-label="anchor" href="#arg-own"></a></dt>
+<dd><p>The entries of the plan for the mediators.</p></dd>
+
+
+<dt id="arg-source">source<a class="anchor" aria-label="anchor" href="#arg-source"></a></dt>
+<dd><p><code>source</code> of <code><a href="model-covariance.html">.model_covariance()</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -158,6 +204,8 @@ docs/decisions/ADR-006-sem-residual-variances.md.</p>
 <code>status</code> (<code>"drawn"</code> or <code>"fixed"</code>) and <code>reason</code>: why an SD that may be uncertain stays fixed, else <code>NULL</code>. For an SEM
 fit also <code>at</code>, the position of the variance among the estimates, <code>est</code> and <code>se</code>.</p>
 <p><code>.is_sem_extract()</code>: <code>TRUE</code> for a fit by lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>.</p>
+<p><code>.residual_params()</code>: medfit's record of the residual variances of an SEM, or <code>NULL</code>: with an older medfit, for a
+saved extract, and for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits.</p>
 <p><code>.residual_df()</code>: the degrees of freedom of an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> equation, or <code>NA</code>.</p>
 <p><code>.sem_variance_plan()</code>: an entry of the plan for an SEM fit.</p>
 <p><code>.chisq_quantile()</code>: <code>chi^2(df) / df</code> at the quantiles of <code>z</code>, each half from its own tail, because <code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">pnorm()</a></code>
@@ -165,6 +213,12 @@ rounds to 1 far out.</p>
 <p><code>.draw_residual_sds()</code>: a list with a vector of <code>n</code> residual SDs for each entry of <code>plan</code>.</p>
 <p><code>.fixed_residual_sd_warning()</code>: <code>NULL</code>, after one warning of the class <code>probmed_fixed_residual_sd</code> when an SD
 that may be uncertain was not drawn.</p>
+<p><code>.recorded_positions()</code>: the entries of the estimates to draw beside the paths: mediators, outcome, pairs.</p>
+<p><code>.recorded_pairs()</code>: the rows of medfit's record for covariances of two mediators that vary.</p>
+<p><code>.draw_recorded_variance()</code>: one value of <code>b'Wb</code> for each row of <code>b</code>.</p>
+<p><code>.held_together()</code>: <code>own</code>, with a reason for each variance that stayed fixed only because another one did.</p>
+<p><code>.bound_covariance_warning()</code>: <code>NULL</code>, after a warning of the class <code>probmed_fixed_residual_sd</code> when a residual
+covariance of two mediators is on its bound.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -173,10 +227,17 @@ the fit (<code>row_names</code>). <code>n_obs</code> can be the rows of the othe
 complete, have that many rows, and hold both the mediator and the outcome.</p>
 <p>For an SEM fit (lavaan, <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code>) the coefficient draws contain the variances already, with the fit's own
 standard errors. <code>df = 2 (est / se)^2</code> gives a chi-square with the same mean and variance, and the drawn normal value
-becomes the chi-square value at the same quantile, so that it stays positive. The variance must have its name, <code>M~~M</code>,
-and the value of the stored SD. It is never searched by its value: a covariate path or <code>X~~X</code> can have the same one.
-A label (<code>M ~~ v*M</code>) replaces the name, and a variance that the model fixes is not stored; the extract does not tell
-these two apart, so both stay fixed.</p>
+becomes the chi-square value at the same quantile, so that it stays positive. medfit's record (<code>residual_params</code>, after
+0.31.0) says where the variance is and whether the model fixes it. Without the record the variance must have its name,
+<code>M~~M</code>, and the value of the stored SD. It is never searched by its value: a covariate path or <code>X~~X</code> can have the same
+one. A label (<code>M ~~ v*M</code>) replaces the name, and a variance that the model fixes is not stored; such an extract does not
+tell these two apart, so both stay fixed.</p>
+<p><code>.recorded_positions()</code> and <code>.draw_recorded_variance()</code>: several mediators of an SEM whose residual covariances <code>W</code> come
+from medfit's record. P_med needs the mediators' part of the variance, <code>b'Wb</code>. Each draw moves it by what the fit's own draws of
+the variances and covariances add, and the chi-square rule above then gives a positive value. For normal residuals
+<code>b'Wb</code> has the same degrees of freedom for every <code>b</code>. Values that the model holds do not move, and tied ones move together.</p>
+<p>A correlation from the data is not a parameter of the fit, and the standard errors of the fit belong to a model with
+a 0 in its place: one chi-square value with the smallest degrees of freedom of the variances instead.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

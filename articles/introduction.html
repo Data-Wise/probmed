@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.14.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -158,7 +158,7 @@
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"Data-Wise/probmed"</span><span class="op">)</span></span></code></pre></div>
-<p>probmed requires <code>medfit</code> 0.21.3 or later from CRAN, which loads with S7 1.0.0. S7 1.0.0 requires R 4.2 or later.</p>
+<p>probmed requires <code>medfit</code> 0.32.0 or later, which is not on CRAN. Both commands above install it too. S7 1.0.0 needs R 4.2 or later.</p>
 </section><section class="level2"><h2 id="basic-example-linear-mediation">Basic Example: Linear Mediation<a class="anchor" aria-label="anchor" href="#basic-example-linear-mediation"></a>
 </h2>
 <p>Let’s demonstrate <code>probmed</code> with a simple linear mediation model. We will simulate data where <span class="math inline">\(X\)</span> affects <span class="math inline">\(M\)</span>, and both <span class="math inline">\(X\)</span> and <span class="math inline">\(M\)</span> affect <span class="math inline">\(Y\)</span>.</p>

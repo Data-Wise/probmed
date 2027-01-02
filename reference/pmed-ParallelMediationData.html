@@ -17,7 +17,7 @@ See vignette(&quot;parallel-mediation&quot;, package = &quot;probmed&quot;) for 
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.14.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -144,34 +144,40 @@ Give it by name.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>Correlated mediators.</strong> The residuals of the mediators can be correlated, for example because of a common cause or
-because one mediator affects another. P_med uses the correlation in <code>extract@data</code>, except with <code>"mbco"</code>. The default
-method also uses it for its draws of the <code>a</code> paths, and draws the residual variances. With other covariates in each
-mediator model, the residuals share only a part of their degrees of freedom, and the correlation is corrected for that.
-<code>@diagnostics$parallel$residual_covariance</code> is <code>"data"</code> when it was used, and the diagnostics have P_med with and
-without it.</p>
-<p><code>"mbco"</code> assumes independent residuals, for its estimate and its limits, so its P_med differs from that of the other
-methods when they are correlated. <code><a href="pmed.html">pmed()</a></code> warns when P_med differs by more than 0.01, and when the interval is
-probably too narrow: when the correlation makes the standard error of the indirect effect more than 5% larger and
-chance is an unlikely reason for that. Without a warning the assumption is still there. In simulated data with four
+    <p><strong>Correlated mediators.</strong> This is about the <em>residuals</em> of the mediators: what is left of each after its own predictors. They can be
+correlated, for example because of a common cause or because one mediator affects another. Whether they are is your decision when you
+write the model; <code><a href="pmed.html">pmed()</a></code> follows it, says what it assumed, and reports what the data show. It does not decide about identification:
+the joint effect needs that nothing unmeasured confounds the mediators with the <em>outcome</em>, which no correlation between mediators can
+show.</p><table class="table table"><tr><td>The model says</td><td><code>"plugin"</code> and the default method use</td><td><code>residual_covariance</code></td></tr><tr><td><code>M1 ~~ M2</code> for every pair of a lavaan or <code>fit_sem()</code> model, or another value than 0 for some</td><td>the covariances of the model</td><td><code>"model"</code>, or <code>"data"</code> where least squares gives the same</td></tr><tr><td><code>M1 ~~ 0*M2</code> for every pair, or <code>residual_cov</code> with every 0 in <code><a href="https://data-wise.github.io/medfit/reference/extract_mediation.html" class="external-link">medfit::extract_mediation()</a></code></td><td>0</td><td><code>"stated_zero"</code></td></tr><tr><td>nothing for some pairs, and no 0</td><td>the correlation in the data, for all pairs</td><td><code>"data"</code></td></tr><tr><td>a 0 or another fixed value for some pairs and nothing for others</td><td>nothing: every method stops and names the missing lines</td><td></td></tr><tr><td>nothing, in <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits</td><td>the correlation in the data</td><td><code>"data"</code></td></tr><tr><td>a latent variable without indicators of its own that a mediator or the outcome loads on (<code>F =~ 1*M1 + 1*M2</code>)</td><td>nothing: every method stops, because the residual SDs leave its part out</td><td></td></tr></table><p>This is in <code>@diagnostics$parallel</code>, and the printed result has a line on it. medfit 0.32.0 or later records
+what the model says; in an extract saved by an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
+without a line, so its interval for the same indirect effect can differ. To have the same in both packages, write the line. When the
+mediators have different covariates or the paths are constrained, lavaan estimated the paths under that 0, and P_med joins them with
+a correlation from the data.</p>
+<p><code>"mbco"</code> always assumes uncorrelated residuals, for its estimate and its limits. <code><a href="pmed.html">pmed()</a></code> warns when P_med differs by more than 0.01,
+and when the interval is probably too narrow: when the correlation makes the standard error of the indirect effect more than 5% larger
+and chance is an unlikely reason for that. Without a warning the assumption is still there. In simulated data with four
 mediators, 100 rows and a correlation of .5, its 95% interval for the natural indirect effect held the true value in 81%
 of data sets, and that of the other two methods in 94% to 95%.</p>
-<p><code><a href="pmed.html">pmed()</a></code> cannot use the correlation when the extract has no data, a mediator model has a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term or a
-factor made in the formula (<code>factor(arm)</code>; make it a column of the data), the mediator models use different rows, or least squares does not reproduce an SEM fit (for example with a residual
-covariance fixed at a wrong value, or with <code>missing = "fiml"</code> and missing values). <code>"plugin"</code> and the default method then
-assume independent residuals and warn; the other two methods stop for most of these models, because they refit them.
+<p><strong>Notes on a 0 that you state.</strong> One warning (class <code>probmed_stated_zero_covariance</code>) for either of two reasons:</p><ul><li><p>P_med with the observed correlation differs by more than 0.01, and the correlation is more than chance explains (a 5% test of all
+zeros together). Small samples often show a correlation by chance: with 50 rows, .14 is ordinary when the true one is 0.</p></li>
+<li><p>The interval uses the 0 and is probably too narrow, by the rule above. This happens also where P_med does not move, as without an
+effect of the treatment on the mediators.</p></li>
+</ul><p>The test assumes independent, unweighted rows; with robust or clustered standard errors the warning says so. When the data cannot
+confirm the 0, as with missing values, there is a short warning (class <code>probmed_unchecked_zero_covariance</code>).</p>
+<p><strong>What the default method draws.</strong> The paths, with the correlation of the <code>a</code> paths that follows from the residuals, and the
+residual variances. With other covariates in each mediator model, the residuals share only a part of their degrees of
+freedom, and the correlation is corrected for that. Where least squares does not reproduce a lavaan fit (missing values with
+<code>missing = "fiml"</code>, constraints, weights, or <code>M1 ~~ M2</code> with other covariates for each mediator), the draws use the covariance matrix
+of the fit, also for the residual variances and covariances. What the model fixes stays fixed. Without medfit's record of the
+variances (an extract saved by 0.31.0 or older) the residual SDs and the correlation stay fixed, with the warning
+<code>probmed_fixed_residual_sd</code>. Robust, clustered and bootstrap standard
+errors are kept, with a warning.</p>
+<p><strong>When no correlation is available</strong> the residuals are taken as uncorrelated, with a warning; the other two methods stop for most of these models,
+because they refit them. This happens when the extract has no data, a mediator model has a <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> term or a factor made in the formula
+(<code>factor(arm)</code>; make it a column of the data), the mediator models use different rows, or an older medfit did not record the model. With
+missing values and a pair without a line, lavaan's values are used, so that pair has a covariance of 0; a warning names the lines.
 In a resample of the nonparametric bootstrap the correlation, unless it is stated as 0, needs at least 3 more distinct rows than each mediator
 model has coefficients; otherwise that draw fails, for P_med and for the indirect effect.</p>
-<p><strong>A covariance of 0 that you state:</strong> <code>medfit::extract_mediation(..., residual_cov = M1 ~~ 0*M2)</code> (medfit after 0.31.0) says
-that the residuals are not correlated. When every pair of mediators has such a 0, all methods take them as
-independent, <code>residual_covariance</code> is <code>"stated_zero"</code>, and the default method draws each residual variance with the
-degrees of freedom of its own model. A wrong 0 distorts P_med and makes its intervals too narrow or too wide, so <code><a href="pmed.html">pmed()</a></code> warns (class
-<code>probmed_stated_zero_covariance</code>) when the plug-in P_med with the observed correlation differs by more than 0.01. This is for
-<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits. In a lavaan or <code>fit_sem()</code> model, <code>M1 ~~ 0*M2</code> is replaced by the correlation in the data.</p>
-<p><strong>lavaan fits:</strong> the residual covariances (<code>M1 ~~ M2</code>) need not be in the model. With ordinary standard errors the default
-method draws from the covariance matrix of least squares, because without <code>M1 ~~ M2</code> those of the <code>b</code> paths are
-wrong. It keeps robust, clustered and bootstrap standard errors where it recognizes them, and warns that the model should then include the residual
-covariances.</p>
 <p>Every method stops for a term that carries part of the effect outside the <code>a</code> and <code>b</code> paths: a
 transformed treatment in a mediator model (<code>I(X^2)</code>, <code>cut(X, 3)</code>), a treatment-by-covariate
 interaction there (<code>arm * age</code>), a transformed mediator in the outcome model (<code>I(M1^2)</code>), or one
@@ -197,11 +203,12 @@ The nonparametric bootstrap and <code>"mbco"</code> also need models that can be
 intercept from the columns of <code>extract@data</code>, and stop otherwise (a factor covariate, no
 intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
 has no treatment term.</p>
+<p>A covariate that affects both a mediator and the outcome belongs in both models: without it in the outcome model, its
+effect goes into the <code>b</code> paths.</p>
 <p>A lavaan extract made with <code>standardized = TRUE</code> works with <code>"plugin"</code> only, and the other
-methods stop (GitHub #241). With medfit 0.31.0 or later the default method works too, because the extract then has the
-covariance matrix of the standardized estimates. <code>x_ref</code> and <code>x_value</code> count standard deviations of the treatment. Both
-methods then assume independent residuals, and warn. To use their correlation, standardize the columns before fitting
-the model and extract with <code>standardized = FALSE</code>.</p>
+methods stop (GitHub #241): in it each path moves together with its residual SD, which the draws do not follow, so the intervals were too narrow.
+<code>x_ref</code> and <code>x_value</code> count standard deviations of the treatment there. For the same P_med with an interval, extract without
+<code>standardized = TRUE</code> and multiply the contrast by the SD of the treatment.</p>
 <p>The bootstraps report an interval only when at least 99% of the requested
 draws are valid, as the single-mediator bootstraps do; the counts are in
 <code>@diagnostics</code>.</p>
@@ -227,6 +234,7 @@ levels (1% in one example) the estimate can lie outside its interval.</p>
 <span class="r-in"><span>  mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"M1"</span>, <span class="st">"M2"</span><span class="op">)</span>, mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">M2</span> <span class="op">~</span> <span class="va">X</span>, <span class="va">d</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  structure <span class="op">=</span> <span class="st">"parallel"</span>, data <span class="op">=</span> <span class="va">d</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Residual covariance of M1 and M2 not stated: estimated (residual correlation -0.02). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it: residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero).</span>
 <span class="r-in"><span><span class="fu"><a href="pmed.html">pmed</a></span><span class="op">(</span><span class="va">ex</span>, method <span class="op">=</span> <span class="st">"plugin"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: Probability of Mediated Shift</span>
@@ -239,6 +247,7 @@ levels (1% in one example) the estimate can lie outside its interval.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: plugin </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mediator residuals: correlation from the data (largest |r| = 0.02).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -261,6 +270,7 @@ levels (1% in one example) the estimate can lie outside its interval.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: parametric_bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> P_med: exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mediator residuals: correlation from the data (largest |r| = 0.02).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstrap samples: 200 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Treatment contrast: X = 1 vs. X* = 0 </span>

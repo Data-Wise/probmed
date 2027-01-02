@@ -14,13 +14,13 @@ Source:
 [`DESCRIPTION`](https://github.com/data-wise/probmed/blob/main/DESCRIPTION)
 
 Tofighi D (2027). *probmed: Probabilistic Effect Sizes for Causal
-Mediation Analysis*. R package version 0.13.0,
+Mediation Analysis*. R package version 0.14.0,
 <https://data-wise.github.io/probmed/>.
 
     @Manual{,
       title = {probmed: Probabilistic Effect Sizes for Causal Mediation Analysis},
       author = {Davood Tofighi},
       year = {2027},
-      note = {R package version 0.13.0},
+      note = {R package version 0.14.0},
       url = {https://data-wise.github.io/probmed/},
     }

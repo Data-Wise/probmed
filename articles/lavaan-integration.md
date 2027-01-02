@@ -205,12 +205,13 @@ when it finds one, but it does not find every form of a product (GitHub
 ## Residual Variances
 
 The parametric bootstrap draws the residual variances with the standard
-errors of the fit, also robust and clustered ones. It finds them by
-their names, `M~~M` and `Y~~Y`. A variance with a label (`M ~~ v*M`) or
-a fixed one (`Y ~~ 1*Y`) stays constant, with a warning. For a fixed
-variance that is right. For a labeled one, compare the interval with
-that of [`lm()`](https://rdrr.io/r/stats/lm.html) fits, if your model is
-an ordinary pair of regressions.
+errors of the fit, also robust and clustered ones. A variance that the
+model fixes (`Y ~~ 1*Y`) stays constant. In an extract saved by medfit
+0.31.0 or older,
+[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) finds
+a variance by its name only, `M~~M` or `Y~~Y`. A labeled one
+(`M ~~ v*M`) then stays constant too, with a warning, and the interval
+can be too narrow.
 
 In small samples the default intervals of a lavaan fit are too narrow,
 because its residual variances and standard errors do not count the
@@ -224,17 +225,11 @@ with 40 rows and four covariates, and 82% with 20 rows and three.
 You can set `standardized = TRUE` in
 [`extract_mediation()`](https://data-wise.github.io/probmed/reference/extract_mediation.md).
 The default contrast, from 0 to 1, is then one standard deviation of the
-treatment. Such an extract works with `method = "plugin"` only. Its data
-and covariance matrix are not standardized, so
+treatment. Such an extract works with `method = "plugin"` only;
 [`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) stops
-for every other method (GitHub \#241).
-
-With medfit 0.31.0 or later and several mediators, the default method
-works too, because the extract then has the covariance matrix of the
-standardized estimates. `x_ref` and `x_value` count standard deviations
-of the treatment there;
-[`pmed()`](https://data-wise.github.io/probmed/reference/pmed.md) cannot
-remind you, because the extract does not say that it is standardized.
+for every other method (GitHub \#241), because each standardized path
+moves together with its residual SD, and intervals that ignore this are
+too narrow.
 
 ``` r
 
@@ -249,8 +244,10 @@ print(extract_std)
 pmed(extract_std, method = "plugin")
 ```
 
-For an interval, standardize the columns before you fit the model, and
-extract without `standardized = TRUE`:
+For an interval with the same P_med, extract without
+`standardized = TRUE` and use the standard deviation of the treatment as
+the contrast, as in `pmed(extract, x_ref = 0, x_value = sd(data$X))`. Or
+standardize the columns before you fit the model:
 
 ``` r
 

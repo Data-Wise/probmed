@@ -38,7 +38,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.14.0</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -162,7 +162,49 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <p>With independent residuals <span class="math inline">\(b^\top \Omega\, b\)</span> is <span class="math inline">\(\sum_j b_j^2 \sigma_{m_j}^2\)</span>. The formula recovers the single-mediator one, <span class="math inline">\(\Phi\!\big(ab / \sqrt{2(b^2\sigma_M^2 + \sigma_Y^2)}\big)\)</span>, exactly at <span class="math inline">\(k = 1\)</span>. Reversing the contrast (<span class="math inline">\(\delta \to -\delta\)</span>) maps <span class="math inline">\(P_{med} \to 1 - P_{med}\)</span>. The associated <strong>total indirect effect</strong> is <span class="math inline">\(\sum_j a_j b_j\)</span>.</p>
 </section><section class="level2"><h2 id="correlated-mediators">Correlated mediators<a class="anchor" aria-label="anchor" href="#correlated-mediators"></a>
 </h2>
-<p><code><a href="../reference/pmed.html">pmed()</a></code> estimates the correlation of the residuals from the data in the extract and uses it in <span class="math inline">\(P_{med}\)</span>, with every method except <code>"mbco"</code>. The default method also uses it when it draws the <span class="math inline">\(a\)</span> paths, which are then correlated across mediators. Versions before 0.13.0 treated the residuals as independent.</p>
+<p>This is about the <strong>residuals</strong> of the mediators: what is left of each after the treatment and its covariates. The mediators themselves are correlated also because the treatment moves both; that part is in the paths. Three things are easily confused:</p>
+<ul>
+<li>
+<strong>Correlated residuals</strong> are a property of the population. They change <span class="math inline">\(P_{med}\)</span>, and the intervals of both effects, but not the estimate of the indirect effect.</li>
+<li>
+<strong>Sampling variability:</strong> the correlation in your data is not exactly 0 even when the true one is. With 50 rows ±.14 is ordinary, with 300 rows ±.06.</li>
+<li>
+<strong>Identification:</strong> the joint effect needs that nothing unmeasured confounds the mediators with the <em>outcome</em>. Correlated residuals of the mediators do not violate that, and uncorrelated ones do not support it.</li>
+</ul>
+<p>Whether the residuals covary is your decision when you write the model. <code><a href="../reference/pmed.html">pmed()</a></code> follows it, says what it assumed, and reports what the data show:</p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>The model says</th>
+<th>
+<code><a href="../reference/pmed.html">pmed()</a></code> uses</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>M1 ~~ M2</code> (lavaan, <code>fit_sem()</code>)</td>
+<td>the covariance that the model estimates</td>
+</tr>
+<tr class="even">
+<td>
+<code>M1 ~~ 0*M2</code> for every pair, or <code>residual_cov = M1 ~~ 0*M2</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>
+</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>nothing, in a lavaan or an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> model</td>
+<td>the correlation in the data</td>
+</tr>
+<tr class="even">
+<td>a 0 for some pairs, nothing for others</td>
+<td>nothing: <code><a href="../reference/pmed.html">pmed()</a></code> stops and names the missing lines</td>
+</tr>
+</tbody>
+</table>
+<p>For a lavaan model without the line, medfit keeps lavaan’s 0 and <code><a href="../reference/pmed.html">pmed()</a></code> uses the data, so their intervals for the same indirect effect can differ. Write the line, and they agree. The default method also uses the correlation when it draws the <span class="math inline">\(a\)</span> paths. Versions before 0.13.0 treated the residuals as independent.</p>
 <p>This matters. The true value was in this share of the 95% intervals of the default method (2,000 simulated data sets with 100 rows for each line, from our simulation code for the formulas):</p>
 <table class="table caption-top">
 <colgroup>
@@ -236,15 +278,14 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <li>
 <strong><code>"mbco"</code> still assumes independent residuals,</strong> so its <span class="math inline">\(P_{med}\)</span> differs from that of the other methods when they are correlated. <code><a href="../reference/pmed.html">pmed()</a></code> warns when <span class="math inline">\(P_{med}\)</span> would change by more than 0.01, or when the interval is probably too narrow; smaller differences get no warning. Then use another method.</li>
 <li>
-<strong>When the correlation is not available,</strong> the plug-in and the default method assume independent residuals and warn; the other two methods stop for most of these models, because they refit them. This happens without data in the extract, with <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> or a factor made in the formula, such as <code>factor(arm)</code>, in a mediator model (make it a column of the data), and for a lavaan fit that least squares does not reproduce.</li>
+<strong>When the correlation is not available,</strong> the plug-in and the default method take the residuals as uncorrelated and warn; the other two methods stop for most of these models, because they refit them. This happens without data in the extract, and with <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> or a factor made in the formula, such as <code>factor(arm)</code>, in a mediator model (make it a column of the data). With missing values (<code>missing = "fiml"</code>), write <code>M1 ~~ M2</code> in the model: otherwise only lavaan’s 0 is available.</li>
 <li>
-<strong>You know that the residuals are not correlated:</strong> state it with <code>extract_mediation(..., residual_cov = M1 ~~ 0*M2)</code>, for every pair of mediators (medfit after 0.31.0, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits). Then <code><a href="../reference/pmed.html">pmed()</a></code> uses independent residuals. A right 0 gains little: with a true correlation of 0 the interval is 2% narrower. A wrong one costs much: with .5 the 95% interval held <span class="math inline">\(P_{med}\)</span> in 80% of our simulated data sets. <code><a href="../reference/pmed.html">pmed()</a></code> warns when the data speak against the 0. In a lavaan model <code>M1 ~~ 0*M2</code> has no such effect.</li>
-<li>
-<strong>lavaan:</strong> you can leave <code>M1 ~~ M2</code> out of the model. With robust or clustered standard errors, include it; <code><a href="../reference/pmed.html">pmed()</a></code> keeps those standard errors and reminds you.</li>
+<strong>A 0 that you state</strong> gains little when it is right: with a true correlation of 0 the interval is 2% narrower. When it is not, it costs much: with .5, two mediators and strong effects the 95% interval held <span class="math inline">\(P_{med}\)</span> in 80% of our simulated data sets with 100 rows. So <code><a href="../reference/pmed.html">pmed()</a></code> tells you when <span class="math inline">\(P_{med}\)</span> would move by more than 0.01 and chance does not explain the correlation, or when the interval is probably too narrow. The second can happen although <span class="math inline">\(P_{med}\)</span> stays the same, for example without an effect of the treatment. A small correlation in a small sample gives no message; the printed result and <code>fit@diagnostics$parallel</code> show it.</li>
 <li>
 <strong>One mediator that affects another:</strong> the joint <span class="math inline">\(P_{med}\)</span> is still right when the models are linear and each mediator model has only the treatment and baseline covariates. It says nothing about the single paths.</li>
 </ul>
-<p><code>fit@diagnostics$parallel</code> has the largest correlation, and the plug-in <span class="math inline">\(P_{med}\)</span> with and without it.</p>
+<p><code>fit@diagnostics$parallel</code> has the source of the correlation, its largest value, and the plug-in <span class="math inline">\(P_{med}\)</span> with and without it.</p>
+<p><strong>Compare <span class="math inline">\(P_{med}\)</span> only between analyses with the same covariates.</strong> A covariate that predicts the outcome makes its residual variance smaller and moves <span class="math inline">\(P_{med}\)</span> away from .5, although the indirect effect stays the same: from .64 to .72 in one of our examples.</p>
 </section><section class="level2"><h2 id="a-worked-example">A worked example<a class="anchor" aria-label="anchor" href="#a-worked-example"></a>
 </h2>
 <p>We simulate two parallel mediators, fit each equation, and extract a <code>ParallelMediationData</code> object with <strong>medfit</strong>.</p>
@@ -266,7 +307,10 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <span>  treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"M1"</span>, <span class="st">"M2"</span><span class="op">)</span>,</span>
 <span>  mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit_m2</span><span class="op">)</span>,</span>
 <span>  structure <span class="op">=</span> <span class="st">"parallel"</span>, data <span class="op">=</span> <span class="va">dat</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Residual covariance of M1 and M2 not stated: estimated (residual correlation</span></span>
+<span><span class="co">#&gt; -0.07). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it:</span></span>
+<span><span class="co">#&gt; residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero).</span></span></code></pre></div>
 </div>
 <section class="level3"><h3 id="plugin-point-estimate">Plugin (point estimate)<a class="anchor" aria-label="anchor" href="#plugin-point-estimate"></a>
 </h3>
@@ -285,6 +329,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference: plugin </span></span>
 <span><span class="co">#&gt; P_med: exact</span></span>
+<span><span class="co">#&gt; Mediator residuals: correlation from the data (largest |r| = 0.07).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Treatment contrast: X = 1 vs. X* = 0 </span></span>
 <span><span class="co">#&gt; </span></span>
@@ -312,6 +357,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference: parametric_bootstrap </span></span>
 <span><span class="co">#&gt; P_med: exact</span></span>
+<span><span class="co">#&gt; Mediator residuals: correlation from the data (largest |r| = 0.07).</span></span>
 <span><span class="co">#&gt; Bootstrap samples: 500 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Treatment contrast: X = 1 vs. X* = 0 </span></span>
@@ -339,6 +385,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference: nonparametric_bootstrap </span></span>
 <span><span class="co">#&gt; P_med: exact</span></span>
+<span><span class="co">#&gt; Mediator residuals: correlation from the data (largest |r| = 0.07).</span></span>
 <span><span class="co">#&gt; Bootstrap samples: 300 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Treatment contrast: X = 1 vs. X* = 0 </span></span>
@@ -368,6 +415,7 @@ Y_t - Y_c \;\sim\; N\!\Big(\; \delta\, a^\top b,\;\;
 <span><span class="co">#&gt; Inference: mbco </span></span>
 <span><span class="co">#&gt; P_med: exact</span></span>
 <span><span class="co">#&gt; Interval status (P_med / IE): ok / ok </span></span>
+<span><span class="co">#&gt; Mediator residuals: taken as uncorrelated (the method assumes it).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Treatment contrast: X = 1 vs. X* = 0 </span></span>
 <span><span class="co">#&gt; </span></span>
