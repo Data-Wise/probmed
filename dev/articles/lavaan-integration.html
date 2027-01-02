@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.13.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.14.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -234,7 +234,7 @@ The estimate assumes unweighted fits without offsets; the formula interface of p
 <p>A treatment-by-mediator interaction is supported through the formula interface (<code>Y ~ X * M + C</code>; see the <a href="cookbook.html">Cookbook</a>), not through lavaan. Do not add a precomputed product column such as <code>XM = X * M</code>, or <code>H = X * M + C</code>, to a lavaan outcome model: <code><a href="../reference/pmed.html">pmed()</a></code> stops when it finds one, but it does not find every form of a product (GitHub #219; see <code><a href="../reference/pmed-formula.html">?`pmed-formula`</a></code>).</p>
 </section><section class="level2"><h2 id="residual-variances">Residual Variances<a class="anchor" aria-label="anchor" href="#residual-variances"></a>
 </h2>
-<p>The parametric bootstrap draws the residual variances with the standard errors of the fit, also robust and clustered ones. A variance that the model fixes (<code>Y ~~ 1*Y</code>) stays constant. With medfit 0.31.0 or older, <code><a href="../reference/pmed.html">pmed()</a></code> finds a variance by its name only, <code>M~~M</code> or <code>Y~~Y</code>. A labeled one (<code>M ~~ v*M</code>) then stays constant too, with a warning, and the interval can be too narrow.</p>
+<p>The parametric bootstrap draws the residual variances with the standard errors of the fit, also robust and clustered ones. A variance that the model fixes (<code>Y ~~ 1*Y</code>) stays constant. In an extract saved by medfit 0.31.0 or older, <code><a href="../reference/pmed.html">pmed()</a></code> finds a variance by its name only, <code>M~~M</code> or <code>Y~~Y</code>. A labeled one (<code>M ~~ v*M</code>) then stays constant too, with a warning, and the interval can be too narrow.</p>
 <p>In small samples the default intervals of a lavaan fit are too narrow, because its residual variances and standard errors do not count the estimated coefficients. In our simulations with a strong effect, 95% intervals held the true value in 94% of data sets with 100 rows, 89% with 40 rows and four covariates, and 82% with 20 rows and three. <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits gave 93% to 94%.</p>
 </section><section class="level2"><h2 id="standardized-estimates">Standardized Estimates<a class="anchor" aria-label="anchor" href="#standardized-estimates"></a>
 </h2>

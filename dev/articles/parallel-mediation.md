@@ -96,8 +96,7 @@ follows it, says what it assumed, and reports what the data show:
 | nothing, in a lavaan or an [`lm()`](https://rdrr.io/r/stats/lm.html) model | the correlation in the data |
 | a 0 for some pairs, nothing for others | nothing: [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md) stops and names the missing lines |
 
-This needs a medfit after 0.31.0. For a lavaan model without the line,
-medfit keeps lavaan’s 0 and
+For a lavaan model without the line, medfit keeps lavaan’s 0 and
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 uses the data, so their intervals for the same indirect effect can
 differ. Write the line, and they agree. The default method also uses the
@@ -178,6 +177,9 @@ ex <- medfit::extract_mediation(
   mediator_models = list(fit_m2),
   structure = "parallel", data = dat
 )
+#> Residual covariance of M1 and M2 not stated: estimated (residual correlation
+#> -0.07). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it:
+#> residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero).
 ```
 
 ### Plugin (point estimate)

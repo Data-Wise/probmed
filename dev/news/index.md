@@ -2,11 +2,22 @@
 
 ## probmed (development version)
 
+No changes yet.
+
+## probmed 0.14.0
+
 Several mediators: P_med follows what your model says about the
 covariance of the mediators’ residuals, and the output says what was
-assumed. **Results of some lavaan and `fit_sem()` models change; the
-first two points say which. Rerun them.** This needs a medfit after
-0.31.0, which records what a model says.
+assumed. **Results of some lavaan and `fit_sem()` models change. Rerun
+those with several mediators, with a label on a residual variance, or
+standardized.**
+
+**probmed now needs medfit 0.32.0 or later,** which records what a model
+says. CRAN has an older medfit.
+[`install.packages()`](https://rdrr.io/r/utils/install.packages.html)
+from r-universe and `pak::pak("Data-Wise/probmed")` install the right
+one; the home page has both commands. Extracts saved by an older medfit
+still work, without these records.
 
 - **A covariance that the model estimates is used (`M1 ~~ M2`).**
   Before,

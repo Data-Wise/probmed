@@ -99,8 +99,9 @@ This site documents the development version. Install it from GitHub:
 pak::pak("Data-Wise/probmed@dev")
 ```
 
-probmed is not on CRAN. It needs `medfit` 0.21.3 or later from CRAN. S7
-1.0.0 needs R 4.2 or later.
+probmed is not on CRAN. It needs `medfit` 0.32.0 or later, which is not
+on CRAN either; the command installs both. S7 1.0.0 needs R 4.2 or
+later.
 
 ## What would you like to do next?
 

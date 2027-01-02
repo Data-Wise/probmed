@@ -136,13 +136,13 @@ For an extract from lavaan or
 
 - `"parametric_bootstrap"` draws a residual variance with the standard
   error of the fit, also under a label. One that the model fixes stays
-  fixed. That needs a medfit after 0.31.0, which records where the
-  variances are; with an older one, or a saved extract, a variance is
-  found by its own name only, such as `M~~M`, and a label or a fixed
-  value keeps it fixed, with a warning. The draws do not respect bounds,
-  and other constraints on a variance only approximately. In small
-  samples the intervals stay too narrow, because lavaan's variances and
-  standard errors do not count the estimated coefficients; use
+  fixed. medfit 0.32.0 or later records where the variances are. In an
+  extract saved by an older one, a variance is found by its own name
+  only, such as `M~~M`, and a label or a fixed value keeps it fixed,
+  with a warning. The draws do not respect bounds, and other constraints
+  on a variance only approximately. In small samples the intervals stay
+  too narrow, because lavaan's variances and standard errors do not
+  count the estimated coefficients; use
   [`lm()`](https://rdrr.io/r/stats/lm.html) fits there.
 
 - `"mbco"` stops when the model fixes one of the two paths, because it

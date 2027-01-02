@@ -206,7 +206,8 @@ stops when it finds one, but it does not find every form of a product
 
 The parametric bootstrap draws the residual variances with the standard
 errors of the fit, also robust and clustered ones. A variance that the
-model fixes (`Y ~~ 1*Y`) stays constant. With medfit 0.31.0 or older,
+model fixes (`Y ~~ 1*Y`) stays constant. In an extract saved by medfit
+0.31.0 or older,
 [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
 finds a variance by its name only, `M~~M` or `Y~~Y`. A labeled one
 (`M ~~ v*M`) then stays constant too, with a warning, and the interval

@@ -240,9 +240,9 @@ variables, so it is not checked:
 ex_nodata <- extract_mediation(fit_m, model_y = fit_y,
                                treatment = "X", mediator = "M")
 res_nodata <- pmed(ex_nodata, method = "plugin", seed = 1)
-#> Warning: pmed() could not check this extract for weights or an offset: the
-#> stored data lack the outcome `Y`. The estimate assumes unweighted fits without
-#> offsets; the formula interface of pmed() checks this (GitHub #209).
+#> Warning: pmed() could not check this extract against its stored data: the
+#> stored data lack the outcome `Y`. medfit recorded no offset and no weights
+#> other than 1. The formula interface of pmed() checks this (GitHub #209).
 res_nodata@diagnostics$refit_reason
 #> [1] "the stored data lack the outcome `Y`"
 ```
@@ -257,15 +257,11 @@ ex_poly <- extract_mediation(lm(M ~ X + poly(C, 2), data = d),
                              model_y = lm(Y ~ X + M + poly(C, 2), data = d),
                              treatment = "X", mediator = "M", data = d)
 res_poly <- pmed(ex_poly, method = "plugin", seed = 1)
-#> Warning: pmed() could not check this extract for weights or an offset: the
+#> Warning: pmed() could not check this extract against its stored data: the
 #> mediator design cannot be rebuilt from the stored data (pmed() cannot rebuild
 #> the model column `poly(C, 2)1` from the stored data. Refit with
-#> namespace-qualified transformations.). The estimate assumes unweighted fits
-#> without offsets; the formula interface of pmed() checks this (GitHub #209).
-#> pmed() also could not check that the mediator model was fitted for `M` itself
-#> and not for a transformed mediator such as log(M). If it was, P_med is wrong.
-#> Extract the models again with medfit 0.27.0 or later, which records this
-#> (GitHub #247).
+#> namespace-qualified transformations.). medfit recorded no offset and no weights
+#> other than 1. The formula interface of pmed() checks this (GitHub #209).
 res_poly@diagnostics$refit_verified
 #> [1] NA
 pmed(ex_poly, method = "nonparametric_bootstrap", n_boot = 100, seed = 1)
@@ -293,7 +289,7 @@ ex_w <- extract_mediation(fit_m, model_y = fit_y_w,
                           treatment = "X", mediator = "M", data = d)
 pmed(ex_w, method = "plugin")
 #> Error:
-#> ! pmed() cannot use this extract: the outcome model's refitted coefficients differ from the extract. An unweighted refit of the stored data does not reproduce it (weights, an offset, a `subset`, models fitted to different rows, non-default contrasts, a function such as log() redefined when the model was fitted, or an edited extract?). Use the formula interface of pmed(), which fits both models itself (GitHub #209).
+#> ! pmed() cannot use this extract: the outcome model was fitted with weights, as medfit recorded. Only unweighted fits without an offset are supported (the trial counts of a two-column binomial response are weights too). Fit the models again without them (GitHub #209).
 ```
 
 \\P\_{med}\\ for a weighted fit is not supported. The formula interface
@@ -367,6 +363,9 @@ fit_y2 <- lm(Y ~ X + M + M2 + C, data = d)
 ex_par <- extract_mediation(fit_m, model_y = fit_y2, treatment = "X",
                             mediator = c("M", "M2"), mediator_models = list(m2),
                             structure = "parallel", data = d)
+#> Residual covariance of M and M2 not stated: estimated (residual correlation
+#> 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it:
+#> residual_cov = M ~~ M2 (estimate) or M ~~ 0*M2 (zero).
 pmed(ex_par, method = "plugin", seed = 1)@estimate
 #> [1] 0.5836854
 ```
@@ -431,15 +430,6 @@ covers the extraction.
 - [`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
   has no method for `SerialMediationData`, `JointMediationData`,
   `TwoLevelMediationData`, `ClusterMediationData` or a bare `SEMFit`.
-- With the medfit on CRAN (0.21.3),
-  [`extract_mediation()`](https://data-wise.github.io/probmed/dev/reference/extract_mediation.md)
-  stops with “invalid ‘y’ type in ‘x && y’” for a
-  [`glm()`](https://rdrr.io/r/stats/glm.html) mediator model paired with
-  an [`lm()`](https://rdrr.io/r/stats/lm.html) outcome model. medfit
-  0.30.0 accepts the pair. With an earlier version, fit both equations
-  with [`glm()`](https://rdrr.io/r/stats/glm.html), using
-  `family = gaussian` for a continuous variable, or both with
-  [`lm()`](https://rdrr.io/r/stats/lm.html).
 - A treatment-by-mediator interaction in a lavaan or
   [`medfit::fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.html)
   model is not supported.

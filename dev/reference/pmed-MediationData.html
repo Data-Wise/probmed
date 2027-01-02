@@ -35,7 +35,7 @@ matrix passed to lm(contrasts = ) can stop as well."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.13.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.14.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -191,8 +191,8 @@ do (beyond the usual difference between dividing by n and by the degrees of free
 residual variances. It does not find clusters (GitHub #219). For such a model use <code>"parametric_bootstrap"</code> with an
 unstandardized extract.</p></li>
 <li><p><code>"parametric_bootstrap"</code> draws a residual variance with the standard error of the fit, also under a
-label. One that the model fixes stays fixed. That needs a medfit after 0.31.0, which records where the variances are; with an older
-one, or a saved extract, a variance is found by its own name only, such as <code>M~~M</code>, and a label or a fixed value keeps it
+label. One that the model fixes stays fixed. medfit 0.32.0 or later records where the variances are. In an extract saved by an
+older one, a variance is found by its own name only, such as <code>M~~M</code>, and a label or a fixed value keeps it
 fixed, with a warning. The draws do not respect bounds, and other constraints on a variance only approximately. In
 small samples the intervals stay too narrow, because lavaan's variances and standard errors do not count the estimated
 coefficients; use <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits there.</p></li>

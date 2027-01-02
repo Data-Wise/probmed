@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.13.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.14.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -186,8 +186,10 @@ Results saved by versions before 0.9.0 have no <code>evaluator</code>; theirs we
 <code>"mbco"</code> and several mediators. For the parametric bootstrap with one mediator, <code>residual_sd</code> says for each Gaussian
 equation, <code>m</code> and <code>y</code>, whether its residual SD was <code>"drawn"</code> or <code>"fixed"</code> (since 0.13.0). With several mediators,
 <code>diagnostics$parallel</code> says how the residual correlation of the mediators was used: <code>residual_covariance</code> is <code>"data"</code>,
-<code>"stated_zero"</code> (medfit's <code>residual_cov</code> states a 0 for every pair) or <code>"independent"</code> (always for <code>"mbco"</code>; else with the
-<code>reason</code> why the correlation is not available), and <code>draw_matrix</code> names the covariance matrix the default method drew from.</p></dd>
+<code>"model"</code> (the covariances of a lavaan or <code><a href="https://data-wise.github.io/medfit/reference/fit_sem.html" class="external-link">medfit::fit_sem()</a></code> model), <code>"stated_zero"</code> (the model states a 0 for every pair) or
+<code>"independent"</code> (for <code>"mbco"</code> without stated zeros; else with the <code>reason</code> why the correlation is not available), and <code>draw_matrix</code>
+names the covariance matrix the default method drew from. <code>unstated_pairs</code> are the pairs that the model does not mention,
+<code>zero_pairs</code> those it holds at 0, and <code>zero_test_p</code> is the p-value of the test that compares these with the data.</p></dd>
 
 
 <dt id="arg-call">call<a class="anchor" aria-label="anchor" href="#arg-call"></a></dt>

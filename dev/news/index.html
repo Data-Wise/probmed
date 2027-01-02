@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">probmed</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.13.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.14.0.9000</small>
 
     <div class="pm-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/probmed/" aria-label="Release documentation">Release</a>
@@ -78,7 +78,12 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
-<p>Several mediators: P_med follows what your model says about the covariance of the mediators’ residuals, and the output says what was assumed. <strong>Results of some lavaan and <code>fit_sem()</code> models change; the first two points say which. Rerun them.</strong> This needs a medfit after 0.31.0, which records what a model says.</p>
+<p>No changes yet.</p>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.14.0" id="probmed-0140">probmed 0.14.0<a class="anchor" aria-label="anchor" href="#probmed-0140"></a></h2>
+<p>Several mediators: P_med follows what your model says about the covariance of the mediators’ residuals, and the output says what was assumed. <strong>Results of some lavaan and <code>fit_sem()</code> models change. Rerun those with several mediators, with a label on a residual variance, or standardized.</strong></p>
+<p><strong>probmed now needs medfit 0.32.0 or later,</strong> which records what a model says. CRAN has an older medfit. <code><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages()</a></code> from r-universe and <code>pak::pak("Data-Wise/probmed")</code> install the right one; the home page has both commands. Extracts saved by an older medfit still work, without these records.</p>
 <ul><li>
 <strong>A covariance that the model estimates is used (<code>M1 ~~ M2</code>).</strong> Before, <code><a href="../reference/pmed.html">pmed()</a></code> took the residuals as independent, with a warning, whenever least squares did not reproduce the lavaan fit. That happened with <strong>other covariates for each mediator</strong>, missing values (<code>missing = "fiml"</code>), equality constraints, weights, and <code>estimator = "GLS"</code>. In our simulations 95% intervals of P_med held the true value in 87.5% of data sets with other covariates for each mediator (100 rows), and in 71% with missing values; now in 94% to 95% of both. Where such a fit has no line for a pair, the correlation in the data is used, except with missing values.</li>
 <li>
@@ -109,7 +114,7 @@
 <li>
 <code>diagnostics$parallel$residual_covariance</code> has the new value <code>"model"</code>; also new are <code>zero_pairs</code>, <code>zero_test_p</code> and <code>unstated_pairs</code>.</li>
 </ul><div class="section level3">
-<h3 id="known-problems-development-version">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-development-version"></a></h3>
+<h3 id="known-problems-0-14-0">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-0-14-0"></a></h3>
 <ul><li>
 <strong><code>"mbco"</code> with several mediators assumes uncorrelated residuals</strong> and warns when that matters.</li>
 </ul></div>

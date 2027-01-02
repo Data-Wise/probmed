@@ -85,8 +85,8 @@ correlation between mediators can show.
 | a latent variable without indicators of its own that a mediator or the outcome loads on (`F =~ 1*M1 + 1*M2`) | nothing: every method stops, because the residual SDs leave its part out |  |
 
 This is in `@diagnostics$parallel`, and the printed result has a line on
-it. The table needs a medfit after 0.31.0, which records what the model
-says; with an older one a lavaan model counts as saying nothing. medfit
+it. medfit 0.32.0 or later records what the model says; in an extract
+saved by an older one a lavaan model counts as saying nothing. medfit
 itself keeps the 0 that lavaan gives a pair without a line, so its
 interval for the same indirect effect can differ. To have the same in
 both packages, write the line. When the mediators have different
@@ -130,8 +130,8 @@ corrected for that. Where least squares does not reproduce a lavaan fit
 `M1 ~~ M2` with other covariates for each mediator), the draws use the
 covariance matrix of the fit, also for the residual variances and
 covariances. What the model fixes stays fixed. Without medfit's record
-of the variances (0.31.0 or older, saved extracts) the residual SDs and
-the correlation stay fixed, with the warning
+of the variances (an extract saved by 0.31.0 or older) the residual SDs
+and the correlation stay fixed, with the warning
 `probmed_fixed_residual_sd`. Robust, clustered and bootstrap standard
 errors are kept, with a warning.
 
@@ -228,6 +228,7 @@ ex <- extract_mediation(
   mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X, d)),
   structure = "parallel", data = d
 )
+#> Residual covariance of M1 and M2 not stated: estimated (residual correlation -0.02). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it: residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero).
 pmed(ex, method = "plugin")
 #> 
 #> P_med: Probability of Mediated Shift
