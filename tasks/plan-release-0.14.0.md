@@ -13,6 +13,11 @@ CRAN has medfit 0.21.3, so `DESCRIPTION` has `Remotes: Data-Wise/medfit@v0.32.0`
 - [x] Release review (fresh reviewer): PASS, four minor points. Fixed: an outdated list of `diagnostics$parallel`, an older message for standardized extracts, an outdated comment. Accepted: the fixed tag in `Remotes:`.
 - [x] Local release gate (`scripts/release-gate.R` against `main`): passed.
 - [x] medfit 0.32.0 is what `pak`, `remotes` and r-universe install.
-- [ ] Suite with `NOT_CRAN=true` and `rcmdcheck --as-cran` on the final commit.
-- [ ] Release pull request into `main`; hosted checks green; merge.
-- [ ] Tag, GitHub release, live site, clean install, merge back into `dev`.
+- [x] Suite with `NOT_CRAN=true` and medfit 0.32.0 on 86aab020: 1,087 tests, 0 failures, 8 skipped. `rcmdcheck --as-cran`: 0 errors, 0 warnings, 1 note (new submission, `Remotes`).
+- [x] Release pull request into `main` (PR 305); all nine hosted checks green on 86aab020, with medfit 0.32.0 installed from `Remotes:`.
+- [x] Released 2027-01-02 on the author's word: merged as e194b9a2, tag and GitHub release v0.14.0. Live site shows 0.14.0; a clean install from the tag into an empty library brings medfit 0.32.0 and runs.
+
+**For the next version**
+- `"mbco"` with several mediators and correlated residuals.
+- One mediator: a model that gives both residual variances the same label stops by mistake ("duplicate model columns", `R/support-guard.R`).
+- The older drawing code for a medfit without the plot class can go: `DESCRIPTION` requires a medfit that has it.

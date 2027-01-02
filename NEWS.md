@@ -1,3 +1,7 @@
+# probmed (development version)
+
+No changes yet.
+
 # probmed 0.14.0
 
 Several mediators: P_med follows what your model says about the covariance of the mediators' residuals, and the output says what was assumed. **Results of some lavaan and `fit_sem()` models change. Rerun those with several mediators, with a label on a residual variance, or standardized.**
