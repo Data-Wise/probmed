@@ -16,10 +16,10 @@ first two points say which. Rerun them.** This needs a medfit after
   covariates for each mediator**, missing values (`missing = "fiml"`),
   equality constraints, weights, and `estimator = "GLS"`. In our
   simulations 95% intervals of P_med held the true value in 87.5% of
-  data sets with other covariates for each mediator (100 rows), now 92%;
-  and in 71% with missing values, now 92% to 93%. Where such a fit has
-  no line for a pair, the correlation in the data is used, except with
-  missing values.
+  data sets with other covariates for each mediator (100 rows), and in
+  71% with missing values; now in 94% to 95% of both. Where such a fit
+  has no line for a pair, the correlation in the data is used, except
+  with missing values.
 - **A covariance that the model holds at a value is used too.** With
   `M1 ~~ 0*M2` for every pair, P_med and its intervals use uncorrelated
   residuals, as they already do for
@@ -31,10 +31,13 @@ first two points say which. Rerun them.** This needs a medfit after
 - **A model that holds some pairs at a value and does not mention others
   now stops** and names the missing lines. Before, the 0 was ignored
   without a message.
-- **A latent variable behind several mediators now stops**
-  (`F =~ 1*M1 + 1*M2`): the residual SDs of the extract leave its part
-  out, so P_med was wrong, with a warning about something else. Write
-  `M1 ~~ M2` instead.
+- **A latent variable without indicators of its own that a mediator or
+  the outcome loads on now stops** (`F =~ 1*M1 + 1*M2`, `F =~ 1*Y`): the
+  residual SDs of the extract leave its part out, so P_med was wrong. If
+  the latent variable has no other role, leave it out, and for two
+  mediators write `M1 ~~ M2` instead. A latent variable that *predicts*
+  the mediators and has its own indicators (`M1 ~ X + F`) runs, and
+  P_med is then given that variable.
 - A lavaan model without any such line gives the same results as before,
   from the correlation in the data, and the output now always says so.
   medfit keeps lavaan’s 0 there, so its interval for the same indirect
@@ -59,19 +62,37 @@ first two points say which. Rerun them.** This needs a medfit after
   results:** extract without `standardized = TRUE` and multiply the
   contrast by the standard deviation of the treatment. `"plugin"` now
   uses the correlation of the residuals, which repairs a known problem
-  of 0.13.0. A few standardized extracts are not recognized: those of
-  variables that already have a standard deviation of 1, where the two
-  scales agree.
+  of 0.13.0. medfit’s mark decides what is standardized.
+- **Standardized lavaan extracts with one mediator now stop in the
+  default method also when the model’s labels are medfit’s names**
+  (`m_X`, `y_X`, `y_M`); without these labels they stopped already. The
+  intervals were too narrow: 95% intervals held the true value in 90% of
+  400 simulated data sets with a strong effect. Extract without
+  `standardized = TRUE`, as above.
+- **New message for standardized extracts** (class
+  `probmed_standardized_units`): `x_ref` and `x_value` count standard
+  deviations of the treatment, so the default contrast is not one group
+  against the other.
+- **The default method draws the residual variances and covariances of
+  every lavaan and `fit_sem()` fit** that medfit records them for.
+  Intervals of these models change:
+  - several mediators where least squares does not reproduce the fit (as
+    in the first point, or a stated 0 with missing values). The
+    variances stayed fixed before;
+  - a variance with a label, such as `M ~~ v*M`, also with one mediator.
+    It stayed fixed, with a warning. In our simulation of a strong
+    effect with 60 rows, 95% intervals held the true value in 91% of
+    data sets, now 93%.
+  - A variance that the model fixes stays fixed, now without a warning.
+    One on a bound stays fixed with the warning
+    `probmed_fixed_residual_sd`, as do all of these in extracts made
+    with medfit 0.31.0 or older.
 - `diagnostics$parallel$residual_covariance` has the new value
   `"model"`; also new are `zero_pairs`, `zero_test_p` and
   `unstated_pairs`.
 
 ### Known problems
 
-- **Where least squares does not reproduce a lavaan fit, the residual
-  SDs stay fixed** in the draws of the default method, with the warning
-  `probmed_fixed_residual_sd`. The intervals are then a little too
-  narrow for strong effects.
 - **`"mbco"` with several mediators assumes uncorrelated residuals** and
   warns when that matters.
 

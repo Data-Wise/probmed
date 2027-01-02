@@ -205,12 +205,12 @@ stops when it finds one, but it does not find every form of a product
 ## Residual Variances
 
 The parametric bootstrap draws the residual variances with the standard
-errors of the fit, also robust and clustered ones. It finds them by
-their names, `M~~M` and `Y~~Y`. A variance with a label (`M ~~ v*M`) or
-a fixed one (`Y ~~ 1*Y`) stays constant, with a warning. For a fixed
-variance that is right. For a labeled one, compare the interval with
-that of [`lm()`](https://rdrr.io/r/stats/lm.html) fits, if your model is
-an ordinary pair of regressions.
+errors of the fit, also robust and clustered ones. A variance that the
+model fixes (`Y ~~ 1*Y`) stays constant. With medfit 0.31.0 or older,
+[`pmed()`](https://data-wise.github.io/probmed/dev/reference/pmed.md)
+finds a variance by its name only, `M~~M` or `Y~~Y`. A labeled one
+(`M ~~ v*M`) then stays constant too, with a warning, and the interval
+can be too narrow.
 
 In small samples the default intervals of a lavaan fit are too narrow,
 because its residual variances and standard errors do not count the

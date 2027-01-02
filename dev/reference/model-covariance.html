@@ -138,7 +138,8 @@
 the mediators, <code>said</code>, whether the model says something about the pair (a latent cause can, without the line), and <code>held</code>,
 whether it holds the pair at 0 or another number.</p>
 <p><code>.model_covariance()</code>: <code>from_data</code>, or a list like it with <code>recorded = TRUE</code>: the correlation matrix <code>r</code> is the one of the
-record and stays fixed in the draws, which use the covariance matrix of the fit. <code>source</code> is <code>"model"</code>, <code>"data"</code> or <code>"fitted"</code>.</p>
+record, and the draws use the covariance matrix of the fit, also for the covariances where medfit's record has their place
+(<code><a href="residual-sd.html">.draw_recorded_variance()</a></code>). <code>source</code> is <code>"model"</code>, <code>"data"</code> or <code>"fitted"</code>.</p>
 <p><code>.observed_correlation()</code>: a list with <code>r</code> and <code>shared</code> of <code><a href="dot-mediator_correlation.html">.mediator_correlation()</a></code>, or the <code>reason</code> why not.</p>
 <p><code>.standardized_parallel()</code>: <code>TRUE</code> or <code>FALSE</code>.</p>
     </div>
@@ -160,7 +161,7 @@ each pair, where <code>T</code> is the number of residual degrees of freedom tha
 <p><code>.ordinary_errors()</code>: does medfit's record name ordinary standard errors, those that follow from the model? <code>NA</code> without a
 record. Sampling weights and clusters come with robust ones in lavaan. <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits have <code>"n - p"</code> or <code>"model-based"</code>;
 the other labels there are <code>"HC3"</code> and <code>"custom vcov_fun"</code>.</p>
-<p><code>.standardized_parallel()</code> recognizes a standardized lavaan extract with several mediators, until medfit marks it. The record
+<p><code>.standardized_parallel()</code> recognizes a standardized lavaan extract with several mediators. medfit's record (<code>residual_params</code>) says it. Without it: <code>residual_cov</code>
 keeps <code>covariance</code> in the units of the data while the residual SDs are standardized: an exact sign. When no pair has a
 correlation, the <code>a</code> paths and the mediators' residual SDs must be five times closer to least squares on the standardized columns
 than on the columns, and more than 1% away from the latter. What neither shows counts as raw, as with columns that

@@ -125,7 +125,7 @@ medfit after 0.30.0 standardizes the estimates and the covariance matrix too; th
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>With medfit 0.31.0 or later nothing in a standardized extract is mixed, and a one-mediator extract with the labels
-<code>m_X</code> and <code>y_M</code> passes. The methods that refit the data then need <code>.standardized_single()</code>. medfit adds the names
+<code>m_X</code> and <code>y_M</code> passes. <code>.standardized_single()</code> finds it. medfit adds the names
 <code>m_X</code>, <code>y_M</code> and <code>y_X</code> after <code>c_prime</code> to a raw extract only. When the model itself has all three as labels, the
 data decide: are the paths closer to least squares on the columns or on the standardized columns? Not exactly,
 because weights and constraints move them.</p>

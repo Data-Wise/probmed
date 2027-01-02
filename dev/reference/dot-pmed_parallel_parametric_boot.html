@@ -10,13 +10,15 @@ N(estimates, V) and evaluates the closed-form kernel per draw. V comes from
 .parallel_covariance(). The residual variances are drawn too (.draw_mediator_variance()), because P_med of a strong
 effect depends on them about as much as on the paths. With a stated covariance of 0 the matrix has
 zeros between the mediators, except for an SEM with robust or bootstrap standard errors, and each variance gets its own draw
-(.residual_sd_plan()), except for an SEM that least squares does not reproduce, which keeps its own matrix too (.stated_covariance()). Without a
+(.residual_sd_plan()). An SEM that least squares does not reproduce keeps its own matrix, and with medfit's record of the variances
+they are drawn from it together with the paths (.recorded_positions(), .draw_recorded_variance()). Without a
 covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0."><meta property="og:description" content="Draws the structural coefficient block (a_1..a_k, b_1..b_k) from
 N(estimates, V) and evaluates the closed-form kernel per draw. V comes from
 .parallel_covariance(). The residual variances are drawn too (.draw_mediator_variance()), because P_med of a strong
 effect depends on them about as much as on the paths. With a stated covariance of 0 the matrix has
 zeros between the mediators, except for an SEM with robust or bootstrap standard errors, and each variance gets its own draw
-(.residual_sd_plan()), except for an SEM that least squares does not reproduce, which keeps its own matrix too (.stated_covariance()). Without a
+(.residual_sd_plan()). An SEM that least squares does not reproduce keeps its own matrix, and with medfit's record of the variances
+they are drawn from it together with the paths (.recorded_positions(), .draw_recorded_variance()). Without a
 covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0."><meta property="og:image" content="https://data-wise.github.io/probmed/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -95,7 +97,8 @@ covariance, the draws use the extract's matrix, independent residuals and fixed 
 <code><a href="dot-parallel_covariance.html">.parallel_covariance()</a></code>. The residual variances are drawn too (<code><a href="dot-draw_mediator_variance.html">.draw_mediator_variance()</a></code>), because P_med of a strong
 effect depends on them about as much as on the paths. With a stated covariance of 0 the matrix has
 zeros between the mediators, except for an SEM with robust or bootstrap standard errors, and each variance gets its own draw
-(<code><a href="residual-sd.html">.residual_sd_plan()</a></code>), except for an SEM that least squares does not reproduce, which keeps its own matrix too (<code><a href="dot-stated_zero_covariance.html">.stated_covariance()</a></code>). Without a
+(<code><a href="residual-sd.html">.residual_sd_plan()</a></code>). An SEM that least squares does not reproduce keeps its own matrix, and with medfit's record of the variances
+they are drawn from it together with the paths (<code><a href="residual-sd.html">.recorded_positions()</a></code>, <code><a href="residual-sd.html">.draw_recorded_variance()</a></code>). Without a
 covariance, the draws use the extract's matrix, independent residuals and fixed variances, as in 0.12.0.</p>
     </div>
 

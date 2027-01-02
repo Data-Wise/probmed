@@ -10,10 +10,12 @@ because P_med of a strong effect depends on them about as much as on the
 paths. With a stated covariance of 0 the matrix has zeros between the
 mediators, except for an SEM with robust or bootstrap standard errors,
 and each variance gets its own draw
-([`.residual_sd_plan()`](https://data-wise.github.io/probmed/dev/reference/residual-sd.md)),
-except for an SEM that least squares does not reproduce, which keeps its
-own matrix too
-([`.stated_covariance()`](https://data-wise.github.io/probmed/dev/reference/dot-stated_zero_covariance.md)).
+([`.residual_sd_plan()`](https://data-wise.github.io/probmed/dev/reference/residual-sd.md)).
+An SEM that least squares does not reproduce keeps its own matrix, and
+with medfit's record of the variances they are drawn from it together
+with the paths
+([`.recorded_positions()`](https://data-wise.github.io/probmed/dev/reference/residual-sd.md),
+[`.draw_recorded_variance()`](https://data-wise.github.io/probmed/dev/reference/residual-sd.md)).
 Without a covariance, the draws use the extract's matrix, independent
 residuals and fixed variances, as in 0.12.0.
 

@@ -60,9 +60,11 @@ can, without the line), and `held`, whether it holds the pair at 0 or
 another number.
 
 `.model_covariance()`: `from_data`, or a list like it with
-`recorded = TRUE`: the correlation matrix `r` is the one of the record
-and stays fixed in the draws, which use the covariance matrix of the
-fit. `source` is `"model"`, `"data"` or `"fitted"`.
+`recorded = TRUE`: the correlation matrix `r` is the one of the record,
+and the draws use the covariance matrix of the fit, also for the
+covariances where medfit's record has their place
+([`.draw_recorded_variance()`](https://data-wise.github.io/probmed/dev/reference/residual-sd.md)).
+`source` is `"model"`, `"data"` or `"fitted"`.
 
 `.observed_correlation()`: a list with `r` and `shared` of
 [`.mediator_correlation()`](https://data-wise.github.io/probmed/dev/reference/dot-mediator_correlation.md),
@@ -111,10 +113,10 @@ Sampling weights and clusters come with robust ones in lavaan.
 `"custom vcov_fun"`.
 
 `.standardized_parallel()` recognizes a standardized lavaan extract with
-several mediators, until medfit marks it. The record keeps `covariance`
-in the units of the data while the residual SDs are standardized: an
-exact sign. When no pair has a correlation, the `a` paths and the
-mediators' residual SDs must be five times closer to least squares on
-the standardized columns than on the columns, and more than 1% away from
-the latter. What neither shows counts as raw, as with columns that have
-an SD of about 1.
+several mediators. medfit's record (`residual_params`) says it. Without
+it: `residual_cov` keeps `covariance` in the units of the data while the
+residual SDs are standardized: an exact sign. When no pair has a
+correlation, the `a` paths and the mediators' residual SDs must be five
+times closer to least squares on the standardized columns than on the
+columns, and more than 1% away from the latter. What neither shows
+counts as raw, as with columns that have an SD of about 1.

@@ -82,7 +82,7 @@ correlation between mediators can show.
 | nothing for some pairs, and no 0 | the correlation in the data, for all pairs | `"data"` |
 | a 0 or another fixed value for some pairs and nothing for others | nothing: every method stops and names the missing lines |  |
 | nothing, in [`lm()`](https://rdrr.io/r/stats/lm.html) or [`glm()`](https://rdrr.io/r/stats/glm.html) fits | the correlation in the data | `"data"` |
-| a latent variable behind several mediators | nothing: every method stops, because the residual SDs leave its part out |  |
+| a latent variable without indicators of its own that a mediator or the outcome loads on (`F =~ 1*M1 + 1*M2`) | nothing: every method stops, because the residual SDs leave its part out |  |
 
 This is in `@diagnostics$parallel`, and the printed result has a line on
 it. The table needs a medfit after 0.31.0, which records what the model
@@ -128,9 +128,12 @@ share only a part of their degrees of freedom, and the correlation is
 corrected for that. Where least squares does not reproduce a lavaan fit
 (missing values with `missing = "fiml"`, constraints, weights, or
 `M1 ~~ M2` with other covariates for each mediator), the draws use the
-covariance matrix of the fit, and the residual SDs and the correlation
-stay fixed, with the warning `probmed_fixed_residual_sd`. Robust,
-clustered and bootstrap standard errors are kept, with a warning.
+covariance matrix of the fit, also for the residual variances and
+covariances. What the model fixes stays fixed. Without medfit's record
+of the variances (0.31.0 or older, saved extracts) the residual SDs and
+the correlation stay fixed, with the warning
+`probmed_fixed_residual_sd`. Robust, clustered and bootstrap standard
+errors are kept, with a warning.
 
 **When no correlation is available** the residuals are taken as
 uncorrelated, with a warning; the other two methods stop for most of
@@ -181,6 +184,10 @@ bootstrap and `"mbco"` also need models that can be refitted with an
 intercept from the columns of `extract@data`, and stop otherwise (a
 factor covariate, no intercept, a lavaan GLS fit whose residual SDs
 differ); MBCO stops when the outcome model has no treatment term.
+
+A covariate that affects both a mediator and the outcome belongs in both
+models: without it in the outcome model, its effect goes into the `b`
+paths.
 
 A lavaan extract made with `standardized = TRUE` works with `"plugin"`
 only, and the other methods stop (GitHub \#241): in it each path moves

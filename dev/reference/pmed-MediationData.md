@@ -135,14 +135,15 @@ For an extract from lavaan or
   `"parametric_bootstrap"` with an unstandardized extract.
 
 - `"parametric_bootstrap"` draws a residual variance with the standard
-  error of the fit, when the extract has it under its own name, such as
-  `M~~M`. A variance with a label, or one that the model fixes, stays
-  fixed, with a warning; for a fixed one that is right. The draws do not
-  respect bounds, and other constraints on a variance only
-  approximately. In small samples the intervals stay too narrow, because
-  lavaan's variances and standard errors do not count the estimated
-  coefficients; use [`lm()`](https://rdrr.io/r/stats/lm.html) fits
-  there.
+  error of the fit, also under a label. One that the model fixes stays
+  fixed. That needs a medfit after 0.31.0, which records where the
+  variances are; with an older one, or a saved extract, a variance is
+  found by its own name only, such as `M~~M`, and a label or a fixed
+  value keeps it fixed, with a warning. The draws do not respect bounds,
+  and other constraints on a variance only approximately. In small
+  samples the intervals stay too narrow, because lavaan's variances and
+  standard errors do not count the estimated coefficients; use
+  [`lm()`](https://rdrr.io/r/stats/lm.html) fits there.
 
 - `"mbco"` stops when the model fixes one of the two paths, because it
   estimates both.
@@ -151,6 +152,8 @@ For an extract from lavaan or
   \#242).
 
 - A lavaan extract made with `standardized = TRUE` works with `"plugin"`
-  only, because its data and covariance matrix are not standardized;
-  every other method stops (GitHub \#241). For an interval, standardize
-  the columns before fitting the model.
+  only; every other method stops (GitHub \#241), because each
+  standardized path moves together with its residual SD, which the draws
+  do not follow. For the same P_med with an interval, extract without
+  `standardized = TRUE` and multiply the contrast by the SD of the
+  treatment.

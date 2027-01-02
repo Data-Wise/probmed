@@ -80,13 +80,13 @@
 <h2 class="pkg-version" data-toc-text="development version" id="probmed-development-version">probmed (development version)<a class="anchor" aria-label="anchor" href="#probmed-development-version"></a></h2>
 <p>Several mediators: P_med follows what your model says about the covariance of the mediators’ residuals, and the output says what was assumed. <strong>Results of some lavaan and <code>fit_sem()</code> models change; the first two points say which. Rerun them.</strong> This needs a medfit after 0.31.0, which records what a model says.</p>
 <ul><li>
-<strong>A covariance that the model estimates is used (<code>M1 ~~ M2</code>).</strong> Before, <code><a href="../reference/pmed.html">pmed()</a></code> took the residuals as independent, with a warning, whenever least squares did not reproduce the lavaan fit. That happened with <strong>other covariates for each mediator</strong>, missing values (<code>missing = "fiml"</code>), equality constraints, weights, and <code>estimator = "GLS"</code>. In our simulations 95% intervals of P_med held the true value in 87.5% of data sets with other covariates for each mediator (100 rows), now 92%; and in 71% with missing values, now 92% to 93%. Where such a fit has no line for a pair, the correlation in the data is used, except with missing values.</li>
+<strong>A covariance that the model estimates is used (<code>M1 ~~ M2</code>).</strong> Before, <code><a href="../reference/pmed.html">pmed()</a></code> took the residuals as independent, with a warning, whenever least squares did not reproduce the lavaan fit. That happened with <strong>other covariates for each mediator</strong>, missing values (<code>missing = "fiml"</code>), equality constraints, weights, and <code>estimator = "GLS"</code>. In our simulations 95% intervals of P_med held the true value in 87.5% of data sets with other covariates for each mediator (100 rows), and in 71% with missing values; now in 94% to 95% of both. Where such a fit has no line for a pair, the correlation in the data is used, except with missing values.</li>
 <li>
 <strong>A covariance that the model holds at a value is used too.</strong> With <code>M1 ~~ 0*M2</code> for every pair, P_med and its intervals use uncorrelated residuals, as they already do for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits with <code>residual_cov = M1 ~~ 0*M2</code>. A 0 for some pairs beside estimated ones, and a fixed value such as <code>M1 ~~ 0.2*M2</code>, give the P_med of the fitted model. Before, the correlation in the data replaced the 0, or the residuals counted as independent.</li>
 <li>
 <strong>A model that holds some pairs at a value and does not mention others now stops</strong> and names the missing lines. Before, the 0 was ignored without a message.</li>
 <li>
-<strong>A latent variable behind several mediators now stops</strong> (<code>F =~ 1*M1 + 1*M2</code>): the residual SDs of the extract leave its part out, so P_med was wrong, with a warning about something else. Write <code>M1 ~~ M2</code> instead.</li>
+<strong>A latent variable without indicators of its own that a mediator or the outcome loads on now stops</strong> (<code>F =~ 1*M1 + 1*M2</code>, <code>F =~ 1*Y</code>): the residual SDs of the extract leave its part out, so P_med was wrong. If the latent variable has no other role, leave it out, and for two mediators write <code>M1 ~~ M2</code> instead. A latent variable that <em>predicts</em> the mediators and has its own indicators (<code>M1 ~ X + F</code>) runs, and P_med is then given that variable.</li>
 <li>A lavaan model without any such line gives the same results as before, from the correlation in the data, and the output now always says so. medfit keeps lavaan’s 0 there, so its interval for the same indirect effect can differ; write the line, and both agree.</li>
 <li>
 <strong>Notes on a 0 that you state,</strong> in one warning of the class <code>probmed_stated_zero_covariance</code>, also for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits:
@@ -95,14 +95,22 @@
 <li>New class <code>probmed_unchecked_zero_covariance</code>, when the data cannot confirm the 0.</li>
 </ul></li>
 <li>
-<strong>Standardized lavaan extracts with several mediators now stop for every method except <code>"plugin"</code>.</strong> With medfit 0.31.0 the default method ran, but its intervals were too narrow: 88% of them held the true P_med, against 97% for the same data unstandardized. <strong>Rerun such results:</strong> extract without <code>standardized = TRUE</code> and multiply the contrast by the standard deviation of the treatment. <code>"plugin"</code> now uses the correlation of the residuals, which repairs a known problem of 0.13.0. A few standardized extracts are not recognized: those of variables that already have a standard deviation of 1, where the two scales agree.</li>
+<strong>Standardized lavaan extracts with several mediators now stop for every method except <code>"plugin"</code>.</strong> With medfit 0.31.0 the default method ran, but its intervals were too narrow: 88% of them held the true P_med, against 97% for the same data unstandardized. <strong>Rerun such results:</strong> extract without <code>standardized = TRUE</code> and multiply the contrast by the standard deviation of the treatment. <code>"plugin"</code> now uses the correlation of the residuals, which repairs a known problem of 0.13.0. medfit’s mark decides what is standardized.</li>
+<li>
+<strong>Standardized lavaan extracts with one mediator now stop in the default method also when the model’s labels are medfit’s names</strong> (<code>m_X</code>, <code>y_X</code>, <code>y_M</code>); without these labels they stopped already. The intervals were too narrow: 95% intervals held the true value in 90% of 400 simulated data sets with a strong effect. Extract without <code>standardized = TRUE</code>, as above.</li>
+<li>
+<strong>New message for standardized extracts</strong> (class <code>probmed_standardized_units</code>): <code>x_ref</code> and <code>x_value</code> count standard deviations of the treatment, so the default contrast is not one group against the other.</li>
+<li>
+<strong>The default method draws the residual variances and covariances of every lavaan and <code>fit_sem()</code> fit</strong> that medfit records them for. Intervals of these models change:
+<ul><li>several mediators where least squares does not reproduce the fit (as in the first point, or a stated 0 with missing values). The variances stayed fixed before;</li>
+<li>a variance with a label, such as <code>M ~~ v*M</code>, also with one mediator. It stayed fixed, with a warning. In our simulation of a strong effect with 60 rows, 95% intervals held the true value in 91% of data sets, now 93%.</li>
+<li>A variance that the model fixes stays fixed, now without a warning. One on a bound stays fixed with the warning <code>probmed_fixed_residual_sd</code>, as do all of these in extracts made with medfit 0.31.0 or older.</li>
+</ul></li>
 <li>
 <code>diagnostics$parallel$residual_covariance</code> has the new value <code>"model"</code>; also new are <code>zero_pairs</code>, <code>zero_test_p</code> and <code>unstated_pairs</code>.</li>
 </ul><div class="section level3">
 <h3 id="known-problems-development-version">Known problems<a class="anchor" aria-label="anchor" href="#known-problems-development-version"></a></h3>
 <ul><li>
-<strong>Where least squares does not reproduce a lavaan fit, the residual SDs stay fixed</strong> in the draws of the default method, with the warning <code>probmed_fixed_residual_sd</code>. The intervals are then a little too narrow for strong effects.</li>
-<li>
 <strong><code>"mbco"</code> with several mediators assumes uncorrelated residuals</strong> and warns when that matters.</li>
 </ul></div>
 </div>
