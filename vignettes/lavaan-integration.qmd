@@ -178,9 +178,8 @@ form of a product (GitHub #219; see `` ?`pmed-formula` ``).
 ## Residual Variances
 
 The parametric bootstrap draws the residual variances with the standard errors of the fit, also robust and clustered ones.
-It finds them by their names, `M~~M` and `Y~~Y`. A variance with a label (`M ~~ v*M`) or a fixed one (`Y ~~ 1*Y`) stays constant,
-with a warning. For a fixed variance that is right. For a labeled one, compare the interval with that of `lm()` fits, if your model is an
-ordinary pair of regressions.
+A variance that the model fixes (`Y ~~ 1*Y`) stays constant. With medfit 0.31.0 or older, `pmed()` finds a variance by its name only,
+`M~~M` or `Y~~Y`. A labeled one (`M ~~ v*M`) then stays constant too, with a warning, and the interval can be too narrow.
 
 In small samples the default intervals of a lavaan fit are too narrow, because its residual variances and standard errors do not
 count the estimated coefficients. In our simulations with a strong effect, 95% intervals held the true value in 94% of data

@@ -439,16 +439,17 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   do (beyond the usual difference between dividing by n and by the degrees of freedom), for example with sampling weights or with fixed intercepts, paths or
 #'   residual variances. It does not find clusters (GitHub #219). For such a model use `"parametric_bootstrap"` with an
 #'   unstandardized extract.
-#' * `"parametric_bootstrap"` draws a residual variance with the standard error of the fit, when the extract has it under
-#'   its own name, such as `M~~M`. A variance with a label, or one that the model fixes, stays fixed, with a warning; for a
-#'   fixed one that is right. The draws do not respect bounds, and other constraints on a variance only approximately. In
+#' * `"parametric_bootstrap"` draws a residual variance with the standard error of the fit, also under a
+#'   label. One that the model fixes stays fixed. That needs a medfit after 0.31.0, which records where the variances are; with an older
+#'   one, or a saved extract, a variance is found by its own name only, such as `M~~M`, and a label or a fixed value keeps it
+#'   fixed, with a warning. The draws do not respect bounds, and other constraints on a variance only approximately. In
 #'   small samples the intervals stay too narrow, because lavaan's variances and standard errors do not count the estimated
 #'   coefficients; use `lm()` fits there.
 #' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).
-#' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, because its
-#'   data and covariance matrix are not standardized; every other method stops
-#'   (GitHub #241). For an interval, standardize the columns before fitting the model.
+#' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only; every other method stops (GitHub #241),
+#'   because each standardized path moves together with its residual SD, which the draws do not follow. For the same P_med with an interval,
+#'   extract without `standardized = TRUE` and multiply the contrast by the SD of the treatment.
 #'
 #' @name pmed-MediationData
 S7::method(pmed, medfit::MediationData) <- function(object,
@@ -585,7 +586,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' | nothing for some pairs, and no 0 | the correlation in the data, for all pairs | `"data"` |
 #' | a 0 or another fixed value for some pairs and nothing for others | nothing: every method stops and names the missing lines | |
 #' | nothing, in `lm()` or `glm()` fits | the correlation in the data | `"data"` |
-#' | a latent variable behind several mediators | nothing: every method stops, because the residual SDs leave its part out | |
+#' | a latent variable without indicators of its own that a mediator or the outcome loads on (`F =~ 1*M1 + 1*M2`) | nothing: every method stops, because the residual SDs leave its part out | |
 #'
 #' This is in `@diagnostics$parallel`, and the printed result has a line on it. The table needs a medfit after 0.31.0, which records
 #' what the model says; with an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
@@ -613,7 +614,9 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' residual variances. With other covariates in each mediator model, the residuals share only a part of their degrees of
 #' freedom, and the correlation is corrected for that. Where least squares does not reproduce a lavaan fit (missing values with
 #' `missing = "fiml"`, constraints, weights, or `M1 ~~ M2` with other covariates for each mediator), the draws use the covariance matrix
-#' of the fit, and the residual SDs and the correlation stay fixed, with the warning `probmed_fixed_residual_sd`. Robust, clustered and bootstrap standard
+#' of the fit, also for the residual variances and covariances. What the model fixes stays fixed. Without medfit's record of the
+#' variances (0.31.0 or older, saved extracts) the residual SDs and the correlation stay fixed, with the warning
+#' `probmed_fixed_residual_sd`. Robust, clustered and bootstrap standard
 #' errors are kept, with a warning.
 #'
 #' **When no correlation is available** the residuals are taken as uncorrelated, with a warning; the other two methods stop for most of these models,
@@ -650,6 +653,9 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' intercept from the columns of `extract@data`, and stop otherwise (a factor covariate, no
 #' intercept, a lavaan GLS fit whose residual SDs differ); MBCO stops when the outcome model
 #' has no treatment term.
+#'
+#' A covariate that affects both a mediator and the outcome belongs in both models: without it in the outcome model, its
+#' effect goes into the `b` paths.
 #'
 #' A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, and the other
 #' methods stop (GitHub #241): in it each path moves together with its residual SD, which the draws do not follow, so the intervals were too narrow.

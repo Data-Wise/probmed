@@ -58,20 +58,36 @@ NULL
 #'   residual SDs leave that part out, so P_med would be wrong. The record's `reason` names it.
 #' @keywords internal
 .latent_covariance_stop <- function(extract) {
-  pairs <- .covariance_record(extract)
+  record <- .residual_params(extract)
+  if (!is.null(record)) {
+    tab <- record$table
+    hit <- tab[tab$latent & (tab$lhs == tab$rhs), ]
+    if (!NROW(hit)) return(invisible(NULL))
+    # Of two mediators: a covariance of a mediator and the outcome is not identified beside the path.
+    several <- tab[tab$latent & tab$lhs != tab$rhs & tab$rhs != extract@outcome, ]
+    stop(structure(class = c("probmed_latent_covariance", "error", "condition"), list(message = paste0(
+      "In this model latent variables add to the residual variance of ", paste0("`", hit$lhs, "`", collapse = ", "),
+      ". The extract's residual SDs do not include that part, so P_med would be wrong. If a latent variable has no other role in the ",
+      "model, leave it out", if (NROW(several)) {
+        paste0(" and write the residual covariance instead, as in `", several$lhs[1L], " ~~ ", several$rhs[1L], "`")
+      }, "."
+    ), call = NULL)))
+  }
+  pairs <- if (S7::S7_inherits(extract, medfit::ParallelMediationData)) .covariance_record(extract)
   hit <- if (!is.null(pairs)) pairs[grepl("latent variables add", pairs$reason), ]
   if (!NROW(hit)) return(invisible(NULL))
   stop(structure(class = c("probmed_latent_covariance", "error", "condition"), list(message = paste0(
     "In this model latent variables add to the residual covariance of ", paste0("`", .pair_lines(hit), "`", collapse = ", "),
-    ". The extract's residual SDs do not include them, so P_med would be wrong. Write the covariance of the mediators instead of the ",
-    "latent variable, as in `", .pair_lines(hit[1L, ]), "`."
+    ". The extract's residual SDs do not include them, so P_med would be wrong. If a latent variable has no other role in the model, ",
+    "write the covariance of the mediators instead, as in `", .pair_lines(hit[1L, ]), "`."
   ), call = NULL)))
 }
 
 #' @rdname model-covariance
 #' @param from_data From `.parallel_covariance()`.
 #' @return `.model_covariance()`: `from_data`, or a list like it with `recorded = TRUE`: the correlation matrix `r` is the one of the
-#'   record and stays fixed in the draws, which use the covariance matrix of the fit. `source` is `"model"`, `"data"` or `"fitted"`.
+#'   record, and the draws use the covariance matrix of the fit, also for the covariances where medfit's record has their place
+#'   (`.draw_recorded_variance()`). `source` is `"model"`, `"data"` or `"fitted"`.
 #' @keywords internal
 .model_covariance <- function(extract, from_data) {
   pairs <- .covariance_record(extract)
@@ -151,7 +167,7 @@ NULL
 }
 
 #' @rdname model-covariance
-#' @details `.standardized_parallel()` recognizes a standardized lavaan extract with several mediators, until medfit marks it. The record
+#' @details `.standardized_parallel()` recognizes a standardized lavaan extract with several mediators. medfit's record (`residual_params`) says it. Without it: `residual_cov`
 #'   keeps `covariance` in the units of the data while the residual SDs are standardized: an exact sign. When no pair has a
 #'   correlation, the `a` paths and the mediators' residual SDs must be five times closer to least squares on the standardized columns
 #'   than on the columns, and more than 1% away from the latter. What neither shows counts as raw, as with columns that
@@ -159,6 +175,8 @@ NULL
 #' @return `.standardized_parallel()`: `TRUE` or `FALSE`.
 #' @keywords internal
 .standardized_parallel <- function(extract) {
+  record <- .residual_params(extract)
+  if (!is.null(record)) return(record$standardized)
   pairs <- .covariance_record(extract)
   some <- if (!is.null(pairs)) pairs[is.finite(pairs$correlation) & pairs$correlation != 0 & is.finite(pairs$covariance), ]
   if (NROW(some)) {
@@ -179,8 +197,11 @@ NULL
   }, numeric(4)))), error = function(e) NULL)
   if (is.null(units) || !all(is.finite(units))) return(FALSE)
   given <- rbind(extract@a_paths, extract@sigma_mediators)
-  # The paths of the columns to the last digits: raw, whatever the residual SDs are, which a model can fix.
-  if (max(abs(given[1L, ] - units[1L, ])) <= 1e-6 * max(abs(units[1L, ]))) return(FALSE)
+  # The paths of the columns to the last digits: raw, even with residual SDs that the model fixes. Columns that share one SD, such as
+  # T scores, have the same paths on both scales, and then the residual SDs must be the standardized ones.
+  if (max(abs(given[1L, ] - units[1L, ])) <= 1e-6 * max(abs(units[1L, ]))) {
+    return(max(abs(given[2L, ] - units[2L, ])) > 0.01 * max(units[2L, ]) && max(abs(given - units[3:4, ])) <= 1e-4)
+  }
   off <- function(rows) max(abs(given - units[rows, ])) / max(abs(units[rows, ]))
   off(1:2) > 0.01 && off(3:4) < off(1:2) / 5
 }

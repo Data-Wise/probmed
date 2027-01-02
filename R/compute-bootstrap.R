@@ -238,7 +238,7 @@
   if (any(!is.finite(boot_estimates)) || any(!is.finite(a_s * b_s))) {
     stop("Parametric bootstrap produced a non-finite draw.", call. = FALSE)
   }
-  .fixed_residual_sd_warning(plan, .is_sem_extract(extract))
+  .fixed_residual_sd_warning(plan, .is_sem_extract(extract), !is.null(.residual_params(extract)))
   # Compute confidence interval
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2), na.rm = TRUE)

@@ -342,6 +342,7 @@ test_that("a standardized extract with a labeled residual variance stops (#241)"
                  if (medfit_stops_first()) "no coefficient named `m_X`" else "standardized coefficients", info = m)
   }
   # Without the raw paths and the labels, the missing `m_X` still shows it.
+  ext <- rp_without(ext)
   keep <- !grepl("~|^v[my]$", names(ext@estimates))
   S7::props(ext) <- list(estimates = ext@estimates[keep], vcov = ext@vcov[keep, keep], data = NULL)
   expect_error(.sem_standardized_stop(ext, "parametric_bootstrap"), "no coefficient named `m_X`")
@@ -618,17 +619,17 @@ test_that("weights that change the residual SDs and not the paths are reported",
   expect_match(.sem_refit_note(edited, design, 0, 1), "refit gives a = ")
 })
 
-test_that("a standardized extract that medfit 0.31.0 makes consistent stops for the methods that refit the data", {
+test_that("a standardized extract that medfit 0.31.0 makes consistent stops for every method but the plug-in", {
   skip_if_not_installed("lavaan")
   skip_if_not(medfit_stops_first(), "this medfit keeps the raw covariance matrix")
   model <- "M ~ m_X*X\nY ~ y_M*M + y_X*X"
   d <- sem_data()
   d$X <- 10 * d$X
   std <- sem_extract(model, d, standardized = TRUE)
-  for (m in c("nonparametric_bootstrap", "mbco", "model_bootstrap")) {
+  for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
     expect_error(sem_pmed(std, method = m, n_boot = 5, seed = 1), "standardized", info = m)
   }
-  expect_no_error(sem_pmed(std, n_boot = 5, seed = 1))
+  expect_no_error(sem_pmed(std, method = "plugin", seed = 1))
   # A direct path of 0, a covariate in one equation only, sampling weights.
   d$w <- rep(1:2, 200)
   for (m in c("M ~ m_X*X\nY ~ y_M*M + 0*X", "M ~ m_X*X\nY ~ y_M*M", "M ~ m_X*X\nY ~ y_M*M + y_X*X + C")) {
@@ -648,7 +649,7 @@ test_that("a standardized extract that medfit 0.31.0 makes consistent stops for 
   raw <- sem_extract("M ~ X\nY ~ M + 0*X", data.frame(X, M, Y))
   expect_no_error(sem_pmed(raw, method = "nonparametric_bootstrap", n_boot = 5, seed = 1))
   # Raw extracts run, also of data that are standardized already.
-  for (x in list(d, as.data.frame(scale(d)))) for (m in c("nonparametric_bootstrap", "model_bootstrap")) {
+  for (x in list(d, as.data.frame(scale(d)))) for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "model_bootstrap")) {
     expect_no_error(sem_pmed(sem_extract(model, x), method = m, n_boot = 5, seed = 1))
   }
 })
@@ -657,9 +658,14 @@ test_that("a label that names another parameter is not used as a path", {
   skip_if_not_installed("lavaan")
   d <- sem_data()
   for (model in c("M ~ X + m_X*C\nY ~ y_M*M + y_X*X + C", "M ~ m_X*X + C\nY ~ M + y_X*X + y_M*C")) {
-    std <- sem_extract(model, d, standardized = TRUE)
+    # A medfit after 0.31.0 stops at the extraction.
+    std <- tryCatch(sem_extract(model, d, standardized = TRUE), error = identity)
+    if (inherits(std, "error")) {
+      expect_match(conditionMessage(std), "is not the path medfit reports", fixed = TRUE)
+      next
+    }
     expect_error(sem_pmed(std, n_boot = 5, seed = 1), if (medfit_stops_first()) "names another parameter" else "standardized coefficients")
   }
   good <- sem_extract("M ~ m_X*X + C\nY ~ y_M*M + y_X*X + C", d, standardized = TRUE)
-  if (medfit_stops_first()) expect_no_error(sem_pmed(good, n_boot = 5, seed = 1))
+  if (medfit_stops_first()) expect_error(sem_pmed(good, n_boot = 5, seed = 1), "without `standardized = TRUE`", fixed = TRUE)
 })

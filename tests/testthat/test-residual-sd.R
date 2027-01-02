@@ -229,8 +229,11 @@ test_that("an SEM draw is the chi-square value at the quantile of its normal dra
   expect_equal(.chisq_quantile(c(-1, 0, 2), 60), stats::qchisq(stats::pnorm(c(-1, 0, 2)), 60) / 60, tolerance = 1e-10)
 })
 
-test_that("a variance that the name does not show stays fixed, and the other is drawn", {
+test_that("a variance that the name does not show stays fixed without medfit's record, and the other is drawn", {
   skip_if_not_installed("lavaan")
+  # With the record: test-residual-params.R.
+  with_record <- rs_sem
+  rs_sem <- function(...) rp_without(with_record(...))
   expect_identical(rs_plan(rs_sem("Y ~~ 1*Y"), "status"), rs_y_fixed)
   expect_identical(rs_plan(rs_sem("Y ~~ 1*Y", source = "medfit"), "status"), rs_y_fixed)
   expect_identical(rs_plan(rs_sem("M ~~ v*M"), "status"), c(m = "fixed", y = "drawn"))

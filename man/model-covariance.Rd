@@ -48,7 +48,8 @@ the mediators, \code{said}, whether the model says something about the pair (a l
 whether it holds the pair at 0 or another number.
 
 \code{.model_covariance()}: \code{from_data}, or a list like it with \code{recorded = TRUE}: the correlation matrix \code{r} is the one of the
-record and stays fixed in the draws, which use the covariance matrix of the fit. \code{source} is \code{"model"}, \code{"data"} or \code{"fitted"}.
+record, and the draws use the covariance matrix of the fit, also for the covariances where medfit's record has their place
+(\code{.draw_recorded_variance()}). \code{source} is \code{"model"}, \code{"data"} or \code{"fitted"}.
 
 \code{.observed_correlation()}: a list with \code{r} and \code{shared} of \code{.mediator_correlation()}, or the \code{reason} why not.
 
@@ -83,7 +84,7 @@ each pair, where \code{T} is the number of residual degrees of freedom that the 
 record. Sampling weights and clusters come with robust ones in lavaan. \code{lm()} and \code{glm()} fits have \code{"n - p"} or \code{"model-based"};
 the other labels there are \code{"HC3"} and \code{"custom vcov_fun"}.
 
-\code{.standardized_parallel()} recognizes a standardized lavaan extract with several mediators, until medfit marks it. The record
+\code{.standardized_parallel()} recognizes a standardized lavaan extract with several mediators. medfit's record (\code{residual_params}) says it. Without it: \code{residual_cov}
 keeps \code{covariance} in the units of the data while the residual SDs are standardized: an exact sign. When no pair has a
 correlation, the \code{a} paths and the mediators' residual SDs must be five times closer to least squares on the standardized columns
 than on the columns, and more than 1\% away from the latter. What neither shows counts as raw, as with columns that
