@@ -440,8 +440,8 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   residual variances. It does not find clusters (GitHub #219). For such a model use `"parametric_bootstrap"` with an
 #'   unstandardized extract.
 #' * `"parametric_bootstrap"` draws a residual variance with the standard error of the fit, also under a
-#'   label. One that the model fixes stays fixed. That needs a medfit after 0.31.0, which records where the variances are; with an older
-#'   one, or a saved extract, a variance is found by its own name only, such as `M~~M`, and a label or a fixed value keeps it
+#'   label. One that the model fixes stays fixed. medfit 0.32.0 or later records where the variances are. In an extract saved by an
+#'   older one, a variance is found by its own name only, such as `M~~M`, and a label or a fixed value keeps it
 #'   fixed, with a warning. The draws do not respect bounds, and other constraints on a variance only approximately. In
 #'   small samples the intervals stay too narrow, because lavaan's variances and standard errors do not count the estimated
 #'   coefficients; use `lm()` fits there.
@@ -588,8 +588,8 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' | nothing, in `lm()` or `glm()` fits | the correlation in the data | `"data"` |
 #' | a latent variable without indicators of its own that a mediator or the outcome loads on (`F =~ 1*M1 + 1*M2`) | nothing: every method stops, because the residual SDs leave its part out | |
 #'
-#' This is in `@diagnostics$parallel`, and the printed result has a line on it. The table needs a medfit after 0.31.0, which records
-#' what the model says; with an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
+#' This is in `@diagnostics$parallel`, and the printed result has a line on it. medfit 0.32.0 or later records
+#' what the model says; in an extract saved by an older one a lavaan model counts as saying nothing. medfit itself keeps the 0 that lavaan gives a pair
 #' without a line, so its interval for the same indirect effect can differ. To have the same in both packages, write the line. When the
 #' mediators have different covariates or the paths are constrained, lavaan estimated the paths under that 0, and P_med joins them with
 #' a correlation from the data.
@@ -615,7 +615,7 @@ S7::method(pmed, medfit::InteractionMediationData) <- function(object,
 #' freedom, and the correlation is corrected for that. Where least squares does not reproduce a lavaan fit (missing values with
 #' `missing = "fiml"`, constraints, weights, or `M1 ~~ M2` with other covariates for each mediator), the draws use the covariance matrix
 #' of the fit, also for the residual variances and covariances. What the model fixes stays fixed. Without medfit's record of the
-#' variances (0.31.0 or older, saved extracts) the residual SDs and the correlation stay fixed, with the warning
+#' variances (an extract saved by 0.31.0 or older) the residual SDs and the correlation stay fixed, with the warning
 #' `probmed_fixed_residual_sd`. Robust, clustered and bootstrap standard
 #' errors are kept, with a warning.
 #'

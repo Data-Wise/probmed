@@ -40,17 +40,13 @@ level's mediator, and those under the other's. "If the two draws are correlated"
 dependence beyond the covariates. A2 and A5 are assumptions of the P_med paper; the article
 "Sensitivity analysis" and \code{\link[=pmed_probability_sensitivity]{pmed_probability_sensitivity()}} explain them.
 
-With medfit 0.28.0 or later, the colors of the contour plot cover the range of most cells, because the corner where both
+The colors of the contour plot cover the range of most cells, because the corner where both
 correlations are 1 has \code{P_med} 1 or 0. A note under the plot gives the full range.
 }
 
 \section{Drawing with medfit}{
 
-With medfit 0.28.0 or later, which is on GitHub but not yet on CRAN, both functions draw through
-medfit's plot class. \code{autoplot()} needs it. With an older medfit, \code{plot()} uses its earlier
-drawing: the same numbers and titles, with gray lines instead of a color scale in the contour plot.
-To install it: \code{remotes::install_github("data-wise/medfit@v0.28.0")}, then restart R. The Data-Wise
-r-universe also has a medfit with the plot class.
+Both functions draw through medfit's plot class.
 
 Medfit's drawing stops with a message when the notes under the plot do not fit, for example in a figure
 less than 3 inches high. Use a taller figure.

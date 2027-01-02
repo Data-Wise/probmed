@@ -1,6 +1,12 @@
 # probmed (development version)
 
-Several mediators: P_med follows what your model says about the covariance of the mediators' residuals, and the output says what was assumed. **Results of some lavaan and `fit_sem()` models change; the first two points say which. Rerun them.** This needs a medfit after 0.31.0, which records what a model says.
+No changes yet.
+
+# probmed 0.14.0
+
+Several mediators: P_med follows what your model says about the covariance of the mediators' residuals, and the output says what was assumed. **Results of some lavaan and `fit_sem()` models change. Rerun those with several mediators, with a label on a residual variance, or standardized.**
+
+**probmed now needs medfit 0.32.0 or later,** which records what a model says. CRAN has an older medfit. `install.packages()` from r-universe and `pak::pak("Data-Wise/probmed")` install the right one; the home page has both commands. Extracts saved by an older medfit still work, without these records.
 
 * **A covariance that the model estimates is used (`M1 ~~ M2`).** Before, `pmed()` took the residuals as independent, with a warning, whenever least squares did not reproduce the lavaan fit. That happened with **other covariates for each mediator**, missing values (`missing = "fiml"`), equality constraints, weights, and `estimator = "GLS"`. In our simulations 95% intervals of P_med held the true value in 87.5% of data sets with other covariates for each mediator (100 rows), and in 71% with missing values; now in 94% to 95% of both. Where such a fit has no line for a pair, the correlation in the data is used, except with missing values.
 * **A covariance that the model holds at a value is used too.** With `M1 ~~ 0*M2` for every pair, P_med and its intervals use uncorrelated residuals, as they already do for `lm()` fits with `residual_cov = M1 ~~ 0*M2`. A 0 for some pairs beside estimated ones, and a fixed value such as `M1 ~~ 0.2*M2`, give the P_med of the fitted model. Before, the correlation in the data replaced the 0, or the residuals counted as independent.

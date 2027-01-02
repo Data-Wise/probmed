@@ -278,9 +278,6 @@ res_sem@diagnostics$refit_reason
   yourself, such as `XC <- X * C`, is not found and can give a wrong $P_{med}$.
 - `pmed()` has no method for `SerialMediationData`, `JointMediationData`, `TwoLevelMediationData`,
   `ClusterMediationData` or a bare `SEMFit`.
-- With the medfit on CRAN (0.21.3), `extract_mediation()` stops with "invalid 'y' type in 'x && y'" for a `glm()` mediator model
-  paired with an `lm()` outcome model. medfit 0.30.0 accepts the pair. With an earlier version, fit both equations with `glm()`,
-  using `family = gaussian` for a continuous variable, or both with `lm()`.
 - A treatment-by-mediator interaction in a lavaan or `medfit::fit_sem()` model is not supported.
 - Parallel mediation supports Gaussian mediators and a Gaussian outcome only; a binary parallel extract
   stops. So does one with a transformed treatment or a treatment interaction in a mediator model, a transformed

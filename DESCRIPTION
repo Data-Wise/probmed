@@ -1,6 +1,6 @@
 Package: probmed
 Title: Probabilistic Effect Sizes for Causal Mediation Analysis
-Version: 0.13.0.9000
+Version: 0.14.0.9000
 Authors@R: person(given = "Davood", family = "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -37,10 +37,12 @@ Config/testthat/edition: 3
 Imports:
     grDevices,
     graphics,
-    medfit (>= 0.21.3),
+    medfit (>= 0.32.0),
     methods,
     S7 (>= 0.2.1),
     stats,
     utils
 VignetteBuilder: knitr, quarto
+Remotes:
+    Data-Wise/medfit@v0.32.0
 Config/roxygen2/version: 8.1.2

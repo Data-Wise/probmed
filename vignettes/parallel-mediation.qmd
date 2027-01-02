@@ -114,7 +114,7 @@ Whether the residuals covary is your decision when you write the model. `pmed()`
 | nothing, in a lavaan or an `lm()` model | the correlation in the data |
 | a 0 for some pairs, nothing for others | nothing: `pmed()` stops and names the missing lines |
 
-This needs a medfit after 0.31.0. For a lavaan model without the line, medfit keeps lavaan's 0 and `pmed()` uses the data, so their intervals for the same indirect effect can differ. Write
+For a lavaan model without the line, medfit keeps lavaan's 0 and `pmed()` uses the data, so their intervals for the same indirect effect can differ. Write
 the line, and they agree. The default method also uses the correlation when it draws the $a$ paths. Versions before 0.13.0 treated the residuals as independent.
 
 This matters. The true value was in this share of the 95% intervals of the default method

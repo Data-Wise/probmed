@@ -248,7 +248,7 @@
 
 #' medfit's plot class, or `NULL` if the loaded medfit has none
 #'
-#' Looked up at run time, because CRAN's medfit does not export it.
+#' Looked up at run time: medfit has it since 0.28.0, and CRAN's medfit does not.
 #' @keywords internal
 .pps_medfit_class <- function() {
   if (package_version(getNamespaceVersion("medfit")) < "0.28.0" ||
