@@ -80,7 +80,7 @@ The diagnostics have the p-value of the test and the pairs it covers.
     - no correlation other than 0: the `a` paths and the mediators' residual SDs are five times closer to least squares on the standardized columns than on the columns, and more than 1% away from the latter. The outcome equation is not used: lavaan standardizes `Y` by the SD that the model implies, which a 0 between
       correlated mediators changes. (Changed in the build; the draft asked for exact agreement, which found only 3% to 16%.)
 - **Tried with 600 raw and 600 standardized extracts** of models without any covariance, 50 or 100 rows: no raw one stopped. Found: 88% to 100% with FIML, equal paths and complete data; 27% with weights, 50 rows and no effects; 0% to 58% for columns that have an SD of 1 already, where the two scales nearly agree. medfit's planned flag closes the gap.
-- One mediator keeps its present rules, labels included.
+- One mediator keeps its present rules, labels included. (Changed by the author in the last section: a stop.)
 
 **8. medfit.** `DESCRIPTION` requires the first medfit release with the record, once it is published. Reading stays guarded, because saved extracts can lack it.
 
@@ -170,5 +170,4 @@ medfit's dev has `residual_params` since `eae12dc0` (its ADR, RC-25 to RC-27): `
 - **Coverage,** 1,500 data sets, 1,000 draws, strong effects, the same data with and without the record: other covariates for each mediator, 100 rows, 94.5% (93.5%); FIML, 200 rows, 94.3% (92.9%); zeros stated, FIML, 150 rows, 95.1% (94.2%); one mediator with labeled variances, 60 rows, 93.1% (90.9%).
 - **Coverage with a pair left out:** three mediators, other covariates, 100 rows, only `M1 ~~ M2` in the model: 90.6%, before 88.7%. The fit's standard errors assume a 0 for the other pairs; `probmed_unstated_covariance` says so, in 97% of these data sets. With every pair stated: 95% of 300 data sets.
 - **Review** (fresh reviewer): the calculation held. Fixed: a suggestion to write `M1 ~~ Y`, which is not identified; no warning for a covariance on its bound.
-- **Open, for the author:** a standardized extract of one mediator whose labels are medfit's names (`m_X`, `y_X`, `y_M`) still runs with the default method, by the decision that one mediator keeps its rules. Its 95% intervals held the true value in 90% of 400 data sets with a strong effect.
-
+- **Standardized extracts of one mediator stop for every method but `"plugin"`,** also when the model's labels are medfit's names (`m_X`, `y_X`, `y_M`). Before, the default method ran, and its 95% intervals held the true value in 90% of 400 data sets with a strong effect. Decided by the author on 2027-01-01, for extracts with and without the record.

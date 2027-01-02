@@ -447,9 +447,9 @@ S7::method(pmed, S7::class_formula) <- function(object,  # formula_y
 #'   coefficients; use `lm()` fits there.
 #' * `"mbco"` stops when the model fixes one of the two paths, because it estimates both.
 #' * `"model_bootstrap"` stops when the model has covariates (GitHub #242).
-#' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only, because its
-#'   data and covariance matrix are not standardized; every other method stops
-#'   (GitHub #241). For an interval, standardize the columns before fitting the model.
+#' * A lavaan extract made with `standardized = TRUE` works with `"plugin"` only; every other method stops (GitHub #241),
+#'   because each standardized path moves together with its residual SD, which the draws do not follow. For the same P_med with an interval,
+#'   extract without `standardized = TRUE` and multiply the contrast by the SD of the treatment.
 #'
 #' @name pmed-MediationData
 S7::method(pmed, medfit::MediationData) <- function(object,

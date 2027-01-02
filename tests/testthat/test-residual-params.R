@@ -33,6 +33,26 @@ test_that("medfit's mark decides whether an extract is standardized", {
   expect_no_error(mc_quiet(rp_one(z, lab), method = "nonparametric_bootstrap", n_boot = 20, seed = 1))
 })
 
+test_that("one mediator: a standardized extract stops under medfit's names as labels too, and the advice gives the same P_med", {
+  rp_skip()
+  d <- mc_data(k = 2)
+  lab <- "M1 ~ m_X*X\nY ~ y_X*X + y_M1*M1"
+  std <- rp_one(d, lab, standardized = TRUE)
+  raw <- rp_one(d, lab)
+  for (ex in list(std, rp_without(std))) {
+    for (m in c("parametric_bootstrap", "nonparametric_bootstrap", "mbco", "model_bootstrap")) {
+      expect_error(suppressMessages(pmed(ex, method = m, n_boot = 5)), "without `standardized = TRUE`", fixed = TRUE, info = m)
+    }
+  }
+  sd_n <- sqrt(mean((d$X - mean(d$X))^2))
+  expect_equal(suppressMessages(mc_quiet(std, method = "plugin"))@estimate,
+               mc_quiet(raw, method = "plugin", x_ref = 0, x_value = sd_n)@estimate, tolerance = 1e-6)
+  # Raw extracts with these labels run, also of z scores.
+  for (ex in list(raw, rp_without(raw), rp_without(rp_one(as.data.frame(scale(d)), lab)))) {
+    expect_no_error(mc_quiet(ex, n_boot = 5, seed = 1))
+  }
+})
+
 test_that("a standardized extract says that the contrast is in standard deviations", {
   rp_skip()
   d <- mc_data(k = 2)

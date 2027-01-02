@@ -32,7 +32,7 @@ medfit after 0.30.0 standardizes the estimates and the covariance matrix too; th
 }
 \details{
 With medfit 0.31.0 or later nothing in a standardized extract is mixed, and a one-mediator extract with the labels
-\code{m_X} and \code{y_M} passes. The methods that refit the data then need \code{.standardized_single()}. medfit adds the names
+\code{m_X} and \code{y_M} passes. \code{.standardized_single()} finds it. medfit adds the names
 \code{m_X}, \code{y_M} and \code{y_X} after \code{c_prime} to a raw extract only. When the model itself has all three as labels, the
 data decide: are the paths closer to least squares on the columns or on the standardized columns? Not exactly,
 because weights and constraints move them.

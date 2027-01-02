@@ -112,8 +112,8 @@ small samples the intervals stay too narrow, because lavaan's variances and stan
 coefficients; use \code{lm()} fits there.
 \item \code{"mbco"} stops when the model fixes one of the two paths, because it estimates both.
 \item \code{"model_bootstrap"} stops when the model has covariates (GitHub #242).
-\item A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only, because its
-data and covariance matrix are not standardized; every other method stops
-(GitHub #241). For an interval, standardize the columns before fitting the model.
+\item A lavaan extract made with \code{standardized = TRUE} works with \code{"plugin"} only; every other method stops (GitHub #241),
+because each standardized path moves together with its residual SD, which the draws do not follow. For the same P_med with an interval,
+extract without \code{standardized = TRUE} and multiply the contrast by the SD of the treatment.
 }
 }

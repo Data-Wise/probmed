@@ -352,12 +352,13 @@ NULL
          "are not standardized, so method = \"", method, "\" would mix two scales. ", advice,
          call. = FALSE)
   }
-  if (parallel && .standardized_parallel(extract)) {
-    stop("This lavaan extract has standardized coefficients and several mediators, so method = \"", method, "\" cannot give a right ",
+  standardized_stop <- function() {
+    stop("This lavaan extract has standardized coefficients, so method = \"", method, "\" cannot give a right ",
          "interval: standardized paths and residual SDs move together, and the draws do not. For the same P_med with an interval, ",
          "extract without `standardized = TRUE` and multiply the contrast by the SD of the treatment, as in ",
          "`x_ref = 0, x_value = sd(", extract@treatment, ")`. method = \"plugin\" works (GitHub #241).", call. = FALSE)
   }
+  if (parallel && .standardized_parallel(extract)) standardized_stop()
   if (!parallel) {
     want <- c(paste0("m_", extract@treatment), paste0("y_", extract@mediator))
     # The default method also draws the direct path.
@@ -374,11 +375,7 @@ NULL
            c(extract@treatment, extract@mediator)[i], "`. pmed() looks up the path under that name. Use another label in the model.",
            call. = FALSE)
     }
-    if (method != "parametric_bootstrap" && .standardized_single(extract)) {
-      stop("This lavaan extract has standardized coefficients, but method = \"", method, "\" refits the data, which are not ",
-           "standardized. Use method = \"parametric_bootstrap\" or \"plugin\", or standardize the columns before fitting the model ",
-           "and extract with standardized = FALSE (GitHub #241).", call. = FALSE)
-    }
+    if (.standardized_single(extract)) standardized_stop()
   }
   invisible(NULL)
 }
@@ -398,7 +395,7 @@ NULL
 
 #' @rdname dot-sem_standardized_stop
 #' @details With medfit 0.31.0 or later nothing in a standardized extract is mixed, and a one-mediator extract with the labels
-#'   `m_X` and `y_M` passes. The methods that refit the data then need `.standardized_single()`. medfit adds the names
+#'   `m_X` and `y_M` passes. `.standardized_single()` finds it. medfit adds the names
 #'   `m_X`, `y_M` and `y_X` after `c_prime` to a raw extract only. When the model itself has all three as labels, the
 #'   data decide: are the paths closer to least squares on the columns or on the standardized columns? Not exactly,
 #'   because weights and constraints move them.
